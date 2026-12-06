@@ -23,15 +23,16 @@ page = canvas(name="Field and detail",
               background="#ffffff", font_family="DejaVu Sans", font_size=9 pt, color=ink)
 photo = image(src="assets/phantom.webp")
 
-# Return a reusable vector scale bar group so callers position it via anchors.
+# Return a reusable vector scale bar group (materials-journal style) positioned via anchors.
 function scale_bar(width, pixels, microns, caption) {
   length = width * microns / (pixels * um_per_px)
   g = group()
-  strip = g.add(rect(size=(length + 3 mm, 6.6 mm), border_radius=0.7 mm, fill="#0f172ad1"))
-  bar = g.add(rect(size=(length, 0.65 mm), fill="#ffffff"),
-              anchor=bottom_left, target=strip.bottom_left, offset=(1.5 mm, -1 mm))
-  g.add(text(caption, font_size=7 pt, color="#ffffff"),
-        anchor=bottom_center, target=bar.top_center, offset=(0 mm, -0.5 mm))
+  strip = g.add(rect(size=(length + 4.0 mm, 6.2 mm), fill="#ffffffeb",
+                     border_color="#111827", border_width=0.4 pt))
+  bar = g.add(rect(size=(length, 1.05 mm), fill="#111827"),
+              anchor=bottom_left, target=strip.bottom_left, offset=(2.0 mm, -0.95 mm))
+  g.add(text(caption, font_size=7.2 pt, font_weight=700, color="#111827"),
+        anchor=bottom_center, target=bar.top_center, offset=(0 mm, -0.45 mm))
   return g
 }
 

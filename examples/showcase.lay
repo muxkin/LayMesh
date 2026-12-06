@@ -28,25 +28,25 @@ function panel_title(content) {
   return text(content, font_size=8.5 pt, font_weight=700, color=ink)
 }
 
-function state_card(title_tex, sub_tex, accent_color) {
+function state_card(title_tex, sub_tex, tint_top, accent_color) {
   w = 18.5 mm
   h = 15.5 mm
   g = group()
   card = g.add(rect(
     size=(w, h),
-    border_radius=1.8 mm,
-    fill="#ffffff",
+    border_radius=2.0 mm,
+    fill=linear_gradient(start=(0, 0), end=(0, 1), stops=[(0, tint_top), (0.45, "#ffffff"), (1, "#ffffff")]),
     border_color=accent_color,
-    border_width=0.75 pt,
-    effects=[shadow(offset=(0.35 mm, 0.5 mm), blur=0.7 mm, opacity=0.13)],
+    border_width=0.85 pt,
+    effects=[shadow(offset=(0.35 mm, 0.5 mm), blur=0.7 mm, opacity=0.12)],
   ))
   g.add(
-    rect(size=(w, 2.0 mm), border_radius=0.7 mm, fill=accent_color),
-    anchor=top_left, target=card.top_left,
+    text(title_tex, font_size=7.4 pt, font_weight=700, color=ink),
+    anchor=center, target=card.center, offset=(0 mm, -3.0 mm),
   )
   g.add(
-    text(title_tex, font_size=7.5 pt, font_weight=700, color=ink),
-    anchor=center, target=card.center, offset=(0 mm, -1.0 mm),
+    line(dx=w - 5 mm, dy=0 mm, line_color=accent_color, line_width=0.45 pt, line_opacity=0.45),
+    anchor=center, target=card.center, offset=(0 mm, 0.5 mm),
   )
   g.add(
     text(sub_tex, font_size=6.8 pt, color=muted),
@@ -100,15 +100,15 @@ page.add(text("Product $\beta$", font_size=6.8 pt, color=teal, font_weight=700),
 
 # Three anchored state cards connected by forward/reverse arrows
 c_a = page.add(
-  state_card("Phase $\alpha$", "$c = c_1$", blue),
+  state_card("Phase $\alpha$", "$c = c_1$", "#e4f2fb", blue),
   anchor=center, target=z1.center, offset=(-1.2 mm, 2.3 mm),
 )
 c_i = page.add(
-  state_card("State $\mathrm{I}^*$", "$\Delta G^{\ddagger}$", vermilion),
+  state_card("State $\mathrm{I}^*$", "$\Delta G^{\ddagger}$", "#fdeee3", vermilion),
   anchor=center, target=z2.center, offset=(0 mm, 2.3 mm),
 )
 c_b = page.add(
-  state_card("Phase $\beta$", "$c = c_2$", teal),
+  state_card("Phase $\beta$", "$c = c_2$", "#e2f6ef", teal),
   anchor=center, target=z3.center, offset=(1.2 mm, 2.3 mm),
 )
 
@@ -164,12 +164,12 @@ roi_frac = 0.44
 function scale_bar(view_w, view_px, microns, label_text) {
   bar_len = view_w * microns / (view_px * um_per_px)
   g = group()
-  bg = g.add(rect(size=(bar_len + 2.6 mm, 5.4 mm), border_radius=0.6 mm,
-                  fill="#0f172ad1"))
-  bar = g.add(rect(size=(bar_len, 0.55 mm), fill="#ffffff"),
-              anchor=bottom_left, target=bg.bottom_left, offset=(1.3 mm, -0.9 mm))
-  g.add(text(label_text, font_size=6 pt, color="#ffffff"),
-        anchor=bottom_center, target=bar.top_center, offset=(0 mm, -0.4 mm))
+  bg = g.add(rect(size=(bar_len + 3.6 mm, 5.0 mm), fill="#ffffffeb",
+                  border_color="#111827", border_width=0.35 pt))
+  bar = g.add(rect(size=(bar_len, 0.9 mm), fill="#111827"),
+              anchor=bottom_left, target=bg.bottom_left, offset=(1.8 mm, -0.75 mm))
+  g.add(text(label_text, font_size=6.2 pt, font_weight=700, color="#111827"),
+        anchor=bottom_center, target=bar.top_center, offset=(0 mm, -0.35 mm))
   return g
 }
 
@@ -191,7 +191,7 @@ roi = page.add(
 )
 page.add(
   scale_bar(field_w, src_px_w, 20, "20 µm"),
-  anchor=bottom_left, target=field.bottom_left, offset=(1.5 mm, -1.5 mm),
+  anchor=bottom_left, target=field.bottom_left, offset=(1.2 mm, -1.2 mm),
 )
 
 detail = page.add(
@@ -216,7 +216,7 @@ page.add(
 )
 page.add(
   scale_bar(detail_w, src_px_w * roi_frac, 10, "10 µm"),
-  anchor=bottom_left, target=detail.bottom_left, offset=(1.4 mm, -1.4 mm),
+  anchor=bottom_right, target=detail.bottom_right, offset=(-1.2 mm, -1.2 mm),
 )
 
 # Feature callout inside zoomed grain image

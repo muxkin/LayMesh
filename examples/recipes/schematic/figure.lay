@@ -32,27 +32,29 @@ page.add(text("Sink ($x > L$)", font_size=7 pt, font_weight=700, color=vermilion
 # Two anchored reservoir cards; moving gap updates the flux connector and gradient automatically.
 high = page.add(
   rect(size=(width, height), class="state",
-       effects=[shadow(offset=(0.4 mm, 0.6 mm), blur=0.8 mm, opacity=0.14)]),
+       fill=linear_gradient(start=(0, 0), end=(0, 1), stops=[(0, "#e4f2fb"), (0.45, "#ffffff"), (1, "#ffffff")]),
+       effects=[shadow(offset=(0.4 mm, 0.6 mm), blur=0.8 mm, opacity=0.12)]),
   anchor=center, target=z_left.center, offset=(0 mm, 2.5 mm),
 )
-page.add(rect(size=(width, 2.4 mm), border_radius=0.8 mm, fill=blue),
-         anchor=top_left, target=high.top_left)
 page.add(text("High concentration", font_size=8.5 pt, font_weight=700),
-         anchor=center, target=high.center, offset=(0 mm, -2.5 mm))
+         anchor=center, target=high.center, offset=(0 mm, -4.5 mm))
+page.add(line(dx=width - 8 mm, dy=0 mm, line_color=blue, line_width=0.45 pt, line_opacity=0.45),
+         anchor=center, target=high.center, offset=(0 mm, 0.2 mm))
 page.add(text("$c(0) = c_1$", font_size=8.5 pt, color=blue),
-         anchor=center, target=high.center, offset=(0 mm, 4.5 mm))
+         anchor=center, target=high.center, offset=(0 mm, 5.0 mm))
 
 low = page.add(
   rect(size=(width, height), class="sink",
-       effects=[shadow(offset=(0.4 mm, 0.6 mm), blur=0.8 mm, opacity=0.14)]),
+       fill=linear_gradient(start=(0, 0), end=(0, 1), stops=[(0, "#fdeee3"), (0.45, "#ffffff"), (1, "#ffffff")]),
+       effects=[shadow(offset=(0.4 mm, 0.6 mm), blur=0.8 mm, opacity=0.12)]),
   anchor=top_left, target=high.top_right, offset=(gap, 0 mm),
 )
-page.add(rect(size=(width, 2.4 mm), border_radius=0.8 mm, fill=vermilion),
-         anchor=top_left, target=low.top_left)
 page.add(text("Low concentration", font_size=8.5 pt, font_weight=700),
-         anchor=center, target=low.center, offset=(0 mm, -2.5 mm))
+         anchor=center, target=low.center, offset=(0 mm, -4.5 mm))
+page.add(line(dx=width - 8 mm, dy=0 mm, line_color=vermilion, line_width=0.45 pt, line_opacity=0.45),
+         anchor=center, target=low.center, offset=(0 mm, 0.2 mm))
 page.add(text("$c(L) = c_2$", font_size=8.5 pt, color=vermilion),
-         anchor=center, target=low.center, offset=(0 mm, 4.5 mm))
+         anchor=center, target=low.center, offset=(0 mm, 5.0 mm))
 
 # Anchored net-flux arrow + linear concentration gradient profile across the barrier
 flux = line(line_color=ink, line_width=1.1 pt,

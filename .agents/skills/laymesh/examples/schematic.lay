@@ -19,29 +19,29 @@ backdrop = page.add(
   offset=(4 mm, 4 mm),
 )
 
-function state(symbol, caption, accent) {
+function state(symbol, caption, tint_top, accent) {
     node = group()
     card = node.add(rect(
       size=(state_w, state_h),
       border_radius=2 mm,
-      fill="#ffffff",
+      fill=linear_gradient(start=(0, 0), end=(0, 1), stops=[(0, tint_top), (0.45, "#ffffff"), (1, "#ffffff")]),
       border_color=accent,
       border_width=0.85 pt,
-      effects=[shadow(offset=(0.35 mm, 0.55 mm), blur=0.8 mm, opacity=0.14)],
+      effects=[shadow(offset=(0.35 mm, 0.55 mm), blur=0.8 mm, opacity=0.12)],
     ))
-    node.add(rect(size=(state_w, 2.2 mm), border_radius=0.8 mm, fill=accent),
-             anchor=top_left, target=card.top_left)
     node.add(formula(source=symbol, font_size=12.5 pt, color=ink),
-             anchor=center, target=card.center, offset=(0 mm, -1.5 mm))
+             anchor=center, target=card.center, offset=(0 mm, -3.5 mm))
+    node.add(line(dx=state_w - 8 mm, dy=0 mm, line_color=accent, line_width=0.45 pt, line_opacity=0.45),
+             anchor=center, target=card.center, offset=(0 mm, 1.5 mm))
     node.add(text(caption, font_size=7 pt, color=muted),
-             anchor=center, target=card.center, offset=(0 mm, 5.2 mm))
+             anchor=center, target=card.center, offset=(0 mm, 5.5 mm))
     return node
 }
 
 # Align centers. Move the right node and the arrow endpoints update automatically.
-a = page.add(state(r"\mathrm{A}", "Initial state", blue),
+a = page.add(state(r"\mathrm{A}", "Initial state", "#e4f2fb", blue),
              anchor=middle_left, target=backdrop.middle_left, offset=(4 mm, 0 mm))
-b = page.add(state(r"\mathrm{B}", "Final state", vermilion),
+b = page.add(state(r"\mathrm{B}", "Final state", "#fdeee3", vermilion),
              anchor=middle_left, target=a.middle_right, offset=(gap, 0 mm))
 
 reaction = page.add(

@@ -2036,7 +2036,7 @@
       ]
     },
     "examples/showcase.lay": {
-      "fingerprint": "147ab4b45c0d3844c51bc7be6a2759972666838e60575b8af6d90929d67b7e6d",
+      "fingerprint": "a180f3dd1bcd989ee1fc4273fe2db63c4be53b1338c07d0ec255eecb95215f9e",
       "dependencies": [
         "examples/components/showcase-data.lay",
         "examples/recipes/microscopy/phantom.webp",
@@ -2047,19 +2047,19 @@
           "file": "site/media/showcase-960.webp",
           "width": 960,
           "height": 619,
-          "sha256": "cdfdf316b4f88e0a6b14023079dad38c9db29d8fd11a516bc4d42a22d72370e1"
+          "sha256": "d3caaad428d160d3cc4f9cef5fc56e97fdf8723b470d2b9cfdbea7cc4459d26e"
         },
         {
           "file": "site/media/showcase-1920.webp",
           "width": 1920,
           "height": 1238,
-          "sha256": "4c6acbfd5a4285ad769cac5c964a831f1ae89619681deb438acbd07b3d910cd9"
+          "sha256": "a174ddcc21a96486162fd145edfc7c141fdfc29aa44e55bb5d026b8b002ee23c"
         },
         {
           "file": "site/media/showcase-3840.webp",
           "width": 3840,
           "height": 2475,
-          "sha256": "2d38fc84b91f1eadac4ee31577292932495ad80811255f10834a3f3cc9e3b138"
+          "sha256": "7f0df879932da6da432803edcb7f053fbdaf0012a75bf6d0cb6fd4065b4af0be"
         }
       ]
     },
@@ -2146,7 +2146,7 @@
       ]
     },
     "examples/recipes/microscopy/figure.lay": {
-      "fingerprint": "aeecde408fdf47df6befff131daadd0cd2215689d9e57359dc9d3093bce20035",
+      "fingerprint": "d9b05d55ecad1955acc0806b5f4dcbe07777c9a3337365165a2b4db9171e2905",
       "dependencies": [
         "examples/recipes/microscopy/figure.lay",
         "examples/recipes/microscopy/phantom.webp"
@@ -2156,24 +2156,24 @@
           "file": "site/media/recipes-microscopy-figure-960.webp",
           "width": 960,
           "height": 412,
-          "sha256": "a36dfde69956330f400056550eca0d9db33fccb6ab6aadc7b6173d59bae6d676"
+          "sha256": "f40544156a11f8e971627274b996f0c96ca1ed1437485d0eca72d7963c8ecff3"
         },
         {
           "file": "site/media/recipes-microscopy-figure-1920.webp",
           "width": 1920,
           "height": 824,
-          "sha256": "574b6df7c8f99d5588d076ae9682b9c8f0e9ea405900d79c7cdbfa7c33a26b57"
+          "sha256": "65f344e38ed1ae8652147c4ff335b119e485d71e46052d8ce95b976c83d5282b"
         },
         {
           "file": "site/media/recipes-microscopy-figure-3840.webp",
           "width": 3840,
           "height": 1649,
-          "sha256": "9e770f74571aa1d6d6f05a30f388d89a1029533d17c5526611702d9de5d932fe"
+          "sha256": "ee970ec3fa8c81f82629f2bf224b4a97b470e09117566cb923c3a444eda1f476"
         }
       ]
     },
     "examples/recipes/schematic/figure.lay": {
-      "fingerprint": "f244440630db69dc76a65c5fb3b69e19bf13ebb89d0dce0542eaaaa7c8e6dee4",
+      "fingerprint": "bc42dd31140e8f6596bad4a34fb92db4e7c96e8a614549639aebed5fd5b6f495",
       "dependencies": [
         "examples/recipes/schematic/figure.lay",
         "examples/recipes/schematic/theme.lcss"
@@ -2183,19 +2183,19 @@
           "file": "site/media/recipes-schematic-figure-960.webp",
           "width": 960,
           "height": 504,
-          "sha256": "1099620b9e71d1e35331657f8dd2e36a287cbadd56e34ac9d23404ad49d85cfe"
+          "sha256": "1f3cdbb7e2aa7bd80713340361c5cbf3e926bde01613b5149b1ff034e59b6956"
         },
         {
           "file": "site/media/recipes-schematic-figure-1920.webp",
           "width": 1920,
           "height": 1009,
-          "sha256": "10283e6bebee895304bad641943b0441415ca6d779572aaf92812ff46533d529"
+          "sha256": "e519137b6cce1c1bf1b2cb2b2126833c5cb52bd62d04adb120a98f60d727c6b4"
         },
         {
           "file": "site/media/recipes-schematic-figure-3840.webp",
           "width": 3840,
           "height": 2018,
-          "sha256": "b12304368f0eed0a1e1972c689bee0e85c62e11f0a7f98ba876172f717fe7c8b"
+          "sha256": "64d5db532d38c327d1dd00c5226efb3c80fa3d827a99c5a22b4078e4e096e010"
         }
       ]
     },
