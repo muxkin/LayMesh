@@ -18,7 +18,7 @@ c = page.add(response(t, data["C"], blue), anchor=plot_top_left,
 d = page.add(response(t, data["D"], orange), anchor=plot_top_left,
              target=c.plot_top_right, offset=(dx, 0 mm))
 
-placed_label = label(page, a, "(a)  Condition A")
-placed_label = label(page, b, "(b)  Condition B")
-placed_label = label(page, c, "(c)  Condition C")
-placed_label = label(page, d, "(d)  Condition D")
+page.add(label("(a)  Condition A"), target=a.plot_top_left, offset=(0 mm, -6 mm))
+page.add(label("(b)  Condition B"), target=b.plot_top_left, offset=(0 mm, -6 mm))
+page.add(label("(c)  Condition C"), target=c.plot_top_left, offset=(0 mm, -6 mm))
+page.add(label("(d)  Condition D"), target=d.plot_top_left, offset=(0 mm, -6 mm))

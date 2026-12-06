@@ -18,7 +18,7 @@ page.add(material,anchor=top_left,target=a.bottom_right,offset=(3mm,3mm))
 
 <!-- /example -->
 
-使用 target=first.bottom_right 和 offset=(3mm,3mm) 放置第二个实例。标题用 anchor=center 与卡片 center 对齐，因此字体变化时仍保持中心关系。
+上图用 `target=a.bottom_right` 和 `offset=(3mm,3mm)` 放置第二个实例；下图用 `target=left.top_right` 横向拼接两张卡片，并将标题的 `anchor=center` 对齐到 `left.center`，因此字号变化时仍保持居中。
 
 <!-- example:examples/hello.lay -->
 

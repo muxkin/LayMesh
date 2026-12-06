@@ -1847,6 +1847,418 @@
         }
       ]
     },
+    "examples/hello.lay": {
+      "fingerprint": "88a9f8222eeae6abdf25792a21876a61df58505f664f38349d6b24a23f074a89",
+      "dependencies": [
+        "examples/hello.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/hello-960.webp",
+          "width": 960,
+          "height": 600,
+          "sha256": "2a530fbbc241ab8afc6cc396f39da2c7a7a15bdea8d8768605c56e1c0859db23"
+        },
+        {
+          "file": "site/media/hello-1920.webp",
+          "width": 1920,
+          "height": 1200,
+          "sha256": "6b464febfad613c038124f1dbbd8392896c8320ff975426ae017925f11ff2906"
+        },
+        {
+          "file": "site/media/hello-3840.webp",
+          "width": 3840,
+          "height": 2400,
+          "sha256": "002fd38fc8dffcfc85f0be250434b7050e591a0dc3ac30a8081c2ecc546626c7"
+        }
+      ]
+    },
+    "examples/basic.lay": {
+      "fingerprint": "85019d05b7c0079c5c9700b7459d45e7c90bfbfae25a4cf13f0d271d09c05601",
+      "dependencies": [
+        "examples/assets/icon.svg",
+        "examples/assets/photo.png",
+        "examples/basic.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/basic-960.webp",
+          "width": 960,
+          "height": 640,
+          "sha256": "2431e48d8d3806e97f090eab25caa10844f7af8afdeb83cff931e6fd8489f6ee"
+        },
+        {
+          "file": "site/media/basic-1920.webp",
+          "width": 1920,
+          "height": 1280,
+          "sha256": "76e88f484e1f20f9cbf4b75b1bef3f66993d9377d2cfe7a4ec1e56145f3e145b"
+        },
+        {
+          "file": "site/media/basic-3840.webp",
+          "width": 3840,
+          "height": 2560,
+          "sha256": "4dcb0cc9322ff0406b27ea4fd865ebc8bebebc83e7a04f8ecd50afea1543b1de"
+        }
+      ]
+    },
+    "examples/functions.lay": {
+      "fingerprint": "499e7b84dbdb67412afbca3b692db5de44b6479216f0e5cde22c5cd652fe88dd",
+      "dependencies": [
+        "examples/functions.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/functions-960.webp",
+          "width": 960,
+          "height": 440,
+          "sha256": "dc63f020564f88cc83b78df372873899815d9e1b51107a633a1c9485b003f798"
+        },
+        {
+          "file": "site/media/functions-1920.webp",
+          "width": 1920,
+          "height": 880,
+          "sha256": "99ad041324c395ea5030e69da16d1429b4af47ddadb7b266786a4807a0ac28f3"
+        },
+        {
+          "file": "site/media/functions-3840.webp",
+          "width": 3840,
+          "height": 1760,
+          "sha256": "cf8ac7db02b672dd1714a5b256768ee67ecc57c0c23d10928014b4592ca360f4"
+        }
+      ]
+    },
+    "examples/scripted.lay": {
+      "fingerprint": "979e07f692139ad92c87549d4833bb06bc7c86cb389a01f57ae2b88af7e97595",
+      "dependencies": [
+        "examples/assets/icon.svg",
+        "examples/assets/photo.png",
+        "examples/components/card.lay",
+        "examples/components/materials.lay",
+        "examples/scripted.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/scripted-960.webp",
+          "width": 960,
+          "height": 480,
+          "sha256": "f5a88e9998a1bed2a62ff3d6ad1b9775c11283cd0969bd186599561e4a654f4d"
+        },
+        {
+          "file": "site/media/scripted-1920.webp",
+          "width": 1920,
+          "height": 960,
+          "sha256": "805f3a983aef5449d2181182f8a0e11168a162d11bae8b433e42fd9fb4c3c557"
+        },
+        {
+          "file": "site/media/scripted-3840.webp",
+          "width": 3840,
+          "height": 1920,
+          "sha256": "419f11ee2d44aae9aad2af7aa4fd7930cc17bdd82fa1024f69920353477c8140"
+        }
+      ]
+    },
+    "examples/vector.lay": {
+      "fingerprint": "78b4f5cf9704aefd5ccc317e8f364b6af04a9702fdfabe95afff7764077771b9",
+      "dependencies": [
+        "examples/vector.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/vector-960.webp",
+          "width": 960,
+          "height": 640,
+          "sha256": "36455bc5ab9d31b5cb2c9dd02ad96f2b782e748dab79f2795547ff15fa8dcc83"
+        },
+        {
+          "file": "site/media/vector-1920.webp",
+          "width": 1920,
+          "height": 1280,
+          "sha256": "6c4e4549fe096c2d2cad787ab4ffa7d2c71d60dce2c6c87f8a3ea317e0763857"
+        },
+        {
+          "file": "site/media/vector-3840.webp",
+          "width": 3840,
+          "height": 2560,
+          "sha256": "615c07272b1b0ba23da645eb87e6f1deda007d8f6323fbea202e12c65905538b"
+        }
+      ]
+    },
+    "examples/outlines.lay": {
+      "fingerprint": "3a843845dfa91f5a0f88f000fde042750d648cc43b60d7db58e9262bd2f1dbc3",
+      "dependencies": [
+        "examples/outlines.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/outlines-960.webp",
+          "width": 960,
+          "height": 587,
+          "sha256": "ed0693a6c0d0a68cf5d3f00eeb1288f16f73e7f3d020e0dda08e1ffaed41c226"
+        },
+        {
+          "file": "site/media/outlines-1920.webp",
+          "width": 1920,
+          "height": 1174,
+          "sha256": "594e5fe2f7aea82f81e0837cb8afe0942d6f6cf1922c8e30c05395bd1311ab90"
+        },
+        {
+          "file": "site/media/outlines-3840.webp",
+          "width": 3840,
+          "height": 2347,
+          "sha256": "7f2d6e600752aacf5ed45c51b2e92687f4cb95b0690b51ed9e10670a5eaccf52"
+        }
+      ]
+    },
+    "examples/typography.lay": {
+      "fingerprint": "2b2b32beb0d93b814b97ecca263de7eed236ebc3b39d2f2ce58a40a86f9ef436",
+      "dependencies": [
+        "examples/typography.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/typography-960.webp",
+          "width": 960,
+          "height": 600,
+          "sha256": "243018997bc243ba1d71b8296cec3ae73a2be22c7f8bc1cea55244d23c6487be"
+        },
+        {
+          "file": "site/media/typography-1920.webp",
+          "width": 1920,
+          "height": 1200,
+          "sha256": "f652a617fa67ff855539d98bcfb76c86cbd1373e325a7eee41ee7c814717e1bf"
+        },
+        {
+          "file": "site/media/typography-3840.webp",
+          "width": 3840,
+          "height": 2400,
+          "sha256": "9e0be81204a8bf57a4f60c91e0e4064ced1fe187bfef1995e2702055e232c465"
+        }
+      ]
+    },
+    "examples/showcase.lay": {
+      "fingerprint": "7c1df8434bd15cd06f2b9497e126831fa85f6665dcb3dfc09e9194399d7f01f9",
+      "dependencies": [
+        "examples/assets/icon.svg",
+        "examples/assets/photo.png",
+        "examples/components/card.lay",
+        "examples/components/materials.lay",
+        "examples/showcase.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/showcase-960.webp",
+          "width": 960,
+          "height": 1358,
+          "sha256": "6dbda35d38f9111d45bd16a8e924260f2ac3fcc5ef11bf7c2d3be6e8595696f8"
+        },
+        {
+          "file": "site/media/showcase-1920.webp",
+          "width": 1920,
+          "height": 2715,
+          "sha256": "e17a6e85eece286d241db4c3fed3c459eccf067ac9a8363827c2f05222dcacaa"
+        },
+        {
+          "file": "site/media/showcase-3840.webp",
+          "width": 3840,
+          "height": 5430,
+          "sha256": "bfbc12ba771ccfbe746fb191baf8bb212dfe9e4cbd505d96be869eaf1eb0c9b8"
+        }
+      ]
+    },
+    "examples/gallery/notebook/vector.lay": {
+      "fingerprint": "51ed81dfeddc17327cc6a6cfa4c3535e5eac51ada66e5dad415135a30bc12699",
+      "dependencies": [
+        "examples/gallery/notebook/vector.assets/fig-db872339bf178acf.svg",
+        "examples/gallery/notebook/vector.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/gallery-notebook-vector-960.webp",
+          "width": 960,
+          "height": 640,
+          "sha256": "d4438eeb6ab0ee8c7522cc18753f32095bceb7c5ae27ebb8dfab3aae49e8a622"
+        },
+        {
+          "file": "site/media/gallery-notebook-vector-1920.webp",
+          "width": 1920,
+          "height": 1280,
+          "sha256": "5b1ea65a245f85f09513890ad34be24c9c72e9abe2c5c35f641e4d0d4c57c7ba"
+        },
+        {
+          "file": "site/media/gallery-notebook-vector-3840.webp",
+          "width": 3840,
+          "height": 2560,
+          "sha256": "ef69f87f3ba035f3fec45a86789bf6872342d2d2f3281e44b1635be2a5b2fce0"
+        }
+      ]
+    },
+    "examples/gallery/notebook/heatmap.lay": {
+      "fingerprint": "bd1161fc567e2da0284a494c711f0c95e5bbaa7f1121036f349c1de42244a549",
+      "dependencies": [
+        "examples/gallery/notebook/heatmap.assets/fig-be7ca6af9345e8f0.png",
+        "examples/gallery/notebook/heatmap.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/gallery-notebook-heatmap-960.webp",
+          "width": 960,
+          "height": 640,
+          "sha256": "178aaaeefe12203f1f4ef4f9c79291c5167d285b7a9c72a338cbd4c3a9ee596b"
+        },
+        {
+          "file": "site/media/gallery-notebook-heatmap-1920.webp",
+          "width": 1920,
+          "height": 1280,
+          "sha256": "161943382a5efb31fdff2bfe9f35720207aeb801ea96a9e5c90719c467030c9c"
+        },
+        {
+          "file": "site/media/gallery-notebook-heatmap-3840.webp",
+          "width": 3840,
+          "height": 2560,
+          "sha256": "e342222b6c86cc0e1f264c8769adbf435b642acb16370bde9ae728bacaa348b8"
+        }
+      ]
+    },
+    "examples/recipes/multipanel/figure.lay": {
+      "fingerprint": "ffd52171642174fd812bf3c3bba87ae02c0160d1a9c26667da1c96ed4b7aeb6a",
+      "dependencies": [
+        "examples/recipes/multipanel/figure.lay",
+        "examples/recipes/multipanel/fraction.csv",
+        "examples/recipes/multipanel/panel.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/recipes-multipanel-figure-960.webp",
+          "width": 960,
+          "height": 658,
+          "sha256": "63ac5dfd803fb300bd3177a365f34e26149c6ac4d570ccf9ac61a320818ffe1c"
+        },
+        {
+          "file": "site/media/recipes-multipanel-figure-1920.webp",
+          "width": 1920,
+          "height": 1316,
+          "sha256": "65e56f69e2dd52fb62cf9ca56de82f8e35e4e28ff113eae69a1cdfe5faaf6dd1"
+        },
+        {
+          "file": "site/media/recipes-multipanel-figure-3840.webp",
+          "width": 3840,
+          "height": 2632,
+          "sha256": "999c2674800620852d81b81e0772dafb5d8330bba36fb6fefb111f58151e5511"
+        }
+      ]
+    },
+    "examples/recipes/microscopy/figure.lay": {
+      "fingerprint": "781935882c4e7711087c1b554d4c2d691494d1cfc4389b48f7bb9727c488c5aa",
+      "dependencies": [
+        "examples/recipes/microscopy/figure.lay",
+        "examples/recipes/microscopy/phantom.webp"
+      ],
+      "variants": [
+        {
+          "file": "site/media/recipes-microscopy-figure-960.webp",
+          "width": 960,
+          "height": 412,
+          "sha256": "0ea9841a81d92b53db0700ab5982c5f554b79858b53a2ff21bdf2eac4ba68e91"
+        },
+        {
+          "file": "site/media/recipes-microscopy-figure-1920.webp",
+          "width": 1920,
+          "height": 824,
+          "sha256": "0b0aa02ea7f36124a9b04ac42f7729fd421ff7f0566b54c0442bdf5668a3f587"
+        },
+        {
+          "file": "site/media/recipes-microscopy-figure-3840.webp",
+          "width": 3840,
+          "height": 1649,
+          "sha256": "071b1cb927f4f25bd3f986867557c46df2f095f76ed3e63785c2f9a7be06682f"
+        }
+      ]
+    },
+    "examples/recipes/schematic/figure.lay": {
+      "fingerprint": "f5a6f74358f64c5e0b34c7d03b5ac10a34bdfea9fb4c6f2d59ba53936a97a765",
+      "dependencies": [
+        "examples/recipes/schematic/figure.lay",
+        "examples/recipes/schematic/theme.lcss"
+      ],
+      "variants": [
+        {
+          "file": "site/media/recipes-schematic-figure-960.webp",
+          "width": 960,
+          "height": 417,
+          "sha256": "47130ab5f8405fbfe7afa07494a25ffd73306f43c70a8bd400c201d3370524d2"
+        },
+        {
+          "file": "site/media/recipes-schematic-figure-1920.webp",
+          "width": 1920,
+          "height": 834,
+          "sha256": "a2775c8b8e2564962da8fc9c5b42a3eef29998bc133ab6d364be80f34845fbcb"
+        },
+        {
+          "file": "site/media/recipes-schematic-figure-3840.webp",
+          "width": 3840,
+          "height": 1667,
+          "sha256": "aab2f1e396854205d15ed2888049f84b1a3a508240a2b36ce2d497c4c125f29a"
+        }
+      ]
+    },
+    "examples/recipes/python-data/figure.lay": {
+      "fingerprint": "f3143a55b7e23bc446f76308868cd7961390fdb6078d8a5278beb2771369f013",
+      "dependencies": [
+        "examples/recipes/python-data/figure.assets/mean-66cbd3eaee3cd616.json",
+        "examples/recipes/python-data/figure.assets/sd-279324fee4287064.json",
+        "examples/recipes/python-data/figure.assets/time-16f65bd27803204c.json",
+        "examples/recipes/python-data/figure.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/recipes-python-data-figure-960.webp",
+          "width": 960,
+          "height": 768,
+          "sha256": "2ba937ee01854755a7b33ba1cc4076d8252f98951a4d3c7524b05bc0cf86575f"
+        },
+        {
+          "file": "site/media/recipes-python-data-figure-1920.webp",
+          "width": 1920,
+          "height": 1536,
+          "sha256": "2f9c8d73000c93095312c309b7a088f0dd2e7d52daf24442f6155663e0f3c508"
+        },
+        {
+          "file": "site/media/recipes-python-data-figure-3840.webp",
+          "width": 3840,
+          "height": 3072,
+          "sha256": "8286178aa4981d6cd62d1168172600644fb9765f3d8f5ab5751f8ae6f876caf9"
+        }
+      ]
+    },
+    "examples/recipes/deck/briefing.laydoc": {
+      "fingerprint": "73b100293ea55bb328987fb3546c406d699bc1dfe967bbc500c80d7b58e6f076",
+      "dependencies": [
+        "examples/recipes/deck/briefing.laydoc",
+        "examples/recipes/deck/profile.csv",
+        "examples/recipes/deck/profile.lay",
+        "examples/recipes/deck/question.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/recipes-deck-briefing-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "e5b786fcd2215177919ba20bb1740418516ac4f55c1f9282d6ec4fbfb5b6d148"
+        },
+        {
+          "file": "site/media/recipes-deck-briefing-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "34f08baa61f795fdc328a02dfc31c100a5343ca29d6c1e1886664f795d341465"
+        },
+        {
+          "file": "site/media/recipes-deck-briefing-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "ebfb73af5c7da716870fc9890bc744da438508480e997a8c1b6e9d03954c2697"
+        }
+      ]
+    },
     "examples/animation/art-direction.lay": {
       "fingerprint": "984b303536b1efed70b05283a9a50cc6ad031c9cab659e04e77cc528bc487cbf",
       "dependencies": [
@@ -2009,6 +2421,63 @@
         }
       ]
     },
+    "examples/animation/presentation.laydoc": {
+      "fingerprint": "73c1283e4ca0e133affe24fb1bf35dc0f7f51943f6b67bce26ae4426ea5802d1",
+      "dependencies": [
+        "examples/animation/motion.lcss",
+        "examples/animation/presentation.lay",
+        "examples/animation/presentation.laydoc",
+        "examples/animation/second.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/animation-presentation-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "c23411392096cebb3062c68417c7c710e72cc444717bc1fa91b0b8a747cf04f7"
+        },
+        {
+          "file": "site/media/animation-presentation-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "4a30eb2089dd0a1cd434f5f186502c4509c0b6ed851f33e8739794136b87ca6b"
+        },
+        {
+          "file": "site/media/animation-presentation-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "eb7b8262c7d2e983f66d96ef4547a6cb1005fb1254619c3d69ed5aef4f3fe678"
+        }
+      ]
+    },
+    "examples/animation/presenter/demo.laydoc": {
+      "fingerprint": "7c852c33efb0c3ccfc10470033d6d355cdf16cf64cabab4a1fc5f987343a9319",
+      "dependencies": [
+        "examples/animation/presenter/demo.laydoc",
+        "examples/animation/presenter/draw.lay",
+        "examples/animation/presenter/welcome.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/animation-presenter-demo-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "746e24581cba0fac48222465d01acd1a0c40bfcbd31e8c000dea4130fc2443fb"
+        },
+        {
+          "file": "site/media/animation-presenter-demo-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "7d51d4a287e1dca4641406d67b48a15e43d9311df0ef6b9f6c171b4e7bd8df3b"
+        },
+        {
+          "file": "site/media/animation-presenter-demo-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "600256c8a0772d3ffbb19c9027df2b9b8d79d7dd61a8a0721240e080be65d16a"
+        }
+      ]
+    },
     "examples/animation/presenter/draw.lay": {
       "fingerprint": "7dd00fb2753e0061fa556ce8cff8b69c121d4e0dc34b18417eaab8d107641ac6",
       "dependencies": [
@@ -2141,6 +2610,38 @@
         }
       ]
     },
+    "examples/animation/transitions/demo.laydoc": {
+      "fingerprint": "64d92a8118fdc6be4c081bf6284cd87f8120a5dd905e6a062d116c6b9f89de7d",
+      "dependencies": [
+        "examples/animation/transitions/assets/mask.png",
+        "examples/animation/transitions/demo.laydoc",
+        "examples/animation/transitions/pages/cube.lay",
+        "examples/animation/transitions/pages/curl.lay",
+        "examples/animation/transitions/pages/mask.lay",
+        "examples/animation/transitions/pages/start.lay",
+        "examples/animation/transitions/styles/transitions.lcss"
+      ],
+      "variants": [
+        {
+          "file": "site/media/animation-transitions-demo-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "1b1ae5566a9cff4951a2a9c698a9e17b0130d3f6b5b119771881e05ab1f6fabb"
+        },
+        {
+          "file": "site/media/animation-transitions-demo-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "8c428e623bdc5d7b41ce96e3b2bcb36f7910bcb049893f28c1b9020e8e58b4f6"
+        },
+        {
+          "file": "site/media/animation-transitions-demo-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "c97f1ea9c7f8e995c3d0b6e6ba2a12b6a8c106f5892e92d185d11b17b7a5194b"
+        }
+      ]
+    },
     "examples/animation/transitions/pages/cube.lay": {
       "fingerprint": "b249151b387a8f6aa1306bc92e5b02e1c73bf1374f7971988af80584c24deb48",
       "dependencies": [
@@ -2253,34 +2754,6 @@
         }
       ]
     },
-    "examples/basic.lay": {
-      "fingerprint": "85019d05b7c0079c5c9700b7459d45e7c90bfbfae25a4cf13f0d271d09c05601",
-      "dependencies": [
-        "examples/assets/icon.svg",
-        "examples/assets/photo.png",
-        "examples/basic.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/basic-960.webp",
-          "width": 960,
-          "height": 640,
-          "sha256": "2431e48d8d3806e97f090eab25caa10844f7af8afdeb83cff931e6fd8489f6ee"
-        },
-        {
-          "file": "site/media/basic-1920.webp",
-          "width": 1920,
-          "height": 1280,
-          "sha256": "76e88f484e1f20f9cbf4b75b1bef3f66993d9377d2cfe7a4ec1e56145f3e145b"
-        },
-        {
-          "file": "site/media/basic-3840.webp",
-          "width": 3840,
-          "height": 2560,
-          "sha256": "4dcb0cc9322ff0406b27ea4fd865ebc8bebebc83e7a04f8ecd50afea1543b1de"
-        }
-      ]
-    },
     "examples/document/pages/cover.lay": {
       "fingerprint": "4c1a0ab4ea127a60568db0cf7e7c5bfdf7c0ee2fa1c594efc424157a92595378",
       "dependencies": [
@@ -2356,6 +2829,35 @@
           "width": 3840,
           "height": 2160,
           "sha256": "53f5a5559b8b0643851bcda26ef984bb305c848355f746b5ab432f2df4714f65"
+        }
+      ]
+    },
+    "examples/document/report.laydoc": {
+      "fingerprint": "6cb92bfce2485db2ceacecd4126bbf584322c8d21514de7d1baff0fe3cf178d9",
+      "dependencies": [
+        "examples/document/pages/cover.lay",
+        "examples/document/pages/results.lay",
+        "examples/document/pages/summary.lay",
+        "examples/document/report.laydoc"
+      ],
+      "variants": [
+        {
+          "file": "site/media/document-report-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "b2a46b02dda0a9e2a69f3fef3174ab8e4d82f165ee2852f138419e7035ef7ddc"
+        },
+        {
+          "file": "site/media/document-report-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "ecbc715fea7379f19546e57f1cad49f8e0be2fd60d7d267478fef16770095949"
+        },
+        {
+          "file": "site/media/document-report-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "9888b2a55ef116f6debe92dc1e01824c071c4504663054219598096be361f2ef"
         }
       ]
     },
@@ -3381,112 +3883,6 @@
         }
       ]
     },
-    "examples/functions.lay": {
-      "fingerprint": "499e7b84dbdb67412afbca3b692db5de44b6479216f0e5cde22c5cd652fe88dd",
-      "dependencies": [
-        "examples/functions.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/functions-960.webp",
-          "width": 960,
-          "height": 440,
-          "sha256": "dc63f020564f88cc83b78df372873899815d9e1b51107a633a1c9485b003f798"
-        },
-        {
-          "file": "site/media/functions-1920.webp",
-          "width": 1920,
-          "height": 880,
-          "sha256": "99ad041324c395ea5030e69da16d1429b4af47ddadb7b266786a4807a0ac28f3"
-        },
-        {
-          "file": "site/media/functions-3840.webp",
-          "width": 3840,
-          "height": 1760,
-          "sha256": "cf8ac7db02b672dd1714a5b256768ee67ecc57c0c23d10928014b4592ca360f4"
-        }
-      ]
-    },
-    "examples/gallery/notebook/heatmap.lay": {
-      "fingerprint": "bd1161fc567e2da0284a494c711f0c95e5bbaa7f1121036f349c1de42244a549",
-      "dependencies": [
-        "examples/gallery/notebook/heatmap.assets/fig-be7ca6af9345e8f0.png",
-        "examples/gallery/notebook/heatmap.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/gallery-notebook-heatmap-960.webp",
-          "width": 960,
-          "height": 640,
-          "sha256": "178aaaeefe12203f1f4ef4f9c79291c5167d285b7a9c72a338cbd4c3a9ee596b"
-        },
-        {
-          "file": "site/media/gallery-notebook-heatmap-1920.webp",
-          "width": 1920,
-          "height": 1280,
-          "sha256": "161943382a5efb31fdff2bfe9f35720207aeb801ea96a9e5c90719c467030c9c"
-        },
-        {
-          "file": "site/media/gallery-notebook-heatmap-3840.webp",
-          "width": 3840,
-          "height": 2560,
-          "sha256": "e342222b6c86cc0e1f264c8769adbf435b642acb16370bde9ae728bacaa348b8"
-        }
-      ]
-    },
-    "examples/gallery/notebook/vector.lay": {
-      "fingerprint": "51ed81dfeddc17327cc6a6cfa4c3535e5eac51ada66e5dad415135a30bc12699",
-      "dependencies": [
-        "examples/gallery/notebook/vector.assets/fig-db872339bf178acf.svg",
-        "examples/gallery/notebook/vector.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/gallery-notebook-vector-960.webp",
-          "width": 960,
-          "height": 640,
-          "sha256": "d4438eeb6ab0ee8c7522cc18753f32095bceb7c5ae27ebb8dfab3aae49e8a622"
-        },
-        {
-          "file": "site/media/gallery-notebook-vector-1920.webp",
-          "width": 1920,
-          "height": 1280,
-          "sha256": "5b1ea65a245f85f09513890ad34be24c9c72e9abe2c5c35f641e4d0d4c57c7ba"
-        },
-        {
-          "file": "site/media/gallery-notebook-vector-3840.webp",
-          "width": 3840,
-          "height": 2560,
-          "sha256": "ef69f87f3ba035f3fec45a86789bf6872342d2d2f3281e44b1635be2a5b2fce0"
-        }
-      ]
-    },
-    "examples/hello.lay": {
-      "fingerprint": "88a9f8222eeae6abdf25792a21876a61df58505f664f38349d6b24a23f074a89",
-      "dependencies": [
-        "examples/hello.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/hello-960.webp",
-          "width": 960,
-          "height": 600,
-          "sha256": "2a530fbbc241ab8afc6cc396f39da2c7a7a15bdea8d8768605c56e1c0859db23"
-        },
-        {
-          "file": "site/media/hello-1920.webp",
-          "width": 1920,
-          "height": 1200,
-          "sha256": "6b464febfad613c038124f1dbbd8392896c8320ff975426ae017925f11ff2906"
-        },
-        {
-          "file": "site/media/hello-3840.webp",
-          "width": 3840,
-          "height": 2400,
-          "sha256": "002fd38fc8dffcfc85f0be250434b7050e591a0dc3ac30a8081c2ecc546626c7"
-        }
-      ]
-    },
     "examples/libraries/all-three.lay": {
       "fingerprint": "8e73b4e2a82381040adbc26cdea0fe4f3c392fd9f58d2acd6512ce6cc9f663db",
       "dependencies": [
@@ -3850,6 +4246,35 @@
           "width": 3840,
           "height": 2496,
           "sha256": "5d6dfdf9ed6b569c2cf03cf43e4b9ea8f4ceacc5c238336e5169d0a027c53c00"
+        }
+      ]
+    },
+    "examples/libraries/shared.laydoc": {
+      "fingerprint": "63c4c36eba2f45b75c98234f70b438bf14699bbfa48fdfb6209205e525aa96e0",
+      "dependencies": [
+        "examples/libraries/shared-page-1.lay",
+        "examples/libraries/shared-page-2.lay",
+        "examples/libraries/shared-theme.lcss",
+        "examples/libraries/shared.laydoc"
+      ],
+      "variants": [
+        {
+          "file": "site/media/libraries-shared-960.webp",
+          "width": 960,
+          "height": 624,
+          "sha256": "70d451d425e8f813d45226bc59d23a307a2cef2d0c9b9ddcf0fd18563a0bdae5"
+        },
+        {
+          "file": "site/media/libraries-shared-1920.webp",
+          "width": 1920,
+          "height": 1248,
+          "sha256": "1760b3e93f40251318f9e387fa79b61563ca67d16fa06d7fb031595bdb63c4a2"
+        },
+        {
+          "file": "site/media/libraries-shared-3840.webp",
+          "width": 3840,
+          "height": 2496,
+          "sha256": "f3f19ed41cd7ba677704da8627c22b0060e343e145d2892a42255b161c0582e6"
         }
       ]
     },
@@ -4931,6 +5356,91 @@
         }
       ]
     },
+    "examples/manual/document-add.laydoc": {
+      "fingerprint": "9805fa9e07030055c7cd269fbda3e72cc70243cac72fe429ff7a13a5fecfcb59",
+      "dependencies": [
+        "examples/document/pages/cover.lay",
+        "examples/document/pages/results.lay",
+        "examples/manual/document-add.laydoc"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-document-add-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "00878c0d0c2cea2421c5a5f8d8619a8b5f709e4f49b403ba710618d0c5b5133f"
+        },
+        {
+          "file": "site/media/manual-document-add-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "afeb8105fee06adb1e578e1e8e75d7572e8d1584ad981af96031edfafdc618fb"
+        },
+        {
+          "file": "site/media/manual-document-add-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "322302a1f6200481515f65bf7e7a9e7bdca284e4cc28d07d2d0545e492fc6f25"
+        }
+      ]
+    },
+    "examples/manual/document-play.laydoc": {
+      "fingerprint": "8eabea2548410069162b56813bf51f4b986aa604e6726b4b42a8afeedf519646",
+      "dependencies": [
+        "examples/document/pages/cover.lay",
+        "examples/document/pages/results.lay",
+        "examples/manual/document-play.laydoc",
+        "examples/media/music.wav"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-document-play-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "b2a46b02dda0a9e2a69f3fef3174ab8e4d82f165ee2852f138419e7035ef7ddc"
+        },
+        {
+          "file": "site/media/manual-document-play-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "ecbc715fea7379f19546e57f1cad49f8e0be2fd60d7d267478fef16770095949"
+        },
+        {
+          "file": "site/media/manual-document-play-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "9888b2a55ef116f6debe92dc1e01824c071c4504663054219598096be361f2ef"
+        }
+      ]
+    },
+    "examples/manual/document.laydoc": {
+      "fingerprint": "6b1c2ff2556608fd051716e0e1a24678c65eff3457ec581d772dd7b1a5009376",
+      "dependencies": [
+        "examples/document/pages/cover.lay",
+        "examples/document/pages/results.lay",
+        "examples/manual/document.laydoc"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-document-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "b2a46b02dda0a9e2a69f3fef3174ab8e4d82f165ee2852f138419e7035ef7ddc"
+        },
+        {
+          "file": "site/media/manual-document-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "ecbc715fea7379f19546e57f1cad49f8e0be2fd60d7d267478fef16770095949"
+        },
+        {
+          "file": "site/media/manual-document-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "9888b2a55ef116f6debe92dc1e01824c071c4504663054219598096be361f2ef"
+        }
+      ]
+    },
     "examples/manual/ellipse.lay": {
       "fingerprint": "f89842f1c0184fff7b2b714378606ecd4b16843306eda18ca2c576155f674d1e",
       "dependencies": [
@@ -5606,6 +6116,33 @@
           "width": 3840,
           "height": 2880,
           "sha256": "b7cbd6956f3767649d73fcd9ea454d27712e6f1ac63b05decac01e78513cd3af"
+        }
+      ]
+    },
+    "examples/manual/page.laydoc": {
+      "fingerprint": "f0f562a5f560855c89d32d89c7408cc65fef61eab0185700cc7719e6899142b9",
+      "dependencies": [
+        "examples/document/pages/cover.lay",
+        "examples/manual/page.laydoc"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-page-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "b2a46b02dda0a9e2a69f3fef3174ab8e4d82f165ee2852f138419e7035ef7ddc"
+        },
+        {
+          "file": "site/media/manual-page-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "ecbc715fea7379f19546e57f1cad49f8e0be2fd60d7d267478fef16770095949"
+        },
+        {
+          "file": "site/media/manual-page-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "9888b2a55ef116f6debe92dc1e01824c071c4504663054219598096be361f2ef"
         }
       ]
     },
@@ -7122,6 +7659,34 @@
         }
       ]
     },
+    "examples/manual/transition.laydoc": {
+      "fingerprint": "b78ff87301ecb450a373b399f52de72c5428499444bd44605ac16502168d525f",
+      "dependencies": [
+        "examples/document/pages/cover.lay",
+        "examples/document/pages/results.lay",
+        "examples/manual/transition.laydoc"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-transition-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "b2a46b02dda0a9e2a69f3fef3174ab8e4d82f165ee2852f138419e7035ef7ddc"
+        },
+        {
+          "file": "site/media/manual-transition-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "ecbc715fea7379f19546e57f1cad49f8e0be2fd60d7d267478fef16770095949"
+        },
+        {
+          "file": "site/media/manual-transition-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "9888b2a55ef116f6debe92dc1e01824c071c4504663054219598096be361f2ef"
+        }
+      ]
+    },
     "examples/manual/variables-strings.lay": {
       "fingerprint": "e2aba9346f284d3929517a26f3ce44374d4655e7490023f8a7002c3a3081ae4a",
       "dependencies": [
@@ -7255,6 +7820,66 @@
         }
       ]
     },
+    "examples/media/controls.laydoc": {
+      "fingerprint": "88c594995537b3f5008560fbeeb673c062eb87fafb910e4b97047eb063cb7b16",
+      "dependencies": [
+        "examples/media/controls.lay",
+        "examples/media/controls.laydoc",
+        "examples/media/controls.mp4",
+        "examples/media/music.wav",
+        "examples/media/second.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/media-controls-960.webp",
+          "width": 960,
+          "height": 732,
+          "sha256": "74e3068b485b14ff9e11a64d7cb4a9c66fa12f0999dceef0dcee0011ab94a67c"
+        },
+        {
+          "file": "site/media/media-controls-1920.webp",
+          "width": 1920,
+          "height": 1464,
+          "sha256": "2a241bb660ac7e8a8f9b60f745987301993acc9837640d9eeab5cd11a0ad9ae0"
+        },
+        {
+          "file": "site/media/media-controls-3840.webp",
+          "width": 3840,
+          "height": 2928,
+          "sha256": "2c61a6db151f401beaac6cd75cfa425fe0cda15586f1b26b323479137215f130"
+        }
+      ]
+    },
+    "examples/media/deck.laydoc": {
+      "fingerprint": "63e21f1f584fb4a540b818fd7111a456daed3720b104413adff0959650c2f261",
+      "dependencies": [
+        "examples/media/deck.laydoc",
+        "examples/media/demo.mp4",
+        "examples/media/first.lay",
+        "examples/media/music.wav",
+        "examples/media/second.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/media-deck-960.webp",
+          "width": 960,
+          "height": 624,
+          "sha256": "e113e4c9d7cff1aad201802dae59fb90745dd3169010792f94a82d30ff04b8c8"
+        },
+        {
+          "file": "site/media/media-deck-1920.webp",
+          "width": 1920,
+          "height": 1248,
+          "sha256": "adba3374d3145c0d265ca34b3c4c49b4430d4a51bf0871163ade6675eb6350c9"
+        },
+        {
+          "file": "site/media/media-deck-3840.webp",
+          "width": 3840,
+          "height": 2496,
+          "sha256": "fdde026c92523f4d163f483097a13fb6ef3f350cdcc880e0e9c72cd5ce0c7646"
+        }
+      ]
+    },
     "examples/media/first.lay": {
       "fingerprint": "ce8f1821d1be5c2d207f169e0c6231b4d52fa718c9ee3515b786ab10eed60144",
       "dependencies": [
@@ -7364,6 +7989,36 @@
         }
       ]
     },
+    "examples/media/powerpoint.laydoc": {
+      "fingerprint": "d5027afaad612ffdd31e6a7f8fc4d27d900d5590576e49de54b83bec700c413d",
+      "dependencies": [
+        "examples/media/controls.mp4",
+        "examples/media/music.wav",
+        "examples/media/powerpoint-end.lay",
+        "examples/media/powerpoint.lay",
+        "examples/media/powerpoint.laydoc"
+      ],
+      "variants": [
+        {
+          "file": "site/media/media-powerpoint-960.webp",
+          "width": 960,
+          "height": 732,
+          "sha256": "db71bb10bc3027462cc72445189238483873b0f44bd49c76e9437fb028f1a0da"
+        },
+        {
+          "file": "site/media/media-powerpoint-1920.webp",
+          "width": 1920,
+          "height": 1464,
+          "sha256": "52950de0c364a9d9fa22d4623c5de1b2e2c8bed1ec3787614848b9255aff8210"
+        },
+        {
+          "file": "site/media/media-powerpoint-3840.webp",
+          "width": 3840,
+          "height": 2928,
+          "sha256": "22dbdf0e3028f9c9b4695d9df1a8ec72d00ee3aec4fd47cd135abb80aa6827ae"
+        }
+      ]
+    },
     "examples/media/second.lay": {
       "fingerprint": "36a2cf59131e10686fda2af1dbd2250dde3529efeec137e96ac29daea353b176",
       "dependencies": [
@@ -7415,32 +8070,6 @@
           "width": 3840,
           "height": 2496,
           "sha256": "6fcd2b55a42fb8f1e84662f3782b50ce2df5cf7d9636136e891bc3e15be866f7"
-        }
-      ]
-    },
-    "examples/outlines.lay": {
-      "fingerprint": "3a843845dfa91f5a0f88f000fde042750d648cc43b60d7db58e9262bd2f1dbc3",
-      "dependencies": [
-        "examples/outlines.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/outlines-960.webp",
-          "width": 960,
-          "height": 587,
-          "sha256": "ed0693a6c0d0a68cf5d3f00eeb1288f16f73e7f3d020e0dda08e1ffaed41c226"
-        },
-        {
-          "file": "site/media/outlines-1920.webp",
-          "width": 1920,
-          "height": 1174,
-          "sha256": "594e5fe2f7aea82f81e0837cb8afe0942d6f6cf1922c8e30c05395bd1311ab90"
-        },
-        {
-          "file": "site/media/outlines-3840.webp",
-          "width": 3840,
-          "height": 2347,
-          "sha256": "7f2d6e600752aacf5ed45c51b2e92687f4cb95b0690b51ed9e10670a5eaccf52"
         }
       ]
     },
@@ -7738,203 +8367,6 @@
         }
       ]
     },
-    "examples/recipes/microscopy/figure.lay": {
-      "fingerprint": "00a788b3bf5df96b3e4a050da35ec653cf52f438ddbe75e05b41cc218e45d935",
-      "dependencies": [
-        "examples/recipes/microscopy/figure.lay",
-        "examples/recipes/microscopy/phantom.webp"
-      ],
-      "variants": [
-        {
-          "file": "site/media/recipes-microscopy-figure-960.webp",
-          "width": 960,
-          "height": 412,
-          "sha256": "0d01585126b5fd92cb5b9a17447c4fcf067eb1cbc376914aea2c203f501656e6"
-        },
-        {
-          "file": "site/media/recipes-microscopy-figure-1920.webp",
-          "width": 1920,
-          "height": 824,
-          "sha256": "ecd8015f6e6793d53b39ef5d2dbac1839ba9372c3c8a7b88f982ab0d6749c740"
-        },
-        {
-          "file": "site/media/recipes-microscopy-figure-3840.webp",
-          "width": 3840,
-          "height": 1649,
-          "sha256": "7ea886458687ad9faede80fe89b6c0330d2b95e5c342d47bb20367942d10965b"
-        }
-      ]
-    },
-    "examples/recipes/multipanel/figure.lay": {
-      "fingerprint": "99f9cae09f1b717d071d613cf1cc2c2663448253b72a3a4a91250282c3481e13",
-      "dependencies": [
-        "examples/recipes/multipanel/figure.lay",
-        "examples/recipes/multipanel/fraction.csv",
-        "examples/recipes/multipanel/panel.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/recipes-multipanel-figure-960.webp",
-          "width": 960,
-          "height": 658,
-          "sha256": "63ac5dfd803fb300bd3177a365f34e26149c6ac4d570ccf9ac61a320818ffe1c"
-        },
-        {
-          "file": "site/media/recipes-multipanel-figure-1920.webp",
-          "width": 1920,
-          "height": 1316,
-          "sha256": "65e56f69e2dd52fb62cf9ca56de82f8e35e4e28ff113eae69a1cdfe5faaf6dd1"
-        },
-        {
-          "file": "site/media/recipes-multipanel-figure-3840.webp",
-          "width": 3840,
-          "height": 2632,
-          "sha256": "999c2674800620852d81b81e0772dafb5d8330bba36fb6fefb111f58151e5511"
-        }
-      ]
-    },
-    "examples/recipes/python-data/figure.lay": {
-      "fingerprint": "f3143a55b7e23bc446f76308868cd7961390fdb6078d8a5278beb2771369f013",
-      "dependencies": [
-        "examples/recipes/python-data/figure.assets/mean-66cbd3eaee3cd616.json",
-        "examples/recipes/python-data/figure.assets/sd-279324fee4287064.json",
-        "examples/recipes/python-data/figure.assets/time-16f65bd27803204c.json",
-        "examples/recipes/python-data/figure.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/recipes-python-data-figure-960.webp",
-          "width": 960,
-          "height": 768,
-          "sha256": "2ba937ee01854755a7b33ba1cc4076d8252f98951a4d3c7524b05bc0cf86575f"
-        },
-        {
-          "file": "site/media/recipes-python-data-figure-1920.webp",
-          "width": 1920,
-          "height": 1536,
-          "sha256": "2f9c8d73000c93095312c309b7a088f0dd2e7d52daf24442f6155663e0f3c508"
-        },
-        {
-          "file": "site/media/recipes-python-data-figure-3840.webp",
-          "width": 3840,
-          "height": 3072,
-          "sha256": "8286178aa4981d6cd62d1168172600644fb9765f3d8f5ab5751f8ae6f876caf9"
-        }
-      ]
-    },
-    "examples/recipes/schematic/figure.lay": {
-      "fingerprint": "f5a6f74358f64c5e0b34c7d03b5ac10a34bdfea9fb4c6f2d59ba53936a97a765",
-      "dependencies": [
-        "examples/recipes/schematic/figure.lay",
-        "examples/recipes/schematic/theme.lcss"
-      ],
-      "variants": [
-        {
-          "file": "site/media/recipes-schematic-figure-960.webp",
-          "width": 960,
-          "height": 417,
-          "sha256": "47130ab5f8405fbfe7afa07494a25ffd73306f43c70a8bd400c201d3370524d2"
-        },
-        {
-          "file": "site/media/recipes-schematic-figure-1920.webp",
-          "width": 1920,
-          "height": 834,
-          "sha256": "a2775c8b8e2564962da8fc9c5b42a3eef29998bc133ab6d364be80f34845fbcb"
-        },
-        {
-          "file": "site/media/recipes-schematic-figure-3840.webp",
-          "width": 3840,
-          "height": 1667,
-          "sha256": "aab2f1e396854205d15ed2888049f84b1a3a508240a2b36ce2d497c4c125f29a"
-        }
-      ]
-    },
-    "examples/scripted.lay": {
-      "fingerprint": "979e07f692139ad92c87549d4833bb06bc7c86cb389a01f57ae2b88af7e97595",
-      "dependencies": [
-        "examples/assets/icon.svg",
-        "examples/assets/photo.png",
-        "examples/components/card.lay",
-        "examples/components/materials.lay",
-        "examples/scripted.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/scripted-960.webp",
-          "width": 960,
-          "height": 480,
-          "sha256": "f5a88e9998a1bed2a62ff3d6ad1b9775c11283cd0969bd186599561e4a654f4d"
-        },
-        {
-          "file": "site/media/scripted-1920.webp",
-          "width": 1920,
-          "height": 960,
-          "sha256": "805f3a983aef5449d2181182f8a0e11168a162d11bae8b433e42fd9fb4c3c557"
-        },
-        {
-          "file": "site/media/scripted-3840.webp",
-          "width": 3840,
-          "height": 1920,
-          "sha256": "419f11ee2d44aae9aad2af7aa4fd7930cc17bdd82fa1024f69920353477c8140"
-        }
-      ]
-    },
-    "examples/showcase.lay": {
-      "fingerprint": "7c1df8434bd15cd06f2b9497e126831fa85f6665dcb3dfc09e9194399d7f01f9",
-      "dependencies": [
-        "examples/assets/icon.svg",
-        "examples/assets/photo.png",
-        "examples/components/card.lay",
-        "examples/components/materials.lay",
-        "examples/showcase.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/showcase-960.webp",
-          "width": 960,
-          "height": 1358,
-          "sha256": "6dbda35d38f9111d45bd16a8e924260f2ac3fcc5ef11bf7c2d3be6e8595696f8"
-        },
-        {
-          "file": "site/media/showcase-1920.webp",
-          "width": 1920,
-          "height": 2715,
-          "sha256": "e17a6e85eece286d241db4c3fed3c459eccf067ac9a8363827c2f05222dcacaa"
-        },
-        {
-          "file": "site/media/showcase-3840.webp",
-          "width": 3840,
-          "height": 5430,
-          "sha256": "bfbc12ba771ccfbe746fb191baf8bb212dfe9e4cbd505d96be869eaf1eb0c9b8"
-        }
-      ]
-    },
-    "examples/typography.lay": {
-      "fingerprint": "2b2b32beb0d93b814b97ecca263de7eed236ebc3b39d2f2ce58a40a86f9ef436",
-      "dependencies": [
-        "examples/typography.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/typography-960.webp",
-          "width": 960,
-          "height": 600,
-          "sha256": "243018997bc243ba1d71b8296cec3ae73a2be22c7f8bc1cea55244d23c6487be"
-        },
-        {
-          "file": "site/media/typography-1920.webp",
-          "width": 1920,
-          "height": 1200,
-          "sha256": "f652a617fa67ff855539d98bcfb76c86cbd1373e325a7eee41ee7c814717e1bf"
-        },
-        {
-          "file": "site/media/typography-3840.webp",
-          "width": 3840,
-          "height": 2400,
-          "sha256": "9e0be81204a8bf57a4f60c91e0e4064ced1fe187bfef1995e2702055e232c465"
-        }
-      ]
-    },
     "examples/unified.lay": {
       "fingerprint": "55c5ce70b3706e33074a7de3dffe28b56d845b7f22dac278424dd38fc2cb9467",
       "dependencies": [
@@ -7959,438 +8391,6 @@
           "width": 3840,
           "height": 2816,
           "sha256": "7867125eedf598d842bd33a5d6278eb6547df08061c0db4769c2e9c04dd04511"
-        }
-      ]
-    },
-    "examples/vector.lay": {
-      "fingerprint": "78b4f5cf9704aefd5ccc317e8f364b6af04a9702fdfabe95afff7764077771b9",
-      "dependencies": [
-        "examples/vector.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/vector-960.webp",
-          "width": 960,
-          "height": 640,
-          "sha256": "36455bc5ab9d31b5cb2c9dd02ad96f2b782e748dab79f2795547ff15fa8dcc83"
-        },
-        {
-          "file": "site/media/vector-1920.webp",
-          "width": 1920,
-          "height": 1280,
-          "sha256": "6c4e4549fe096c2d2cad787ab4ffa7d2c71d60dce2c6c87f8a3ea317e0763857"
-        },
-        {
-          "file": "site/media/vector-3840.webp",
-          "width": 3840,
-          "height": 2560,
-          "sha256": "615c07272b1b0ba23da645eb87e6f1deda007d8f6323fbea202e12c65905538b"
-        }
-      ]
-    },
-    "examples/animation/presentation.laydoc": {
-      "fingerprint": "73c1283e4ca0e133affe24fb1bf35dc0f7f51943f6b67bce26ae4426ea5802d1",
-      "dependencies": [
-        "examples/animation/motion.lcss",
-        "examples/animation/presentation.lay",
-        "examples/animation/presentation.laydoc",
-        "examples/animation/second.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/animation-presentation-960.webp",
-          "width": 960,
-          "height": 540,
-          "sha256": "c23411392096cebb3062c68417c7c710e72cc444717bc1fa91b0b8a747cf04f7"
-        },
-        {
-          "file": "site/media/animation-presentation-1920.webp",
-          "width": 1920,
-          "height": 1080,
-          "sha256": "4a30eb2089dd0a1cd434f5f186502c4509c0b6ed851f33e8739794136b87ca6b"
-        },
-        {
-          "file": "site/media/animation-presentation-3840.webp",
-          "width": 3840,
-          "height": 2160,
-          "sha256": "eb7b8262c7d2e983f66d96ef4547a6cb1005fb1254619c3d69ed5aef4f3fe678"
-        }
-      ]
-    },
-    "examples/animation/presenter/demo.laydoc": {
-      "fingerprint": "7c852c33efb0c3ccfc10470033d6d355cdf16cf64cabab4a1fc5f987343a9319",
-      "dependencies": [
-        "examples/animation/presenter/demo.laydoc",
-        "examples/animation/presenter/draw.lay",
-        "examples/animation/presenter/welcome.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/animation-presenter-demo-960.webp",
-          "width": 960,
-          "height": 540,
-          "sha256": "746e24581cba0fac48222465d01acd1a0c40bfcbd31e8c000dea4130fc2443fb"
-        },
-        {
-          "file": "site/media/animation-presenter-demo-1920.webp",
-          "width": 1920,
-          "height": 1080,
-          "sha256": "7d51d4a287e1dca4641406d67b48a15e43d9311df0ef6b9f6c171b4e7bd8df3b"
-        },
-        {
-          "file": "site/media/animation-presenter-demo-3840.webp",
-          "width": 3840,
-          "height": 2160,
-          "sha256": "600256c8a0772d3ffbb19c9027df2b9b8d79d7dd61a8a0721240e080be65d16a"
-        }
-      ]
-    },
-    "examples/animation/transitions/demo.laydoc": {
-      "fingerprint": "64d92a8118fdc6be4c081bf6284cd87f8120a5dd905e6a062d116c6b9f89de7d",
-      "dependencies": [
-        "examples/animation/transitions/assets/mask.png",
-        "examples/animation/transitions/demo.laydoc",
-        "examples/animation/transitions/pages/cube.lay",
-        "examples/animation/transitions/pages/curl.lay",
-        "examples/animation/transitions/pages/mask.lay",
-        "examples/animation/transitions/pages/start.lay",
-        "examples/animation/transitions/styles/transitions.lcss"
-      ],
-      "variants": [
-        {
-          "file": "site/media/animation-transitions-demo-960.webp",
-          "width": 960,
-          "height": 540,
-          "sha256": "1b1ae5566a9cff4951a2a9c698a9e17b0130d3f6b5b119771881e05ab1f6fabb"
-        },
-        {
-          "file": "site/media/animation-transitions-demo-1920.webp",
-          "width": 1920,
-          "height": 1080,
-          "sha256": "8c428e623bdc5d7b41ce96e3b2bcb36f7910bcb049893f28c1b9020e8e58b4f6"
-        },
-        {
-          "file": "site/media/animation-transitions-demo-3840.webp",
-          "width": 3840,
-          "height": 2160,
-          "sha256": "c97f1ea9c7f8e995c3d0b6e6ba2a12b6a8c106f5892e92d185d11b17b7a5194b"
-        }
-      ]
-    },
-    "examples/document/report.laydoc": {
-      "fingerprint": "6cb92bfce2485db2ceacecd4126bbf584322c8d21514de7d1baff0fe3cf178d9",
-      "dependencies": [
-        "examples/document/pages/cover.lay",
-        "examples/document/pages/results.lay",
-        "examples/document/pages/summary.lay",
-        "examples/document/report.laydoc"
-      ],
-      "variants": [
-        {
-          "file": "site/media/document-report-960.webp",
-          "width": 960,
-          "height": 540,
-          "sha256": "b2a46b02dda0a9e2a69f3fef3174ab8e4d82f165ee2852f138419e7035ef7ddc"
-        },
-        {
-          "file": "site/media/document-report-1920.webp",
-          "width": 1920,
-          "height": 1080,
-          "sha256": "ecbc715fea7379f19546e57f1cad49f8e0be2fd60d7d267478fef16770095949"
-        },
-        {
-          "file": "site/media/document-report-3840.webp",
-          "width": 3840,
-          "height": 2160,
-          "sha256": "9888b2a55ef116f6debe92dc1e01824c071c4504663054219598096be361f2ef"
-        }
-      ]
-    },
-    "examples/libraries/shared.laydoc": {
-      "fingerprint": "63c4c36eba2f45b75c98234f70b438bf14699bbfa48fdfb6209205e525aa96e0",
-      "dependencies": [
-        "examples/libraries/shared-page-1.lay",
-        "examples/libraries/shared-page-2.lay",
-        "examples/libraries/shared-theme.lcss",
-        "examples/libraries/shared.laydoc"
-      ],
-      "variants": [
-        {
-          "file": "site/media/libraries-shared-960.webp",
-          "width": 960,
-          "height": 624,
-          "sha256": "70d451d425e8f813d45226bc59d23a307a2cef2d0c9b9ddcf0fd18563a0bdae5"
-        },
-        {
-          "file": "site/media/libraries-shared-1920.webp",
-          "width": 1920,
-          "height": 1248,
-          "sha256": "1760b3e93f40251318f9e387fa79b61563ca67d16fa06d7fb031595bdb63c4a2"
-        },
-        {
-          "file": "site/media/libraries-shared-3840.webp",
-          "width": 3840,
-          "height": 2496,
-          "sha256": "f3f19ed41cd7ba677704da8627c22b0060e343e145d2892a42255b161c0582e6"
-        }
-      ]
-    },
-    "examples/manual/document-add.laydoc": {
-      "fingerprint": "9805fa9e07030055c7cd269fbda3e72cc70243cac72fe429ff7a13a5fecfcb59",
-      "dependencies": [
-        "examples/document/pages/cover.lay",
-        "examples/document/pages/results.lay",
-        "examples/manual/document-add.laydoc"
-      ],
-      "variants": [
-        {
-          "file": "site/media/manual-document-add-960.webp",
-          "width": 960,
-          "height": 540,
-          "sha256": "00878c0d0c2cea2421c5a5f8d8619a8b5f709e4f49b403ba710618d0c5b5133f"
-        },
-        {
-          "file": "site/media/manual-document-add-1920.webp",
-          "width": 1920,
-          "height": 1080,
-          "sha256": "afeb8105fee06adb1e578e1e8e75d7572e8d1584ad981af96031edfafdc618fb"
-        },
-        {
-          "file": "site/media/manual-document-add-3840.webp",
-          "width": 3840,
-          "height": 2160,
-          "sha256": "322302a1f6200481515f65bf7e7a9e7bdca284e4cc28d07d2d0545e492fc6f25"
-        }
-      ]
-    },
-    "examples/manual/document-play.laydoc": {
-      "fingerprint": "8eabea2548410069162b56813bf51f4b986aa604e6726b4b42a8afeedf519646",
-      "dependencies": [
-        "examples/document/pages/cover.lay",
-        "examples/document/pages/results.lay",
-        "examples/manual/document-play.laydoc",
-        "examples/media/music.wav"
-      ],
-      "variants": [
-        {
-          "file": "site/media/manual-document-play-960.webp",
-          "width": 960,
-          "height": 540,
-          "sha256": "b2a46b02dda0a9e2a69f3fef3174ab8e4d82f165ee2852f138419e7035ef7ddc"
-        },
-        {
-          "file": "site/media/manual-document-play-1920.webp",
-          "width": 1920,
-          "height": 1080,
-          "sha256": "ecbc715fea7379f19546e57f1cad49f8e0be2fd60d7d267478fef16770095949"
-        },
-        {
-          "file": "site/media/manual-document-play-3840.webp",
-          "width": 3840,
-          "height": 2160,
-          "sha256": "9888b2a55ef116f6debe92dc1e01824c071c4504663054219598096be361f2ef"
-        }
-      ]
-    },
-    "examples/manual/document.laydoc": {
-      "fingerprint": "6b1c2ff2556608fd051716e0e1a24678c65eff3457ec581d772dd7b1a5009376",
-      "dependencies": [
-        "examples/document/pages/cover.lay",
-        "examples/document/pages/results.lay",
-        "examples/manual/document.laydoc"
-      ],
-      "variants": [
-        {
-          "file": "site/media/manual-document-960.webp",
-          "width": 960,
-          "height": 540,
-          "sha256": "b2a46b02dda0a9e2a69f3fef3174ab8e4d82f165ee2852f138419e7035ef7ddc"
-        },
-        {
-          "file": "site/media/manual-document-1920.webp",
-          "width": 1920,
-          "height": 1080,
-          "sha256": "ecbc715fea7379f19546e57f1cad49f8e0be2fd60d7d267478fef16770095949"
-        },
-        {
-          "file": "site/media/manual-document-3840.webp",
-          "width": 3840,
-          "height": 2160,
-          "sha256": "9888b2a55ef116f6debe92dc1e01824c071c4504663054219598096be361f2ef"
-        }
-      ]
-    },
-    "examples/manual/page.laydoc": {
-      "fingerprint": "f0f562a5f560855c89d32d89c7408cc65fef61eab0185700cc7719e6899142b9",
-      "dependencies": [
-        "examples/document/pages/cover.lay",
-        "examples/manual/page.laydoc"
-      ],
-      "variants": [
-        {
-          "file": "site/media/manual-page-960.webp",
-          "width": 960,
-          "height": 540,
-          "sha256": "b2a46b02dda0a9e2a69f3fef3174ab8e4d82f165ee2852f138419e7035ef7ddc"
-        },
-        {
-          "file": "site/media/manual-page-1920.webp",
-          "width": 1920,
-          "height": 1080,
-          "sha256": "ecbc715fea7379f19546e57f1cad49f8e0be2fd60d7d267478fef16770095949"
-        },
-        {
-          "file": "site/media/manual-page-3840.webp",
-          "width": 3840,
-          "height": 2160,
-          "sha256": "9888b2a55ef116f6debe92dc1e01824c071c4504663054219598096be361f2ef"
-        }
-      ]
-    },
-    "examples/manual/transition.laydoc": {
-      "fingerprint": "b78ff87301ecb450a373b399f52de72c5428499444bd44605ac16502168d525f",
-      "dependencies": [
-        "examples/document/pages/cover.lay",
-        "examples/document/pages/results.lay",
-        "examples/manual/transition.laydoc"
-      ],
-      "variants": [
-        {
-          "file": "site/media/manual-transition-960.webp",
-          "width": 960,
-          "height": 540,
-          "sha256": "b2a46b02dda0a9e2a69f3fef3174ab8e4d82f165ee2852f138419e7035ef7ddc"
-        },
-        {
-          "file": "site/media/manual-transition-1920.webp",
-          "width": 1920,
-          "height": 1080,
-          "sha256": "ecbc715fea7379f19546e57f1cad49f8e0be2fd60d7d267478fef16770095949"
-        },
-        {
-          "file": "site/media/manual-transition-3840.webp",
-          "width": 3840,
-          "height": 2160,
-          "sha256": "9888b2a55ef116f6debe92dc1e01824c071c4504663054219598096be361f2ef"
-        }
-      ]
-    },
-    "examples/media/controls.laydoc": {
-      "fingerprint": "88c594995537b3f5008560fbeeb673c062eb87fafb910e4b97047eb063cb7b16",
-      "dependencies": [
-        "examples/media/controls.lay",
-        "examples/media/controls.laydoc",
-        "examples/media/controls.mp4",
-        "examples/media/music.wav",
-        "examples/media/second.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/media-controls-960.webp",
-          "width": 960,
-          "height": 732,
-          "sha256": "74e3068b485b14ff9e11a64d7cb4a9c66fa12f0999dceef0dcee0011ab94a67c"
-        },
-        {
-          "file": "site/media/media-controls-1920.webp",
-          "width": 1920,
-          "height": 1464,
-          "sha256": "2a241bb660ac7e8a8f9b60f745987301993acc9837640d9eeab5cd11a0ad9ae0"
-        },
-        {
-          "file": "site/media/media-controls-3840.webp",
-          "width": 3840,
-          "height": 2928,
-          "sha256": "2c61a6db151f401beaac6cd75cfa425fe0cda15586f1b26b323479137215f130"
-        }
-      ]
-    },
-    "examples/media/deck.laydoc": {
-      "fingerprint": "63e21f1f584fb4a540b818fd7111a456daed3720b104413adff0959650c2f261",
-      "dependencies": [
-        "examples/media/deck.laydoc",
-        "examples/media/demo.mp4",
-        "examples/media/first.lay",
-        "examples/media/music.wav",
-        "examples/media/second.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/media-deck-960.webp",
-          "width": 960,
-          "height": 624,
-          "sha256": "e113e4c9d7cff1aad201802dae59fb90745dd3169010792f94a82d30ff04b8c8"
-        },
-        {
-          "file": "site/media/media-deck-1920.webp",
-          "width": 1920,
-          "height": 1248,
-          "sha256": "adba3374d3145c0d265ca34b3c4c49b4430d4a51bf0871163ade6675eb6350c9"
-        },
-        {
-          "file": "site/media/media-deck-3840.webp",
-          "width": 3840,
-          "height": 2496,
-          "sha256": "fdde026c92523f4d163f483097a13fb6ef3f350cdcc880e0e9c72cd5ce0c7646"
-        }
-      ]
-    },
-    "examples/media/powerpoint.laydoc": {
-      "fingerprint": "d5027afaad612ffdd31e6a7f8fc4d27d900d5590576e49de54b83bec700c413d",
-      "dependencies": [
-        "examples/media/controls.mp4",
-        "examples/media/music.wav",
-        "examples/media/powerpoint-end.lay",
-        "examples/media/powerpoint.lay",
-        "examples/media/powerpoint.laydoc"
-      ],
-      "variants": [
-        {
-          "file": "site/media/media-powerpoint-960.webp",
-          "width": 960,
-          "height": 732,
-          "sha256": "db71bb10bc3027462cc72445189238483873b0f44bd49c76e9437fb028f1a0da"
-        },
-        {
-          "file": "site/media/media-powerpoint-1920.webp",
-          "width": 1920,
-          "height": 1464,
-          "sha256": "52950de0c364a9d9fa22d4623c5de1b2e2c8bed1ec3787614848b9255aff8210"
-        },
-        {
-          "file": "site/media/media-powerpoint-3840.webp",
-          "width": 3840,
-          "height": 2928,
-          "sha256": "22dbdf0e3028f9c9b4695d9df1a8ec72d00ee3aec4fd47cd135abb80aa6827ae"
-        }
-      ]
-    },
-    "examples/recipes/deck/briefing.laydoc": {
-      "fingerprint": "73b100293ea55bb328987fb3546c406d699bc1dfe967bbc500c80d7b58e6f076",
-      "dependencies": [
-        "examples/recipes/deck/briefing.laydoc",
-        "examples/recipes/deck/profile.csv",
-        "examples/recipes/deck/profile.lay",
-        "examples/recipes/deck/question.lay"
-      ],
-      "variants": [
-        {
-          "file": "site/media/recipes-deck-briefing-960.webp",
-          "width": 960,
-          "height": 540,
-          "sha256": "e5b786fcd2215177919ba20bb1740418516ac4f55c1f9282d6ec4fbfb5b6d148"
-        },
-        {
-          "file": "site/media/recipes-deck-briefing-1920.webp",
-          "width": 1920,
-          "height": 1080,
-          "sha256": "34f08baa61f795fdc328a02dfc31c100a5343ca29d6c1e1886664f795d341465"
-        },
-        {
-          "file": "site/media/recipes-deck-briefing-3840.webp",
-          "width": 3840,
-          "height": 2160,
-          "sha256": "ebfb73af5c7da716870fc9890bc744da438508480e997a8c1b6e9d03954c2697"
         }
       ]
     },

@@ -21,7 +21,7 @@ chart.errorbar(x=time, y=response, yerr=sigma, color="#333333")
 chart.scatter(x=time, y=response, marker=circle, marker_size=3 pt,
               color="#ffffff", marker_border_color="#333333",
               marker_border_width=0.6 pt, label="Sample")
-chart.legend(position=(23 mm, 26 mm), font_size=7 pt, background="#ffffff")
+chart.legend(position=top_left, font_size=7 pt, background="#ffffff")
 
 # The outer plot matches the final figure size. Its internal data box
 # controls the physical extent of the axes independently of the legend.

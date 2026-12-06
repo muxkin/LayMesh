@@ -1,13 +1,26 @@
-# Plot geometry and data
+# Plot geometry, layers and scientific typography
 
-[Curve with measurement uncertainties](../examples/curve.lay) keeps the model line, raw points and measurement errors in separate layers. Its marker outline and line pattern remain legible in grayscale. Okabe–Ito blue and vermilion are useful contrasting series colors. For more categories, query the `palette` symbol and try the `tab10` palette with the required count.
+[Curve with measurement uncertainties](../examples/curve.lay) separates the model line, open markers, and error bars into distinct layers with `frame=box` (full 4-sided border, ticks on bottom/left only) and semantic legend placement (`position=top_left`). Okabe–Ito blue (`#0072b2`) and vermilion (`#d55e00`) stay distinguishable in grayscale; for more series, query `palette` or `cmap`.
 
-[CSV means and uncertainties](../examples/bars.lay) reads [counts.csv](../examples/assets/counts.csv) by column name. Keep axis coordinates, bar widths in data units, measurements and errors unitless in the DSL. Put their scientific units in the axis labels. Marker size is a physical diameter or side length. It is independent of the data scale.
+[CSV means and uncertainties](../examples/bars.lay) reads [counts.csv](../examples/assets/counts.csv) via `table(src=...)` by column name. Keep axis ranges, ticks, `positions`, `values`, `data_width`, `baseline`, and `chart.data(...)` coordinates unitless in the DSL and put scientific units in axis labels. `marker_size` is a physical bounding-box diameter or side length, never area.
 
-[Four aligned panels](../examples/grid.lay) builds every data rectangle from one box and places subsequent panels by their data-area anchors. Equal outer plot sizes alone do not align spines when tick labels or axis titles differ. Use either an explicit data rectangle or outer margins. Leave room outside the axes for the longest labels.
+[Four aligned panels](../examples/grid.lay) assigns every subplot the same `plot_area=box(...)` and aligns neighbors through `plot_top_right` and `plot_bottom_left`. Never rely on equal outer `plot` sizes alone when tick-label widths vary. `margins` and `plot_area` are mutually exclusive.
 
-## Scientific labels
+## Advanced plot layers (look up exact args via `lookup_api.py`)
 
-Use a font family list such as `["DejaVu Sans", "Noto Sans CJK SC"]` when a figure mixes Latin and Chinese labels. Supply the fonts on the machine that renders the figure. Inline math in a normal text string uses dollar delimiters. A raw text string keeps these delimiters literal. A formula constructor accepts raw LaTeX. Use `\bm` for bold math variables and `\mathbf` for upright bold letters. Text font weight controls surrounding ordinary text.
+- **Secondary axes & breaks**: Add named axes with `p.add_axis(...)` and bind series with `x_axis` / `y_axis`. Use `breaks` + `break_gap` + `segment_lengths` on `axis(...)` for broken axes.
+- **Scientific notation & log scales**: Query `axis` for `scale` (`linear` / `log` / `symlog`), `minor_ticks`, `notation` (`plain` / `scientific` / `offset`), `exponent`, `format`, `exponent_offset`, and `label_offset`.
+- **Heatmaps, contours & shared colorbars**: Combine `color_scale`, `p.heatmap`, `p.contour`, `p.contourf`, and standalone `colorbar` or `legend` materials placed with `page.add(...)`.
+- **Distributions, polar & radar**: Query `plot.hist`, `plot.boxplot`, `plot.violin`, `plot.ecdf`, `plot.step`, `plot.area`, and `plot` (`projection` for `polar` / `radar`).
+- **Data-coordinate annotations**: Place callouts after `chart = page.add(p, ...)` using `target=chart.data(x=..., y=...)`.
 
-Use the offline lookup for exact axis, series and error bar signatures. Review both the native PNG and the final journal-size vector output.
+## Scientific labels and math bolding
+
+Use an ordered `font_family` fallback such as `["DejaVu Sans", "Noto Sans CJK SC"]` when mixing Latin and CJK text (ensure the fonts exist on the rendering host). In normal strings `"..."`, `$...$` renders inline LaTeX math (and preserves backslashes inside `$...$`); `r"..."` on `text(...)` disables auto math, whereas `formula(r"...")` always renders LaTeX.
+
+Outer `font_weight=700` bolds surrounding plain text only—never math glyphs. Inside math, use `\bm{...}` for bold italic variables and `\mathbf{...}` for bold upright letters/subscripts. Wrapping `\mathrm{Cu}` inside `\bm{...}` stays regular weight; write:
+
+```lay fragment
+# Outer font_weight bolds "(eV/atom)"; \bm and \mathbf bold the math symbols
+lbl = text("$\bm{E}^{\bm{f},\mathbf{DFT}}$ (eV/atom)", font_weight=700)
+```

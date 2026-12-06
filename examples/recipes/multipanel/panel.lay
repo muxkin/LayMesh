@@ -12,9 +12,8 @@ export function response(x, y, colour) {
   return panel
 }
 
-# Place a panel label relative to the data origin, including after reflow.
-export function label(page, chart, content) {
-  return page.add(text(content, font_family="DejaVu Sans", font_size=9 pt,
-                font_weight="bold", color="#162d42"),
-           target=chart.plot_top_left, offset=(0 mm, -6 mm))
+# Return a reusable panel label material; callers place it via page.add(...).
+export function label(content) {
+  return text(content, font_family="DejaVu Sans", font_size=9 pt,
+              font_weight="bold", color="#162d42")
 }

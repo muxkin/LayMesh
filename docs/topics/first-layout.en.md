@@ -18,7 +18,7 @@ Source · [add.lay](../../examples/manual/add.lay)
 
 <!-- /example -->
 
-Place the second instance using target=first.bottom_right and offset=(3mm,3mm). Align a title’s center to a card’s center so font changes preserve the relationship.
+The example above places the second instance at `target=a.bottom_right` with `offset=(3mm,3mm)`; the example below aligns a second card to `left.top_right` and centers the title on `left.center` so font changes preserve the relationship.
 
 <!-- example:examples/hello.lay -->
 

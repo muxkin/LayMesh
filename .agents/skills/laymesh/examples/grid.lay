@@ -3,13 +3,15 @@ page = canvas(name="Matched response panels", size=(174 mm, 113 mm),
               font_family="DejaVu Sans", background="#ffffff")
 panel_w = 82 mm
 panel_h = 50 mm
-gutter_x = 4 mm
-gutter_y = 6 mm
-data_box = box(offset=(13 mm, 7 mm), size=(61 mm, 30 mm))
+data_w = 61 mm
+data_h = 30 mm
+gap_x = 25 mm
+gap_y = 26 mm
+data_box = box(offset=(13 mm, 7 mm), size=(data_w, data_h))
 style = plot_style(tick_font_size=7 pt, label_font_size=8 pt)
 
 function panel(values, color) {
-    chart = plot(size=(panel_w, panel_h), plot_area=data_box, style=style,
+    chart = plot(size=(panel_w, panel_h), plot_area=data_box, frame=box, style=style,
                  x=axis(label="Time (s)", range=(0, 3), ticks=[0, 1, 2, 3]),
                  y=axis(label="Yield (%)", range=(0, 100), ticks=[0, 50, 100]))
     chart.line(x=[0, 1, 2, 3], y=values, marker=circle,
@@ -17,20 +19,19 @@ function panel(values, color) {
     return chart
 }
 
-function tag(frame, label) {
-    return page.add(text(label, font_size=8 pt, font_weight=700),
-                    anchor=bottom_left, target=frame.plot_top_left, offset=(0 mm, -1 mm))
+function tag(label) {
+    return text(label, font_size=8 pt, font_weight=700)
 }
 
 a = page.add(panel([8, 26, 49, 60], "#0072b2"), offset=(2 mm, 3 mm))
 b = page.add(panel([12, 38, 62, 80], "#d55e00"),
-             anchor=plot_top_left, target=a.plot_top_left, offset=(panel_w + gutter_x, 0 mm))
+             anchor=plot_top_left, target=a.plot_top_right, offset=(gap_x, 0 mm))
 c = page.add(panel([7, 15, 28, 44], "#009e73"),
-             anchor=plot_top_left, target=a.plot_top_left, offset=(0 mm, panel_h + gutter_y))
+             anchor=plot_top_left, target=a.plot_bottom_left, offset=(0 mm, gap_y))
 d = page.add(panel([9, 35, 74, 92], "#594c86"),
-             anchor=plot_top_left, target=c.plot_top_left, offset=(panel_w + gutter_x, 0 mm))
+             anchor=plot_top_left, target=c.plot_top_right, offset=(gap_x, 0 mm))
 
-a_tag = tag(a, "(a) Initial")
-b_tag = tag(b, "(b) Heated")
-c_tag = tag(c, "(c) Quenched")
-d_tag = tag(d, "(d) Aged")
+page.add(tag("(a) Initial"), anchor=bottom_left, target=a.plot_top_left, offset=(0 mm, -1 mm))
+page.add(tag("(b) Heated"), anchor=bottom_left, target=b.plot_top_left, offset=(0 mm, -1 mm))
+page.add(tag("(c) Quenched"), anchor=bottom_left, target=c.plot_top_left, offset=(0 mm, -1 mm))
+page.add(tag("(d) Aged"), anchor=bottom_left, target=d.plot_top_left, offset=(0 mm, -1 mm))

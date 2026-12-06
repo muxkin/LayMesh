@@ -1,17 +1,29 @@
 # Language and placement
 
-A constructor creates material that can be reused. An `add` call positions it and returns the instance whose anchors can guide subsequent placements. The [reaction scheme](../examples/schematic.lay) builds two reusable groups, places them, then connects their facing sides. Assign a standalone constructor result to a variable or pass it directly to the container. A bare constructor expression can raise `E_STATEMENT`.
+A constructor creates reusable material. An `add` call positions it and returns a placed instance whose anchors guide subsequent placements. The [reaction scheme](../examples/schematic.lay) builds two reusable `group()` materials, places them, and connects their facing sides. Assign standalone constructor results to a variable or pass them directly to `add` / `page.add`; bare expressions raise `E_STATEMENT`.
 
-An explicit canvas defaults to 96 layout DPI. The shorthand that starts with a top-level placement creates a transparent 160 × 90 mm canvas at 300 layout DPI. Specify the layout DPI when the source uses pixel lengths and the conversion matters. Geometry defaults to mm and type sizes and line widths default to pt. Using explicit physical units makes the intended scale clear.
+An explicit `canvas(...)` defaults to `layout_dpi=96`. Starting directly with a top-level `add(...)` creates a transparent 160 × 90 mm canvas at `layout_dpi=300`. Set `layout_dpi` explicitly whenever the source uses `px` lengths. Geometry defaults to `mm`, while typography and stroke widths default to `pt`.
 
-## Position and orientation
+## Position, anchors and orientation
 
-Choose the anchor on the new object and the target on an already placed instance in the same container. Rotation uses the instance center. The tangent angle on a path anchor can orient a label along the path. Use `python scripts/lookup_api.py add` for accepted placement options.
+Place new instances by pairing `anchor` on the new object (default `top_left`) with `target` on the container or an earlier placed instance in the same container (9 standard anchors: `top_left`, `top_center`, `top_right`, `middle_left`, `center`, `middle_right`, `bottom_left`, `bottom_center`, `bottom_right`). `rotation` rotates clockwise about the instance center; a path anchor's tangent angle can orient labels along curves. Query `python scripts/lookup_api.py add` for all placement options.
 
-Use `bounds` for the layout box, `path` for the logical outline, and `ink` for rendered extent. A rotated box corner can lie outside the shape's actual outline. Query the path when a connector must touch the contour. Offsets in a path anchor's target frame follow its tangent and normal.
+Use `bounds` for the layout box, `path` for the logical outline, and `ink` for rendered extent. A rotated box corner can lie outside the shape's contour; query `path` when connectors must meet the actual outline. Offsets in a path anchor's `target` frame follow its tangent and left normal.
 
-## Reuse
+## Reuse, control flow and modules
 
-A function can return a group after adding its children, as in the [reaction scheme](../examples/schematic.lay). A group's bounds are derived from its children. Place the finished material as many times as the layout needs. Finish adding children or plot layers before the first placement.
+Write helper functions so they build and return a reusable `group()`, `plot()`, or `text()` material—then place the result with `page.add(helper(...), ...)`. A `group()` takes no `size` parameter; its bounds come from its children. Finish adding all children or plot layers before the first placement (`E_GROUP` / `E_PLOT`).
 
-Imports, table paths and image paths resolve relative to the source that declares them. Keep a module alongside its local assets when moving a figure. Functions and loops use braces. List append and dictionary update return values which can be reassigned.
+Control flow uses braces (`function f(x) { return x }`, `for i, v in enumerate(xs) { ... }`, `if cond { ... } else { ... }`). Built-ins include `range`, `len`, `enumerate`, `zip`, `dict`, `append`. `append(xs, item)` and `d.update({...})` are immutable and return new collections—always reassign the result.
+
+Modules use JS-style `export` / `import` (not Python `from ... import`):
+
+```lay fragment
+# panel.lay
+export function tag(label) { return text(label, font_weight=700) }
+
+# figure.lay
+import { tag as panel_tag } from "./panel.lay"
+```
+
+Imports, `table`, `array`, `image`, and font paths resolve relative to the `.lay` file that declares them.
