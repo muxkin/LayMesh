@@ -142,6 +142,43 @@ fn import_alias_edits_removal() {
     assert!(s.signature("examples/figure.lay", input.len()).is_null());
 }
 #[test]
+fn python_import_alias_edits_removal() {
+    let mut s = LanguageService::new("en");
+    let input =
+        "from \"./lib/card.lay\" import (\n  card as tile,\n  accent,\n)\nvalue=tile(\"x\", ";
+    s.update("examples/figure.lay", input);
+    s.update("examples/lib/card.lay", LIB);
+    assert_eq!(
+        s.signature("examples/figure.lay", input.len())["parameters"][1]["name"],
+        "size"
+    );
+    assert_eq!(
+        s.definition("examples/figure.lay", input.rfind("tile").unwrap() + 1)["uri"],
+        "examples/lib/card.lay"
+    );
+    assert_eq!(
+        s.definition("examples/figure.lay", input.find("./lib/card.lay").unwrap() + 3)["uri"],
+        "examples/lib/card.lay"
+    );
+    assert!(
+        s.hover("examples/figure.lay", input.find("accent").unwrap() + 2)["contents"]
+            .as_str()
+            .unwrap()
+            .contains("color")
+    );
+    s.update(
+        "examples/lib/card.lay",
+        &LIB.replace("Physical size", "Panel dimensions")
+            .replace("(40, 25)", "(50, 30)"),
+    );
+    assert_eq!(
+        s.signature("examples/figure.lay", input.len())["parameters"][1]["default"],
+        "(50, 30)"
+    );
+    s.remove("examples/lib/card.lay");
+    assert!(s.signature("examples/figure.lay", input.len()).is_null());
+}
+#[test]
 fn incomplete_nested_defaults_and_shadowing() {
     let mut s = LanguageService::new("en");
     let input =

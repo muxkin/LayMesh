@@ -87,7 +87,7 @@ export function titled_panel(title) {
 
 ```lay
 # Gallery: containers / module-import
-import { card } from "./card-component.lay"
+from "./card-component.lay" import card
 page = canvas(name="Imported component", size=(120 mm, 80 mm), background="#f7f9fc")
 font = "DejaVu Sans"
 heading = text(content="Imported component", font_family=font, font_size=14 pt, color="#203864")

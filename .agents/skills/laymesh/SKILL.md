@@ -39,7 +39,7 @@ python scripts/lookup_api.py --search shadow
 - **Keep plot data unitless.** Never attach `mm` or `pt` to `range`, `ticks`, `positions`, `values`, `data_width`, `baseline`, or `chart.data(...)`. Use `frame=box` for 4-sided borders with ticks on bottom/left only.
 - **Explicit vs. implicit canvas DPI.** Explicit `canvas(...)` defaults to `layout_dpi=96`; omitting `canvas(...)` and calling top-level `add(...)` creates a transparent `160 × 90 mm` canvas at `layout_dpi=300`.
 - **Math bolding.** `font_weight=700` bolds surrounding plain text only—never math glyphs. Inside math, use `\bm{...}` (bold italic) and `\mathbf{...}` (bold upright). Do not wrap `\mathrm{Cu}` inside `\bm{...}`; write `\bm{x}_{\mathbf{Cu}}`.
-- **Module syntax is JS-style, not Python.** Declare exports with `export function ...` and import with `import { name } from "./file.lay"` (never Python `from ... import`).
+- **Prefer Python-style module imports.** Declare exports with `export function ...` (or `export name = ...`) and import with `from "./file.lay" import name, other as alias` (or parenthesized multi-line `from "./file.lay" import (...)`). JS-style `import { name } from "./file.lay"` also remains supported for compatibility.
 - **Immutable collections.** `append(xs, item)` and `d.update({...})` return new values; always reassign the result.
 - **LCSS precedence.** Explicit `.lay` parameters always override `.lcss` rules (even `!important`). Omit the inline parameter when a class should own it; load stylesheets with singular `stylesheet="..."` (or a list, including `"@laymesh/bootstrap.css"` etc.).
 

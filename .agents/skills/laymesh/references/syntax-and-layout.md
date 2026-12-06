@@ -16,14 +16,14 @@ Write helper functions so they build and return a reusable `group()`, `plot()`, 
 
 Control flow uses braces (`function f(x) { return x }`, `for i, v in enumerate(xs) { ... }`, `if cond { ... } else { ... }`). Built-ins include `range`, `len`, `enumerate`, `zip`, `dict`, `append`. `append(xs, item)` and `d.update({...})` are immutable and return new collections—always reassign the result.
 
-Modules use JS-style `export` / `import` (not Python `from ... import`):
+Modules declare exports with `export` and prefer Python-style `from "..." import ...` (including parenthesized multi-line lists; JS-style `import { ... } from "..."` also remains supported for compatibility):
 
 ```lay fragment
 # panel.lay
 export function tag(label) { return text(label, font_weight=700) }
 
 # figure.lay
-import { tag as panel_tag } from "./panel.lay"
+from "./panel.lay" import tag as panel_tag
 ```
 
 Imports, `table`, `array`, `image`, and font paths resolve relative to the `.lay` file that declares them.

@@ -5,7 +5,7 @@
 <!-- example:examples/recipes/multipanel/figure.lay -->
 
 ```lay
-import { response, label } from "./panel.lay"
+from "./panel.lay" import response, label
 
 # Four illustrative time series, prepared at a double-column width.
 page = canvas(name="Fraction versus holding time", size=(178 mm, 122 mm), background="#ffffff")

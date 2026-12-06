@@ -1,6 +1,6 @@
 # Authored on a 297 x 420 mm grid, then uniformly scaled to a 16 cm page.
-import { photo, icon } from "./components/materials.lay"
-import { card } from "./components/card.lay"
+from "./components/materials.lay" import photo, icon
+from "./components/card.lay" import card
 
 scale = 160 / 297
 page = canvas(name="LayMesh layout atlas", size=(16 cm, 420 mm * scale), background="#ffffff")

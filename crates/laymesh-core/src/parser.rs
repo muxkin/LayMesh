@@ -454,6 +454,9 @@ impl<'a> Parser<'a> {
                 self.need("{")?;
                 let mut names = vec![];
                 loop {
+                    if self.peek() == "}" && !names.is_empty() {
+                        break;
+                    }
                     let n = self.ident()?;
                     let a = if self.eat("as") {
                         self.ident()?
@@ -472,6 +475,33 @@ impl<'a> Parser<'a> {
                     return Err(self.err("Expected module path"));
                 }
                 StmtKind::Import(names, decode(&t.text, self.file, t.loc)?.0)
+            }
+            "from" if self.ts.get(self.i + 1).is_some_and(|t| t.string) => {
+                self.take();
+                let t = self.take();
+                let path = decode(&t.text, self.file, t.loc)?.0;
+                self.need("import")?;
+                let paren = self.eat("(");
+                let mut names = vec![];
+                loop {
+                    if paren && self.peek() == ")" && !names.is_empty() {
+                        break;
+                    }
+                    let n = self.ident()?;
+                    let a = if self.eat("as") {
+                        self.ident()?
+                    } else {
+                        n.clone()
+                    };
+                    names.push((n, a));
+                    if !self.eat(",") {
+                        break;
+                    }
+                }
+                if paren {
+                    self.need(")")?;
+                }
+                StmtKind::Import(names, path)
             }
             "function" => {
                 self.take();

@@ -539,7 +539,7 @@ impl Layout<'_> {
                     .is_some_and(|b| b.is_ascii_alphabetic() || *b == b'_')
                 && !matches!(
                     p.text.as_str(),
-                    "return" | "for" | "if" | "while" | "in" | "and" | "or" | "not"
+                    "return" | "for" | "if" | "while" | "in" | "and" | "or" | "not" | "import"
                 ))
                 || matches!(p.text.as_str(), ")" | "]" | "}")
             {

@@ -71,7 +71,7 @@ Finish group contents before placing the group on a canvas. Groups can be reused
 
 ## Functions and modules
 
-function encapsulates computation or material composition. Component .lay files export variables/functions; the entry imports selected names and may rename them.
+function encapsulates computation or material composition. Component .lay files export variables/functions; the entry imports selected names with the recommended Python-style `from "./mod.lay" import a, b as c` (or parenthesized multi-line `from "./mod.lay" import (...)`), while JS-style `import { a, b as c } from "./mod.lay"` remains supported for compatibility.
 
 Functions may accept sizes, titles or cap variables and return material or groups. Predefined variables also work in modules, with user/module bindings taking priority. Resource paths are relative to the module file.
 
@@ -79,7 +79,7 @@ Functions may accept sizes, titles or cap variables and return material or group
 
 ```lay
 # Gallery: containers / module-import
-import { card } from "./card-component.lay"
+from "./card-component.lay" import card
 page = canvas(name="Imported component", size=(120 mm, 80 mm), background="#f7f9fc")
 font = "DejaVu Sans"
 heading = text(content="Imported component", font_family=font, font_size=14 pt, color="#203864")

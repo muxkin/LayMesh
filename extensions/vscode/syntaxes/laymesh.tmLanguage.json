@@ -149,7 +149,7 @@
     },
     {
       "name": "keyword.control",
-      "match": "\\b(?:if|else|for|in|not|and|or|while|function|return|import|export|from|break|continue|style)\\b"
+      "match": "\\b(?:if|else|for|in|not|and|or|while|function|return|import|export|from|as|break|continue|style)\\b"
     },
     {
       "name": "constant.language",

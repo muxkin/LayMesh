@@ -1,4 +1,4 @@
-import { card } from "./components/card.lay"
+from "./components/card.lay" import card
 
 page = canvas(name="LayMesh components", size=(180 mm, 90 mm), background="#ffffff")
 spacing = 58 mm

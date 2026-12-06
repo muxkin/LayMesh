@@ -10,7 +10,7 @@
     "version": 3,
     "engine": "rust-skia-ratex"
   },
-  "engine": "fa8a131d67b313037a2817134519e0638840fa6220803819c230f68905b1c0ed",
+  "engine": "45754ce00aa8ba44582bfe396bf8f40100974c2e2c63af798cf293dbe6f80241",
   "items": {
     "examples/gallery/images/png.lay": {
       "fingerprint": "a70af5c46afeb2c3544125c9a6ce75c01033e1a34d3ebdf00779bef43770d8e8",
@@ -621,7 +621,7 @@
       ]
     },
     "examples/gallery/containers/module-import.lay": {
-      "fingerprint": "364e5ebdcc79ffd3581ad799b59be64023241b6ee67fb3848560f1f6331f3e8d",
+      "fingerprint": "ad1290e6ade105daa6834c80f7dd5aef70ccd6cfe9ea0c55a9541c0c44de206e",
       "dependencies": [
         "examples/gallery/containers/card-component.lay",
         "examples/gallery/containers/module-import.lay"
@@ -1928,7 +1928,7 @@
       ]
     },
     "examples/scripted.lay": {
-      "fingerprint": "979e07f692139ad92c87549d4833bb06bc7c86cb389a01f57ae2b88af7e97595",
+      "fingerprint": "c04ece9186c080a2cf2f8a6c78dafbcb92b5146d47e1931a821180d1f892aba9",
       "dependencies": [
         "examples/assets/icon.svg",
         "examples/assets/photo.png",
@@ -2036,7 +2036,7 @@
       ]
     },
     "examples/showcase.lay": {
-      "fingerprint": "7c1df8434bd15cd06f2b9497e126831fa85f6665dcb3dfc09e9194399d7f01f9",
+      "fingerprint": "64439538252ff013abc464530b8e2adf86d9a6506ac0e6d0113504e88189892c",
       "dependencies": [
         "examples/assets/icon.svg",
         "examples/assets/photo.png",
@@ -2120,7 +2120,7 @@
       ]
     },
     "examples/recipes/multipanel/figure.lay": {
-      "fingerprint": "ffd52171642174fd812bf3c3bba87ae02c0160d1a9c26667da1c96ed4b7aeb6a",
+      "fingerprint": "8514b1f301b7b5c80269c2e4c089ee84ff5d89c8ffdd3b67cdf75fb08e0d1ce7",
       "dependencies": [
         "examples/recipes/multipanel/figure.lay",
         "examples/recipes/multipanel/fraction.csv",

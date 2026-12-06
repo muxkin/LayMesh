@@ -161,7 +161,7 @@ The language supports assignment and reassignment, `if / else if / else`, `for .
 <!-- example:examples/scripted.lay static -->
 
 ```lay
-import { card } from "./components/card.lay"
+from "./components/card.lay" import card
 
 page = canvas(name="LayMesh components", size=(180 mm, 90 mm), background="#ffffff")
 spacing = 58 mm
@@ -179,7 +179,7 @@ Source · [scripted.lay](../examples/scripted.lay) · Dependencies · [icon.svg]
 
 <!-- /example -->
 
-Imports must be local relative `.lay` paths. Modules use `export` for constants, materials, groups, or functions and may import further modules; imported names are read-only. The entry canvas must exist before imported values are used. A component module cannot create or draw on the entry canvas. Missing exports and import cycles are errors. See [scripted.lay](../examples/scripted.lay) and [card.lay](../examples/components/card.lay).
+Python-style `from "./mod.lay" import a, b as c` (including parenthesized multi-line `from "./mod.lay" import (a, b as c,)`) is the recommended import form; JS-style `import { a, b as c } from "./mod.lay"` remains supported for compatibility. Imports must be local relative `.lay` paths. Modules use `export` for constants, materials, groups, or functions and may import further modules; imported names are read-only. The entry canvas must exist before imported values are used. A component module cannot create or draw on the entry canvas. Missing exports and import cycles are errors. See [scripted.lay](../examples/scripted.lay) and [card.lay](../examples/components/card.lay).
 
 ## 6. Export and diagnostics
 

@@ -122,6 +122,20 @@ fn imports_selectors_and_css_whitespace_retain_meaning() {
         None,
     );
     assert_eq!(result, "import {a as b, c} from './lib.lay'\nx = 1");
+    let py = format(
+        "test.lay",
+        "from './lib.lay' import a as b,c\nx=1",
+        options(),
+        None,
+    );
+    assert_eq!(py, "from './lib.lay' import a as b, c\nx = 1");
+    let py_paren = format(
+        "test.lay",
+        "from './lib.lay' import (a as b,c,)\nx=1",
+        options(),
+        None,
+    );
+    assert_eq!(py_paren, "from './lib.lay' import (a as b, c,)\nx = 1");
 }
 #[test]
 fn units_and_in_operator_keep_ast_meaning() {

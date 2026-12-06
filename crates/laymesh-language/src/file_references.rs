@@ -359,4 +359,16 @@ mod tests {
         assert_eq!(refs[0]["suffix"], "#1");
         assert_eq!(refs[1]["dynamic"], true);
     }
+    #[test]
+    fn python_and_js_module_imports_emit_file_references() {
+        let uri = "/project/main.lay";
+        let source = "from \"./lib/a.lay\" import first\nimport { second } from \"./lib/b.lay\"\n";
+        let mut s = LanguageService::default();
+        s.documents.insert(uri.into(), source.into());
+        let refs = references(&s, uri);
+        let refs = refs.as_array().unwrap();
+        assert_eq!(refs.len(), 2, "{refs:?}");
+        assert_eq!(refs[0]["target"], "/project/lib/a.lay");
+        assert_eq!(refs[1]["target"], "/project/lib/b.lay");
+    }
 }

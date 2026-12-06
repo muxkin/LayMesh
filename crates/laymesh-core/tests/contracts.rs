@@ -227,10 +227,28 @@ fn module_imports_are_relative_and_exported() {
     let s = compile_source(
         "import { card } from './sub/part.lay'\npage=canvas(size=(20,20))\npage.add(card())",
         "/fixtures/main.lay",
-        h,
+        h.clone(),
     )
     .unwrap();
     close(jnum(&s.nodes[0], "width", 0.), 6.);
+
+    // Python-style imports: plain, aliased, and parenthesized multi-line with trailing comma.
+    for source in [
+        "from './sub/part.lay' import card\npage=canvas(size=(20,20))\npage.add(card())",
+        "from './sub/part.lay' import card as badge\npage=canvas(size=(20,20))\npage.add(badge())",
+        "from './sub/part.lay' import (\n    card as tile,\n)\npage=canvas(size=(20,20))\npage.add(tile())",
+    ] {
+        let py = compile_source(source, "/fixtures/main.lay", h.clone()).unwrap();
+        close(jnum(&py.nodes[0], "width", 0.), 6.);
+    }
+    // `from` remains usable as a plain variable name when not followed by a string module path.
+    let var = compile_source(
+        "from = 5 mm\npage=canvas(size=(20,20))\npage.add(rect(size=(from, 4 mm)))",
+        "/fixtures/main.lay",
+        h,
+    )
+    .unwrap();
+    close(jnum(&var.nodes[0], "width", 0.), 5.);
 }
 
 #[test]

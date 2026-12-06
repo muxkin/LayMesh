@@ -71,7 +71,7 @@ page.add(card,size=(52 mm, 38 mm), target=first.top_right,
 
 ## 函数与模块
 
-function 把计算或素材组合封装为可复用逻辑；组件 .lay 文件用 export 暴露变量和函数，入口文件用 import 选择名称并可重命名。
+function 把计算或素材组合封装为可复用逻辑；组件 .lay 文件用 export 暴露变量和函数，入口文件推荐用 Python 风格的 `from "./mod.lay" import a, b as c`（多行可用括号 `from "./mod.lay" import (...)`）选择名称并可重命名，同时也兼容 `import { a, b as c } from "./mod.lay"`。
 
 函数可接受尺寸、标题或端帽变量并返回素材或组。预定义变量在模块中同样可用，用户或模块自己的同名变量优先；模块中的资源路径相对于模块文件。
 
@@ -79,7 +79,7 @@ function 把计算或素材组合封装为可复用逻辑；组件 .lay 文件�
 
 ```lay
 # Gallery: containers / module-import
-import { card } from "./card-component.lay"
+from "./card-component.lay" import card
 page = canvas(name="Imported component", size=(120 mm, 80 mm), background="#f7f9fc")
 font = "DejaVu Sans"
 heading = text(content="Imported component", font_family=font, font_size=14 pt, color="#203864")

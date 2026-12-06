@@ -35,7 +35,7 @@ export const layLanguage=StreamLanguage.define({
   if(s.peek()==='}'){s.next();if(state.css&&--state.css===1)state.css=0;return 'bracket';}
   if(state.css&&s.match(/^#[\da-f]{3,8}\b/i))return 'color';
   if(s.match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i))return 'number';
-  if(s.match(/^(?:for|in|not|and|or|while|break|continue|if|else|return|function|import|export|from|true|false|null|auto|mm|cm|inch|pt|px|deg|rad|s|ms)\b/))return 'keyword';
+  if(s.match(/^(?:for|in|not|and|or|while|break|continue|if|else|return|function|import|export|from|as|true|false|null|auto|mm|cm|inch|pt|px|deg|rad|s|ms)\b/))return 'keyword';
   if(s.match(/^[\w-]+(?=\s*(?:=|:))/))return 'propertyName';
   if(s.match(/^[a-z_]\w*(?=\s*\()/i))return 'function';
   if(s.match(/^[a-z_]\w*/i))return 'variableName';

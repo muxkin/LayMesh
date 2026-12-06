@@ -680,6 +680,57 @@ pub fn index(uri: &str, source: &str, en: bool) -> Index {
                 i = end + 3;
                 continue;
             }
+        } else if t.text == "from"
+            && ts.get(i + 1).is_some_and(|t| t.kind == "string")
+            && ts.get(i + 2).is_some_and(|t| t.text == "import")
+        {
+            let path = &ts[i + 1];
+            let source_path = match laymesh_core::parser::expression(&path.text, uri)
+                .ok()
+                .map(|e| e.kind)
+            {
+                Some(laymesh_core::parser::ExprKind::String(path, _, _)) => path,
+                _ => path.text.trim_matches(['\'', '"']).to_string(),
+            };
+            let paren = ts.get(i + 3).is_some_and(|t| t.text == "(");
+            let (mut j, end, next_i) = if paren {
+                let close = pairs.get(&(i + 3)).copied().unwrap_or(i + 3);
+                (i + 4, close, close + 1)
+            } else {
+                (i + 3, ts.len(), ts.len())
+            };
+            while j < end && ts[j].kind == "name" {
+                let from = ts[j].from;
+                let to = ts[j].to;
+                let name = ts[j].text.clone();
+                let mut alias = name.clone();
+                let explicit_alias = ts.get(j + 1).is_some_and(|t| t.text == "as")
+                    && ts.get(j + 2).is_some_and(|t| t.kind == "name");
+                if explicit_alias {
+                    alias = ts[j + 2].text.clone();
+                    j += 2;
+                }
+                out.imports.push(Import {
+                    name,
+                    alias,
+                    source: source_path.clone(),
+                    scope_from,
+                    scope_to,
+                    from,
+                    to,
+                    alias_from: ts[j].from,
+                    alias_to: ts[j].to,
+                    explicit_alias,
+                });
+                j += 1;
+                if j < end && ts[j].text == "," {
+                    j += 1;
+                } else if !paren {
+                    break;
+                }
+            }
+            i = if paren { next_i } else { j };
+            continue;
         } else if t.kind == "name"
             && ts.get(i + 1).is_some_and(|t| t.text == "=")
             && (i == 0

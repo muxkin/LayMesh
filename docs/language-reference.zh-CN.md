@@ -163,13 +163,13 @@ if count == 3 { gap = twice(2 mm) } else { gap = 1 mm }
 ![本地模块的实际渲染结果](../site/media/gallery-containers-module-import-1920.webp)
 
 ```text
-import { card, gap as spacing } from "./components/card.lay"
+from "./components/card.lay" import card, gap as spacing
 page = canvas(size=(180 mm, 120 mm))
 tile = page.add(card("Example"), target=page.top_left,
                 offset=(spacing, spacing))
 ```
 
-模块路径只允许本地相对 `.lay` 文件。模块用 `export` 导出常量、素材、组或函数；可继续导入其他模块，导入名只读。入口画布须在使用导入值前建立，组件模块不能创建或直接绘制入口画布。缺失导出、循环导入均报错。完整例子见[scripted.lay](../examples/scripted.lay)与[card.lay](../examples/components/card.lay)。
+推荐使用 Python 风格的 `from "./mod.lay" import a, b as c`（多行列表可用括号 `from "./mod.lay" import (a, b as c,)`）；旧版 JS 风格 `import { a, b as c } from "./mod.lay"` 同样兼容。模块路径只允许本地相对 `.lay` 文件。模块用 `export` 导出常量、素材、组或函数；可继续导入其他模块，导入名只读。入口画布须在使用导入值前建立，组件模块不能创建或直接绘制入口画布。缺失导出、循环导入均报错。完整例子见[scripted.lay](../examples/scripted.lay)与[card.lay](../examples/components/card.lay)。
 
 ## 6. 导出与诊断
 

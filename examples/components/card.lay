@@ -1,4 +1,4 @@
-import { photo, icon, gap, accent } from "./materials.lay"
+from "./materials.lay" import photo, icon, gap, accent
 
 ## @lang zh-CN
 ## 创建带有标题和图标的可复用照片卡片。
