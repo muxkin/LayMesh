@@ -76,11 +76,11 @@
 
 <a id="showcase"></a>
 
-### 完整排版图版
+### 科研复合图版总览
 
-将图像、矢量、文字、组和组件组合在 16 cm 宽的单页版面。
+在 180 × 116 mm 双栏图版中组合机理示意图、显微局部放大与标尺、动力学误差棒拟合及二维自由能等高线。
 
-![完整排版图版](../../site/media/showcase-960.webp)
+![科研复合图版总览](../../site/media/showcase-960.webp)
 
 [源码](../../examples/showcase.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/showcase.html)
 

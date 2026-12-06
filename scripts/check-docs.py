@@ -197,6 +197,8 @@ def external_resource(code: str) -> str | None:
     for i, token in enumerate(tokens):
         if token == "import" and tokens[i + 1:i + 2] == ["{"]:
             return "module import"
+        if token == "from" and i + 2 < len(tokens) and tokens[i + 1][:1] in ('"', "'") and tokens[i + 2] == "import":
+            return "module import"
         if tokens[i + 1:i + 2] == ["("]:
             if token in {"image", "image_fill", "audio", "video", "table", "page"}:
                 return token

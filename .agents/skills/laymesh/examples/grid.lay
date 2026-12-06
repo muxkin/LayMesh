@@ -1,6 +1,6 @@
-# Four different responses on the same numeric and physical scales.
+# Four different responses on identical numeric and physical scales (61 × 30 mm data boxes).
 page = canvas(name="Matched response panels", size=(174 mm, 113 mm),
-              font_family="DejaVu Sans", background="#ffffff")
+              font_family="DejaVu Sans", background="#ffffff", color="#162d42")
 panel_w = 82 mm
 panel_h = 50 mm
 data_w = 61 mm
@@ -8,30 +8,51 @@ data_h = 30 mm
 gap_x = 25 mm
 gap_y = 26 mm
 data_box = box(offset=(13 mm, 7 mm), size=(data_w, data_h))
-style = plot_style(tick_font_size=7 pt, label_font_size=8 pt)
+style = plot_style(
+  tick_font_size=7 pt,
+  label_font_size=8 pt,
+  grid_color="#e2e8f0",
+  grid_line_width=0.35 pt,
+)
 
-function panel(values, color) {
+function panel(values, errs, color) {
+    xs = [0, 0.5, 1, 1.5, 2, 2.5, 3]
+    lo = []
+    hi = []
+    for i in range(len(values)) {
+        v_lo = values[i] - errs[i]
+        if v_lo < 0 { v_lo = 0 }
+        v_hi = values[i] + errs[i]
+        if v_hi > 100 { v_hi = 100 }
+        lo = append(lo, v_lo)
+        hi = append(hi, v_hi)
+    }
     chart = plot(size=(panel_w, panel_h), plot_area=data_box, frame=box, style=style,
-                 x=axis(label="Time (s)", range=(0, 3), ticks=[0, 1, 2, 3]),
-                 y=axis(label="Yield (%)", range=(0, 100), ticks=[0, 50, 100]))
-    chart.line(x=[0, 1, 2, 3], y=values, marker=circle,
-               marker_size=3 pt, color=color, line_width=0.9 pt)
+                 x=axis(label="Time $t$ (s)", range=(-0.15, 3.15), ticks=[0, 1, 2, 3], grid=major),
+                 y=axis(label="Yield (%)", range=(-5, 106), ticks=[0, 50, 100], grid=major))
+    chart.hline(y=50, line_color="#94a3b8", line_width=0.5 pt, line_style=dashed)
+    chart.band(x=xs, lower=lo, upper=hi, fill=color, opacity=0.16)
+    chart.line(x=xs, y=values, color=color, line_width=1.0 pt)
+    chart.errorbar(x=xs, y=values, yerr=errs, color=color, line_width=0.5 pt)
+    chart.scatter(x=xs, y=values, marker=circle, marker_size=2.6 pt,
+                  color="#ffffff", marker_border_color=color, marker_border_width=0.75 pt)
     return chart
 }
 
 function tag(label) {
-    return text(label, font_size=8 pt, font_weight=700)
+    return text(label, font_size=8.5 pt, font_weight=700, color="#162d42")
 }
 
-a = page.add(panel([8, 26, 49, 60], "#0072b2"), offset=(2 mm, 3 mm))
-b = page.add(panel([12, 38, 62, 80], "#d55e00"),
+e_std = [3, 4, 5, 5, 4.5, 4, 3.5]
+a = page.add(panel([8, 17, 26, 38, 49, 55, 60], e_std, "#0072B2"), offset=(2 mm, 3 mm))
+b = page.add(panel([12, 25, 38, 51, 62, 72, 80], e_std, "#C84B11"),
              anchor=plot_top_left, target=a.plot_top_right, offset=(gap_x, 0 mm))
-c = page.add(panel([7, 15, 28, 44], "#009e73"),
+c = page.add(panel([7, 11, 15, 21, 28, 36, 44], e_std, "#008B74"),
              anchor=plot_top_left, target=a.plot_bottom_left, offset=(0 mm, gap_y))
-d = page.add(panel([9, 35, 74, 92], "#594c86"),
+d = page.add(panel([9, 22, 35, 56, 74, 85, 92], e_std, "#5B4B8A"),
              anchor=plot_top_left, target=c.plot_top_right, offset=(gap_x, 0 mm))
 
-page.add(tag("(a) Initial"), anchor=bottom_left, target=a.plot_top_left, offset=(0 mm, -1 mm))
-page.add(tag("(b) Heated"), anchor=bottom_left, target=b.plot_top_left, offset=(0 mm, -1 mm))
-page.add(tag("(c) Quenched"), anchor=bottom_left, target=c.plot_top_left, offset=(0 mm, -1 mm))
-page.add(tag("(d) Aged"), anchor=bottom_left, target=d.plot_top_left, offset=(0 mm, -1 mm))
+page.add(tag("(a) Initial"), anchor=bottom_left, target=a.plot_top_left, offset=(0 mm, -1.6 mm))
+page.add(tag("(b) Heated"), anchor=bottom_left, target=b.plot_top_left, offset=(0 mm, -1.6 mm))
+page.add(tag("(c) Quenched"), anchor=bottom_left, target=c.plot_top_left, offset=(0 mm, -1.6 mm))
+page.add(tag("(d) Aged"), anchor=bottom_left, target=d.plot_top_left, offset=(0 mm, -1.6 mm))

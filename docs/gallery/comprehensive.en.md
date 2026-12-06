@@ -76,11 +76,11 @@ Mix fonts, colored spans, wrapping, and formula layout.
 
 <a id="showcase"></a>
 
-### Complete layout atlas
+### Composite scientific figure
 
-Combine images, vectors, text, groups, and components in a 16 cm wide page.
+Combine a mechanism schematic, calibrated micrograph zoom, kinetics fit with confidence bands, and a 2D free-energy contour landscape in one 180 × 116 mm double-column figure.
 
-![Complete layout atlas](../../site/media/showcase-960.webp)
+![Composite scientific figure](../../site/media/showcase-960.webp)
 
 [Source](../../examples/showcase.lay) · [Open in editor](https://muxkin.github.io/LayMesh/en/examples/showcase.html)
 

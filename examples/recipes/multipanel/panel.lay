@@ -1,19 +1,46 @@
-# Return a new mutable plot for each cell. All four data rectangles match.
-export function response(x, y, colour) {
-  style = plot_style(font_family="DejaVu Sans", font_size=8 pt,
-                     tick_font_size=7 pt, label_font_size=8 pt)
-  panel = plot(size=(80 mm, 56 mm),
-               plot_area=box(offset=(14 mm, 6 mm), size=(62 mm, 35 mm)),
-               x=axis(label="Time (min)", range=(0, 20), ticks=[0, 5, 10, 15, 20]),
-               y=axis(label="Fraction", range=(0, 1), ticks=[0, 0.5, 1]),
-               style=style)
-  panel.line(x=x, y=y, color=colour, line_width=1 pt)
-  panel.scatter(x=x, y=y, color=colour, marker_size=3 pt)
+# Return a new mutable plot for each cell. All four data rectangles match (62 × 35 mm).
+export function response(x, y, sd, colour) {
+  lo = []
+  hi = []
+  for i in range(len(y)) {
+    v_lo = y[i] - sd[i]
+    if v_lo < 0 { v_lo = 0 }
+    v_hi = y[i] + sd[i]
+    if v_hi > 1 { v_hi = 1 }
+    lo = append(lo, v_lo)
+    hi = append(hi, v_hi)
+  }
+  style = plot_style(
+    font_family="DejaVu Sans",
+    font_size=8 pt,
+    tick_font_size=7 pt,
+    label_font_size=8 pt,
+    grid_color="#e2e8f0",
+    grid_line_width=0.35 pt,
+  )
+  panel = plot(
+    size=(80 mm, 56 mm),
+    plot_area=box(offset=(14 mm, 6 mm), size=(62 mm, 35 mm)),
+    frame=box,
+    x=axis(label="Time $t$ (min)", range=(-0.8, 20.8), ticks=[0, 5, 10, 15, 20], grid=major),
+    y=axis(label="Fraction $f(t)$", range=(-0.05, 1.08), ticks=[0, 0.5, 1], grid=major),
+    style=style,
+  )
+  panel.hline(y=0.5, line_color="#94a3b8", line_width=0.5 pt, line_style=dashed)
+  panel.band(x=x, lower=lo, upper=hi, fill=colour, opacity=0.16)
+  panel.line(x=x, y=y, color=colour, line_width=1.05 pt)
+  panel.errorbar(x=x, y=y, yerr=sd, color=colour, line_width=0.5 pt)
+  panel.scatter(x=x, y=y, color="#ffffff", marker=circle, marker_size=2.6 pt,
+                marker_border_color=colour, marker_border_width=0.75 pt)
   return panel
 }
 
 # Return a reusable panel label material; callers place it via page.add(...).
 export function label(content) {
-  return text(content, font_family="DejaVu Sans", font_size=9 pt,
-              font_weight="bold", color="#162d42")
+  return text(content, font_family="DejaVu Sans", font_size=8.5 pt,
+              font_weight=700, color="#162d42")
+}
+
+export function badge(content) {
+  return text(content, font_family="DejaVu Sans", font_size=6.8 pt, color="#475569")
 }

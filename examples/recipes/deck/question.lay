@@ -1,9 +1,56 @@
-page = canvas(name="Question", size=(160 mm, 90 mm), background="#17364a",
+page = canvas(name="Question", size=(160 mm, 90 mm), background="#0f2436",
               font_family="DejaVu Sans")
-stripe = page.add(rect(size=(1.4 mm, 46 mm), fill="#72d8bd"), offset=(12 mm, 20 mm))
-heading = page.add(text("How wide is the interface?", font_size=19 pt, color="#ffffff"),
-                   target=stripe.top_right, offset=(6 mm, 7 mm))
-page.add(text("Reading a concentration profile", font_size=12 pt, color="#bde8e4"),
-         target=heading.bottom_left, offset=(0 mm, 3 mm))
-page.add(text("Illustrative data  /  Group meeting", font_size=8 pt, color="#ffffff"),
-         target=stripe.bottom_left, offset=(0 mm, 8 mm))
+
+# Rich dark-navy editorial gradient backdrop
+page.add(rect(
+  size=(160 mm, 90 mm),
+  fill=linear_gradient(start=(0, 0), end=(1, 1),
+                       stops=[(0, "#0f2436"), (0.58, "#17364a"), (1, "#1e4b5f")]),
+))
+
+# Left column: category pill, accent bar, title, subtitle, footer
+pill = page.add(
+  rect(size=(56 mm, 5.8 mm), border_radius=2.9 mm, fill="#22576b",
+       border_color="#4fc3a1", border_width=0.45 pt),
+  offset=(12 mm, 13 mm),
+)
+page.add(text("GROUP MEETING · DIFFUSION", font_size=6.5 pt, font_weight=700, color="#a7f3d0"),
+         anchor=center, target=pill.center)
+
+stripe = page.add(rect(size=(1.6 mm, 36 mm), border_radius=0.8 mm, fill="#4fc3a1"),
+                  anchor=top_left, target=pill.bottom_left, offset=(0 mm, 6 mm))
+heading = page.add(text("How wide is\nthe interface?", font_size=20 pt, font_weight=700,
+                        color="#ffffff", line_height=24 pt),
+                   anchor=top_left, target=stripe.top_right, offset=(5 mm, -1 mm))
+page.add(text("Reading a 1D concentration profile", font_size=10.5 pt, color="#bde8e4"),
+         anchor=top_left, target=heading.bottom_left, offset=(0 mm, 4 mm))
+page.add(text("Illustrative dataset  ·  Physical units (16:9)", font_size=7.5 pt, color="#94b8c8"),
+         anchor=bottom_left, target=page.bottom_left, offset=(12 mm, -9 mm))
+
+# Right column: translucent preview card highlighting the 10–90% interface metric
+card = page.add(
+  rect(size=(58 mm, 54 mm), border_radius=2.5 mm, fill="#112b3d",
+       border_color="#2f667c", border_width=0.6 pt,
+       effects=[shadow(offset=(0.8 mm, 1.2 mm), blur=2 mm, opacity=0.28)]),
+  anchor=middle_right, target=page.middle_right, offset=(-11 mm, 0 mm),
+)
+page.add(text("Transition criterion", font_size=8 pt, font_weight=700, color="#72d8bd"),
+         anchor=top_left, target=card.top_left, offset=(5 mm, 4.5 mm))
+
+p = plot(
+  size=(50 mm, 29 mm),
+  plot_area=box(offset=(8 mm, 3 mm), size=(39 mm, 19 mm)),
+  frame=box,
+  style=plot_style(font_size=6 pt, tick_font_size=5.5 pt, color="#cbd5e1", line_color="#4f7c91"),
+  x=axis(range=(0, 16), ticks=[0, 8, 16]),
+  y=axis(range=(0, 1), ticks=[0, 0.5, 1]),
+)
+p.band(x=[5.5, 10.5], lower=[0, 0], upper=[1, 1], fill="#4fc3a1", opacity=0.22)
+p.line(x=[0, 2, 4, 6, 8, 10, 12, 14, 16], y=[0.04, 0.05, 0.08, 0.22, 0.50, 0.78, 0.92, 0.95, 0.96],
+       color="#72d8bd", line_width=1.2 pt)
+p.vline(x=8, line_color="#f59e0b", line_width=0.6 pt, line_style=dashed)
+page.add(p, anchor=top_center, target=card.top_center, offset=(0 mm, 11 mm))
+
+page.add(formula(source=r"c(x)=\frac{1}{2}\!\left[1+\mathrm{erf}\!\left(\frac{x-x_0}{\sqrt{4Dt}}\right)\right]",
+                 font_size=8.5 pt, color="#e2f1f7"),
+         anchor=bottom_center, target=card.bottom_center, offset=(0 mm, -5 mm))

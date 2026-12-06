@@ -1,4 +1,26 @@
-page = canvas(size=(160 mm, 90 mm), background="#ffffff", font_family="DejaVu Sans")
-page.add(text("Research question", color="#0072b2", font_size=11 pt), offset=(12 mm, 18 mm))
-page.add(text("How does the response evolve?", font_size=20 pt), offset=(12 mm, 34 mm))
-page.add(text("Synthetic pilot measurements", font_size=10 pt), offset=(12 mm, 57 mm))
+page = canvas(name="Research question", size=(160 mm, 90 mm), background="#0f2436",
+              font_family="DejaVu Sans")
+
+page.add(rect(
+  size=(160 mm, 90 mm),
+  fill=linear_gradient(start=(0, 0), end=(1, 1),
+                       stops=[(0, "#0f2436"), (0.58, "#17364a"), (1, "#1e4b5f")]),
+))
+
+pill = page.add(
+  rect(size=(52 mm, 5.8 mm), border_radius=2.9 mm, fill="#22576b",
+       border_color="#4fc3a1", border_width=0.45 pt),
+  offset=(12 mm, 14 mm),
+)
+page.add(text("RESEARCH UPDATE · PILOT", font_size=6.5 pt, font_weight=700, color="#a7f3d0"),
+         anchor=center, target=pill.center)
+
+stripe = page.add(rect(size=(1.6 mm, 36 mm), border_radius=0.8 mm, fill="#4fc3a1"),
+                  anchor=top_left, target=pill.bottom_left, offset=(0 mm, 6 mm))
+heading = page.add(text("How does the\nresponse evolve?", font_size=20 pt, font_weight=700,
+                        color="#ffffff", line_height=24 pt),
+                   anchor=top_left, target=stripe.top_right, offset=(5 mm, -1 mm))
+page.add(text("Synthetic pilot measurements (0–5 s)", font_size=10.5 pt, color="#bde8e4"),
+         anchor=top_left, target=heading.bottom_left, offset=(0 mm, 4 mm))
+page.add(text("Physical 16:9 canvas  ·  Editable PDF & PPTX", font_size=7.5 pt, color="#94b8c8"),
+         anchor=bottom_left, target=page.bottom_left, offset=(12 mm, -9 mm))

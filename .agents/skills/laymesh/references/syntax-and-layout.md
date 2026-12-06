@@ -16,6 +16,8 @@ Write helper functions so they build and return a reusable `group()`, `plot()`, 
 
 Control flow uses braces (`function f(x) { return x }`, `for i, v in enumerate(xs) { ... }`, `if cond { ... } else { ... }`). Built-ins include `range`, `len`, `enumerate`, `zip`, `dict`, `append`. `append(xs, item)` and `d.update({...})` are immutable and return new collections—always reassign the result.
 
+Inside normal strings `"..."`, `$...$` renders inline LaTeX math and preserves single backslashes directly (write `"Phase $\alpha$"`, `"$\Delta E$ (eV)"`, never double-escaped `\\alpha`); raw strings `r"..."` disable `$...$` parsing and are only for literal `$` text or `formula(source=r"...")`.
+
 Modules declare exports with `export` and prefer Python-style `from "..." import ...` (single-line or parenthesized multi-line; JS-style `import { ... } from "..."` also remains supported for compatibility):
 
 ```lay fragment

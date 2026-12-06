@@ -1,192 +1,368 @@
-# Authored on a 297 x 420 mm grid, then uniformly scaled to a 16 cm page.
-from "./components/materials.lay" import photo, icon
-from "./components/card.lay" import card
+# Double-column publication composite figure (180 × 116 mm):
+# (a) interfacial mechanism schematic, (b) calibrated micrograph + zoomed ROI,
+# (c) isothermal kinetics with confidence bands, (d) 2D free-energy landscape.
+from "./components/showcase-data.lay" import (
+  t_fit, y1_fit, y1_lo, y1_hi, y2_fit, y2_lo, y2_hi,
+  t_exp, y1_exp, y2_exp, err1, err2,
+  grid_x, grid_y, grid_z,
+)
 
-scale = 160 / 297
-page = canvas(name="LayMesh layout atlas", size=(16 cm, 420 mm * scale), background="#ffffff")
-artboard = group()
-artboard.add(rect(size=(297 mm, 420 mm), fill="#ffffff"), target=artboard.top_left)
-font_family = "DejaVu Sans"
-ink = "#213047"
-muted = "#66768b"
-teal = "#087f8c"
-gold = "#e4a63a"
+page_w = 180 mm
+page_h = 116 mm
+page = canvas(
+  name="Interfacial transformation composite figure",
+  size=(page_w, page_h),
+  background="#ffffff",
+  font_family="DejaVu Sans",
+  color="#162d42",
+)
 
-function title(value) {
-  return text(content=value, font_family=font_family, font_size=12 pt, color=ink)
-}
-function note(value) {
-  return text(content=value, font_family=font_family, font_size=8 pt, color=muted)
-}
+ink = "#162d42"
+muted = "#475569"
+blue = "#0072B2"
+vermilion = "#C84B11"
+teal = "#008B74"
+amber = "#E69F00"
 
-artboard.add(text(spans=[span("Lay", color=teal), span("Mesh", color=ink),
-                     span("  /  LAYOUT ATLAS", color=muted)],
-              font_family=font_family, font_size=25 pt),
-         target=artboard.top_left, offset=(12 mm, 8 mm))
-artboard.add(note("One canvas  /  reusable media  /  nested groups  /  vector geometry  /  fusion"),
-         target=artboard.top_left, offset=(12 mm, 27 mm))
-artboard.add(rect(size=(273 mm, 1.2 mm),
-              fill=linear_gradient(start=(0, 0), end=(1, 0),
-                                   stops=[(0, teal), (0.52, "#6cc9be"), (1, gold)])),
-         target=artboard.top_left, offset=(12 mm, 40 mm))
-
-# Reusing one panel definition also exercises script arithmetic and drawing order.
-panel = rect(size=(132 mm, 105 mm), border_radius=3 mm,
-             fill="#f8fafc", border_color="#dce5ec", border_width=0.28 mm)
-for row in range(3) {
-  artboard.add(panel, target=artboard.top_left, offset=(12 mm, 50 mm + row * 114 mm))
-  artboard.add(panel, target=artboard.top_left, offset=(153 mm, 50 mm + row * 114 mm))
+function panel_title(content) {
+  return text(content, font_size=8.5 pt, font_weight=700, color=ink)
 }
 
-artboard.add(title("01  MEDIA + REUSE"), target=artboard.top_left, offset=(17 mm, 55 mm))
-artboard.add(title("02  SHAPES + PAINT"), target=artboard.top_left, offset=(158 mm, 55 mm))
-artboard.add(title("03  PATHS + TYPE"), target=artboard.top_left, offset=(17 mm, 169 mm))
-artboard.add(title("04  OUTLINE SYSTEM"), target=artboard.top_left, offset=(158 mm, 169 mm))
-artboard.add(title("05  NESTED + SCRIPT"), target=artboard.top_left, offset=(17 mm, 283 mm))
-artboard.add(title("06  FUSION + INSTANCES"), target=artboard.top_left, offset=(158 mm, 283 mm))
-
-# 01: Imported PNG and SVG assets; two independent instances share one image.
-first_photo = artboard.add(photo,size=(66 mm, auto), target=artboard.top_left, offset=(17 mm, 76 mm))
-artboard.add(rect(size=(66 mm, 33 mm), fill="none", border_color="#ffffff", border_width=0.6 mm),
-         target=first_photo.top_left)
-second_photo = artboard.add(photo,size=(43 mm, auto), crop=box(offset=(0.5, 0), size=(0.5, 1)),
-                        target=artboard.top_left, offset=(92 mm, 76 mm))
-artboard.add(rect(size=(43 mm, 43 mm), fill="none", border_color="#ffffff", border_width=0.6 mm),
-         target=second_photo.top_left)
-artboard.add(note("one source / two crops"), target=artboard.top_left, offset=(17 mm, 119 mm))
-artboard.add(icon,size=(9 mm, auto), target=artboard.top_left, offset=(17 mm, 134 mm))
-artboard.add(note("SVG component asset"), target=artboard.top_left, offset=(30 mm, 137 mm))
-
-# 02: Multiple built-in shapes, two gradient types, and editable paths.
-sunset = linear_gradient(start=(0, 0), end=(1, 1),
-                         stops=[(0, "#ffe2a8"), (0.54, "#ff9e72"), (1, "#b85587")])
-lagoon = radial_gradient(center=(0.32, 0.26), radius=0.9,
-                         stops=[(0, "#d2fff5"), (1, teal)])
-artboard.add(rect(size=(49 mm, 34 mm), border_radius=7 mm, fill=sunset,
-              border_color="#b85587", border_width=0.4 mm),
-         target=artboard.top_left, offset=(158 mm, 78 mm))
-artboard.add(ellipse(size=(34 mm, 34 mm), fill=lagoon),
-         target=artboard.top_left, offset=(214 mm, 78 mm))
-artboard.add(ring(outer_radius=16 mm, inner_radius=8 mm, fill="#f5c75b",
-              border_color="#ab7526", border_width=0.45 mm),
-         target=artboard.top_left, offset=(252 mm, 79 mm))
-artboard.add(star(points=7, outer_radius=9 mm, inner_radius=4.5 mm,
-              fill="#e8b14b", border_color="#8e6425", border_width=0.35 mm),
-         target=artboard.top_left, offset=(159 mm, 121 mm))
-artboard.add(sector(radius=10 mm, start=-45 deg, end=225 deg, fill="#8cd6ca"),
-         target=artboard.top_left, offset=(188 mm, 120 mm))
-artboard.add(polygon(points=[(0 mm, 12 mm), (7 mm, 0 mm), (20 mm, 3 mm),
-                         (24 mm, 14 mm), (10 mm, 18 mm)],
-                 fill="#a68acb", border_color="#655484", border_width=0.35 mm),
-         target=artboard.top_left, offset=(218 mm, 120 mm))
-artboard.add(arc(radius=10 mm, start=-25 deg, end=240 deg,
-             line_color=teal, line_width=1.4 mm, line_cap=round),
-         target=artboard.top_left, offset=(254 mm, 119 mm))
-artboard.add(note("rect     ellipse      ring      star   sector   polygon   arc"),
-         target=artboard.top_left, offset=(158 mm, 145 mm))
-
-# 03: Cubic, quadratic and elliptical curves; even-odd fill and colored spans.
-artboard.add(path(commands=[move_to(0 mm, 19 mm),
-                        cubic_to(12 mm, -7 mm, 30 mm, -7 mm, 44 mm, 19 mm),
-                        quad_to(22 mm, 32 mm, 0 mm, 19 mm), close()],
-              fill=sunset, border_color="#9d5075", border_width=0.55 mm),
-         target=artboard.top_left, offset=(18 mm, 192 mm))
-artboard.add(path(commands=[move_to(0 mm, 0 mm), line_to(35 mm, 0 mm),
-                        line_to(35 mm, 35 mm), line_to(0 mm, 35 mm), close(),
-                        move_to(9 mm, 9 mm), line_to(26 mm, 9 mm),
-                        line_to(26 mm, 26 mm), line_to(9 mm, 26 mm), close()],
-              fill_rule=evenodd, fill=lagoon, border_color=teal, border_width=0.45 mm),
-         target=artboard.top_left, offset=(86 mm, 191 mm))
-artboard.add(text(spans=[span("COLOR ", color=teal), span("IN ONE ", color="#b85587"),
-                     span("LINE", color=gold)], font_family=font_family, font_size=15 pt),
-         target=artboard.top_left, offset=(18 mm, 235 mm))
-artboard.add(path(commands=[move_to(0 mm, 7 mm), quad_to(18 mm, -5 mm, 36 mm, 7 mm),
-                        arc_to(8 mm, 8 mm, 0 deg, false, true, 58 mm, 7 mm)],
-              fill="none", border_color="#66768b", border_width=0.7 mm,
-              border_dash=[3 mm, 1.4 mm], border_cap=round),
-         target=artboard.top_left, offset=(18 mm, 243 mm))
-artboard.add(note("Bezier curves / compound hole / selectable text"),
-         target=artboard.top_left, offset=(18 mm, 260 mm))
-
-# 04: Fill and outline are independent. Named presets can be reused.
-
-
-
-artboard.add(rect(size=(29 mm, 21 mm), border_radius=3 mm, fill="#ddf4ef", border_color=teal, border_width=1.7 mm, border_style= solid),
-         target=artboard.top_left, offset=(161 mm, 193 mm))
-artboard.add(rect(size=(29 mm, 21 mm), border_radius=3 mm, fill="#ddf4ef", border_color=teal, border_width=1.7 mm, border_style=double),
-         target=artboard.top_left, offset=(200 mm, 193 mm))
-artboard.add(rect(size=(29 mm, 21 mm), border_radius=3 mm, fill="#ddf4ef", border_color=teal, border_width=1.7 mm, border_style=triple),
-         target=artboard.top_left, offset=(239 mm, 193 mm))
-artboard.add(note("SINGLE"), target=artboard.top_left, offset=(162 mm, 218 mm))
-artboard.add(note("DOUBLE"), target=artboard.top_left, offset=(201 mm, 218 mm))
-artboard.add(note("TRIPLE"), target=artboard.top_left, offset=(240 mm, 218 mm))
-artboard.add(rect(size=(29 mm, 17 mm), fill="#fff2dc"),
-         target=artboard.top_left, offset=(161 mm, 235 mm))
-artboard.add(rect(size=(29 mm, 17 mm), fill="#fff2dc"),
-         target=artboard.top_left, offset=(200 mm, 235 mm))
-artboard.add(rect(size=(29 mm, 17 mm), fill="#fff2dc"),
-         target=artboard.top_left, offset=(239 mm, 235 mm))
-artboard.add(note("DOT"), target=artboard.top_left, offset=(162 mm, 256 mm))
-artboard.add(note("DASH DOT"), target=artboard.top_left, offset=(201 mm, 256 mm))
-artboard.add(note("CUSTOM"), target=artboard.top_left, offset=(240 mm, 256 mm))
-
-# 05: A component imported through another module, repeated by a loop.
-for index in range(3) {
-  tile_width = 30 mm
-  if index == 1 { tile_width = 34 mm }
-  tile = card("Card " + str(index + 1), width=tile_width)
-  artboard.add(tile, target=artboard.top_left, offset=(18 mm + index * 39 mm, 305 mm))
+function state_card(title_tex, sub_tex, accent_color) {
+  w = 18.5 mm
+  h = 15.5 mm
+  g = group()
+  card = g.add(rect(
+    size=(w, h),
+    border_radius=1.8 mm,
+    fill="#ffffff",
+    border_color=accent_color,
+    border_width=0.75 pt,
+    effects=[shadow(offset=(0.35 mm, 0.5 mm), blur=0.7 mm, opacity=0.13)],
+  ))
+  g.add(
+    rect(size=(w, 2.0 mm), border_radius=0.7 mm, fill=accent_color),
+    anchor=top_left, target=card.top_left,
+  )
+  g.add(
+    text(title_tex, font_size=7.5 pt, font_weight=700, color=ink),
+    anchor=center, target=card.center, offset=(0 mm, -1.0 mm),
+  )
+  g.add(
+    text(sub_tex, font_size=6.8 pt, color=muted),
+    anchor=center, target=card.center, offset=(0 mm, 3.8 mm),
+  )
+  return g
 }
-inner = group()
-foundation = inner.add(rect(size=(26 mm, 18 mm), border_radius=3 mm,
-                            fill="#d8efe9", border_color=teal, border_width=1.7 mm, border_style= solid), target=inner.top_left)
-inner.add(ellipse(size=(10 mm, 10 mm), fill=gold),
-          anchor=center, target=foundation.center)
-outer = group()
-placed_inner = outer.add(inner, target=outer.top_left)
-follower = outer.add(rect(size=(32 mm, 15 mm), border_radius=3 mm,
-                          fill="#f8e9cb", border_color="#c48a34", border_width=0.5 mm),
-                     target=placed_inner.bottom_right, offset=(5 mm, -8 mm))
-outer.add(note("B at A corner"), anchor=center, target=follower.center)
-artboard.add(outer, target=artboard.top_left, offset=(18 mm, 343 mm), rotation=-3 deg)
-artboard.add(note("A + B / anchored"), target=artboard.top_left, offset=(91 mm, 355 mm))
-artboard.add(note("local anchors / rotation / module assets"),
-         target=artboard.top_left, offset=(18 mm, 375 mm))
 
-# 06: Unfused overlay above, then two copies of one fused group.
-artboard.add(note("OVERLAY"), target=artboard.top_left, offset=(160 mm, 304 mm))
-artboard.add(note("FUSED"), target=artboard.top_left, offset=(224 mm, 304 mm))
-block = rect(size=(15 mm, 13 mm), fill=teal)
-artboard.add(block, target=artboard.top_left, offset=(161 mm, 317 mm))
-artboard.add(line(dx=24 mm, dy=0 mm, line_color=teal, line_width=2 mm),
-         target=artboard.top_left, offset=(174 mm, 323.5 mm))
-left = artboard.add(block, target=artboard.top_left, offset=(222 mm, 317 mm))
-stem = artboard.add(line(dx=24 mm, dy=0 mm, line_width=2 mm),
-                target=artboard.top_left, offset=(243 mm, 323.5 mm))
-joint = artboard.fuse(left, stem, points=(left.middle_right, stem.start),
-                  bridge_width=2 mm, junction=round, radius=1.2 mm,
-                  fill=teal, border_color="none")
-artboard.add(note("two instances become one path"),
-         target=joint.bottom_left, offset=(0 mm, 6 mm))
+# =====================================================================
+# Panel (a): Interfacial reaction-diffusion mechanism (top-left)
+# =====================================================================
+a_box = page.add(
+  rect(size=(82 mm, 44 mm), border_radius=2 mm, fill="#f8fafc",
+       border_color="#e2e8f0", border_width=0.5 pt),
+  offset=(5 mm, 11 mm),
+)
+page.add(
+  panel_title("(a) Interfacial reaction-diffusion mechanism"),
+  anchor=bottom_left, target=a_box.top_left, offset=(0 mm, -2.2 mm),
+)
 
-connector = group()
-base = connector.add(rect(size=(12 mm, 10 mm), fill="#7b65a9"),
-                     target=connector.top_left)
-arm = connector.add(line(dx=22 mm, dy=5 mm, line_width=1.4 mm),
-                    target=connector.top_left, offset=(18 mm, 5 mm))
-connector.fuse(base, arm, points=(base.middle_right, arm.start),
-               bridge_width=1.4 mm, junction=bevel, fill="#7b65a9")
-artboard.add(connector, target=artboard.top_left, offset=(164 mm, 351 mm))
-artboard.add(connector, target=artboard.top_left, offset=(225 mm, 351 mm),
-         rotation=12 deg, opacity=0.8)
-artboard.add(note("same fused component / two transforms"),
-         target=artboard.top_left, offset=(164 mm, 376 mm))
+# Three subtle spatial domain bands inside the schematic frame
+zone_h = 27.5 mm
+z1 = page.add(
+  rect(size=(26 mm, zone_h), fill="#eef6fb"),
+  anchor=top_left, target=a_box.top_left, offset=(2 mm, 2 mm),
+)
+z2 = page.add(
+  rect(size=(26 mm, zone_h), fill="#fef6ec"),
+  anchor=top_left, target=z1.top_right,
+)
+z3 = page.add(
+  rect(size=(26 mm, zone_h), fill="#edf8f4"),
+  anchor=top_left, target=z2.top_right,
+)
+page.add(
+  line(dx=0 mm, dy=zone_h, line_color="#94a3b8", line_width=0.45 pt, line_style=dashed),
+  anchor=top_left, target=z1.top_right,
+)
+page.add(
+  line(dx=0 mm, dy=zone_h, line_color="#94a3b8", line_width=0.45 pt, line_style=dashed),
+  anchor=top_left, target=z2.top_right,
+)
 
-artboard.add(note("LAYMESH  /  SVG + PDF + PNG  /  16 cm WIDE"),
-         target=artboard.top_left, offset=(12 mm, 401 mm))
-artboard.add(note("01 - 06  /  all geometry stays editable in .lay"),
-         target=artboard.top_left, offset=(187 mm, 401 mm))
+page.add(text("Donor $\alpha$", font_size=6.8 pt, color=blue, font_weight=700),
+         anchor=top_center, target=z1.top_center, offset=(0 mm, 1.4 mm))
+page.add(text("Interface $\delta$", font_size=6.8 pt, color=vermilion, font_weight=700),
+         anchor=top_center, target=z2.top_center, offset=(0 mm, 1.4 mm))
+page.add(text("Product $\beta$", font_size=6.8 pt, color=teal, font_weight=700),
+         anchor=top_center, target=z3.top_center, offset=(0 mm, 1.4 mm))
 
-# Scale the complete editable design into the physical export page.
-page.add(artboard,size=(16 cm, 420 mm * scale), target=page.top_left)
+# Three anchored state cards connected by forward/reverse arrows
+c_a = page.add(
+  state_card("Phase $\alpha$", "$c = c_1$", blue),
+  anchor=center, target=z1.center, offset=(-1.2 mm, 2.3 mm),
+)
+c_i = page.add(
+  state_card("State $\mathrm{I}^*$", "$\Delta G^{\ddagger}$", vermilion),
+  anchor=center, target=z2.center, offset=(0 mm, 2.3 mm),
+)
+c_b = page.add(
+  state_card("Phase $\beta$", "$c = c_2$", teal),
+  anchor=center, target=z3.center, offset=(1.2 mm, 2.3 mm),
+)
+
+fwd_1 = page.add(
+  line(line_color=ink, line_width=0.85 pt, end_head=head(shape=triangle, size=(1.8 mm, 1.3 mm))),
+  start=c_a.middle_right, end=c_i.middle_left,
+  start_offset=(0.9 mm, -1.7 mm), end_offset=(-0.9 mm, -1.7 mm),
+)
+rev_1 = page.add(
+  line(line_color=muted, line_width=0.65 pt, line_style=dashed,
+       end_head=head(shape=triangle, size=(1.5 mm, 1.1 mm))),
+  start=c_i.middle_left, end=c_a.middle_right,
+  start_offset=(-0.9 mm, 1.9 mm), end_offset=(0.9 mm, 1.9 mm),
+)
+fwd_2 = page.add(
+  line(line_color=ink, line_width=0.85 pt, end_head=head(shape=triangle, size=(1.8 mm, 1.3 mm))),
+  start=c_i.middle_right, end=c_b.middle_left,
+  start_offset=(0.9 mm, 0 mm), end_offset=(-0.9 mm, 0 mm),
+)
+
+page.add(text("$k_1$", font_size=6.5 pt, color=ink),
+         anchor=bottom_center, target=fwd_1.center, offset=(0 mm, -0.7 mm))
+page.add(text("$k_{-1}$", font_size=6 pt, color=muted),
+         anchor=top_center, target=rev_1.center, offset=(0 mm, 0.7 mm))
+page.add(text("$k_2$", font_size=6.5 pt, color=ink),
+         anchor=bottom_center, target=fwd_2.center, offset=(0 mm, -0.9 mm))
+
+# Governing transport + kinetics equation strip inside bottom of panel (a)
+eq_box = page.add(
+  rect(size=(78 mm, 10.5 mm), border_radius=1.4 mm, fill="#ffffff",
+       border_color="#dbe4ee", border_width=0.5 pt),
+  anchor=bottom_center, target=a_box.bottom_center, offset=(0 mm, -2 mm),
+)
+page.add(
+  formula(source=r"J_x = -D\,\frac{\partial c}{\partial x}, \qquad f(t) = 1 - \exp(-k\,t^n)",
+          font_size=8.5 pt, color=ink),
+  anchor=center, target=eq_box.center,
+)
+
+# =====================================================================
+# Panel (b): Calibrated grain micrograph + zoomed ROI (top-right)
+# =====================================================================
+src_px_w = 480
+src_px_h = 320
+um_per_px = 0.25
+field_w = 48 mm
+field_h = field_w * src_px_h / src_px_w
+detail_w = 28 mm
+roi_x = 0.28
+roi_y = 0.22
+roi_frac = 0.44
+
+function scale_bar(view_w, view_px, microns, label_text) {
+  bar_len = view_w * microns / (view_px * um_per_px)
+  g = group()
+  bg = g.add(rect(size=(bar_len + 2.6 mm, 5.4 mm), border_radius=0.6 mm,
+                  fill="#0f172ad1"))
+  bar = g.add(rect(size=(bar_len, 0.55 mm), fill="#ffffff"),
+              anchor=bottom_left, target=bg.bottom_left, offset=(1.3 mm, -0.9 mm))
+  g.add(text(label_text, font_size=6 pt, color="#ffffff"),
+        anchor=bottom_center, target=bar.top_center, offset=(0 mm, -0.4 mm))
+  return g
+}
+
+photo = image(src="recipes/microscopy/phantom.webp")
+field = page.add(photo, size=(field_w, auto), offset=(92 mm, 14.5 mm))
+page.add(
+  rect(size=(field_w, field_h), fill="none", border_color="#334155", border_width=0.55 pt),
+  anchor=top_left, target=field.top_left,
+)
+page.add(
+  panel_title("(b) Grain microstructure & calibrated ROI"),
+  anchor=bottom_left, target=a_box.top_left, offset=(87 mm, -2.2 mm),
+)
+
+roi = page.add(
+  rect(size=(field_w * roi_frac, field_h * roi_frac), fill="none",
+       border_color=amber, border_width=0.9 pt),
+  anchor=top_left, target=field.top_left, offset=(field_w * roi_x, field_h * roi_y),
+)
+page.add(
+  scale_bar(field_w, src_px_w, 20, "20 µm"),
+  anchor=bottom_left, target=field.bottom_left, offset=(1.5 mm, -1.5 mm),
+)
+
+detail = page.add(
+  image(src="recipes/microscopy/phantom.webp",
+        effects=[shadow(offset=(0.5 mm, 0.7 mm), blur=0.7 mm, opacity=0.22)]),
+  crop=box(offset=(roi_x, roi_y), size=(roi_frac, roi_frac)),
+  size=(detail_w, auto),
+  anchor=middle_left, target=field.middle_right, offset=(6 mm, 0 mm),
+)
+page.add(
+  rect(size=(detail.width, detail.height), fill="none",
+       border_color=amber, border_width=0.9 pt),
+  anchor=top_left, target=detail.top_left,
+)
+page.add(
+  line(line_color=amber, line_width=0.65 pt, line_style=dashed),
+  start=roi.top_right, end=detail.top_left,
+)
+page.add(
+  line(line_color=amber, line_width=0.65 pt, line_style=dashed),
+  start=roi.bottom_right, end=detail.bottom_left,
+)
+page.add(
+  scale_bar(detail_w, src_px_w * roi_frac, 10, "10 µm"),
+  anchor=bottom_left, target=detail.bottom_left, offset=(1.4 mm, -1.4 mm),
+)
+
+# Feature callout inside zoomed grain image
+tj_label = page.add(
+  text("Triple junction", font_size=6.5 pt, color=ink, font_weight=700),
+  anchor=bottom_center, target=detail.top_center, offset=(2 mm, -1.8 mm),
+)
+page.add(
+  line(line_color="#ffffff", line_width=1.2 pt, end_head=head(shape=triangle, size=(1.6 mm, 1.2 mm))),
+  start=tj_label.bottom_center, end=detail.center,
+  start_offset=(0 mm, 0.6 mm), end_offset=(-1.5 mm, -2.5 mm),
+)
+page.add(
+  line(line_color=vermilion, line_width=0.7 pt, end_head=head(shape=triangle, size=(1.4 mm, 1.0 mm))),
+  start=tj_label.bottom_center, end=detail.center,
+  start_offset=(0 mm, 0.6 mm), end_offset=(-1.5 mm, -2.5 mm),
+)
+
+page.add(
+  text("Overview (120 × 80 µm)", font_size=6.5 pt, color=muted),
+  anchor=top_center, target=field.bottom_center, offset=(0 mm, 1.6 mm),
+)
+page.add(
+  text("2.27× ROI detail", font_size=6.5 pt, color=muted),
+  anchor=top_center, target=detail.bottom_center, offset=(0 mm, 1.6 mm),
+)
+
+# =====================================================================
+# Panel (c): Isothermal kinetics + confidence band + error bars (bottom-left)
+# =====================================================================
+pstyle = plot_style(
+  font_family="DejaVu Sans",
+  font_size=7.5 pt,
+  tick_font_size=6.8 pt,
+  label_font_size=7.5 pt,
+  grid_color="#e2e8f0",
+  grid_line_width=0.35 pt,
+)
+data_h = 33 mm
+c_plot_def = plot(
+  size=(82 mm, 51 mm),
+  plot_area=box(offset=(14 mm, 6 mm), size=(64 mm, data_h)),
+  frame=box,
+  style=pstyle,
+  x=axis(label="Time $t$ (min)", range=(-0.8, 20.8), ticks=[0, 5, 10, 15, 20], grid=major),
+  y=axis(label="Fraction $f(t)$", range=(-0.05, 1.08), ticks=[0, 0.2, 0.4, 0.6, 0.8, 1.0], grid=major),
+)
+c_plot_def.hline(y=0.5, line_color="#94a3b8", line_width=0.55 pt, line_style=dashed)
+c_plot_def.band(x=t_fit, lower=y1_lo, upper=y1_hi, fill=blue, opacity=0.16)
+c_plot_def.band(x=t_fit, lower=y2_lo, upper=y2_hi, fill=vermilion, opacity=0.16)
+c_plot_def.line(x=t_fit, y=y1_fit, color=blue, line_width=1.05 pt,
+                label="620 K (fit)")
+c_plot_def.line(x=t_fit, y=y2_fit, color=vermilion, line_width=1.05 pt, line_style=dashed,
+                label="680 K (fit)")
+c_plot_def.errorbar(x=t_exp, y=y1_exp, yerr=err1, color=blue, line_width=0.55 pt)
+c_plot_def.scatter(x=t_exp, y=y1_exp, color="#ffffff", marker=circle, marker_size=2.6 pt,
+                   marker_border_color=blue, marker_border_width=0.75 pt)
+c_plot_def.errorbar(x=t_exp, y=y2_exp, yerr=err2, color=vermilion, line_width=0.55 pt)
+c_plot_def.scatter(x=t_exp, y=y2_exp, color=vermilion, marker=square, marker_size=2.5 pt)
+c_plot_def.legend(position=bottom_right, font_size=6.5 pt, background="#ffffff",
+                  border_color="#dbe4ee", border_width=0.45 pt, padding=1.2 mm)
+
+c_panel = page.add(c_plot_def, offset=(4 mm, 61 mm))
+page.add(
+  panel_title("(c) Isothermal transformation kinetics"),
+  anchor=bottom_left, target=c_panel.plot_top_left, offset=(-13 mm, -2.5 mm),
+)
+page.add(
+  text("$R^2 = 0.994$ · 95% CI", font_size=6.5 pt, color=muted),
+  anchor=top_left, target=c_panel.plot_top_left, offset=(2 mm, 1.6 mm),
+)
+
+# =====================================================================
+# Panel (d): 2D free-energy contour landscape + vertical colorbar (bottom-right)
+# =====================================================================
+scale_e = color_scale(
+  norm=centered,
+  vmin=-1.8,
+  center=0.0,
+  vmax=3.4,
+  cmap=["#1d4e89", "#5ea3c6", "#f5f3ec", "#e0824a", "#a63418"],
+)
+d_plot_def = plot(
+  size=(84 mm, 51 mm),
+  plot_area=box(offset=(14.5 mm, 6 mm), size=(51 mm, data_h)),
+  frame=box,
+  style=pstyle,
+  x=axis(label="Reaction coordinate $q_1$", range=(-2, 2), ticks=[-2, -1, 0, 1, 2]),
+  y=axis(label="Mode $q_2$", range=(-1.5, 1.5), ticks=[-1.5, 0, 1.5]),
+)
+d_plot_def.contourf(
+  x=grid_x, y=grid_y, z=grid_z,
+  levels=[-1.8, -1.4, -1.0, -0.6, -0.2, 0.2, 0.6, 1.0, 1.5, 2.0, 2.6, 3.2],
+  color_scale=scale_e,
+)
+d_plot_def.contour(
+  x=grid_x, y=grid_y, z=grid_z,
+  levels=[-1.4, -0.6, 0.2, 1.0, 2.0],
+  color="#ffffff", line_width=0.38 pt, opacity=0.75,
+)
+# Minimum-energy transition pathway + saddle marker
+d_plot_def.line(
+  x=[-1.05, -0.55, 0.0, 0.55, 1.05],
+  y=[-0.32, -0.18, 0.0, 0.18, 0.32],
+  color="#0f172a", line_width=0.8 pt, line_style=dashed,
+)
+d_plot_def.scatter(
+  x=[-1.05, 1.05], y=[-0.32, 0.32],
+  color="#ffffff", marker=circle, marker_size=3.0 pt,
+  marker_border_color="#0f172a", marker_border_width=0.75 pt,
+)
+d_plot_def.scatter(
+  x=[0.0], y=[0.0],
+  color=amber, marker=diamond, marker_size=3.4 pt,
+  marker_border_color="#0f172a", marker_border_width=0.65 pt,
+)
+d_plot_def.colorbar(
+  scale=scale_e,
+  position=right,
+  length=data_h,
+  thickness=2.6 mm,
+  gap=2.2 mm,
+  ticks=[-1, 0, 1, 2, 3],
+  label="$\Delta E$ (eV)",
+)
+
+# Chain Panel (d) directly from Panel (c)'s data rectangle so both plots align pixel-exact
+d_panel = page.add(
+  d_plot_def,
+  anchor=plot_top_left,
+  target=c_panel.plot_top_right,
+  offset=(21 mm, 0 mm),
+)
+page.add(
+  panel_title("(d) Free-energy landscape $\Delta E(q_1, q_2)$"),
+  anchor=bottom_left, target=d_panel.plot_top_left, offset=(-14 mm, -2.5 mm),
+)
+page.add(
+  text("$\alpha$", font_size=8 pt, font_weight=700, color="#ffffff"),
+  anchor=top_center, target=d_panel.data(x=-1.05, y=-0.32), offset=(0 mm, 2.0 mm),
+)
+page.add(
+  text("$\beta$", font_size=8 pt, font_weight=700, color="#ffffff"),
+  anchor=bottom_center, target=d_panel.data(x=1.05, y=0.32), offset=(0 mm, -2.0 mm),
+)
+page.add(
+  text("TS", font_size=6.5 pt, font_weight=700, color=ink),
+  anchor=bottom_center, target=d_panel.data(x=0.0, y=0.0), offset=(0 mm, -2.2 mm),
+)

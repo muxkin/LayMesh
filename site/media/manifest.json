@@ -2036,32 +2036,30 @@
       ]
     },
     "examples/showcase.lay": {
-      "fingerprint": "64439538252ff013abc464530b8e2adf86d9a6506ac0e6d0113504e88189892c",
+      "fingerprint": "147ab4b45c0d3844c51bc7be6a2759972666838e60575b8af6d90929d67b7e6d",
       "dependencies": [
-        "examples/assets/icon.svg",
-        "examples/assets/photo.png",
-        "examples/components/card.lay",
-        "examples/components/materials.lay",
+        "examples/components/showcase-data.lay",
+        "examples/recipes/microscopy/phantom.webp",
         "examples/showcase.lay"
       ],
       "variants": [
         {
           "file": "site/media/showcase-960.webp",
           "width": 960,
-          "height": 1358,
-          "sha256": "6dbda35d38f9111d45bd16a8e924260f2ac3fcc5ef11bf7c2d3be6e8595696f8"
+          "height": 619,
+          "sha256": "cdfdf316b4f88e0a6b14023079dad38c9db29d8fd11a516bc4d42a22d72370e1"
         },
         {
           "file": "site/media/showcase-1920.webp",
           "width": 1920,
-          "height": 2715,
-          "sha256": "e17a6e85eece286d241db4c3fed3c459eccf067ac9a8363827c2f05222dcacaa"
+          "height": 1238,
+          "sha256": "4c6acbfd5a4285ad769cac5c964a831f1ae89619681deb438acbd07b3d910cd9"
         },
         {
           "file": "site/media/showcase-3840.webp",
           "width": 3840,
-          "height": 5430,
-          "sha256": "bfbc12ba771ccfbe746fb191baf8bb212dfe9e4cbd505d96be869eaf1eb0c9b8"
+          "height": 2475,
+          "sha256": "2d38fc84b91f1eadac4ee31577292932495ad80811255f10834a3f3cc9e3b138"
         }
       ]
     },
@@ -2120,7 +2118,7 @@
       ]
     },
     "examples/recipes/multipanel/figure.lay": {
-      "fingerprint": "8514b1f301b7b5c80269c2e4c089ee84ff5d89c8ffdd3b67cdf75fb08e0d1ce7",
+      "fingerprint": "3c2f075a59a4b7c0fa2a3abec7fd9359971c690763e603c9bea92598b9e8a573",
       "dependencies": [
         "examples/recipes/multipanel/figure.lay",
         "examples/recipes/multipanel/fraction.csv",
@@ -2131,24 +2129,24 @@
           "file": "site/media/recipes-multipanel-figure-960.webp",
           "width": 960,
           "height": 658,
-          "sha256": "63ac5dfd803fb300bd3177a365f34e26149c6ac4d570ccf9ac61a320818ffe1c"
+          "sha256": "425aaeda8c0d2076bf99ed710f4488ae00554cd75fa46cfc5a4d532c7fc97b2e"
         },
         {
           "file": "site/media/recipes-multipanel-figure-1920.webp",
           "width": 1920,
           "height": 1316,
-          "sha256": "65e56f69e2dd52fb62cf9ca56de82f8e35e4e28ff113eae69a1cdfe5faaf6dd1"
+          "sha256": "73687dfde402b85d6d1841a485acef013e0fce2654b9af39156c0d3c07ad32fb"
         },
         {
           "file": "site/media/recipes-multipanel-figure-3840.webp",
           "width": 3840,
           "height": 2632,
-          "sha256": "999c2674800620852d81b81e0772dafb5d8330bba36fb6fefb111f58151e5511"
+          "sha256": "a5560559284d7109924cfce8cc47bce84ff159750f45b416e771aef318240e4f"
         }
       ]
     },
     "examples/recipes/microscopy/figure.lay": {
-      "fingerprint": "781935882c4e7711087c1b554d4c2d691494d1cfc4389b48f7bb9727c488c5aa",
+      "fingerprint": "aeecde408fdf47df6befff131daadd0cd2215689d9e57359dc9d3093bce20035",
       "dependencies": [
         "examples/recipes/microscopy/figure.lay",
         "examples/recipes/microscopy/phantom.webp"
@@ -2158,24 +2156,24 @@
           "file": "site/media/recipes-microscopy-figure-960.webp",
           "width": 960,
           "height": 412,
-          "sha256": "0ea9841a81d92b53db0700ab5982c5f554b79858b53a2ff21bdf2eac4ba68e91"
+          "sha256": "a36dfde69956330f400056550eca0d9db33fccb6ab6aadc7b6173d59bae6d676"
         },
         {
           "file": "site/media/recipes-microscopy-figure-1920.webp",
           "width": 1920,
           "height": 824,
-          "sha256": "0b0aa02ea7f36124a9b04ac42f7729fd421ff7f0566b54c0442bdf5668a3f587"
+          "sha256": "574b6df7c8f99d5588d076ae9682b9c8f0e9ea405900d79c7cdbfa7c33a26b57"
         },
         {
           "file": "site/media/recipes-microscopy-figure-3840.webp",
           "width": 3840,
           "height": 1649,
-          "sha256": "071b1cb927f4f25bd3f986867557c46df2f095f76ed3e63785c2f9a7be06682f"
+          "sha256": "9e770f74571aa1d6d6f05a30f388d89a1029533d17c5526611702d9de5d932fe"
         }
       ]
     },
     "examples/recipes/schematic/figure.lay": {
-      "fingerprint": "f5a6f74358f64c5e0b34c7d03b5ac10a34bdfea9fb4c6f2d59ba53936a97a765",
+      "fingerprint": "f244440630db69dc76a65c5fb3b69e19bf13ebb89d0dce0542eaaaa7c8e6dee4",
       "dependencies": [
         "examples/recipes/schematic/figure.lay",
         "examples/recipes/schematic/theme.lcss"
@@ -2184,25 +2182,25 @@
         {
           "file": "site/media/recipes-schematic-figure-960.webp",
           "width": 960,
-          "height": 417,
-          "sha256": "47130ab5f8405fbfe7afa07494a25ffd73306f43c70a8bd400c201d3370524d2"
+          "height": 504,
+          "sha256": "1099620b9e71d1e35331657f8dd2e36a287cbadd56e34ac9d23404ad49d85cfe"
         },
         {
           "file": "site/media/recipes-schematic-figure-1920.webp",
           "width": 1920,
-          "height": 834,
-          "sha256": "a2775c8b8e2564962da8fc9c5b42a3eef29998bc133ab6d364be80f34845fbcb"
+          "height": 1009,
+          "sha256": "10283e6bebee895304bad641943b0441415ca6d779572aaf92812ff46533d529"
         },
         {
           "file": "site/media/recipes-schematic-figure-3840.webp",
           "width": 3840,
-          "height": 1667,
-          "sha256": "aab2f1e396854205d15ed2888049f84b1a3a508240a2b36ce2d497c4c125f29a"
+          "height": 2018,
+          "sha256": "b12304368f0eed0a1e1972c689bee0e85c62e11f0a7f98ba876172f717fe7c8b"
         }
       ]
     },
     "examples/recipes/python-data/figure.lay": {
-      "fingerprint": "f3143a55b7e23bc446f76308868cd7961390fdb6078d8a5278beb2771369f013",
+      "fingerprint": "f79819ecd492ea2b384424df093b63bf9cdde7d04372ffabff163a6acff90225",
       "dependencies": [
         "examples/recipes/python-data/figure.assets/mean-66cbd3eaee3cd616.json",
         "examples/recipes/python-data/figure.assets/sd-279324fee4287064.json",
@@ -2214,24 +2212,24 @@
           "file": "site/media/recipes-python-data-figure-960.webp",
           "width": 960,
           "height": 768,
-          "sha256": "2ba937ee01854755a7b33ba1cc4076d8252f98951a4d3c7524b05bc0cf86575f"
+          "sha256": "fcb54aa42145630a6ae1edbecb1c99a6f64afabcc52899b3b44504dda6db5cb4"
         },
         {
           "file": "site/media/recipes-python-data-figure-1920.webp",
           "width": 1920,
           "height": 1536,
-          "sha256": "2f9c8d73000c93095312c309b7a088f0dd2e7d52daf24442f6155663e0f3c508"
+          "sha256": "6782116c4dd328c4cc31824948b7233b3c0509ec5444ff227ccef4d430205e77"
         },
         {
           "file": "site/media/recipes-python-data-figure-3840.webp",
           "width": 3840,
           "height": 3072,
-          "sha256": "8286178aa4981d6cd62d1168172600644fb9765f3d8f5ab5751f8ae6f876caf9"
+          "sha256": "5235b98dc1f2e642b1b74029415d844e1ce6f6e20f7d501997f2cf5b0f41c27b"
         }
       ]
     },
     "examples/recipes/deck/briefing.laydoc": {
-      "fingerprint": "73b100293ea55bb328987fb3546c406d699bc1dfe967bbc500c80d7b58e6f076",
+      "fingerprint": "e4783db48b89373634e0ead7f205ee9da83650e936fabf525400e30052235cda",
       "dependencies": [
         "examples/recipes/deck/briefing.laydoc",
         "examples/recipes/deck/profile.csv",
@@ -2243,19 +2241,19 @@
           "file": "site/media/recipes-deck-briefing-960.webp",
           "width": 960,
           "height": 540,
-          "sha256": "e5b786fcd2215177919ba20bb1740418516ac4f55c1f9282d6ec4fbfb5b6d148"
+          "sha256": "185e910f6b6f6db67fb70e549688890612c87b6c135c47df3edb8c514499d139"
         },
         {
           "file": "site/media/recipes-deck-briefing-1920.webp",
           "width": 1920,
           "height": 1080,
-          "sha256": "34f08baa61f795fdc328a02dfc31c100a5343ca29d6c1e1886664f795d341465"
+          "sha256": "d7945268b4732de6556e3642c1552e8b6fc2e6622f3ccb822867e8e305cbb2a8"
         },
         {
           "file": "site/media/recipes-deck-briefing-3840.webp",
           "width": 3840,
           "height": 2160,
-          "sha256": "ebfb73af5c7da716870fc9890bc744da438508480e997a8c1b6e9d03954c2697"
+          "sha256": "a01fd80500e6711a14f657bd2d5012a1c1760d25068a7fb165436d5fdafe4dad"
         }
       ]
     },
@@ -8314,8 +8312,34 @@
         }
       ]
     },
+    "examples/quickstart.lay": {
+      "fingerprint": "0b45a6b94e13430943f95f7e054ccffa893f75666293290b4ec6cb47676a28cd",
+      "dependencies": [
+        "examples/quickstart.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/quickstart-960.webp",
+          "width": 960,
+          "height": 676,
+          "sha256": "929d07a3f5ae32d6f25c48a770106f5ff82a48245a2f9263705b719464fa91a5"
+        },
+        {
+          "file": "site/media/quickstart-1920.webp",
+          "width": 1920,
+          "height": 1352,
+          "sha256": "ba68fc0d1e01efac2c76fda114902f508bf69f9ee2bda88dd1eba9293d0afb26"
+        },
+        {
+          "file": "site/media/quickstart-3840.webp",
+          "width": 3840,
+          "height": 2705,
+          "sha256": "f1c5966f2964bf69ff8545381d4856cd5e4a3731d868bf62d84a02e210aa3ff7"
+        }
+      ]
+    },
     "examples/recipes/deck/profile.lay": {
-      "fingerprint": "8a74b38c50cc33eca903c470e2c23a409874bf801ba2cf954731b7d6447db8e3",
+      "fingerprint": "2034f641ab0c751366e1848b10db398bf66f0912b4f02efb8ed04003ca889288",
       "dependencies": [
         "examples/recipes/deck/profile.csv",
         "examples/recipes/deck/profile.lay"
@@ -8325,24 +8349,24 @@
           "file": "site/media/recipes-deck-profile-960.webp",
           "width": 960,
           "height": 540,
-          "sha256": "ad30b906f4613433875bf6b397ceecb79fe9cfb15708a77ac926e0026c313773"
+          "sha256": "d469f62f491ebae1d9f2507fcf81e2d62dd4c1c3d9f2c3adde1ec04421cfbc56"
         },
         {
           "file": "site/media/recipes-deck-profile-1920.webp",
           "width": 1920,
           "height": 1080,
-          "sha256": "06d4b75305f4b0f2d189fd18c7d230730077f753c4ff221f0cfbc23ab222c5c7"
+          "sha256": "230457125264ed54730003a5e548d6a6bbd0d60e21561690b89833b119505707"
         },
         {
           "file": "site/media/recipes-deck-profile-3840.webp",
           "width": 3840,
           "height": 2160,
-          "sha256": "dfb06b3059dba9267f56580405c5fa995574fca9e1e4ea3a116dec72c87517eb"
+          "sha256": "9b35d698480b00f880cfa5129092570f7a7b2f93126c198c88dc3e56b1065fb9"
         }
       ]
     },
     "examples/recipes/deck/question.lay": {
-      "fingerprint": "75ea49c739796b22af212a1b3d65df63a36b6d08c1479f14bb59054101814f08",
+      "fingerprint": "641918831645e0ad557dc17ae9ac188769345421890069ed9d698f35f08240d8",
       "dependencies": [
         "examples/recipes/deck/question.lay"
       ],
@@ -8351,24 +8375,24 @@
           "file": "site/media/recipes-deck-question-960.webp",
           "width": 960,
           "height": 540,
-          "sha256": "e5b786fcd2215177919ba20bb1740418516ac4f55c1f9282d6ec4fbfb5b6d148"
+          "sha256": "185e910f6b6f6db67fb70e549688890612c87b6c135c47df3edb8c514499d139"
         },
         {
           "file": "site/media/recipes-deck-question-1920.webp",
           "width": 1920,
           "height": 1080,
-          "sha256": "34f08baa61f795fdc328a02dfc31c100a5343ca29d6c1e1886664f795d341465"
+          "sha256": "d7945268b4732de6556e3642c1552e8b6fc2e6622f3ccb822867e8e305cbb2a8"
         },
         {
           "file": "site/media/recipes-deck-question-3840.webp",
           "width": 3840,
           "height": 2160,
-          "sha256": "ebfb73af5c7da716870fc9890bc744da438508480e997a8c1b6e9d03954c2697"
+          "sha256": "a01fd80500e6711a14f657bd2d5012a1c1760d25068a7fb165436d5fdafe4dad"
         }
       ]
     },
     "examples/unified.lay": {
-      "fingerprint": "55c5ce70b3706e33074a7de3dffe28b56d845b7f22dac278424dd38fc2cb9467",
+      "fingerprint": "3c361baa2d1bcb0aa7d7d68b32da6bc7fe476663e5160d9a245ab7a7aa5cd20f",
       "dependencies": [
         "examples/language/paper.lcss",
         "examples/unified.lay"
@@ -8378,19 +8402,19 @@
           "file": "site/media/unified-960.webp",
           "width": 960,
           "height": 704,
-          "sha256": "45c2aa87e4f8a638827bab4a70e1e2b6509408e54a3e9b4f4baa12b44a270409"
+          "sha256": "7b5275e5a1c13e1bb426f7729acf70faadd90642a9cd0192f7f627b1f3f7a6f9"
         },
         {
           "file": "site/media/unified-1920.webp",
           "width": 1920,
           "height": 1408,
-          "sha256": "46ce181b6b09ced5e7bf9c2b3d43d3cb1d6fc740f2b129cf6245b8f9d081bd0b"
+          "sha256": "f1de8e953731123284d4f0687936ef26a71ce8442d005c3d38609d42931a1eec"
         },
         {
           "file": "site/media/unified-3840.webp",
           "width": 3840,
           "height": 2816,
-          "sha256": "7867125eedf598d842bd33a5d6278eb6547df08061c0db4769c2e9c04dd04511"
+          "sha256": "96673b4c3a896461f5af02e03b8455c3a2677a917457a222f95606e6fa493dcb"
         }
       ]
     },

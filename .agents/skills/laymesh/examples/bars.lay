@@ -1,8 +1,8 @@
-# Each CSV row describes one group in this synthetic assay.
+# Each CSV row describes one group in this synthetic assay (85 × 62 mm single-column).
 figure_width = 85 mm
 figure_height = 62 mm
 page = canvas(name="Group means", size=(figure_width, figure_height),
-              background="#ffffff", font_family="DejaVu Sans")
+              background="#ffffff", font_family="DejaVu Sans", color="#162d42")
 
 data = table(src="assets/counts.csv")
 positions = data["position"]
@@ -10,16 +10,27 @@ means = data["mean"]
 uncertainties = data["sem"]
 
 # Axis positions and bar widths are in data units.
-labels = axis(ticks=positions, tick_text=data["group"], range=(0.4, 3.6),
-              tick_font_size=7 pt)
-response = axis(label="Response (a.u.)", ticks=[0, 8, 16, 24], range=(0, 24))
-data_area = box(offset=(15 mm, 6 mm), size=(63 mm, 42 mm))
+labels = axis(ticks=positions, tick_text=data["group"], range=(0.35, 3.65),
+              tick_font_size=7.5 pt)
+response = axis(label="Response (a.u.)", ticks=[0, 6, 12, 18, 24], range=(0, 26), grid=major)
+data_area = box(offset=(15 mm, 6 mm), size=(64 mm, 42 mm))
 chart = plot(size=(figure_width, figure_height), plot_area=data_area,
              x=labels, y=response, frame=box,
-             style=plot_style(label_font_size=8 pt, tick_font_size=7 pt))
+             style=plot_style(label_font_size=8 pt, tick_font_size=7 pt,
+                              grid_color="#e2e8f0", grid_line_width=0.35 pt))
 
-# Add the uncertainty layer second to keep it visible over the fill.
-chart.bar(positions=positions, values=means, data_width=0.6, fill="#72b6d2",
-          border_color="#284858", border_width=0.6 pt)
-chart.errorbar(x=positions, y=means, yerr=uncertainties, color="#1c2831")
-page.add(chart)
+# Add the uncertainty layer second to keep it visible over the bar fill.
+chart.bar(positions=positions, values=means, data_width=0.56,
+          fill="#5a9ec4",
+          border_color="#162d42", border_width=0.6 pt)
+chart.errorbar(x=positions, y=means, yerr=uncertainties, color="#162d42", line_width=0.7 pt)
+placed = page.add(chart)
+
+# Annotate exact group means above the error bars using data anchors.
+for i in range(len(positions)) {
+  page.add(text(f"{means[i]:.1f}", font_size=6.8 pt, font_weight=700, color="#162d42"),
+           anchor=bottom_center, target=placed.data(x=positions[i], y=means[i] + uncertainties[i]),
+           offset=(0 mm, -1.2 mm))
+}
+page.add(text("Mean ± SEM ($n = 6$)", font_size=6.8 pt, color="#475569"),
+         anchor=top_left, target=placed.plot_top_left, offset=(2 mm, 1.6 mm))

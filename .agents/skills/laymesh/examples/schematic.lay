@@ -1,32 +1,63 @@
-# A two-state reaction. Edit the node dimensions once to resize both.
+# A two-state reaction schematic (125 × 52 mm). Edit node dimensions once to resize both.
 figure_width = 125 mm
 figure_height = 52 mm
 page = canvas(name="State change", size=(figure_width, figure_height),
-              font_family="DejaVu Sans", background="#ffffff")
-state_w = 32 mm
-state_h = 18 mm
-gap = 39 mm
+              font_family="DejaVu Sans", background="#ffffff", color="#162d42")
 
-function state(symbol, fill_color) {
+state_w = 34 mm
+state_h = 20 mm
+gap = 41 mm
+ink = "#162d42"
+muted = "#475569"
+blue = "#0072B2"
+vermilion = "#C84B11"
+
+# Subtle framing backdrop
+backdrop = page.add(
+  rect(size=(117 mm, 44 mm), border_radius=2 mm, fill="#f8fafc",
+       border_color="#dbe4ee", border_width=0.5 pt),
+  offset=(4 mm, 4 mm),
+)
+
+function state(symbol, caption, accent) {
     node = group()
-    shape = node.add(ellipse(size=(state_w, state_h), fill=fill_color,
-                             border_width=0.65 pt, border_color="#324a54"))
-    node.add(formula(source=symbol, font_size=13 pt), anchor=center, target=shape.center)
+    card = node.add(rect(
+      size=(state_w, state_h),
+      border_radius=2 mm,
+      fill="#ffffff",
+      border_color=accent,
+      border_width=0.85 pt,
+      effects=[shadow(offset=(0.35 mm, 0.55 mm), blur=0.8 mm, opacity=0.14)],
+    ))
+    node.add(rect(size=(state_w, 2.2 mm), border_radius=0.8 mm, fill=accent),
+             anchor=top_left, target=card.top_left)
+    node.add(formula(source=symbol, font_size=12.5 pt, color=ink),
+             anchor=center, target=card.center, offset=(0 mm, -1.5 mm))
+    node.add(text(caption, font_size=7 pt, color=muted),
+             anchor=center, target=card.center, offset=(0 mm, 5.2 mm))
     return node
 }
 
-# Align centers. Move the right node and the arrow endpoints update with it.
-a = page.add(state("A", "#cde7f2"), offset=(11 mm, 14 mm))
-b = page.add(state("B", "#f6dfbc"), anchor=middle_left,
-             target=a.middle_right, offset=(gap, 0 mm))
-reaction = page.add(arrow(shaft_width=0.8 mm, head_size=(2.4 mm, 3 mm), fill="#314853"),
-                    start=a.middle_right, end=b.middle_left,
-                    start_offset=(2 mm, 0 mm), end_offset=(-2 mm, 0 mm))
+# Align centers. Move the right node and the arrow endpoints update automatically.
+a = page.add(state(r"\mathrm{A}", "Initial state", blue),
+             anchor=middle_left, target=backdrop.middle_left, offset=(4 mm, 0 mm))
+b = page.add(state(r"\mathrm{B}", "Final state", vermilion),
+             anchor=middle_left, target=a.middle_right, offset=(gap, 0 mm))
 
-# Use physical offsets to keep the rate law clear of the arrow and states.
-page.add(formula(source=r"k=A_0 e^{-E_a/RT}", font_size=9 pt),
+reaction = page.add(
+  arrow(shaft_width=0.85 mm, head_size=(2.5 mm, 3.0 mm), fill=ink),
+  start=a.middle_right, end=b.middle_left,
+  start_offset=(2.5 mm, -2 mm), end_offset=(-2.5 mm, -2 mm),
+)
+reverse = page.add(
+  line(line_color=muted, line_width=0.7 pt, line_style=dashed,
+       end_head=head(shape=triangle, size=(1.8 mm, 1.3 mm))),
+  start=b.middle_left, end=a.middle_right,
+  start_offset=(-2.5 mm, 3 mm), end_offset=(2.5 mm, 3 mm),
+)
+
+# Use physical offsets to keep the Arrhenius rate law clear of the arrows and states.
+page.add(formula(source=r"k_f = A_0\,e^{-E_a / RT}", font_size=8.5 pt, color=ink),
          target=reaction.center, anchor=bottom_center, offset=(0 mm, -2.5 mm))
-page.add(text("Initial state", font_size=8 pt), anchor=top_center,
-         target=a.bottom_center, offset=(0 mm, 2 mm))
-page.add(text("Final state", font_size=8 pt), anchor=top_center,
-         target=b.bottom_center, offset=(0 mm, 2 mm))
+page.add(formula(source=r"k_r", font_size=8 pt, color=muted),
+         target=reverse.center, anchor=top_center, offset=(0 mm, 1.6 mm))

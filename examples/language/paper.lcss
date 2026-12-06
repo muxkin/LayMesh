@@ -14,5 +14,5 @@ canvas {
 }
 plot::area { background: linear-gradient(to bottom, #ffffff, #eef5f2); }
 plot::axis { line-color: #445c53; line-width: 0.6pt; }
-plot::axis(x) { background: #eef5f2; }
+plot::axis(x) { color: #245447; }
 plot::legend { background: #ffffff; }

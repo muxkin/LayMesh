@@ -15,37 +15,63 @@ fraction = 0.5
 roi_x = 0.25
 roi_y = 0.25
 
+amber = "#E69F00"
+ink = "#162d42"
+
 page = canvas(name="Field and detail",
               size=(field_w + gap + detail_w + pad_x * 2, top_pad + field_h + bottom_pad),
-              background="#ffffff", font_family="DejaVu Sans", font_size=9 pt)
+              background="#ffffff", font_family="DejaVu Sans", font_size=9 pt, color=ink)
 photo = image(src="assets/phantom.webp")
 
 # Return a reusable vector scale bar group so callers position it via anchors.
 function scale_bar(width, pixels, microns, caption) {
   length = width * microns / (pixels * um_per_px)
   g = group()
-  strip = g.add(rect(size=(length + 3 mm, 7 mm), fill="#222222"))
+  strip = g.add(rect(size=(length + 3 mm, 6.6 mm), border_radius=0.7 mm, fill="#0f172ad1"))
   bar = g.add(rect(size=(length, 0.65 mm), fill="#ffffff"),
               anchor=bottom_left, target=strip.bottom_left, offset=(1.5 mm, -1 mm))
   g.add(text(caption, font_size=7 pt, color="#ffffff"),
-        anchor=bottom_left, target=bar.top_left, offset=(0 mm, -0.6 mm))
+        anchor=bottom_center, target=bar.top_center, offset=(0 mm, -0.5 mm))
   return g
 }
 
 field = page.add(photo, size=(field_w, auto), offset=(pad_x, top_pad))
-page.add(text("(a)  Synthetic field"), target=field.top_left, offset=(0 mm, -7 mm))
+page.add(rect(size=(field_w, field_h), fill="none", border_color="#334155", border_width=0.6 pt),
+         anchor=top_left, target=field.top_left)
+page.add(text("(a)  Synthetic grain field (120 × 80 µm)", font_weight=700),
+         anchor=bottom_left, target=field.top_left, offset=(0 mm, -2.5 mm))
+
 # Both axes use the same crop fraction so the aspect ratio matches source_px_w:source_px_h.
-page.add(rect(size=(field_w * fraction, field_h * fraction), fill="none",
-              border_color="#ffffff", border_width=0.7 pt),
-         target=field.top_left, offset=(field_w * roi_x, field_h * roi_y))
+roi = page.add(rect(size=(field_w * fraction, field_h * fraction), fill="none",
+                    border_color=amber, border_width=0.95 pt),
+               target=field.top_left, offset=(field_w * roi_x, field_h * roi_y))
 page.add(scale_bar(field_w, source_px_w, 20, "20 µm"),
          anchor=bottom_left, target=field.bottom_left, offset=(2 mm, -2 mm))
 
 detail = page.add(image(src="assets/phantom.webp",
-                        effects=[shadow(offset=(0.8 mm, 1.0 mm), blur=1 mm, opacity=0.3)]),
+                        effects=[shadow(offset=(0.6 mm, 0.8 mm), blur=0.8 mm, opacity=0.24)]),
                   crop=box(offset=(roi_x, roi_y), size=(fraction, fraction)),
                   size=(detail_w, auto), target=field.middle_right,
                   anchor=middle_left, offset=(gap, 0 mm))
-page.add(text("(b)  Detail"), target=detail.top_left, offset=(0 mm, -7 mm))
+page.add(rect(size=(detail.width, detail.height), fill="none",
+              border_color=amber, border_width=0.95 pt),
+         anchor=top_left, target=detail.top_left)
+
+page.add(line(line_color=amber, line_width=0.75 pt, line_style=dashed),
+         start=roi.top_right, end=detail.top_left)
+page.add(line(line_color=amber, line_width=0.75 pt, line_style=dashed),
+         start=roi.bottom_right, end=detail.bottom_left)
+
+page.add(text("(b)  2× ROI detail", font_weight=700),
+         anchor=bottom_left, target=detail.top_left, offset=(0 mm, -2.5 mm))
 page.add(scale_bar(detail_w, source_px_w * fraction, 10, "10 µm"),
          anchor=bottom_left, target=detail.bottom_left, offset=(2 mm, -2 mm))
+
+callout = page.add(text("Triple junction", font_size=7.2 pt, font_weight=700, color=ink),
+                   anchor=bottom_right, target=detail.top_right, offset=(-0.5 mm, -2.5 mm))
+page.add(line(line_color="#ffffff", line_width=1.4 pt, end_head=head(shape=triangle, size=(1.9 mm, 1.4 mm))),
+         start=callout.bottom_center, end=detail.center,
+         start_offset=(0 mm, 0.8 mm), end_offset=(-2.5 mm, -13.5 mm))
+page.add(line(line_color="#C84B11", line_width=0.8 pt, end_head=head(shape=triangle, size=(1.6 mm, 1.2 mm))),
+         start=callout.bottom_center, end=detail.center,
+         start_offset=(0 mm, 0.8 mm), end_offset=(-2.5 mm, -13.5 mm))

@@ -95,12 +95,12 @@
     "slug": "showcase",
     "group": "comprehensive",
     "title": [
-      "完整排版图版",
-      "Complete layout atlas"
+      "科研复合图版总览",
+      "Composite scientific figure"
     ],
     "description": [
-      "将图像、矢量、文字、组和组件组合在 16 cm 宽的单页版面。",
-      "Combine images, vectors, text, groups, and components in a 16 cm wide page."
+      "在 180 × 116 mm 双栏图版中组合机理示意图、显微局部放大与标尺、动力学误差棒拟合及二维自由能等高线。",
+      "Combine a mechanism schematic, calibrated micrograph zoom, kinetics fit with confidence bands, and a 2D free-energy contour landscape in one 180 × 116 mm double-column figure."
     ]
   },
   {

@@ -1,7 +1,9 @@
 canvas {
   font-family: "DejaVu Sans", "Noto Sans CJK SC";
-  color: #19334a;
+  color: #162d42;
 }
-.state { fill: #e2f1f7; border-color: #266586; border-width: 0.7pt; }
-.sink { fill: #fbede4; border-color: #a44c22; border-width: 0.7pt; }
-.caption { font-size: 8pt; }
+.frame { fill: #f8fafc; border-color: #dbe4ee; border-width: 0.55pt; border-radius: 2mm; }
+.state { fill: #ffffff; border-color: #0072B2; border-width: 0.85pt; border-radius: 1.8mm; }
+.sink { fill: #ffffff; border-color: #C84B11; border-width: 0.85pt; border-radius: 1.8mm; }
+.eqbox { fill: #ffffff; border-color: #dbe4ee; border-width: 0.55pt; border-radius: 1.5mm; }
+.caption { font-size: 7.5pt; color: #475569; }

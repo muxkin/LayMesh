@@ -5,30 +5,88 @@
 <!-- example:examples/recipes/schematic/figure.lay -->
 
 ```lay
-# One-dimensional diffusion between two reservoirs at fixed concentrations.
-page = canvas(name="Diffusive flux", size=(152 mm, 66 mm), background="#ffffff",
+# One-dimensional steady-state diffusion between two reservoirs at fixed concentrations.
+page = canvas(name="Diffusive flux", size=(156 mm, 82 mm), background="#ffffff",
               stylesheet="theme.lcss")
-width = 43 mm
-height = 19 mm
-gap = 43 mm
+width = 38 mm
+height = 24 mm
+gap = 56 mm
 
-high = page.add(rect(size=(width, height), class="state"), offset=(11 mm, 13 mm))
-low = page.add(rect(size=(width, height), class="sink"),
-               target=high.top_right, offset=(gap, 0 mm))
-page.add(text("High concentration", font_size=10 pt), anchor=center, target=high.center)
-page.add(text("Low concentration", font_size=10 pt), anchor=center, target=low.center)
+blue = "#0072B2"
+vermilion = "#C84B11"
+ink = "#162d42"
 
-# A single material takes its endpoints from the placed rectangles.
-flux = line(line_color="#264c60", line_width=1 pt,
-            end_head=head(shape=triangle, size=(3 mm, 2 mm)))
+# Outer schematic frame and three spatial regions
+frame = page.add(rect(size=(146 mm, 48 mm), class="frame"), offset=(5 mm, 6 mm))
+z_left = page.add(rect(size=(44 mm, 44 mm), fill="#eef6fb"),
+                  anchor=top_left, target=frame.top_left, offset=(2 mm, 2 mm))
+z_mid = page.add(rect(size=(54 mm, 44 mm), fill="#fef8ef"),
+                 anchor=top_left, target=z_left.top_right)
+z_right = page.add(rect(size=(44 mm, 44 mm), fill="#fdf1ea"),
+                   anchor=top_left, target=z_mid.top_right)
+page.add(line(dx=0 mm, dy=44 mm, line_color="#94a3b8", line_width=0.5 pt, line_style=dashed),
+         anchor=top_left, target=z_left.top_right)
+page.add(line(dx=0 mm, dy=44 mm, line_color="#94a3b8", line_width=0.5 pt, line_style=dashed),
+         anchor=top_left, target=z_mid.top_right)
+
+page.add(text("Donor ($x < 0$)", font_size=7 pt, font_weight=700, color=blue),
+         anchor=top_center, target=z_left.top_center, offset=(0 mm, 2 mm))
+page.add(text("Diffusion barrier ($0 \le x \le L$)", font_size=7 pt, font_weight=700, color="#9a4b12"),
+         anchor=top_center, target=z_mid.top_center, offset=(0 mm, 2 mm))
+page.add(text("Sink ($x > L$)", font_size=7 pt, font_weight=700, color=vermilion),
+         anchor=top_center, target=z_right.top_center, offset=(0 mm, 2 mm))
+
+# Two anchored reservoir cards; moving gap updates the flux connector and gradient automatically.
+high = page.add(
+  rect(size=(width, height), class="state",
+       effects=[shadow(offset=(0.4 mm, 0.6 mm), blur=0.8 mm, opacity=0.14)]),
+  anchor=center, target=z_left.center, offset=(0 mm, 2.5 mm),
+)
+page.add(rect(size=(width, 2.4 mm), border_radius=0.8 mm, fill=blue),
+         anchor=top_left, target=high.top_left)
+page.add(text("High concentration", font_size=8.5 pt, font_weight=700),
+         anchor=center, target=high.center, offset=(0 mm, -2.5 mm))
+page.add(text("$c(0) = c_1$", font_size=8.5 pt, color=blue),
+         anchor=center, target=high.center, offset=(0 mm, 4.5 mm))
+
+low = page.add(
+  rect(size=(width, height), class="sink",
+       effects=[shadow(offset=(0.4 mm, 0.6 mm), blur=0.8 mm, opacity=0.14)]),
+  anchor=top_left, target=high.top_right, offset=(gap, 0 mm),
+)
+page.add(rect(size=(width, 2.4 mm), border_radius=0.8 mm, fill=vermilion),
+         anchor=top_left, target=low.top_left)
+page.add(text("Low concentration", font_size=8.5 pt, font_weight=700),
+         anchor=center, target=low.center, offset=(0 mm, -2.5 mm))
+page.add(text("$c(L) = c_2$", font_size=8.5 pt, color=vermilion),
+         anchor=center, target=low.center, offset=(0 mm, 4.5 mm))
+
+# Anchored net-flux arrow + linear concentration gradient profile across the barrier
+flux = line(line_color=ink, line_width=1.1 pt,
+            end_head=head(shape=triangle, size=(2.6 mm, 1.8 mm)))
 connector = page.add(flux, start=high.middle_right, end=low.middle_left,
-                     start_offset=(2 mm, 0 mm), end_offset=(-2 mm, 0 mm))
-page.add(text("Net flux", class="caption"), anchor=bottom_center,
-         target=connector.center, offset=(0 mm, -2 mm))
-equation = page.add(formula(source=r"J_x=-D\frac{\partial c}{\partial x}", font_size=16 pt),
-                    anchor=center, target=page.center, offset=(0 mm, 12 mm))
-page.add(text("Coordinate x increases from left to right.", class="caption"),
-         anchor=top_center, target=equation.bottom_center, offset=(0 mm, 2 mm))
+                     start_offset=(4 mm, -4 mm), end_offset=(-4 mm, -4 mm))
+page.add(text("Net flux $J_x$", font_size=8 pt, font_weight=700, color=ink),
+         anchor=bottom_center, target=connector.center, offset=(0 mm, -1.4 mm))
+
+grad = line(line_color="#64748b", line_width=0.85 pt, line_style=dashed)
+slope = page.add(grad, start=high.middle_right, end=low.middle_left,
+                 start_offset=(4 mm, 2 mm), end_offset=(-4 mm, 9 mm))
+page.add(text("$\partial c / \partial x < 0$", class="caption"),
+         anchor=top_center, target=slope.center, offset=(0 mm, 1.8 mm))
+
+# Bottom framed Fick's law equation and x-axis direction
+eq_card = page.add(rect(size=(84 mm, 15 mm), class="eqbox"),
+                   anchor=top_center, target=frame.bottom_center, offset=(0 mm, 4 mm))
+equation = page.add(formula(source=r"J_x = -D\,\frac{\partial c}{\partial x}", font_size=13 pt, color=ink),
+                    anchor=center, target=eq_card.center)
+axis_arrow = page.add(
+  line(dx=146 mm, dy=0 mm, line_color="#64748b", line_width=0.65 pt,
+       end_head=head(shape=triangle, size=(2 mm, 1.4 mm))),
+  anchor=top_left, target=frame.bottom_left, offset=(0 mm, 21.5 mm),
+)
+page.add(text("Coordinate $x$ increases from left to right ($c_1 > c_2$)", class="caption"),
+         anchor=top_center, target=eq_card.bottom_center, offset=(0 mm, 3.5 mm))
 ```
 
 ![figure.lay 渲染结果](../../site/media/recipes-schematic-figure-960.webp)

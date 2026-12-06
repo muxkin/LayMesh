@@ -1,14 +1,69 @@
 page = canvas(name="Concentration profile", size=(160 mm, 90 mm), background="#ffffff",
-              font_family="DejaVu Sans", color="#17364a")
-page.add(text("The transition spans several micrometres", font_size=14 pt),
-         offset=(7 mm, 5 mm))
+              font_family="DejaVu Sans", color="#162d42")
+
+ink = "#162d42"
+muted = "#475569"
+blue = "#0072B2"
+teal = "#008B74"
+amber = "#C84B11"
+
+# Editorial slide header + subtle rule
+page.add(rect(size=(160 mm, 1.5 mm), fill=blue))
+title = page.add(text("The interfacial transition spans ~5.6 µm (10–90%)",
+                      font_size=13.5 pt, font_weight=700, color=ink),
+                 offset=(9 mm, 6 mm))
+page.add(line(dx=142 mm, dy=0 mm, line_color="#dbe4ee", line_width=0.5 pt),
+         anchor=top_left, target=title.bottom_left, offset=(0 mm, 2 mm))
+
+# Left: polished profile plot with transition-zone shading & midpoint crosshairs
 d = table(src="profile.csv")
-p = plot(size=(94 mm, 62 mm), plot_area=box(offset=(15 mm, 5 mm), size=(72 mm, 40 mm)),
-         style=plot_style(font_family="DejaVu Sans", font_size=9 pt),
-         x=axis(label="Distance (µm)", range=(0, 16), ticks=[0, 4, 8, 12, 16]),
-         y=axis(label="Fraction", range=(0, 1), ticks=[0, 0.5, 1]))
-p.line(x=d["um"], y=d["fraction"], marker=circle, color="#0072B2")
-chart = page.add(p, offset=(4 mm, 21 mm))
-note = page.add(text("Midpoint", font_weight="bold", font_size=10 pt),
-                target=chart.plot_top_right, offset=(10 mm, 7 mm))
-page.add(text("0.50 at 8 µm", font_size=10 pt), target=note.bottom_left, offset=(0 mm, 2 mm))
+p = plot(
+  size=(96 mm, 64 mm),
+  plot_area=box(offset=(14 mm, 6 mm), size=(76 mm, 44 mm)),
+  frame=box,
+  style=plot_style(font_family="DejaVu Sans", font_size=8 pt,
+                   tick_font_size=7.5 pt, label_font_size=8.5 pt,
+                   grid_color="#e2e8f0", grid_line_width=0.35 pt),
+  x=axis(label="Distance $x$ (µm)", range=(-0.5, 16.5), ticks=[0, 4, 8, 12, 16], grid=major),
+  y=axis(label="Normalized fraction $c/c_0$", range=(-0.05, 1.08), ticks=[0, 0.2, 0.4, 0.6, 0.8, 1.0], grid=major),
+)
+p.band(x=[5.2, 10.8], lower=[-0.05, -0.05], upper=[1.08, 1.08], fill=teal, opacity=0.12, label="10–90% zone")
+p.hline(y=0.5, line_color="#94a3b8", line_width=0.55 pt, line_style=dashed)
+p.vline(x=8.0, line_color=amber, line_width=0.65 pt, line_style=dashed)
+p.line(x=d["um"], y=d["fraction"], color=blue, line_width=1.25 pt, label="Profile")
+p.scatter(x=d["um"], y=d["fraction"], color="#ffffff", marker=circle, marker_size=3.2 pt,
+          marker_border_color=blue, marker_border_width=0.85 pt)
+p.scatter(x=[8.0], y=[0.50], color=amber, marker=diamond, marker_size=3.8 pt,
+          marker_border_color="#ffffff", marker_border_width=0.6 pt)
+p.legend(position=top_left, font_size=7 pt, background="#ffffff",
+         border_color="#dbe4ee", border_width=0.45 pt, padding=1.2 mm)
+chart = page.add(p, offset=(7 mm, 19 mm))
+
+# Right: three stacked summary insight cards aligned to the plot's top edge
+function metric_card(kicker, value, note, accent) {
+  g = group()
+  bg = g.add(rect(size=(44 mm, 14.5 mm), border_radius=1.6 mm, fill="#f8fafc",
+                  border_color="#dbe4ee", border_width=0.5 pt))
+  g.add(rect(size=(1.4 mm, 14.5 mm), border_radius=0.7 mm, fill=accent),
+        anchor=top_left, target=bg.top_left)
+  g.add(text(kicker, font_size=6.5 pt, font_weight=700, color=muted),
+        anchor=top_left, target=bg.top_left, offset=(4 mm, 1.8 mm))
+  g.add(text(value, font_size=10 pt, font_weight=700, color=ink),
+        anchor=top_left, target=bg.top_left, offset=(4 mm, 5.2 mm))
+  g.add(text(note, font_size=6.2 pt, color=muted),
+        anchor=bottom_left, target=bg.bottom_left, offset=(4 mm, -1.6 mm))
+  return g
+}
+
+m1 = page.add(
+  metric_card("MIDPOINT", "0.50 at 8.0 µm", "Inflection of symmetric profile", amber),
+  anchor=top_left, target=chart.plot_top_right, offset=(9 mm, 0 mm),
+)
+m2 = page.add(
+  metric_card("10–90% WIDTH", "Δx ≈ 5.6 µm", "Between x = 5.2 and 10.8 µm", teal),
+  anchor=top_left, target=m1.bottom_left, offset=(0 mm, 3.2 mm),
+)
+m3 = page.add(
+  metric_card("INTERPRETATION", "4–6 µm zone", "Single-step Fickian broadening", blue),
+  anchor=top_left, target=m2.bottom_left, offset=(0 mm, 3.2 mm),
+)

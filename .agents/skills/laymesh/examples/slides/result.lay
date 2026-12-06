@@ -1,7 +1,55 @@
-page = canvas(size=(160 mm, 90 mm), background="#ffffff", font_family="DejaVu Sans")
-page.add(text("Response increases over five seconds", font_size=17 pt), offset=(9 mm, 6 mm))
-p = plot(size=(120 mm, 63 mm), x=axis(label="Time (s)", range=(0, 5)),
-         y=axis(label="Response", range=(0, 1)))
-p.line(x=[0, 1, 2, 3, 4, 5], y=[0.09, 0.31, 0.54, 0.72, 0.81, 0.88],
-       color="#0072b2", marker=circle)
-page.add(p, offset=(20 mm, 19 mm))
+page = canvas(name="Measured response", size=(160 mm, 90 mm), background="#ffffff",
+              font_family="DejaVu Sans", color="#162d42")
+
+ink = "#162d42"
+muted = "#475569"
+blue = "#0072B2"
+teal = "#008B74"
+
+page.add(rect(size=(160 mm, 1.5 mm), fill=blue))
+title = page.add(text("Response approaches saturation within five seconds",
+                      font_size=13.5 pt, font_weight=700, color=ink),
+                 offset=(9 mm, 6 mm))
+page.add(line(dx=142 mm, dy=0 mm, line_color="#dbe4ee", line_width=0.5 pt),
+         anchor=top_left, target=title.bottom_left, offset=(0 mm, 2 mm))
+
+p = plot(
+  size=(98 mm, 64 mm),
+  plot_area=box(offset=(14 mm, 6 mm), size=(78 mm, 44 mm)),
+  frame=box,
+  style=plot_style(font_size=8 pt, tick_font_size=7.5 pt, label_font_size=8.5 pt,
+                   grid_color="#e2e8f0", grid_line_width=0.35 pt),
+  x=axis(label="Time $t$ (s)", range=(-0.2, 5.2), ticks=[0, 1, 2, 3, 4, 5], grid=major),
+  y=axis(label="Normalized response $I/I_0$", range=(-0.05, 1.08), ticks=[0, 0.2, 0.4, 0.6, 0.8, 1.0], grid=major),
+)
+t = [0, 1, 2, 3, 4, 5]
+y = [0.09, 0.31, 0.54, 0.72, 0.81, 0.88]
+sd = [0.03, 0.04, 0.05, 0.05, 0.04, 0.035]
+p.hline(y=0.5, line_color="#94a3b8", line_width=0.5 pt, line_style=dashed)
+p.line(x=t, y=y, color=blue, line_width=1.2 pt, label="Mean response")
+p.errorbar(x=t, y=y, yerr=sd, color=ink, line_width=0.6 pt)
+p.scatter(x=t, y=y, color="#ffffff", marker=circle, marker_size=3.2 pt,
+          marker_border_color=ink, marker_border_width=0.8 pt, label="± 1 SD")
+p.legend(position=bottom_right, font_size=7 pt, background="#ffffff",
+         border_color="#dbe4ee", border_width=0.45 pt, padding=1.2 mm)
+chart = page.add(p, offset=(7 mm, 19 mm))
+
+function kpi(kicker, val, note, accent) {
+  g = group()
+  bg = g.add(rect(size=(42 mm, 19 mm), border_radius=1.6 mm, fill="#f8fafc",
+                  border_color="#dbe4ee", border_width=0.5 pt))
+  g.add(rect(size=(1.4 mm, 19 mm), border_radius=0.7 mm, fill=accent),
+        anchor=top_left, target=bg.top_left)
+  g.add(text(kicker, font_size=6.5 pt, font_weight=700, color=muted),
+        anchor=top_left, target=bg.top_left, offset=(4 mm, 2.2 mm))
+  g.add(text(val, font_size=11 pt, font_weight=700, color=ink),
+        anchor=top_left, target=bg.top_left, offset=(4 mm, 6.2 mm))
+  g.add(text(note, font_size=6.5 pt, color=muted),
+        anchor=bottom_left, target=bg.bottom_left, offset=(4 mm, -2 mm))
+  return g
+}
+
+k1 = page.add(kpi("HALF-TIME", "t₁/₂ ≈ 1.8 s", "Reaches 0.50 before 2 s", blue),
+              anchor=top_left, target=chart.plot_top_right, offset=(9 mm, 0 mm))
+page.add(kpi("FINAL LEVEL", "0.88 ± 0.04", "At t = 5 s (n = 3 runs)", teal),
+         anchor=top_left, target=k1.bottom_left, offset=(0 mm, 4 mm))
