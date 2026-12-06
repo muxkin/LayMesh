@@ -1,6 +1,22 @@
 # 动画导出、兼容与排错
 
+导出时间轴、视频和动图，检查快照、降级与诊断。
+
 [动画手册](animation.zh-CN.md) · [放映与多页演示](animation-presentation.zh-CN.md)
+
+<!-- example:examples/animation/presentation.laydoc -->
+
+```laydoc
+doc = document(name="LCSS animation presentation")
+doc.add(page(src="presentation.lay", name="入场与翻转"))
+doc.add(page(src="second.lay", name="区域揭示"))
+```
+
+![presentation.laydoc 渲染结果](../../site/media/animation-presentation-960.webp)
+
+源码 · [presentation.laydoc](../../examples/animation/presentation.laydoc) · 依赖 · [motion.lcss](../../examples/animation/motion.lcss), [presentation.lay](../../examples/animation/presentation.lay), [second.lay](../../examples/animation/second.lay)
+
+<!-- /example -->
 
 ## 视频与动态 GIF
 

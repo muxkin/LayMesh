@@ -36,7 +36,30 @@ canvas {
 
 纯 CPU 回退只对中间帧降采样；起止页保持完整分辨率。该路径可能明显慢于 GPU，实测限制见验证记录。
 
-## transition
+<a id="transition"></a>
+
+<!-- example:examples/animation/transitions/demo.laydoc -->
+
+```laydoc
+doc = document(
+    name="GL Transitions · Page turns",
+    transition=transition(name="InvertedPageCurl", duration=700ms, easing="ease-in-out")
+)
+doc.add(page(src="pages/start.lay", id="start", name="Start"))
+doc.add(page(src="pages/curl.lay", id="curl", name="Page curl"))
+doc.add(page(src="pages/cube.lay", id="cube", name="Cube",
+    transition=transition(name="cube", params={"persp":0.6})))
+doc.add(page(src="pages/mask.lay", id="mask", name="Texture reveal",
+    transition=transition(name="luma", textures={"luma":"assets/mask.png"})))
+```
+
+![demo.laydoc 渲染结果](../../site/media/animation-transitions-demo-960.webp)
+
+源码 · [demo.laydoc](../../examples/animation/transitions/demo.laydoc) · 依赖 · [mask.png](../../examples/animation/transitions/assets/mask.png), [cube.lay](../../examples/animation/transitions/pages/cube.lay), [curl.lay](../../examples/animation/transitions/pages/curl.lay), [mask.lay](../../examples/animation/transitions/pages/mask.lay), [start.lay](../../examples/animation/transitions/pages/start.lay), [transitions.lcss](../../examples/animation/transitions/styles/transitions.lcss)
+
+<!-- /example -->
+
+## 应用页间转场
 
 `document(transition=...)` 设置默认转场，`page(transition=...)` 覆盖单页。优先级为页面显式配置、文档默认配置、页面 LCSS；整份配置覆盖，不混合不同效果的参数。`transition="none"` 明确关闭，省略则继承。
 
@@ -51,7 +74,7 @@ doc.add(page(src="pages/last.lay", transition="none"))
 
 ## 完整效果目录
 
-下表参数名已经转成 CSS kebab-case；未列出的配置沿用上游默认值。兼容性测量见 [验证记录](../benchmarks/page-transitions.zh-CN.md)。
+下表参数名已经转成 CSS kebab-case；未列出的配置沿用上游默认值。兼容性测量见 [验证记录](https://github.com/muxkin/LayMesh/blob/v0.8.2/docs/benchmarks/page-transitions.zh-CN.md)。
 
 <!-- generated-catalog -->
 

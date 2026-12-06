@@ -1,6 +1,22 @@
 # Animation export, compatibility and troubleshooting
 
+Export timelines, video and GIFs and inspect snapshots, fallbacks and diagnostics.
+
 [Animation manual](animation.en.md) · [Presentation](animation-presentation.en.md)
+
+<!-- example:examples/animation/presentation.laydoc -->
+
+```laydoc
+doc = document(name="LCSS animation presentation")
+doc.add(page(src="presentation.lay", name="入场与翻转"))
+doc.add(page(src="second.lay", name="区域揭示"))
+```
+
+![presentation.laydoc preview](../../site/media/animation-presentation-960.webp)
+
+Source · [presentation.laydoc](../../examples/animation/presentation.laydoc) · Dependencies · [motion.lcss](../../examples/animation/motion.lcss), [presentation.lay](../../examples/animation/presentation.lay), [second.lay](../../examples/animation/second.lay)
+
+<!-- /example -->
 
 ## Video and animated GIF
 

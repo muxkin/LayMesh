@@ -2,17 +2,42 @@
 
 `.lay` 描述独立页面，`.laydoc` 使用同一种 Lay 语法编排页面。每个页面保留自己的 `canvas`，仍可单独预览和导出。
 
-## document
+<a id="document"></a>
 
-```lay
-doc = document(name="研究汇报")
+<!-- example:examples/document/report.laydoc -->
+
+```laydoc
+# Each page remains an ordinary, independently renderable .lay file.
+doc = document(name="LayMesh multi-page report")
+pages = [
+    page(src="./pages/cover.lay", id="cover", name="封面 / Cover"),
+    page(src="./pages/results.lay", id="results", name="结果 / Results"),
+    page(src="./pages/summary.lay", id="summary", name="总结 / Summary"),
+]
+
+# Move entries in the list to reorder the document.
+for p in pages {
+    doc.add(p)
+}
 ```
+
+![report.laydoc 渲染结果](../../site/media/document-report-960.webp)
+
+源码 · [report.laydoc](../../examples/document/report.laydoc) · 依赖 · [cover.lay](../../examples/document/pages/cover.lay), [results.lay](../../examples/document/pages/results.lay), [summary.lay](../../examples/document/pages/summary.lay)
+
+<!-- /example -->
+
+## 创建多页文档
+
+上例使用 `for p in pages { doc.add(p) }`，依次将页面引用装入文档。
 
 一个编排入口创建一个文档。`name` 默认为 `Untitled`；`doc.pages` 返回按加入顺序排列的页面引用列表。
 
-## page
+<a id="page"></a>
 
-```lay
+## 声明独立页面
+
+```lay fragment
 cover = page(src="./pages/cover.lay", id="cover", name="封面")
 ```
 
@@ -20,9 +45,11 @@ cover = page(src="./pages/cover.lay", id="cover", name="封面")
 
 页面引用按需加载。各页的变量、单位、布局 DPI 和样式独立；页面内的资源仍相对于原 `.lay` 文件。完整文档编译时，同一源文件且转场配置相同的重复引用共用编译结果，各引用使用不同的 `id`。
 
-## document.add
+<a id="document.add"></a>
 
-```lay
+## 装配页面
+
+```lay fragment
 pages = [cover, page(src="./pages/results.lay", id="results")]
 for p in pages {
     doc.add(p)

@@ -2,28 +2,48 @@
 
 `.lay` defines an independent page. `.laydoc` orchestrates pages using the same Lay parser and language: variables, functions, conditions, loops and module imports. Each page retains its original `canvas` and remains independently renderable.
 
-## document
+<a id="document"></a>
+
+<!-- example:examples/document/report.laydoc -->
+
+```laydoc
+# Each page remains an ordinary, independently renderable .lay file.
+doc = document(name="LayMesh multi-page report")
+pages = [
+    page(src="./pages/cover.lay", id="cover", name="封面 / Cover"),
+    page(src="./pages/results.lay", id="results", name="结果 / Results"),
+    page(src="./pages/summary.lay", id="summary", name="总结 / Summary"),
+]
+
+# Move entries in the list to reorder the document.
+for p in pages {
+    doc.add(p)
+}
+```
+
+![report.laydoc preview](../../site/media/document-report-960.webp)
+
+Source · [report.laydoc](../../examples/document/report.laydoc) · Dependencies · [cover.lay](../../examples/document/pages/cover.lay), [results.lay](../../examples/document/pages/results.lay), [summary.lay](../../examples/document/pages/summary.lay)
+
+<!-- /example -->
+
+## Create a document
 
 `doc = document(name="Research report")` creates the one document in an orchestration entry. The default name is `Untitled`. `doc.pages` returns page references in insertion order.
 
-## page
+<a id="page"></a>
+
+## Declare pages
 
 `cover = page(src="./pages/cover.lay", id="cover", name="Cover")` creates a lazy page reference. `src` is a local relative `.lay` path resolved against the calling file, including imported function definitions. IDs must be unique within a document and default to the file stem; names default to IDs. Read `cover.id`, `cover.name` and `cover.src`.
 
 Pages have independent variables, units, layout DPI and styles. Their assets remain relative to the original page file. Repeated source references with identical transition configurations share one compiled scene within a full document compilation, with distinct IDs.
 
-## document.add
+<a id="document.add"></a>
 
-```lay
-doc = document(name="Report")
-pages = [
-    page(src="./pages/cover.lay", id="cover"),
-    page(src="./pages/results.lay", id="results"),
-]
-for p in pages {
-    doc.add(p)
-}
-```
+## Assemble pages
+
+The document above uses `for p in pages { doc.add(p) }` to append the references in order.
 
 Execution order determines page order. Reorder, add or remove list entries to manage pages. A document has 1–10,000 pages. Duplicate IDs, missing sources and page compilation errors are reported explicitly. Use `document(transition=...)` for a default and `page(transition=...)` for an override; `transition="none"` explicitly disables it. See [page transitions](page-transitions.en.md#transition).
 

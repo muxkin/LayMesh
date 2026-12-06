@@ -27,7 +27,30 @@ Sources: [GL Transitions](https://github.com/gl-transitions/gl-transitions) and 
 
 The CPU fallback downsamples only intermediate frames; endpoints remain full resolution. It can be substantially slower than GPU playback; see the measured limits below.
 
-## transition
+<a id="transition"></a>
+
+<!-- example:examples/animation/transitions/demo.laydoc -->
+
+```laydoc
+doc = document(
+    name="GL Transitions · Page turns",
+    transition=transition(name="InvertedPageCurl", duration=700ms, easing="ease-in-out")
+)
+doc.add(page(src="pages/start.lay", id="start", name="Start"))
+doc.add(page(src="pages/curl.lay", id="curl", name="Page curl"))
+doc.add(page(src="pages/cube.lay", id="cube", name="Cube",
+    transition=transition(name="cube", params={"persp":0.6})))
+doc.add(page(src="pages/mask.lay", id="mask", name="Texture reveal",
+    transition=transition(name="luma", textures={"luma":"assets/mask.png"})))
+```
+
+![demo.laydoc preview](../../site/media/animation-transitions-demo-960.webp)
+
+Source · [demo.laydoc](../../examples/animation/transitions/demo.laydoc) · Dependencies · [mask.png](../../examples/animation/transitions/assets/mask.png), [cube.lay](../../examples/animation/transitions/pages/cube.lay), [curl.lay](../../examples/animation/transitions/pages/curl.lay), [mask.lay](../../examples/animation/transitions/pages/mask.lay), [start.lay](../../examples/animation/transitions/pages/start.lay), [transitions.lcss](../../examples/animation/transitions/styles/transitions.lcss)
+
+<!-- /example -->
+
+## Applying page transitions
 
 Set document defaults with `document(transition=...)` and override individual pages with `page(transition=...)`. Precedence is page override, document default, then page LCSS. Overrides replace the entire effect configuration. `transition="none"` disables transitions; omission inherits.
 
@@ -42,7 +65,7 @@ doc.add(page(src="pages/last.lay", transition="none"))
 
 ## Complete catalog
 
-Parameter names below use CSS kebab-case. See the [validation record](../benchmarks/page-transitions.zh-CN.md) for measured compatibility and environment limits.
+Parameter names below use CSS kebab-case. See the [v0.8.2 validation record](https://github.com/muxkin/LayMesh/blob/v0.8.2/docs/benchmarks/page-transitions.zh-CN.md) for measured compatibility and environment limits.
 
 <!-- generated-catalog -->
 

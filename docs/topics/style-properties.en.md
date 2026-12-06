@@ -45,6 +45,27 @@ padding accepts one, two (vertical/horizontal), three (top/horizontal/bottom) or
 
 <!-- example:examples/manual/style-project.lay -->
 
+```lay
+page = canvas(size=(132mm,65mm), stylesheet="style-theme.lcss", background="#f6f7fb")
+card_size = (30mm,22mm)
+gap = 9mm
+library = page.add(rect(size=card_size,class="bg-primary rounded shadow"),
+                   target=page.top_left,offset=(12mm,12mm))
+custom = page.add(rect(size=card_size,class="bg-primary rounded shadow custom"),
+                  target=library.top_right,offset=(gap,0mm))
+props = page.add(rect(size=card_size,class="card ocean"),
+                 target=custom.top_right,offset=(gap,0mm))
+for card,label in [(library,"Library shadow"),(custom,"Blur: 2 mm"),(props,"Open Props")] {
+  page.add(text(label,class="caption"),target=card.bottom_left,offset=(0mm,gap))
+}
+```
+
+![style-project.lay preview](../../site/media/manual-style-project-960.webp)
+
+Source · [style-project.lay](../../examples/manual/style-project.lay) · Dependencies · [style-theme.lcss](../../examples/manual/style-theme.lcss)
+
+<!-- /example -->
+
 ## Individual properties
 
 Each static property below specifies values, units, default behavior, inheritance, applicable objects and an example declaration. Object-specific properties apply only to compatible material. Unlisted defaults come from that material. Animation properties are covered in [Keyframes and CSS animation](animation-keyframes.en.md).
@@ -1167,3 +1188,81 @@ Applies to: Drawable object regions; target support depends on material.
 ```
 
 <!-- properties:end -->
+
+<a id="style-compatibility"></a>
+
+## Style compatibility and troubleshooting
+
+[Style manual](lcss.en.md) · [Property reference](style-properties.en.md)
+
+<!-- example:examples/libraries/third-party/direct.lay -->
+
+```lay
+page=canvas(size=(140mm,80mm),stylesheet=["vendor/milligram.css","palette.css"],background="#f6f7fb")
+items=[]
+for appearance,label in [("button","Milligram filled"),("button button-outline","Milligram outlined")] {
+ target=page.top_left
+ gap=(15mm,20mm)
+ if len(items)>0 {target=items[len(items)-1].top_right
+ gap=(25mm,0mm)}
+ item=page.add(rect(size=(40mm,25mm),class=appearance),target=target,offset=gap)
+ items=append(items,item)
+ page.add(text(label,class="caption"),target=item.bottom_left,offset=(0mm,8mm))
+}
+```
+
+![direct.lay preview](../../site/media/libraries-third-party-direct-960.webp)
+
+Source · [direct.lay](../../examples/libraries/third-party/direct.lay) · Dependencies · [palette.css](../../examples/libraries/third-party/palette.css), [milligram.css](../../examples/libraries/third-party/vendor/milligram.css)
+
+<!-- /example -->
+
+### Supported CSS
+
+Complete upstream CSS loads, but only implemented appearance applies to a fixed canvas. Backgrounds, typography, borders, corners, opacity, padding, shadows and animation can work. Flex/grid, width/height/margin/position and interaction pseudo-classes do not lay out objects.
+
+Unknown properties and invalid values recover per declaration; unsupported selectors recover per rule. Later valid declarations continue. One W_CSS per file summarizes ignored items with their locations. Many ignored Bootstrap declarations are expected.
+
+### Media and supports
+
+Static media defaults to screen. Size queries use the fixed canvas, not the browser viewport:
+
+~~~lcss
+@media screen and (min-width:100mm) {
+  .caption { font-size:4mm; }
+}
+@supports (background:linear-gradient(90deg,red,blue)) {
+  .card { background:linear-gradient(90deg,red,blue); }
+}
+~~~
+
+Support includes min/max-width and min/max-height with and/or/not and comma alternatives. @supports is true only for actually supported properties and values. An unimplemented interpolation color space does not activate a branch.
+
+Static reduced-motion conditions use no-preference. Animation previews follow the system preference; video defaults to screen/no-preference. See [Animation export and troubleshooting](animation-export.en.md).
+
+### Diagnose the symptom
+
+| Symptom | Check |
+| --- | --- |
+| Class has no effect | Library import, spelling, compatible target |
+| Radius/font will not change | Explicit .lay parameter, specificity, importance |
+| Open Props value is ineffective | Import, variable existence, supported expanded value |
+| Fallback not used | Variable may be a valid empty value rather than missing |
+| Blur override creates no shadow | First declare box-shadow or apply a shadow class |
+| Shadow cropped | Object position, effect bounds and canvas size |
+| CSS size does not resize an object | Use .lay size, offset and anchors |
+| Export DPI leaves shadow size unchanged | Physical length is preserved; layout_dpi controls layout px |
+
+### Warnings and errors
+
+W_CSS reports ignored stylesheet rules/declarations. W_FONT reports font/glyph issues. W_ANIMATION reports missing animation definitions or effective duration. Missing files, import cycles and invalid .lay parameters remain errors.
+
+Dimensional errors keep E_UNIT. 160*100/90mm produces inverse length; use 160mm*100/90 or (160*100/90)*1mm for a length. Diagnostics do not rewrite source.
+
+~~~sh
+laymesh validate examples/manual/style-project.lay
+laymesh inspect examples/manual/style-project.lay --json
+laymesh render examples/manual/style-project.lay -o style.pdf
+~~~
+
+A source error retains the marked last successful preview; that image is not the result of the failing edit.

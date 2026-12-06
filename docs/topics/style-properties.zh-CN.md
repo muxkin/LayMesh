@@ -45,6 +45,27 @@ padding 支持一个值、两个值（上下/左右）、三个值（上/左右/
 
 <!-- example:examples/manual/style-project.lay -->
 
+```lay
+page = canvas(size=(132mm,65mm), stylesheet="style-theme.lcss", background="#f6f7fb")
+card_size = (30mm,22mm)
+gap = 9mm
+library = page.add(rect(size=card_size,class="bg-primary rounded shadow"),
+                   target=page.top_left,offset=(12mm,12mm))
+custom = page.add(rect(size=card_size,class="bg-primary rounded shadow custom"),
+                  target=library.top_right,offset=(gap,0mm))
+props = page.add(rect(size=card_size,class="card ocean"),
+                 target=custom.top_right,offset=(gap,0mm))
+for card,label in [(library,"Library shadow"),(custom,"Blur: 2 mm"),(props,"Open Props")] {
+  page.add(text(label,class="caption"),target=card.bottom_left,offset=(0mm,gap))
+}
+```
+
+![style-project.lay 渲染结果](../../site/media/manual-style-project-960.webp)
+
+源码 · [style-project.lay](../../examples/manual/style-project.lay) · 依赖 · [style-theme.lcss](../../examples/manual/style-theme.lcss)
+
+<!-- /example -->
+
 ## 逐项参考
 
 下面列出每项静态属性的值类型、单位、默认行为、继承和声明示例。专用属性只作用于适用素材；未显式列出的默认值取素材默认值。动画属性见[关键帧与 CSS 动画](animation-keyframes.zh-CN.md)。
@@ -1167,3 +1188,81 @@ normal、italic 或 oblique；oblique 当前按 italic 处理。
 ```
 
 <!-- properties:end -->
+
+<a id="style-compatibility"></a>
+
+## 样式兼容与排错
+
+[样式手册](lcss.zh-CN.md) · [外观属性参考](style-properties.zh-CN.md)
+
+<!-- example:examples/libraries/third-party/direct.lay -->
+
+```lay
+page=canvas(size=(140mm,80mm),stylesheet=["vendor/milligram.css","palette.css"],background="#f6f7fb")
+items=[]
+for appearance,label in [("button","Milligram filled"),("button button-outline","Milligram outlined")] {
+ target=page.top_left
+ gap=(15mm,20mm)
+ if len(items)>0 {target=items[len(items)-1].top_right
+ gap=(25mm,0mm)}
+ item=page.add(rect(size=(40mm,25mm),class=appearance),target=target,offset=gap)
+ items=append(items,item)
+ page.add(text(label,class="caption"),target=item.bottom_left,offset=(0mm,8mm))
+}
+```
+
+![direct.lay 渲染结果](../../site/media/libraries-third-party-direct-960.webp)
+
+源码 · [direct.lay](../../examples/libraries/third-party/direct.lay) · 依赖 · [palette.css](../../examples/libraries/third-party/palette.css), [milligram.css](../../examples/libraries/third-party/vendor/milligram.css)
+
+<!-- /example -->
+
+### CSS 支持边界
+
+完整上游 CSS 可加载，但只将已实现的外观映射到固定画布。背景、字体、边框、圆角、透明度、padding、阴影与动画可生效；flex/grid、width/height/margin/position、交互伪类不参与排版。CSS 不能代替 .lay 的定位参数。
+
+未知属性或无效值按声明恢复，不支持的选择器按规则处理，后续有效声明继续解析。每个文件用一条 W_CSS 汇总忽略项并保留位置。完整 Bootstrap 出现大量忽略项是预期兼容结果。
+
+### 媒体条件与 supports
+
+静态样式默认 screen。尺寸条件基于固定画布，不是浏览器窗口：
+
+~~~lcss
+@media screen and (min-width:100mm) {
+  .caption { font-size:4mm; }
+}
+@supports (background:linear-gradient(90deg,red,blue)) {
+  .card { background:linear-gradient(90deg,red,blue); }
+}
+~~~
+
+支持 min/max-width、min/max-height，及 and/or/not 和逗号组合。@supports 只在引擎实际支持属性及其值时成立；不支持的色彩插值分支不会因语法看似 CSS 就激活。
+
+静态减少动态效果条件采用 no-preference，动画预览遵循系统偏好，视频默认 screen/no-preference，见[动画导出与排错](animation-export.zh-CN.md)。
+
+### 按现象排查
+
+| 现象 | 检查与处理 |
+| --- | --- |
+| 类没有效果 | 是否导入库，class 是否拼对，属性是否适用于对象 |
+| 圆角或字号改不动 | .lay 是否已有显式参数，是否有更具体或重要声明 |
+| Open Props 变量无效 | 是否导入库，变量是否存在，求值后的属性值是否受支持 |
+| fallback 没有启用 | 变量可能是合法空值，而非未定义 |
+| 只改 blur 后仍无阴影 | 先声明 box-shadow 或使用阴影类 |
+| 阴影被页面切掉 | 调整位置、范围或页面大小 |
+| CSS 尺寸没有改变对象 | 使用 .lay 的 size、offset、anchor |
+| 导出 DPI 改变后阴影尺寸不变 | 物理长度应保持一致，layout_dpi 才决定 px 换算 |
+
+### 警告和错误
+
+W_CSS 指向样式文件，表示已忽略部分声明或规则。W_FONT 表示字体或字形问题，不代表 CSS 加载失败。W_ANIMATION 说明动作缺少匹配定义或有效时长。
+
+文件缺失、导入循环和 .lay 参数错误仍明确报错。单位错误保持 E_UNIT；160*100/90mm 是倒数长度，可改为 160mm*100/90 或 (160*100/90)*1mm，不自动修改源码。
+
+~~~sh
+laymesh validate examples/manual/style-project.lay
+laymesh inspect examples/manual/style-project.lay --json
+laymesh render examples/manual/style-project.lay -o style.pdf
+~~~
+
+源码错误时，网页保留标明的上次成功画面，不能把旧画面当作本次编译结果。
