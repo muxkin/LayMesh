@@ -6,7 +6,7 @@
 
 下面是一个可放入组件模块的完整函数。第一段是用途摘要，后面的段落可以使用 Markdown；调用时还会显示当前参数的说明。
 
-```lay
+```lay fragment
 ## 创建带标题的矩形面板，返回可重复放置的组合。
 ##
 ## 使用 `page.add` 放置面板，再通过实例锚点排列其他内容。
@@ -36,7 +36,7 @@ export function titled_panel(title, size=(40, 25)) {
 | `@lang zh-CN` / `@lang en` | 开始一个语言分段 |
 | `@see` | 相关主题或 Markdown 链接；允许多个 |
 
-```lay
+```lay fragment
 ## 面板默认强调色。
 ## @type {color}
 export accent = "#245447"
@@ -52,7 +52,7 @@ export accent = "#245447"
 
 使用 `@lang` 为同一声明提供不同语言的说明。每个分段持续到下一个 `@lang` 或文档块结束；摘要、参数、返回值、示例和相关链接都可以分别编写。
 
-```lay
+```lay fragment
 ## @lang zh-CN
 ## 创建带标题的面板。
 ## @param {string} title - 面板标题。
@@ -85,8 +85,23 @@ export function titled_panel(title) {
 
 <!-- example:examples/gallery/containers/module-import.lay -->
 
-[函数与模块](modules.zh-CN.md) · [编辑器与按键](editors.zh-CN.md) · [公开参数参考](interface-reference.zh-CN.md)
+```lay
+# Gallery: containers / module-import
+import { card } from "./card-component.lay"
+page = canvas(name="Imported component", size=(120 mm, 80 mm), background="#f7f9fc")
+font = "DejaVu Sans"
+heading = text(content="Imported component", font_family=font, font_size=14 pt, color="#203864")
+page.add(heading, target=page.top_left, offset=(7 mm, 5 mm))
+# BEGIN DEMO
+first = page.add(card("A"), target=page.top_left, offset=(8 mm, 29 mm))
+page.add(card("B"), target=first.top_right, offset=(13 mm, 0 mm))
+# END DEMO
+```
 
-## workflow
+![module-import.lay 渲染结果](../../site/media/gallery-containers-module-import-960.webp)
 
-本流程的完整源码与可执行验证文件列在[功能覆盖清单](feature-map.zh-CN.md)。组合使用时请遵循本页的输入条件与限制。
+源码 · [module-import.lay](../../examples/gallery/containers/module-import.lay) · 依赖 · [card-component.lay](../../examples/gallery/containers/card-component.lay)
+
+<!-- /example -->
+
+[函数与模块](groups.zh-CN.md#modules) · [编辑器与按键](editors.zh-CN.md) · [公开参数参考](interface-reference.zh-CN.md)

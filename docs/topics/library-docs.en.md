@@ -6,7 +6,7 @@ Place consecutive `##` comments directly before a function or variable declarati
 
 This complete function can live in a component module. The first paragraph is the purpose summary; subsequent paragraphs support Markdown. Calls also show documentation for the current parameter.
 
-```lay
+```lay fragment
 ## Create a titled rectangle panel as reusable material.
 ##
 ## Place it with `page.add`, then use the instance anchors for other content.
@@ -36,7 +36,7 @@ Parameter order, requiredness and defaults come from the declaration. Do not dup
 | `@lang zh-CN` / `@lang en` | Start a language section |
 | `@see` | Related information or a Markdown link; repeatable |
 
-```lay
+```lay fragment
 ## Default accent color for panels.
 ## @type {color}
 export accent = "#245447"
@@ -52,7 +52,7 @@ Unknown parameter names, duplicate parameter or single-value tags, and unsupport
 
 Use `@lang` to provide separate language versions for one declaration. Each section lasts until the next `@lang` or the end of the documentation block. Summaries, parameters, returns, examples and related links can all have localized versions.
 
-```lay
+```lay fragment
 ## @lang zh-CN
 ## 创建带标题的面板。
 ## @param {string} title - 面板标题。
@@ -85,8 +85,23 @@ The example below includes a documented `card-component.lay`. Switch files to re
 
 <!-- example:examples/gallery/containers/module-import.lay -->
 
-[Functions and modules](modules.en.md) · [Editors and keys](editors.en.md) · [Public parameters](interface-reference.en.md)
+```lay
+# Gallery: containers / module-import
+import { card } from "./card-component.lay"
+page = canvas(name="Imported component", size=(120 mm, 80 mm), background="#f7f9fc")
+font = "DejaVu Sans"
+heading = text(content="Imported component", font_family=font, font_size=14 pt, color="#203864")
+page.add(heading, target=page.top_left, offset=(7 mm, 5 mm))
+# BEGIN DEMO
+first = page.add(card("A"), target=page.top_left, offset=(8 mm, 29 mm))
+page.add(card("B"), target=first.top_right, offset=(13 mm, 0 mm))
+# END DEMO
+```
 
-## workflow
+![module-import.lay preview](../../site/media/gallery-containers-module-import-960.webp)
 
-Complete sources and executable verification fixtures for this workflow are listed in the [feature coverage map](feature-map.en.md). Follow this page’s input conditions and limits when composing features.
+Source · [module-import.lay](../../examples/gallery/containers/module-import.lay) · Dependencies · [card-component.lay](../../examples/gallery/containers/card-component.lay)
+
+<!-- /example -->
+
+[Functions and modules](groups.en.md#modules) · [Editors and keys](editors.en.md) · [Public parameters](interface-reference.en.md)
