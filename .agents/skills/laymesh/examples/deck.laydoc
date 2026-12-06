@@ -1,0 +1,10 @@
+# Each page keeps its own 16:9 canvas and can also be rendered separately.
+# Reordering the list changes both PDF pages and presentation order.
+doc = document(name="Research update")
+slides = [
+    page(src="slides/question.lay", id="question", name="Question"),
+    page(src="slides/result.lay", id="result", name="Measured response"),
+]
+for slide in slides {
+    doc.add(slide)
+}

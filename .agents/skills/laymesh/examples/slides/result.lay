@@ -1,0 +1,7 @@
+page = canvas(size=(160 mm, 90 mm), background="#ffffff", font_family="DejaVu Sans")
+page.add(text("Response increases over five seconds", font_size=17 pt), offset=(9 mm, 6 mm))
+p = plot(size=(120 mm, 63 mm), x=axis(label="Time (s)", range=(0, 5)),
+         y=axis(label="Response", range=(0, 1)))
+p.line(x=[0, 1, 2, 3, 4, 5], y=[0.09, 0.31, 0.54, 0.72, 0.81, 0.88],
+       color="#0072b2", marker=circle)
+page.add(p, offset=(20 mm, 19 mm))

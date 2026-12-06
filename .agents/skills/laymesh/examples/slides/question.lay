@@ -1,0 +1,4 @@
+page = canvas(size=(160 mm, 90 mm), background="#ffffff", font_family="DejaVu Sans")
+page.add(text("Research question", color="#0072b2", font_size=11 pt), offset=(12 mm, 18 mm))
+page.add(text("How does the response evolve?", font_size=20 pt), offset=(12 mm, 34 mm))
+page.add(text("Synthetic pilot measurements", font_size=10 pt), offset=(12 mm, 57 mm))

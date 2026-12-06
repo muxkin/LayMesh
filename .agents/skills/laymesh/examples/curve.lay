@@ -1,0 +1,28 @@
+# Synthetic response. Keep the marker samples separate from the fitted curve.
+figure_width = 85 mm
+figure_height = 62 mm
+page = canvas(name="Transient response", size=(figure_width, figure_height),
+              background="#ffffff", font_family="DejaVu Sans")
+
+style = plot_style(font_size=8 pt, tick_font_size=7 pt, label_font_size=8 pt)
+data_area = box(offset=(16 mm, 6 mm), size=(62 mm, 42 mm))
+chart = plot(size=(figure_width, figure_height), style=style,
+             plot_area=data_area, frame=box,
+             x=axis(label="Time (s)", range=(0, 5), ticks=[0, 1, 2, 3, 4, 5]),
+             y=axis(label="Signal (a.u.)", range=(0, 1), ticks=[0, 0.5, 1]))
+
+# A smooth line and open markers can also be distinguished in grayscale.
+time = [0, 1, 2, 3, 4, 5]
+response = [0.09, 0.31, 0.54, 0.72, 0.81, 0.88]
+sigma = [0.03, 0.03, 0.05, 0.06, 0.05, 0.04]
+model = [0.10, 0.33, 0.55, 0.70, 0.80, 0.87]
+chart.line(x=time, y=model, color="#0072b2", line_width=1 pt, label="Model")
+chart.errorbar(x=time, y=response, yerr=sigma, color="#333333")
+chart.scatter(x=time, y=response, marker=circle, marker_size=3 pt,
+              color="#ffffff", marker_border_color="#333333",
+              marker_border_width=0.6 pt, label="Sample")
+chart.legend(position=(23 mm, 26 mm), font_size=7 pt, background="#ffffff")
+
+# The outer plot matches the final figure size. Its internal data box
+# controls the physical extent of the axes independently of the legend.
+page.add(chart)

@@ -1,0 +1,36 @@
+# Four different responses on the same numeric and physical scales.
+page = canvas(name="Matched response panels", size=(174 mm, 113 mm),
+              font_family="DejaVu Sans", background="#ffffff")
+panel_w = 82 mm
+panel_h = 50 mm
+gutter_x = 4 mm
+gutter_y = 6 mm
+data_box = box(offset=(13 mm, 7 mm), size=(61 mm, 30 mm))
+style = plot_style(tick_font_size=7 pt, label_font_size=8 pt)
+
+function panel(values, color) {
+    chart = plot(size=(panel_w, panel_h), plot_area=data_box, style=style,
+                 x=axis(label="Time (s)", range=(0, 3), ticks=[0, 1, 2, 3]),
+                 y=axis(label="Yield (%)", range=(0, 100), ticks=[0, 50, 100]))
+    chart.line(x=[0, 1, 2, 3], y=values, marker=circle,
+               marker_size=3 pt, color=color, line_width=0.9 pt)
+    return chart
+}
+
+function tag(frame, label) {
+    return page.add(text(label, font_size=8 pt, font_weight=700),
+                    anchor=bottom_left, target=frame.plot_top_left, offset=(0 mm, -1 mm))
+}
+
+a = page.add(panel([8, 26, 49, 60], "#0072b2"), offset=(2 mm, 3 mm))
+b = page.add(panel([12, 38, 62, 80], "#d55e00"),
+             anchor=plot_top_left, target=a.plot_top_left, offset=(panel_w + gutter_x, 0 mm))
+c = page.add(panel([7, 15, 28, 44], "#009e73"),
+             anchor=plot_top_left, target=a.plot_top_left, offset=(0 mm, panel_h + gutter_y))
+d = page.add(panel([9, 35, 74, 92], "#594c86"),
+             anchor=plot_top_left, target=c.plot_top_left, offset=(panel_w + gutter_x, 0 mm))
+
+a_tag = tag(a, "(a) Initial")
+b_tag = tag(b, "(b) Heated")
+c_tag = tag(c, "(c) Quenched")
+d_tag = tag(d, "(d) Aged")

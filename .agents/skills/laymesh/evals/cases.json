@@ -1,0 +1,130 @@
+[
+  {
+    "id": "curve",
+    "prompt": "Make an 85 × 62 mm figure of a synthetic response over time. Show a model, raw samples and vertical uncertainties.",
+    "template": "examples/curve.lay",
+    "acceptance": {
+      "validate": true,
+      "inspect_equals": {
+        "page.width": 85,
+        "page.height": 62,
+        "plots.length": 1
+      },
+      "exports": [
+        "png",
+        "pdf"
+      ],
+      "absent_warnings": [
+        "W_PLOT_LAYOUT",
+        "W_FONT"
+      ]
+    }
+  },
+  {
+    "id": "grid",
+    "prompt": "Lay out four plots in two rows with identical 61 × 30 mm data rectangles and independent panel labels.",
+    "template": "examples/grid.lay",
+    "acceptance": {
+      "validate": true,
+      "inspect_equals": {
+        "page.width": 174,
+        "plots.length": 4,
+        "plots[*].axes.x.segments[0].length": 61,
+        "plots[*].axes.y.segments[0].length": 30
+      },
+      "exports": [
+        "png",
+        "pdf"
+      ],
+      "absent_warnings": [
+        "W_PLOT_LAYOUT",
+        "W_FONT"
+      ]
+    }
+  },
+  {
+    "id": "crop",
+    "prompt": "Build a calibrated image plate for a synthetic 480 px wide field at 0.25 µm/px. Mark the ROI and add bars to the field and half-width inset.",
+    "template": "examples/microscopy.lay",
+    "acceptance": {
+      "validate": true,
+      "inspect_equals": {
+        "page.width": 170,
+        "page.height": 73
+      },
+      "exports": [
+        "png",
+        "pdf"
+      ],
+      "absent_warnings": [
+        "W_PLOT_LAYOUT",
+        "W_FONT"
+      ],
+      "source_contains": [
+        "crop=box(",
+        "scale_bar("
+      ]
+    }
+  },
+  {
+    "id": "scheme",
+    "prompt": "Draw a vector reaction schematic on a 125 mm wide page, with two labeled states and a formula above the connector.",
+    "template": "examples/schematic.lay",
+    "acceptance": {
+      "validate": true,
+      "inspect_equals": {
+        "page.width": 125,
+        "page.height": 52
+      },
+      "exports": [
+        "png",
+        "pdf"
+      ],
+      "absent_warnings": [
+        "W_PLOT_LAYOUT",
+        "W_FONT"
+      ]
+    }
+  },
+  {
+    "id": "csv",
+    "prompt": "Use counts.csv to create an 85 mm bar chart of three means and their supplied standard errors. Name all three groups on the x axis.",
+    "template": "examples/bars.lay",
+    "acceptance": {
+      "validate": true,
+      "inspect_equals": {
+        "page.width": 85,
+        "plots.length": 1
+      },
+      "exports": [
+        "png",
+        "pdf"
+      ],
+      "absent_warnings": [
+        "W_PLOT_LAYOUT",
+        "W_FONT"
+      ],
+      "source_contains": [
+        "table(",
+        ".errorbar("
+      ]
+    }
+  },
+  {
+    "id": "deck",
+    "prompt": "Organize two independent 16:9 pages as an editable .laydoc ordered by question then result. Export the deck to PPTX.",
+    "template": "examples/deck.laydoc",
+    "acceptance": {
+      "validate": true,
+      "inspect_equals": {
+        "document.pages.length": 2,
+        "document.pages[0].id": "question",
+        "document.pages[1].id": "result"
+      },
+      "exports": [
+        "pptx",
+        "png"
+      ]
+    }
+  }
+]

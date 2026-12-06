@@ -1,0 +1,4 @@
+group,position,mean,sem
+Reference,1,12,1.5
+Treated,2,20,2.1
+Recovered,3,16,1.8
