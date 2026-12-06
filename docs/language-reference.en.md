@@ -1,6 +1,6 @@
 # `.lay` language and feature reference
 
-This page documents the **executable syntax** of the current Rust engine. Read a layout as canvas → reusable definitions → placements → export. Complete source files and actual output are in [examples and results](examples-and-results.en.md). The LayMesh parser interprets `.lay`; Python and JavaScript do not execute it.
+This page documents the **executable syntax** of the current Rust engine. Read a layout as canvas → reusable definitions → placements → export. Complete source files and actual output are in [examples and results](gallery/README.en.md). The LayMesh parser interprets `.lay`; Python and JavaScript do not execute it.
 
 ## 1. Files, values, and units
 
@@ -94,7 +94,7 @@ The commands inside `path(commands=...)` are:
 
 `fill` accepts `#RGB/#RGBA/#RRGGBB/#RRGGBBAA`, `rgb(...)`, `hsv(...)`, `oklch(...)`, `"none"`, `linear_gradient(...)`, or `radial_gradient(...)`. A stop is `(position, color)` or `(position, color, opacity)`, with position and opacity in 0–1. Linear defaults to `start=(0,0)` and `end=(1,0)`; radial defaults to `center=(0.5,0.5)`, `radius=0.5`. Gradient coordinates are proportional to the placement bounds. See the [vector example](../examples/vector.lay).
 
-```lay
+```lay fragment
 
 card = rect(size=(42 mm, 22 mm), fill="#e7f6f6", border_color="#087f8c", border_width=1.8 mm, border_style=double, border_dash=[4 * (1.8 mm), 2 * (1.8 mm), 0.01 * (1.8 mm), 2 * (1.8 mm)], border_cap="round", border_opacity=0.8)
 ```
@@ -105,7 +105,7 @@ Closed outlines use `border_color/width/style/dash/cap/join/opacity`; open lines
 
 ![Actual reused-group render](../site/media/gallery-containers-group-reuse-1920.webp)
 
-```lay
+```lay fragment
 first = page.add(photo,size=(80 mm, auto), target=page.top_left,
                  offset=(8 mm, 12 mm))
 second = page.add(photo,size=(40 mm, auto), anchor=top_left,
@@ -116,7 +116,7 @@ second = page.add(photo,size=(40 mm, auto), anchor=top_left,
 
 Explicit `instance.bounds/path/ink` views support indexed candidate queries, `self` source selectors, arc-length and parameter points, tangent-frame offsets and chart components. See [geometric anchors and path locations](topics/anchors.en.md).
 
-Filled arrows expose `.centerline` for route queries and `.centerline.length` for arc length; `.path` remains the closed outline. Lines and filled arrows expose logical `instance.start/end` and support placement with `anchor="start"/"end"`. Native plots expose nine data-rectangle anchors prefixed with `plot_`, plus `instance.data(x=...,y=...)` data anchors; for example, `anchor="plot_top_left"` or `target=chart.plot_center`. These anchors rotate with their instances. See [fixed data area and annotations](plotting.en.md#fixed-data-area-and-annotations).
+Filled arrows expose `.centerline` for route queries and `.centerline.length` for arc length; `.path` remains the closed outline. Lines and filled arrows expose logical `instance.start/end` and support placement with `anchor="start"/"end"`. Native plots expose nine data-rectangle anchors prefixed with `plot_`, plus `instance.data(x=...,y=...)` data anchors; for example, `anchor="plot_top_left"` or `target=chart.plot_center`. These anchors rotate with their instances. See [fixed data area and annotations](topics/plot-reference.en.md).
 
 | Material | Additional `add` options | Rule |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ With an ellipse or free curve, explicit anchor points must actually touch both v
 
 ![Actual built-in function render](../site/media/gallery-scripting-units-builtins-1920.webp)
 
-```lay
+```lay fragment
 function twice(value, factor=2) { return value * factor }
 count = 0
 for index in range(3) { count = count + 1 }
@@ -158,12 +158,26 @@ The language supports assignment and reassignment, `if / else if / else`, `for .
 
 ![Actual imported-component render](../site/media/gallery-containers-module-import-1920.webp)
 
+<!-- example:examples/scripted.lay -->
+
 ```lay
-import { card, gap as spacing } from "./components/card.lay"
-page = canvas(size=(180 mm, 120 mm))
-tile = page.add(card("Example"), target=page.top_left,
-                offset=(spacing, spacing))
+import { card } from "./components/card.lay"
+
+page = canvas(name="LayMesh components", size=(180 mm, 90 mm), background="#ffffff")
+spacing = 58 mm
+for index in range(3) {
+  label = "Card " + str(index + 1)
+  tile = card(label)
+  placed = page.add(tile,size=(42 mm, auto), target=page.top_left,
+                    offset=(8 mm + index * spacing, 12 mm), opacity=0.95)
+}
 ```
+
+![scripted.lay preview](../site/media/scripted-960.webp)
+
+Source · [scripted.lay](../examples/scripted.lay) · Dependencies · [icon.svg](../examples/assets/icon.svg), [photo.png](../examples/assets/photo.png), [card.lay](../examples/components/card.lay), [materials.lay](../examples/components/materials.lay)
+
+<!-- /example -->
 
 Imports must be local relative `.lay` paths. Modules use `export` for constants, materials, groups, or functions and may import further modules; imported names are read-only. The entry canvas must exist before imported values are used. A component module cannot create or draw on the entry canvas. Missing exports and import cycles are errors. See [scripted.lay](../examples/scripted.lay) and [card.lay](../examples/components/card.lay).
 
@@ -177,22 +191,21 @@ laymesh render <file.lay> -o <output.svg|pdf|png> [--dpi <positive-number>]
 
 In this repository, prefix the commands with `cargo run --release --locked -p laymesh-cli --`. `validate` checks syntax, names, units, imports, image/font loading, glyph coverage, and placement constraints. `render` checks the same conditions before writing. `--dpi` applies to raster output and the PDF image resolution cap; the default is 1200. [Export settings](topics/export.en.md) include PDF compression and JSON defaults. Errors report `file:line:column: E_CODE: reason` and return nonzero; warnings such as `W_FONT`, `W_MATH_FONT`, and `W_PLOT_LAYOUT` go to stderr without necessarily failing validation. CLI usage errors exit 2; layout/export errors exit 1.
 
-SVG retains editable paths and ordinary `<text>`; PDF retains vector graphics and embedded ordinary text while storing formula LaTeX source; PNG rasterizes the same Scene. SVG input is allowlisted and rejects scripts, external links, DTDs, filters, and unsupported effects with `E_SVG`. PNG/JPEG/TIFF inputs are normalized to sRGB PNG for the Scene; TIFF is limited to single-page unsigned 8/16-bit grayscale or RGB with optional alpha. See [actual output and failure examples](examples-and-results.en.md) and the [feature gallery](gallery/README.en.md).
+SVG retains editable paths and ordinary `<text>`; PDF retains vector graphics and embedded ordinary text while storing formula LaTeX source; PNG rasterizes the same Scene. SVG input is allowlisted and rejects scripts, external links, DTDs, filters, and unsupported effects with `E_SVG`. PNG/JPEG/TIFF inputs are normalized to sRGB PNG for the Scene; TIFF is limited to single-page unsigned 8/16-bit grayscale or RGB with optional alpha. See [actual output and failure examples](gallery/README.en.md) and the [feature gallery](gallery/README.en.md).
 
 `inspect --json` exposes plot geometry, mappings, transformations and all diagnostics. Each command accepts `--warnings show|hide`, overriding `LAYMESH_WARNINGS` (default `show`). Hiding warnings does not hide errors or discard inspection diagnostics.
 
 ## Native plots and data
 
-[See the native plotting guide for `plot`, `axis`, `plot_style`, `table`, `array`, and layer methods](plotting.en.md). These new names may be shadowed; existing `plot = image(...)` remains valid.
+[See the native plotting guide for `plot`, `axis`, `plot_style`, `table`, `array`, and layer methods](topics/plot-reference.en.md). These new names may be shadowed; existing `plot = image(...)` remains valid.
 
-For named axes, independent breaks, descriptive statistics and shared colors, see the [Cartesian plotting reference](cartesian-plots.en.md) and [Python data example](../examples/plot/complete-data.py).
+For named axes, independent breaks, descriptive statistics and shared colors, see the [Cartesian plotting reference](topics/plot-reference.en.md) and [Python data example](../examples/plot/complete-data.py).
 
-See [polar plotting](polar-plots.en.md) for polar/radar charts, raw-data anchors and preset warning controls in CLI/Python/Notebook.
+See [polar plotting](topics/polar-projection.en.md) for polar/radar charts, raw-data anchors and preset warning controls in CLI/Python/Notebook.
 
 ## Ordered font fallback
 
 `font_family` accepts a family/path string or a nonempty list of strings. Family names resolve against installed system fonts; file paths select user-provided fonts. Body fonts are not bundled. Supply font files for consistent rendering across machines. Fallback is per grapheme cluster; exhausted stacks display measured squares and emit located `W_FONT` warnings instead of failing export. See [Text and fonts](topics/fonts.en.md).
-
 
 ## Unified parameters, themes and editors
 
@@ -202,7 +215,7 @@ Geometry defaults to mm, typography and line widths to pt. Two-dimensional sizes
 
 `round` is an ordinary predefined string variable equal to `"round"`; `top_left`, `triangle` and the other fixed options work in assignments, lists, comparisons and arguments. User scope overrides predefined bindings. Hyphenated values use aliases such as `ratex_katex="ratex-katex"`. Strings remain supported without deprecation. [Complete variable registry](topics/interface-reference.en.md#predefined-string-variables).
 
-HEX alpha is the last byte. RGB channels accept fractional 0–255 values; HSV S/V and OKLCH L use 0–1, C is nonnegative, alpha is 0–1. Hue supports deg/rad or unitless degrees. Color alpha multiplies draw opacity. Current spaces are HEX, RGB, HSV and OKLCH; see [colors](topics/fills.en.md) and [the detailed coverage map](topics/feature-map.en.md).
+HEX alpha is the last byte. RGB channels accept fractional 0–255 values; HSV S/V and OKLCH L use 0–1, C is nonnegative, alpha is 0–1. Hue supports deg/rad or unitless degrees. Color alpha multiplies draw opacity. Current spaces are HEX, RGB, HSV and OKLCH; see [colors](topics/fills.en.md) and [the detailed coverage map](topics/interface-reference.en.md).
 
 ## Ordered dictionaries and iteration
 
@@ -218,8 +231,165 @@ Assignment copies dictionaries: changing `b` after `b=a` does not change `a`. Ne
 
 `enumerate(seq,start=0)` returns index/value pairs. `zip(a,b,...)` stops at the shortest input, and zero arguments return an empty list. Lists, dictionaries and geometry collections are iterable. Iteration snapshots are fixed at loop entry, so updating the original dictionary does not add work to the current loop. Existing break, continue, scope and evaluation limits remain in force. Dictionary membership uses `key in d` or `key not in d`.
 
-[Complete dictionary plot](../examples/plot/dictionary-series.lay) · [Colormap presets](topics/cmaps.en.md)
+[Complete dictionary plot](../examples/plot/dictionary-series.lay) · [Colormap presets](topics/heatmaps.en.md#cmaps)
 
 ## Current topic manuals
 
 [Styles and overrides](topics/lcss.en.md) · [Animation and presentation](topics/animation.en.md) · [Documents](topics/documents.en.md) · [All export formats](topics/export.en.md)
+
+<a id="values"></a>
+
+## Variables and expressions
+
+Variables hold numbers, strings, lists, material and instances. Fixed options have predefined string variables: round and "round" are identical values without a declaration. These are not macros and have no special expansion or assignment rules.
+
+<!-- example:examples/manual/str.lay -->
+
+```lay
+# Minimal complete example: str
+page=canvas(size=(100mm,75mm),background="#ffffff")
+page.add(text("Measured: "+str(20mm)),offset=(10mm,10mm))
+```
+
+![str.lay preview](../site/media/manual-str-960.webp)
+
+Source · [str.lay](../examples/manual/str.lay)
+
+<!-- /example -->
+
+Put [triangle,open,dot] in a list and loop over heads, or use round as a function default. User scope takes priority, so round="square" changes that scope’s value. ratex_katex represents "ratex-katex".
+
+<!-- example:examples/gallery/scripting/units-builtins.lay -->
+
+```lay
+# Gallery: scripting / units-builtins
+page = canvas(name="Units and built-ins", size=(120 mm, 80 mm), background="#f7f9fc")
+font = "DejaVu Sans"
+heading = text(content="Units and built-ins", font_family=font, font_size=14 pt, color="#203864")
+page.add(heading, target=page.top_left, offset=(7 mm, 5 mm))
+# BEGIN DEMO
+values = append([2, 4], 6)
+count = len(values)
+low = min(2 mm, 5 mm, 3 mm)
+high = max(2 mm, 5 mm, 3 mm)
+distance = abs(-4 mm)
+label = text(content="len=" + str(count) + "  min=" + str(low) +
+                     "  max=" + str(high) + "  abs=" + str(distance),
+             font_family=font, font_size=10 pt, color="#087f8c")
+page.add(label, target=page.top_left, offset=(8 mm, 34 mm))
+# END DEMO
+```
+
+![units-builtins.lay preview](../site/media/gallery-scripting-units-builtins-960.webp)
+
+Source · [units-builtins.lay](../examples/gallery/scripting/units-builtins.lay)
+
+<!-- /example -->
+
+String spellings remain legal without deprecation warnings. Unknown names still report E_NAME. Hovering an option variable shows only type and value; parameter documentation explains accepted values and their meaning.
+
+### Parameters
+
+| Parameter | Purpose | Default or requirement |
+| --- | --- | --- |
+| `mm / cm / in / pt / px` | Length units | Lengths require units |
+| `range(...)` | Generate loop sequences | Bounded evaluation |
+
+### Common usage
+
+Variables store values or material definitions. Lengths require units. Lists, tuples, indexing and built-in operations run inside the restricted DSL, not arbitrary Python or JavaScript.
+
+[Complete parameters and rules](language-reference.en.md)
+
+### Limits and related topics
+
+[Conditions and loops](#control-flow) · [Functions and modules](topics/groups.en.md#modules)
+
+### Equivalent strings and local override
+
+[Runnable comparison](../examples/manual/variables-strings.lay) draws identical heads from triangle and "triangle", then uses a user round="square" binding. Lists, equality and scope all use ordinary string rules.
+
+### Ordered dictionaries and iteration
+
+Use string keys in `{ "B": value, "A": other }`; expressions may produce keys and values may retain lengths, colors, materials or geometry selectors. Dictionaries preserve insertion order. Duplicate keys replace their value without moving the key. `d["key"]` raises E_INDEX for a missing key; `d.get("key", default=null)` returns a fallback. `len(d)`, `.keys()`, `.values()` and `.items()` work with user dictionaries and table columns.
+
+Assignment copies dictionaries: changing `b` after `b=a` does not change `a`. Nested dictionary writes such as `d["panel"]["color"]="#0072b2"` rebuild and rebind the root value; intermediate keys must exist, and imported bindings stay read-only. `.update(other)` returns a new merged dictionary: use `d=d.update(other)`. Objects held in dictionaries retain their existing handle behavior. Attribute access is reserved for methods; use indexing for keys such as "items".
+
+`dict()` creates an empty dictionary; `dict(src="config.json")` loads nested JSON objects, retaining object order and validating finite, safely representable numbers. This does not turn table or array into permissive loaders.
+
+<a id="control-flow"></a>
+
+## Conditions and loops
+
+for follows list order or dictionary insertion order. Pair and nested unpacking are supported; enumerate adds indices and zip stops at the shortest input. Iteration snapshots are fixed at loop entry.
+
+<!-- example:examples/manual/range.lay -->
+
+```lay
+# Minimal complete example: range
+page=canvas(size=(100mm,75mm),background="#ffffff")
+for i in range(4) { page.add(rect(size=(10mm,10mm),fill="#087f8c"),offset=(10mm+i*16mm,20mm)) }
+```
+
+![range.lay preview](../site/media/manual-range-960.webp)
+
+Source · [range.lay](../examples/manual/range.lay)
+
+<!-- /example -->
+
+Store dimensions, colors or offsets in lists and place them using range(len(items)). while, break and continue control iteration, with explicit reproducible exit conditions.
+
+<!-- example:examples/gallery/scripting/control-flow.lay -->
+
+```lay
+# Gallery: scripting / control-flow
+page = canvas(name="Functions and loops", size=(120 mm, 80 mm), background="#f7f9fc")
+font = "DejaVu Sans"
+heading = text(content="Functions and loops", font_family=font, font_size=14 pt, color="#203864")
+page.add(heading, target=page.top_left, offset=(7 mm, 5 mm))
+# BEGIN DEMO
+function doubled(value, factor=2) { return value * factor }
+count = 0
+for index in range(3) { count = count + index }
+while count < 5 { count = count + 1 }
+status = "pending"
+if count == 5 { status = "ready" } else { status = "error" }
+label = text(content="count=" + str(count) + "  gap=" +
+                     str(doubled(3 mm)) + "  " + status,
+             font_family=font, font_size=11 pt, color="#087f8c")
+page.add(label, target=page.top_left, offset=(10 mm, 34 mm))
+# END DEMO
+```
+
+![control-flow.lay preview](../site/media/gallery-scripting-control-flow-960.webp)
+
+Source · [control-flow.lay](../examples/gallery/scripting/control-flow.lay)
+
+<!-- /example -->
+
+Loops allow at most 10,000 iterations, function depth is at most 64 and statement execution is bounded. New local bindings do not automatically leak outward; reassigning existing outer bindings follows scope rules.
+
+### Parameters
+
+| Parameter | Purpose | Default or requirement |
+| --- | --- | --- |
+| `if / else` | Conditional branches | Restricted DSL |
+| `for` | Iterate sequences | Bounded by evaluation limits |
+
+### Common usage
+
+Use conditions to select layouts and finite loops to repeat placements. Evaluation and iteration are limited; prefer native batch layers for large datasets.
+
+[Complete parameters and rules](language-reference.en.md)
+
+### Limits and related topics
+
+[Variables and expressions](#values) · [Functions and modules](topics/groups.en.md#modules)
+
+### Pair unpacking and snapshots
+
+`for key in d` iterates keys; `for key,value in d.items()` iterates pairs. Nested patterns such as `for i,(name,ys) in enumerate(d.items())` bind in the loop scope; `_` discards a value. Shapes must match exactly and repeated variable names are rejected.
+
+`enumerate(seq,start=0)` returns index/value pairs. `zip(a,b,...)` stops at the shortest input, and zero arguments return an empty list. Lists, dictionaries and geometry collections are iterable. Iteration snapshots are fixed at loop entry, so updating the original dictionary does not add work to the current loop. Existing break, continue, scope and evaluation limits remain in force. Dictionary membership uses `key in d` or `key not in d`.
+
+[Complete dictionary plot](../examples/plot/dictionary-series.lay) · [Colormap presets](topics/heatmaps.en.md#cmaps)

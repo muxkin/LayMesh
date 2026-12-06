@@ -16,7 +16,6 @@ Python 平台 wheel 只携带一个 Rust 原生程序，保留桥接 API、Noteb
 
 VS Code 扩展使用宿主提供的基础接口启动原生 `laymesh lsp --stdio`，不携带 npm 依赖树。其客户端负责协议与编辑器接口转换，扩展离线内置 CanvasKit 0.42.0 标准包，优先使用 Worker OffscreenCanvas 与 WebGL2，无法使用 Worker 绘制时退回主线程 CanvasKit，无 GPU 时使用 Skia 软件表面；原生编译器通过协议 3 发送毫米坐标的绘制指令、独立字体与图片资源、inspection 和 generation，预览使用 Canvas。正文字体由原生服务选择并作为资源传递，扩展无需联网。
 
-
 渲染从 `Scene → DisplayList v1 → 输出后端` 进行。字形 ID、整形后位置、原始字符区间与公式源文本由 Rust 共用；图片保留编码资源。SVG 只在导入适配器和导出序列化器中使用；位图、PDF、PPTX 和新预览均不生成或解析内部 SVG。显式协议 1/2 兼容调用及 WASM `svg()` 保留，新预览不会自动退回 SVG。
 
 原生绘制固定使用 `skia-safe` 0.153.3，不依赖显卡。Skia CPU 表面保留 100,000,000 总像素上限，支持边长超过 65535 像素的窄图。PDF 页面由 SkPDF 生成；阴影、发光和内阴影使用同一套 Skia 滤镜分块绘制，主体保留矢量。`pdf.rs` 的版本锁定对象兼容补丁将内部标记图替换为原始 16 位颜色/透明度数据，恢复精确物理页面尺寸，并为公式、艺术字写入 ActualText。多页合并会重排结构父级编号。原有图片策略仍在绘制前处理 JPEG 保留、压缩、DPI 与 16 位保真开关。SVG 与可编辑 DrawingML 保留专用序列化器。
@@ -28,3 +27,9 @@ VS Code 扩展使用宿主提供的基础接口启动原生 `laymesh lsp --stdio
 性能测量边界见[动画验证](topics/animation.zh-CN.md)。[4K 测试页](../tests/skia/benchmark.html)在文档构建时复制为 `/skia-benchmark.html`：固定 3840×2160 缓冲区，排除静止停留，十档递增压力场景（也可选择原有三个动画场景）可选择快速或五轮、每轮 30 秒的完整测量。提交耗时与浏览器呈现估计分开记录；这些数据不能证明显示器实际扫描输出。硬件达标仍需两台目标电脑的真实 GPU/合成器证据与活动的 60 Hz 显示器。
 
 基准页提供 60 fps 提交上限与跟随屏幕两档，两者保持同一 4K 缓冲区；快速模式为每场景一轮 10 秒。结果包含 WebGL 设备名称、刷新间隔统计、GPU 缓存用量及相对所选频率的帧数缺口。在 160 Hz 屏幕限到 60 fps 可比较负载，但不能代替 60 Hz 显示环境下的呈现测试。[外部独显测量摘要](../tests/skia/user-hardware-summary.json) 留作证据，核显验收仍待实测。
+
+<a id="benchmark-archive"></a>
+
+## 历史基准数据
+
+发布快照保存了各项基准的输入文件、测量环境和原始结果。 [查看 v0.8.2 基准归档](https://github.com/muxkin/LayMesh/tree/v0.8.2/docs/benchmarks)

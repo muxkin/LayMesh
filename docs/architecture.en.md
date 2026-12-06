@@ -16,7 +16,6 @@ A Python wheel carries one native executable and preserves the existing bridge A
 
 The VS Code client uses its supplied extension-host interfaces to start `laymesh lsp --stdio`. It contains no npm dependency tree. An offline CanvasKit 0.42.0 standard build draws protocol 3 scenes using WebGL2. The website and extension share `site/live/skia-renderer.mjs`. Worker OffscreenCanvas is preferred; a main-thread adapter and Skia software surfaces provide fallbacks. Rust retains font selection, positioned glyph outlines, layout and animation sampling; CanvasKit does not reshape text.
 
-
 The drawing pipeline is `Scene → DisplayList v1 → output backend`. Positioned glyphs retain font IDs, source character ranges and formula text. SVG parsing occurs at the import boundary; a separate serializer exports SVG files. Raster, PDF, PPTX and new previews never generate or parse internal SVG. Explicit preview protocols 1/2 and WASM `svg()` remain available for compatibility; new clients never fall back automatically.
 
 Native drawing uses pinned `skia-safe` 0.153.3 without a GPU dependency. Skia CPU surfaces support the existing 100,000,000-pixel limit, including narrow images wider than 65535 pixels. PDF pages use SkPDF. Shadow/glow tiles are rendered with the same Skia filters; only effects become images, preserving vector subjects. A version-pinned object compatibility pass in `pdf.rs` replaces image markers with original 16-bit color/alpha samples, restores exact physical page bounds, and attaches ActualText to formula/art-text spans. Multipage joining rebases structure-parent trees. Raster policies still select JPEG passthrough, lossless compression, DPI and 16-bit preservation before drawing. SVG and editable DrawingML serializers remain format-specific.
@@ -28,3 +27,9 @@ Both WASM binaries and CanvasKit's standard JS module use same-origin content-ha
 See [animation validation](topics/animation.en.md) for performance measurement boundaries. The [4K benchmark](../tests/skia/benchmark.html) is copied to `/skia-benchmark.html` by the documentation build. It uses a fixed 3840×2160 buffer, active motion windows, ten progressive stress levels (or the original three animation scenes) and configurable measured rounds starting with the first real playback, with no warmup or discarded round. Submission timing and browser presentation estimates are separate; they do not establish physical scan-out. A hardware pass requires real GPU/compositor evidence on both target machines with an active 60 Hz display.
 
 The benchmark offers a 60 fps submission cap and a display-refresh mode, both at the same 4K buffer size. A quick run takes one 10-second round per scene. Reports include the WebGL device string, refresh interval statistics, GPU cache usage and delivery shortfall relative to the selected rate. A cap on a 160 Hz display is useful for load comparisons but does not replace a 60 Hz presentation test. [The external discrete-GPU measurement](../tests/skia/user-hardware-summary.json) is retained as evidence, with integrated-GPU acceptance still pending.
+
+<a id="benchmark-archive"></a>
+
+## Historical benchmark data
+
+The release snapshot includes benchmark inputs, environment details and measured results for the original comparisons. [Browse the v0.8.2 benchmark archive](https://github.com/muxkin/LayMesh/tree/v0.8.2/docs/benchmarks)

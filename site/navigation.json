@@ -7,8 +7,8 @@
         "Getting started"
       ],
       "intro": [
-        "从安装到第一张可复现的版面或数据图。",
-        "From installation to your first reproducible layout or data plot."
+        "安装引擎，认识素材与实例，完成第一张版面和数据图。",
+        "Install the engine, distinguish materials from instances and export your first figure."
       ],
       "groups": [
         {
@@ -27,7 +27,7 @@
           "key": "first",
           "title": [
             "首次实践",
-            "First steps"
+            "First figures"
           ],
           "pages": [
             "first-layout",
@@ -39,12 +39,12 @@
     {
       "key": "layout",
       "title": [
-        "排版与素材",
+        "版面与素材",
         "Layout and assets"
       ],
       "intro": [
-        "定义素材、建立位置关系，再组合为物理尺寸确定的页面。",
-        "Define assets, establish placement relationships, and compose a page with physical dimensions."
+        "在物理尺寸确定的画布上放置图像、矢量图形、文字与公式。",
+        "Place images, vector graphics, text and formulas on a canvas with physical dimensions."
       ],
       "groups": [
         {
@@ -56,98 +56,33 @@
           "pages": [
             "units",
             "anchors",
-            "transforms",
             "groups"
           ]
         },
         {
           "key": "assets",
           "title": [
-            "素材与样式",
-            "Assets and styling"
+            "图像与矢量素材",
+            "Images and vector artwork"
           ],
           "pages": [
             "images",
-            "fonts",
-            "art-effects",
-            "resources",
-            "formulas",
             "shapes",
             "arrows",
             "fills",
-            "gradients"
+            "media"
           ]
         },
         {
-          "key": "scripting",
+          "key": "text",
           "title": [
-            "脚本与组件",
-            "Scripts and components"
+            "文字与公式",
+            "Typography and math"
           ],
           "pages": [
-            "values",
-            "control-flow",
-            "modules",
-            "library-docs",
-            "documents"
-          ]
-        },
-        {
-          "key": "style-libraries",
-          "title": [
-            "样式与动画库",
-            "Style and animation libraries"
-          ],
-          "pages": [
-            "style-libraries",
-            "style-bootstrap",
-            "style-open-props",
-            "style-animate-library",
-            "style-third-party"
-          ]
-        },
-        {
-          "key": "styles",
-          "title": [
-            "样式手册",
-            "Style manual"
-          ],
-          "pages": [
-            "lcss",
-            "style-start",
-            "style-cascade",
-            "style-properties",
-            "style-shadows",
-            "style-compatibility"
-          ]
-        },
-        {
-          "key": "motion",
-          "title": [
-            "动画手册",
-            "Animation manual"
-          ],
-          "pages": [
-            "animation",
-            "media",
-            "animation-start",
-            "animation-timing",
-            "animation-keyframes",
-            "animation-catalog",
-            "animation-extensions",
-            "animation-presentation",
-            "page-transitions",
-            "animation-export"
-          ]
-        },
-        {
-          "key": "style-motion-cases",
-          "title": [
-            "综合案例",
-            "Complete projects"
-          ],
-          "pages": [
-            "style-animation-examples"
+            "fonts",
+            "formulas",
+            "art-effects"
           ]
         }
       ]
@@ -155,28 +90,27 @@
     {
       "key": "plotting",
       "title": [
-        "数据绘图",
-        "Data plotting"
+        "科研绘图",
+        "Scientific plotting"
       ],
       "intro": [
-        "在固定物理尺寸中，把数据绘成可复现的科研图。",
-        "Turn data into reproducible scientific figures with fixed physical dimensions."
+        "从数据域与坐标轴出发，控制科研图的物理尺寸、图层和标注。",
+        "Build plots from data domains and axes, then control their physical dimensions, layers and annotations."
       ],
       "groups": [
         {
           "key": "basics",
           "title": [
             "绘图基础",
-            "Plotting basics"
+            "Plot foundations"
           ],
           "pages": [
-            "data",
+            "plot-reference",
             "plot-area",
             "axes",
-            "labels",
+            "data",
             "legends",
-            "annotations",
-            "cmaps"
+            "annotations"
           ]
         },
         {
@@ -187,7 +121,6 @@
           ],
           "pages": [
             "line-scatter",
-            "uncertainty",
             "bars",
             "heatmaps",
             "multi-axes"
@@ -196,24 +129,100 @@
         {
           "key": "statistics",
           "title": [
-            "统计图",
-            "Statistics"
+            "统计分布",
+            "Statistical distributions"
           ],
           "pages": [
-            "hist-ecdf",
-            "box-violin"
+            "hist-ecdf"
           ]
         },
         {
           "key": "polar",
           "title": [
-            "极坐标与雷达图",
-            "Polar and radar"
+            "极坐标图",
+            "Polar plots"
           ],
           "pages": [
-            "polar-projection",
-            "polar-layers",
-            "radar"
+            "polar-projection"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "recipes",
+      "title": [
+        "图版配方",
+        "Figure recipes"
+      ],
+      "intro": [
+        "从完整项目入手，制作期刊多面板图、显微拼图、机理图和报告演示。",
+        "Adapt complete projects for journal panels, microscopy plates, schematics and presentations."
+      ],
+      "groups": [
+        {
+          "key": "figures",
+          "title": [
+            "论文图版",
+            "Paper figures"
+          ],
+          "pages": [
+            "recipe-multipanel",
+            "recipe-microscopy",
+            "recipe-schematic",
+            "recipe-python-data"
+          ]
+        },
+        {
+          "key": "presentations",
+          "title": [
+            "报告与演示",
+            "Reports and presentations"
+          ],
+          "pages": [
+            "style-animation-examples",
+            "recipe-deck"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "style",
+      "title": [
+        "样式与动画",
+        "Style and animation"
+      ],
+      "intro": [
+        "使用共享样式表、关键帧和放映步骤，为版面添加一致的外观与运动。",
+        "Use shared stylesheets, keyframes and presentation steps to style and animate layouts."
+      ],
+      "groups": [
+        {
+          "key": "styles",
+          "title": [
+            "样式手册",
+            "Styling"
+          ],
+          "pages": [
+            "lcss",
+            "style-cascade",
+            "style-properties",
+            "style-shadows",
+            "style-libraries"
+          ]
+        },
+        {
+          "key": "motion",
+          "title": [
+            "动画与多页文档",
+            "Motion and documents"
+          ],
+          "pages": [
+            "animation",
+            "animation-keyframes",
+            "animation-presentation",
+            "documents",
+            "page-transitions",
+            "animation-export"
           ]
         }
       ]
@@ -225,14 +234,14 @@
         "Running and integration"
       ],
       "intro": [
-        "选择 CLI、Python/Jupyter 或 Rust/WASM，完成导出与诊断。",
-        "Choose CLI, Python/Jupyter or Rust/WASM, then export and inspect."
+        "通过命令行或 Python 生成图版，检查诊断并导出所需格式。",
+        "Generate figures from the command line or Python, inspect diagnostics and export the required format."
       ],
       "groups": [
         {
           "key": "output",
           "title": [
-            "运行与输出",
+            "运行与导出",
             "Run and export"
           ],
           "pages": [
@@ -244,24 +253,59 @@
         {
           "key": "python",
           "title": [
-            "Python/Jupyter",
-            "Python/Jupyter"
+            "Python 与 Notebook",
+            "Python and notebooks"
           ],
           "pages": [
-            "python-data",
+            "python-reference",
             "notebook",
-            "save-source",
             "matplotlib"
           ]
         },
         {
-          "key": "node",
+          "key": "dev",
           "title": [
-            "Rust/WASM",
-            "Rust/WASM"
+            "开发接口",
+            "Developer interfaces"
           ],
           "pages": [
+            "library-docs",
             "node"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "catalogs",
+      "title": [
+        "交互目录",
+        "Interactive catalogs"
+      ],
+      "intro": [
+        "逐条试用离线样式库与动画，查看支持状态并编辑实际示例。",
+        "Explore bundled styles and animations, check support and change the active example."
+      ],
+      "groups": [
+        {
+          "key": "libraries",
+          "title": [
+            "样式库",
+            "Style libraries"
+          ],
+          "pages": [
+            "style-bootstrap",
+            "style-open-props",
+            "style-animate-library"
+          ]
+        },
+        {
+          "key": "effects",
+          "title": [
+            "动画效果",
+            "Animation effects"
+          ],
+          "pages": [
+            "animation-catalog"
           ]
         }
       ]
@@ -273,41 +317,29 @@
         "Examples"
       ],
       "intro": [
-        "从实际效果进入完整源码，再按相关主题理解每一步。",
-        "Browse actual output, inspect complete source, and follow related topics."
+        "按科研任务浏览精选示例、预览输出并打开可编辑源码。",
+        "Browse curated projects by task, preview their output and open their editable source."
       ],
       "groups": [
         {
-          "key": "layout-examples",
+          "key": "gallery",
           "title": [
-            "排版示例",
-            "Layout examples"
+            "分类画廊",
+            "Gallery categories"
           ],
-          "pages": []
-        },
-        {
-          "key": "plot-examples",
-          "title": [
-            "绘图示例",
-            "Plot examples"
-          ],
-          "pages": []
-        },
-        {
-          "key": "notebook-examples",
-          "title": [
-            "Notebook 示例",
-            "Notebook examples"
-          ],
-          "pages": []
-        },
-        {
-          "key": "applications",
-          "title": [
-            "综合应用",
-            "Complete applications"
-          ],
-          "pages": []
+          "pages": [
+            "gallery-index",
+            "gallery-positioning",
+            "gallery-containers",
+            "gallery-images",
+            "gallery-shapes",
+            "gallery-typography",
+            "gallery-scripting",
+            "gallery-styles",
+            "gallery-plots",
+            "gallery-notebook",
+            "gallery-comprehensive"
+          ]
         }
       ]
     },
@@ -318,8 +350,8 @@
         "Reference and development"
       ],
       "intro": [
-        "查询接口、理解实现、维护文档，并核对历史验证背景。",
-        "Look up APIs, understand implementation, maintain documentation, and review historical verification."
+        "查阅语言规则与参数签名，了解引擎架构、迁移和文档维护。",
+        "Look up language rules and signatures, and explore engine architecture, migration and documentation maintenance."
       ],
       "groups": [
         {
@@ -329,40 +361,21 @@
             "Language and APIs"
           ],
           "pages": [
-            "dsl-reference",
-            "plot-reference",
-            "node-reference",
-            "python-reference",
-            "cli-reference",
+            "language-reference",
             "interface-reference",
-            "migration",
-            "feature-map"
+            "migration"
           ]
         },
         {
           "key": "development",
           "title": [
-            "项目开发",
-            "Development"
+            "实现与维护",
+            "Implementation and maintenance"
           ],
           "pages": [
             "architecture",
             "site",
             "animation-internals"
-          ]
-        },
-        {
-          "key": "evidence",
-          "title": [
-            "验证记录",
-            "Verification"
-          ],
-          "pages": [
-            "benchmark",
-            "cartesian-benchmark",
-            "polar-benchmark",
-            "results",
-            "verification"
           ]
         }
       ]
@@ -375,7 +388,10 @@
         "安装与验证",
         "Installation and validation"
       ],
-      "example": null
+      "summary": [
+        "从 VS Code 或 Python 安装引擎，并用第一份文件验证渲染。",
+        "Install the VS Code extension or Python package and verify it by rendering a figure."
+      ]
     },
     {
       "key": "concepts",
@@ -383,13 +399,32 @@
         "基本概念",
         "Basic concepts"
       ],
+      "summary": [
+        "区分画布、可复用素材与已放置实例，理解锚点何时可用。",
+        "Distinguish the canvas, reusable materials and placed instances to understand when anchors become available."
+      ],
       "example": "examples/hello.lay"
+    },
+    {
+      "key": "editors",
+      "title": [
+        "编辑器支持",
+        "Editor support"
+      ],
+      "summary": [
+        "在编辑器中运行实时预览、定位诊断并连接语言服务器。",
+        "Run live previews, navigate diagnostics and connect editors to the language server."
+      ]
     },
     {
       "key": "first-layout",
       "title": [
         "第一张版面",
         "Your first layout"
+      ],
+      "summary": [
+        "把文字和图形放在指定物理位置，再从实例锚点继续排布。",
+        "Place text and shapes at physical positions, then arrange neighboring elements with anchors."
       ],
       "example": "examples/hello.lay"
     },
@@ -399,6 +434,10 @@
         "第一张数据图",
         "Your first data plot"
       ],
+      "summary": [
+        "为一组测量值指定坐标轴、折线和图例，导出第一幅数据图。",
+        "Turn measurements into a line plot with labeled axes and a legend."
+      ],
       "example": "examples/plot/first-plot.lay"
     },
     {
@@ -406,6 +445,10 @@
       "title": [
         "单位与尺寸",
         "Units and dimensions"
+      ],
+      "summary": [
+        "换算 mm、pt 与 px，区分无量纲数据、布局分辨率与导出分辨率。",
+        "Convert physical units and distinguish unitless data, layout DPI and export DPI."
       ],
       "example": "examples/gallery/positioning/dependent-size.lay"
     },
@@ -415,21 +458,21 @@
         "放置与锚点",
         "Placement and anchors"
       ],
-      "example": "examples/gallery/positioning/anchors.lay"
-    },
-    {
-      "key": "transforms",
-      "title": [
-        "旋转与图层",
-        "Transforms and drawing order"
+      "summary": [
+        "使用布局框、路径或绘制边界选点，连接端点并旋转实例。",
+        "Pick points from bounds, paths or ink, connect endpoints and rotate placed instances."
       ],
-      "example": "examples/gallery/positioning/rotation.lay"
+      "example": "examples/gallery/positioning/anchors.lay"
     },
     {
       "key": "groups",
       "title": [
         "组与复用",
         "Groups and reuse"
+      ],
+      "summary": [
+        "用容器锚点组织多件素材，再以函数和模块复用整组布局。",
+        "Arrange materials in a group and reuse the composition through functions and modules."
       ],
       "example": "examples/gallery/containers/group-reuse.lay"
     },
@@ -439,45 +482,21 @@
         "图像导入与裁剪",
         "Image import and cropping"
       ],
+      "summary": [
+        "控制照片的尺寸与裁剪，解析跨模块图像资源及其相对路径。",
+        "Size and crop photographs and resolve image assets across module boundaries."
+      ],
       "example": "examples/gallery/images/crop.lay"
-    },
-    {
-      "key": "fonts",
-      "title": [
-        "文字与字体",
-        "Text and fonts"
-      ],
-      "example": "examples/gallery/typography/font.lay"
-    },
-    {
-      "key": "art-effects",
-      "title": [
-        "艺术字、阴影与发光",
-        "Artistic text, shadows and glow"
-      ],
-      "example": "examples/effects/art-text.lay"
-    },
-    {
-      "key": "resources",
-      "title": [
-        "资源路径",
-        "Resource paths"
-      ],
-      "example": "examples/gallery/containers/module-import.lay"
-    },
-    {
-      "key": "formulas",
-      "title": [
-        "数学公式",
-        "Mathematical formulas"
-      ],
-      "example": "examples/gallery/typography/display-formula.lay"
     },
     {
       "key": "shapes",
       "title": [
         "形状与路径",
         "Shapes and paths"
+      ],
+      "summary": [
+        "用原生线段、曲线与闭合路径绘图，设置描边和端帽。",
+        "Construct lines, curves and closed paths with explicit strokes and caps."
       ],
       "example": "examples/gallery/shapes/path-commands.lay"
     },
@@ -487,6 +506,10 @@
         "形状箭头",
         "Filled arrows"
       ],
+      "summary": [
+        "控制形状箭头的中心线、头部和弯折，并将两端连接到锚点。",
+        "Configure arrow centerlines, heads and bends and attach endpoints to anchors."
+      ],
       "example": "examples/gallery/shapes/arrows.lay"
     },
     {
@@ -495,45 +518,80 @@
         "填充渐变与边框",
         "Fills, gradients and outlines"
       ],
+      "summary": [
+        "为封闭图形设置实色、纹理或渐变，并组合多层背景。",
+        "Apply solid paints, patterns and gradients and compose layered backgrounds."
+      ],
       "example": "examples/gallery/shapes/linear-gradient.lay"
     },
     {
-      "key": "values",
+      "key": "media",
       "title": [
-        "变量与表达式",
-        "Variables and expressions"
+        "视频与音频",
+        "Video and audio experiment"
       ],
-      "example": "examples/gallery/scripting/units-builtins.lay"
+      "summary": [
+        "裁剪视频、安排独立音轨，并导出包含媒体的演示。",
+        "Trim videos, schedule independent audio and export presentations with embedded media."
+      ],
+      "example": "examples/media/first.lay"
     },
     {
-      "key": "control-flow",
+      "key": "fonts",
       "title": [
-        "条件与循环",
-        "Conditions and loops"
+        "文字与字体",
+        "Text and fonts"
       ],
-      "example": "examples/gallery/scripting/control-flow.lay"
+      "summary": [
+        "选择字体与回退顺序，控制换行、字重和片段样式。",
+        "Choose font fallback, wrapping, weight and span-level styling."
+      ],
+      "example": "examples/gallery/typography/font.lay"
     },
     {
-      "key": "modules",
+      "key": "formulas",
       "title": [
-        "函数与模块",
-        "Functions and modules"
+        "数学公式",
+        "Mathematical formulas"
       ],
-      "example": "examples/gallery/containers/module-import.lay"
+      "summary": [
+        "排版独立及行内公式，检查数学字体与 PDF 文字提取。",
+        "Typeset display and inline math and check math fonts and PDF text extraction."
+      ],
+      "example": "examples/gallery/typography/display-formula.lay"
     },
     {
-      "key": "data",
+      "key": "art-effects",
       "title": [
-        "数据输入与缺失值",
-        "Data input and missing values"
+        "艺术字、阴影与发光",
+        "Artistic text, shadows and glow"
       ],
-      "example": "examples/plot/first-plot.lay"
+      "summary": [
+        "组合字形描边、沿路径文字和立体效果，试用效果预设目录。",
+        "Combine glyph strokes, text on paths and object effects, and try effect presets."
+      ],
+      "example": "examples/effects/art-text.lay"
+    },
+    {
+      "key": "plot-reference",
+      "title": [
+        "绘图总览",
+        "Plotting overview"
+      ],
+      "summary": [
+        "按数据层组织图表，查阅常用绘图方法及版面控制。",
+        "Organize plots by data layer and find plotting methods and layout controls."
+      ]
     },
     {
       "key": "plot-area",
       "title": [
         "绘图区与物理尺寸",
         "Plot area and physical size"
+      ],
+      "summary": [
+        "固定数据矩形的偏移与物理尺寸，使不同面板的坐标轴对齐。",
+        "Align axes across panels by fixing the data rectangle's physical offset and size."
       ],
       "example": "examples/plot/publication.lay"
     },
@@ -543,21 +601,33 @@
         "坐标轴与刻度",
         "Axes and ticks"
       ],
+      "summary": [
+        "设置坐标域、刻度和网格，排版标签、指数和科学计数法。",
+        "Set axis domains, ticks and grids and format labels and scientific notation."
+      ],
       "example": "examples/plot/multi-axes-breaks.lay"
     },
     {
-      "key": "labels",
+      "key": "data",
       "title": [
-        "标签与科学计数法",
-        "Labels and scientific notation"
+        "数据输入与缺失值",
+        "Data input and missing values"
       ],
-      "example": "examples/plot/scientific-labels.lay"
+      "summary": [
+        "从数组或表格列取数，处理缺失值和断开的绘图区域。",
+        "Read arrays or table columns and handle missing values and disconnected regions."
+      ],
+      "example": "examples/plot/first-plot.lay"
     },
     {
       "key": "legends",
       "title": [
         "图例与共享色标",
         "Legends and shared colorbars"
+      ],
+      "summary": [
+        "排布图例，让多个面板共享颜色映射和独立色标。",
+        "Position legends and give multiple panels a common color scale and colorbar."
       ],
       "example": "examples/plot/shared-colors.lay"
     },
@@ -567,6 +637,10 @@
         "数据锚点与标注",
         "Data anchors and annotations"
       ],
+      "summary": [
+        "把文字与箭头连接到数据点，让标注随图表几何变化。",
+        "Attach text and arrows to data points so annotations follow plot geometry."
+      ],
       "example": "examples/plot/annotations.lay"
     },
     {
@@ -575,21 +649,21 @@
         "折线与散点",
         "Lines and scatter"
       ],
-      "example": "examples/plot/line-scatter.lay"
-    },
-    {
-      "key": "uncertainty",
-      "title": [
-        "误差棒与填充带",
-        "Error bars and bands"
+      "summary": [
+        "在相同坐标域中叠加散点、折线、误差棒与填充带。",
+        "Combine scatter, lines, error bars and uncertainty bands in a shared data domain."
       ],
-      "example": "examples/plot/scientific.lay"
+      "example": "examples/plot/line-scatter.lay"
     },
     {
       "key": "bars",
       "title": [
         "柱图与阶梯",
         "Bars and steps"
+      ],
+      "summary": [
+        "使用数据宽度绘制柱形，控制基线、分组与阶梯图层。",
+        "Draw bars with widths in data units and configure baselines and step layers."
       ],
       "example": "examples/plot/statistics.lay"
     },
@@ -599,6 +673,10 @@
         "热图与等高线",
         "Heatmaps and contours"
       ],
+      "summary": [
+        "指定网格边界和等高线，使用色图与色标表达数值范围。",
+        "Specify grid edges and contour levels and map values through color scales."
+      ],
       "example": "examples/plot/shared-colors.lay"
     },
     {
@@ -607,306 +685,78 @@
         "多轴与断轴",
         "Multiple axes and breaks"
       ],
+      "summary": [
+        "将图层绑定到命名坐标轴，设置断轴并检查可见数据域。",
+        "Bind layers to named axes, configure breaks and inspect the visible domains."
+      ],
       "example": "examples/plot/multi-axes-breaks.lay"
     },
     {
       "key": "hist-ecdf",
       "title": [
-        "直方图与 ECDF",
-        "Histograms and ECDF"
+        "分布统计",
+        "Statistical distributions"
       ],
-      "example": "examples/plot/statistics.lay"
-    },
-    {
-      "key": "box-violin",
-      "title": [
-        "箱线图与小提琴图",
-        "Boxplots and violin plots"
+      "summary": [
+        "比较直方图、累积分布、箱线图与小提琴图的统计表达。",
+        "Compare histograms, empirical distributions, boxplots and violin plots."
       ],
       "example": "examples/plot/statistics.lay"
     },
     {
       "key": "polar-projection",
       "title": [
-        "投影与径向轴",
-        "Projection and radial axes"
+        "极坐标与雷达",
+        "Polar and radar plots"
+      ],
+      "summary": [
+        "映射角度与半径，选择极坐标图层并布置雷达图。",
+        "Map angle and radius, choose polar layers and lay out radar charts."
       ],
       "example": "examples/plot/polar-directions.lay"
     },
     {
-      "key": "polar-layers",
+      "key": "recipe-multipanel",
       "title": [
-        "极坐标图层",
-        "Polar layers"
+        "双栏多面板图",
+        "Two-column multipanel figure"
       ],
-      "example": "examples/plot/polar-errors.lay"
+      "summary": [
+        "对齐期刊双栏图的绘图区，并以共同布局规则放置面板标签。",
+        "Align data rectangles on a two-column journal figure and position panel labels."
+      ]
     },
     {
-      "key": "radar",
+      "key": "recipe-microscopy",
       "title": [
-        "雷达图",
-        "Radar charts"
+        "显微照片拼图",
+        "Microscopy plate"
       ],
-      "example": "examples/plot/radar.lay"
+      "summary": [
+        "拼接显微照片，为裁剪后的视野添加放大窗与矢量标尺。",
+        "Compose microscopy panels with cropped detail views and calibrated vector scale bars."
+      ]
     },
     {
-      "key": "cli",
+      "key": "recipe-schematic",
       "title": [
-        "CLI 使用",
-        "Using the CLI"
+        "机理示意图",
+        "Mechanism schematic"
       ],
-      "example": null
+      "summary": [
+        "连接矢量形状、路径和公式，绘制可随节点移动的机理图。",
+        "Connect shapes, arrows and math in a schematic whose connections follow its nodes."
+      ]
     },
     {
-      "key": "export",
+      "key": "recipe-python-data",
       "title": [
-        "导出格式与分辨率",
-        "Export formats and resolution"
+        "Python 数据图版",
+        "Python data figure"
       ],
-      "example": null
-    },
-    {
-      "key": "diagnostics",
-      "title": [
-        "检查与警告",
-        "Inspection and warnings"
-      ],
-      "example": null
-    },
-    {
-      "key": "python-data",
-      "title": [
-        "原生数组与 DataFrame",
-        "Native arrays and DataFrames"
-      ],
-      "example": null
-    },
-    {
-      "key": "notebook",
-      "title": [
-        "Notebook Magic",
-        "Notebook Magic"
-      ],
-      "example": null
-    },
-    {
-      "key": "save-source",
-      "title": [
-        "保存源码与独立重渲染",
-        "Save source and render independently"
-      ],
-      "example": null
-    },
-    {
-      "key": "matplotlib",
-      "title": [
-        "Matplotlib 导入",
-        "Matplotlib import"
-      ],
-      "example": "examples/gallery/notebook/vector.lay"
-    },
-    {
-      "key": "node",
-      "title": [
-        "Rust / WASM API",
-        "Rust / WASM API"
-      ],
-      "example": null
-    },
-    {
-      "key": "plot-reference",
-      "title": [
-        "绘图对象与方法",
-        "Plot objects and methods"
-      ],
-      "example": null
-    },
-    {
-      "key": "node-reference",
-      "title": [
-        "Rust/WASM 接口参考",
-        "Rust/WASM API reference"
-      ],
-      "example": null
-    },
-    {
-      "key": "python-reference",
-      "title": [
-        "Python API",
-        "Python API"
-      ],
-      "example": null
-    },
-    {
-      "key": "cli-reference",
-      "title": [
-        "CLI 参数",
-        "CLI options"
-      ],
-      "example": null
-    },
-    {
-      "key": "lcss",
-      "title": [
-        "样式手册",
-        "Style manual"
-      ]
-    },
-    {
-      "key": "editors",
-      "title": [
-        "编辑器支持",
-        "Editor support"
-      ]
-    },
-    {
-      "key": "interface-reference",
-      "title": [
-        "公开参数参考",
-        "Public parameters"
-      ]
-    },
-    {
-      "key": "migration",
-      "title": [
-        "统一 API 迁移",
-        "API migration"
-      ]
-    },
-    {
-      "key": "library-docs",
-      "title": [
-        "库作者文档注释",
-        "Library documentation comments"
-      ]
-    },
-    {
-      "key": "feature-map",
-      "title": [
-        "功能覆盖清单",
-        "Feature coverage map"
-      ],
-      "example": null
-    },
-    {
-      "key": "cmaps",
-      "title": [
-        "配色预设与循环用色",
-        "Colormap presets and color cycles"
-      ],
-      "example": "examples/manual/cmaps.lay"
-    },
-    {
-      "key": "documents",
-      "title": [
-        "多页文档",
-        "Multi-page documents"
-      ],
-      "example": "examples/document/report.laydoc"
-    },
-    {
-      "key": "animation",
-      "title": [
-        "动画手册",
-        "Animation manual"
-      ]
-    },
-    {
-      "key": "style-start",
-      "title": [
-        "入门与样式库",
-        "Getting started and libraries"
-      ]
-    },
-    {
-      "key": "style-cascade",
-      "title": [
-        "选择器、变量与级联",
-        "Selectors, variables and cascade"
-      ]
-    },
-    {
-      "key": "style-properties",
-      "title": [
-        "外观属性与单位",
-        "Appearance properties and units"
-      ]
-    },
-    {
-      "key": "style-shadows",
-      "title": [
-        "阴影与效果",
-        "Shadows and effects"
-      ]
-    },
-    {
-      "key": "style-compatibility",
-      "title": [
-        "兼容与排错",
-        "Compatibility and troubleshooting"
-      ]
-    },
-    {
-      "key": "animation-start",
-      "title": [
-        "第一段动画",
-        "Your first animation"
-      ]
-    },
-    {
-      "key": "animation-timing",
-      "title": [
-        "步骤与动作参数",
-        "Steps and action parameters"
-      ]
-    },
-    {
-      "key": "animation-keyframes",
-      "title": [
-        "自定义关键帧",
-        "Custom keyframes"
-      ]
-    },
-    {
-      "key": "animation-catalog",
-      "title": [
-        "97 个效果目录",
-        "All 97 effects"
-      ]
-    },
-    {
-      "key": "animation-extensions",
-      "title": [
-        "描线与揭示",
-        "Draw and reveal"
-      ]
-    },
-    {
-      "key": "animation-presentation",
-      "title": [
-        "放映与多页演示",
-        "Presentation and multiple pages"
-      ]
-    },
-    {
-      "key": "page-transitions",
-      "title": [
-        "页间转场",
-        "Page transitions"
-      ]
-    },
-    {
-      "key": "animation-export",
-      "title": [
-        "导出、兼容与排错",
-        "Export, compatibility and troubleshooting"
-      ]
-    },
-    {
-      "key": "animation-internals",
-      "title": [
-        "播放实现与验证",
-        "Playback implementation and verification"
+      "summary": [
+        "把 NumPy 或 pandas 数据带入图版，并保存可独立渲染的源码。",
+        "Bind NumPy or pandas data to a figure and save independently renderable source."
       ]
     },
     {
@@ -915,13 +765,232 @@
         "样式与动画综合案例",
         "Styles and animation projects"
       ],
+      "summary": [
+        "从样式卡片、艺术海报到完整仪表板，比较主题组织与播放方式。",
+        "Compare theming and playback in styled cards, an artistic poster and a dashboard."
+      ],
       "example": "examples/animation/styled-cards.lay"
+    },
+    {
+      "key": "recipe-deck",
+      "title": [
+        "多页报告演示",
+        "Research presentation"
+      ],
+      "summary": [
+        "用分离的页面文件编排组会报告，并输出多页演示。",
+        "Assemble separate page files into a presentation for a research meeting."
+      ]
+    },
+    {
+      "key": "lcss",
+      "title": [
+        "样式手册",
+        "Style manual"
+      ],
+      "summary": [
+        "向画布导入样式表，分离主题、定位和数据。",
+        "Import stylesheets and separate theme choices from placement and data."
+      ]
+    },
+    {
+      "key": "style-cascade",
+      "title": [
+        "选择器、变量与级联",
+        "Selectors, variables and cascade"
+      ],
+      "summary": [
+        "按选择器、重要性和声明顺序解析规则，使用变量复用外观。",
+        "Resolve selector precedence, importance and declaration order and reuse styles with variables."
+      ]
+    },
+    {
+      "key": "style-properties",
+      "title": [
+        "外观属性与单位",
+        "Appearance properties and units"
+      ],
+      "summary": [
+        "按属性查询单位、继承、默认值及适用对象，并排查不兼容声明。",
+        "Look up units, inheritance, defaults and material support and diagnose incompatible CSS."
+      ]
+    },
+    {
+      "key": "style-shadows",
+      "title": [
+        "阴影与效果",
+        "Shadows and effects"
+      ],
+      "summary": [
+        "叠加内外阴影，只覆盖偏移或模糊半径等特定字段。",
+        "Stack inner and outer shadows and override individual offsets or blur radii."
+      ]
     },
     {
       "key": "style-libraries",
       "title": [
         "样式与动画库",
         "Style and animation libraries"
+      ],
+      "summary": [
+        "从内置库导入样式，把共用规则提取为主题，并接入第三方 CSS。",
+        "Import built-in libraries, extract shared themes and adapt third-party CSS."
+      ]
+    },
+    {
+      "key": "animation",
+      "title": [
+        "动画手册",
+        "Animation manual"
+      ],
+      "summary": [
+        "在静态布局上添加第一段入场动作，安排点击或自动播放。",
+        "Add an entrance to a static layout and select click or automatic playback."
+      ]
+    },
+    {
+      "key": "animation-keyframes",
+      "title": [
+        "自定义关键帧",
+        "Custom keyframes"
+      ],
+      "summary": [
+        "将关键帧编排为带时长、延迟和重复次数的动作。",
+        "Turn keyframes into actions with durations, delays and repetitions."
+      ]
+    },
+    {
+      "key": "animation-presentation",
+      "title": [
+        "放映与多页演示",
+        "Presentation and multiple pages"
+      ],
+      "summary": [
+        "组织多页演示的播放步骤，使用演讲者视图和播放控制。",
+        "Organize playback steps across pages and use presenter views and controls."
+      ]
+    },
+    {
+      "key": "documents",
+      "title": [
+        "多页文档",
+        "Multi-page documents"
+      ],
+      "summary": [
+        "把独立页面装配成文档，选择单页或完整文档导出。",
+        "Assemble independent pages into a document and export a selected page or the full deck."
+      ],
+      "example": "examples/document/report.laydoc"
+    },
+    {
+      "key": "page-transitions",
+      "title": [
+        "页间转场",
+        "Page transitions"
+      ],
+      "summary": [
+        "选择页间转场、设置参数，查阅完整 GL 转场目录。",
+        "Choose transitions between pages, set parameters and consult the GL transition catalog."
+      ]
+    },
+    {
+      "key": "animation-export",
+      "title": [
+        "导出、兼容与排错",
+        "Export, compatibility and troubleshooting"
+      ],
+      "summary": [
+        "导出时间轴、视频和动图，检查快照、降级与诊断。",
+        "Export timelines, video and GIFs and inspect snapshots, fallbacks and diagnostics."
+      ]
+    },
+    {
+      "key": "cli",
+      "title": [
+        "CLI 使用",
+        "Using the CLI"
+      ],
+      "summary": [
+        "验证、检查和导出图版，查询 CLI 命令与常用选项。",
+        "Validate, inspect and export figures and look up command options."
+      ]
+    },
+    {
+      "key": "export",
+      "title": [
+        "导出格式与分辨率",
+        "Export formats and resolution"
+      ],
+      "summary": [
+        "选择矢量或光栅输出，控制分辨率并打包离线演示。",
+        "Choose vector or raster formats, control resolution and package an offline presentation."
+      ]
+    },
+    {
+      "key": "diagnostics",
+      "title": [
+        "检查与警告",
+        "Inspection and warnings"
+      ],
+      "summary": [
+        "从源位置与检查结果定位布局警告、非法数据与导出问题。",
+        "Use source locations and inspection output to diagnose layout, data and export problems."
+      ]
+    },
+    {
+      "key": "python-reference",
+      "title": [
+        "Python API",
+        "Python API"
+      ],
+      "summary": [
+        "传入原生数组或 DataFrame，保存源码并独立重渲染。",
+        "Pass native arrays or DataFrames, save source and rerender outside Python."
+      ]
+    },
+    {
+      "key": "notebook",
+      "title": [
+        "Notebook Magic",
+        "Notebook Magic"
+      ],
+      "summary": [
+        "在单元格中预览、导出图版，并直接引用内核变量。",
+        "Preview and export figures from notebook cells using variables from the running kernel."
+      ]
+    },
+    {
+      "key": "matplotlib",
+      "title": [
+        "Matplotlib 导入",
+        "Matplotlib import"
+      ],
+      "summary": [
+        "将 Matplotlib Figure 转成可放置素材，决定矢量或栅格策略。",
+        "Turn a Matplotlib figure into a placeable asset and choose vector or raster output."
+      ],
+      "example": "examples/gallery/notebook/vector.lay"
+    },
+    {
+      "key": "library-docs",
+      "title": [
+        "库作者文档注释",
+        "Library documentation comments"
+      ],
+      "summary": [
+        "给库函数编写双语文档注释，在补全和悬停中展示接口。",
+        "Write bilingual function documentation for editor completion and hover help."
+      ]
+    },
+    {
+      "key": "node",
+      "title": [
+        "Rust / WASM API",
+        "Rust / WASM API"
+      ],
+      "summary": [
+        "在 Rust 或 WASM 中编译和渲染，管理资源与诊断结果。",
+        "Compile and render with Rust or WASM and handle resources and diagnostics."
       ]
     },
     {
@@ -929,6 +998,10 @@
       "title": [
         "Bootstrap",
         "Bootstrap"
+      ],
+      "summary": [
+        "检索 Bootstrap 类，预览支持的外观并调整参数。",
+        "Search Bootstrap classes, preview supported styles and adjust parameters."
       ]
     },
     {
@@ -936,6 +1009,10 @@
       "title": [
         "Open Props",
         "Open Props"
+      ],
+      "summary": [
+        "检索 Open Props 变量，将颜色、渐变和阴影应用到对象。",
+        "Search Open Props variables and apply colors, gradients and shadows to objects."
       ]
     },
     {
@@ -943,28 +1020,225 @@
       "title": [
         "Animate.css",
         "Animate.css"
-      ]
-    },
-    {
-      "key": "style-third-party",
-      "title": [
-        "第三方 CSS 与共享主题",
-        "Third-party CSS and shared themes"
-      ]
-    },
-    {
-      "key": "media",
-      "title": [
-        "视频与音频",
-        "Video and audio experiment"
       ],
-      "example": "examples/media/first.lay"
+      "summary": [
+        "检索 Animate.css 类和关键帧，检查动效库的兼容范围。",
+        "Search Animate.css classes and keyframes and inspect compatibility."
+      ]
     },
     {
-      "key": "gradients",
+      "key": "animation-catalog",
       "title": [
-        "渐变与多层背景",
-        "Gradients and layered backgrounds"
+        "97 个效果目录",
+        "All 97 effects"
+      ],
+      "summary": [
+        "在同一预览中切换 97 种动画，并按效果组查找类名。",
+        "Switch among 97 effects in a shared preview and find classes by effect family."
+      ]
+    },
+    {
+      "key": "gallery-index",
+      "title": [
+        "画廊首页",
+        "Gallery index"
+      ],
+      "stem": "docs/gallery/README",
+      "summary": [
+        "按分类浏览精选源码与渲染结果。",
+        "Browse curated source and output by category."
+      ]
+    },
+    {
+      "key": "gallery-positioning",
+      "title": [
+        "定位与锚点",
+        "Positioning and anchors"
+      ],
+      "stem": "docs/gallery/positioning",
+      "summary": [
+        "浏览定位与锚点的精选示例、源码和可编辑预览。",
+        "Explore curated positioning and anchors with source and editable previews."
+      ]
+    },
+    {
+      "key": "gallery-containers",
+      "title": [
+        "组与模块",
+        "Groups and modules"
+      ],
+      "stem": "docs/gallery/containers",
+      "summary": [
+        "浏览组与模块的精选示例、源码和可编辑预览。",
+        "Explore curated groups and modules with source and editable previews."
+      ]
+    },
+    {
+      "key": "gallery-images",
+      "title": [
+        "图像与裁剪",
+        "Images and cropping"
+      ],
+      "stem": "docs/gallery/images",
+      "summary": [
+        "浏览图像与裁剪的精选示例、源码和可编辑预览。",
+        "Explore curated images and cropping with source and editable previews."
+      ]
+    },
+    {
+      "key": "gallery-shapes",
+      "title": [
+        "形状与路径",
+        "Shapes and paths"
+      ],
+      "stem": "docs/gallery/shapes",
+      "summary": [
+        "浏览形状与路径的精选示例、源码和可编辑预览。",
+        "Explore curated shapes and paths with source and editable previews."
+      ]
+    },
+    {
+      "key": "gallery-typography",
+      "title": [
+        "文字与公式",
+        "Typography and math"
+      ],
+      "stem": "docs/gallery/typography",
+      "summary": [
+        "浏览文字与公式的精选示例、源码和可编辑预览。",
+        "Explore curated typography and math with source and editable previews."
+      ]
+    },
+    {
+      "key": "gallery-scripting",
+      "title": [
+        "脚本与循环",
+        "Scripts and loops"
+      ],
+      "stem": "docs/gallery/scripting",
+      "summary": [
+        "浏览脚本与循环的精选示例、源码和可编辑预览。",
+        "Explore curated scripts and loops with source and editable previews."
+      ]
+    },
+    {
+      "key": "gallery-styles",
+      "title": [
+        "主题与样式",
+        "Themes and styles"
+      ],
+      "stem": "docs/gallery/styles",
+      "summary": [
+        "浏览主题与样式的精选示例、源码和可编辑预览。",
+        "Explore curated themes and styles with source and editable previews."
+      ]
+    },
+    {
+      "key": "gallery-plots",
+      "title": [
+        "科研绘图",
+        "Scientific plots"
+      ],
+      "stem": "docs/gallery/plots",
+      "summary": [
+        "浏览科研绘图的精选示例、源码和可编辑预览。",
+        "Explore curated scientific plots with source and editable previews."
+      ]
+    },
+    {
+      "key": "gallery-notebook",
+      "title": [
+        "Notebook 图版",
+        "Notebook figures"
+      ],
+      "stem": "docs/gallery/notebook",
+      "summary": [
+        "浏览Notebook 图版的精选示例、源码和可编辑预览。",
+        "Explore curated notebook figures with source and editable previews."
+      ]
+    },
+    {
+      "key": "gallery-comprehensive",
+      "title": [
+        "完整项目",
+        "Complete projects"
+      ],
+      "stem": "docs/gallery/comprehensive",
+      "summary": [
+        "浏览完整项目的精选示例、源码和可编辑预览。",
+        "Explore curated complete projects with source and editable previews."
+      ]
+    },
+    {
+      "key": "language-reference",
+      "title": [
+        "语言参考",
+        "Language reference"
+      ],
+      "summary": [
+        "查询语言语法、数据类型、控制流和模块作用域。",
+        "Consult executable syntax, value types, control flow and module scopes."
+      ],
+      "stem": "docs/language-reference"
+    },
+    {
+      "key": "interface-reference",
+      "title": [
+        "公开参数参考",
+        "Public parameters"
+      ],
+      "summary": [
+        "逐项查阅注册接口的参数、类型、默认值、合法取值与最小示例。",
+        "Look up registered parameters, types, defaults, allowed values and runnable examples."
+      ]
+    },
+    {
+      "key": "migration",
+      "title": [
+        "统一 API 迁移",
+        "API migration"
+      ],
+      "summary": [
+        "用统一的尺寸与外观参数替换旧写法，并核对导出结果。",
+        "Replace obsolete sizing and appearance arguments and verify rendered output."
+      ]
+    },
+    {
+      "key": "architecture",
+      "title": [
+        "引擎架构",
+        "Engine architecture"
+      ],
+      "summary": [
+        "理解解析、布局、渲染和导出后端之间的数据流。",
+        "Trace data from parsing and layout through rendering and export backends."
+      ],
+      "stem": "docs/architecture"
+    },
+    {
+      "key": "site",
+      "title": [
+        "文档站构建",
+        "Building the documentation site"
+      ],
+      "summary": [
+        "生成静态站、同步示例并检查浏览器工作区和公开链接。",
+        "Build the static site, synchronize examples and verify browser workspaces and public links."
+      ],
+      "sources": [
+        "site/README.md",
+        "site/README.en.md"
+      ]
+    },
+    {
+      "key": "animation-internals",
+      "title": [
+        "播放实现与验证",
+        "Playback implementation and verification"
+      ],
+      "summary": [
+        "理解动画采样、描线与揭示效果的实现及验证范围。",
+        "Understand motion sampling, draw and reveal effects and their verification."
       ]
     }
   ]
