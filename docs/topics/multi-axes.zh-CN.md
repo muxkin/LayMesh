@@ -1,43 +1,61 @@
 # 多轴与断轴
 
-<!-- walkthrough:start -->
-## 用途与概念
-
 命名轴允许图层选择自己的数值映射。主轴是 x/y；add_axis 给新增轴唯一名称和 left/right/top/bottom 位置，图层通过 x_axis/y_axis 绑定。
-
-## 最小完整示例
-
-此文件包含画布及必要定义，可直接运行 `laymesh validate` 或 `laymesh render`，不依赖前文未声明的变量。
 
 <!-- example:examples/manual/plot-add_axis.lay -->
 
-## 组合用法
+```lay
+# Minimal complete example: plot.add_axis
+page=canvas(size=(100mm,75mm),background="#ffffff")
+p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
+p.add_axis(name="right_y",side=right,axis=axis(range=(0,10),label="Second scale"))
+p.line(x=[0,1,2,3],y=[1,2,4,3],y_axis="right_y")
+page.add(p,offset=(7mm,6mm))
+```
+
+![plot-add_axis.lay 渲染结果](../../site/media/manual-plot-add_axis-960.webp)
+
+源码 · [plot-add_axis.lay](../../examples/manual/plot-add_axis.lay)
+
+<!-- /example -->
 
 一条副轴曲线可与主轴柱图叠放。各轴独立设置 breaks 和 segment_lengths；数据锚点必须使用同一轴名称，才能与相应图层保持一致。
 
 <!-- example:examples/plot/multi-axes-breaks.lay -->
 
-## 常见错误与限制
+```lay
+# BEGIN DEMO
+# Independent axis gaps. Lengths are literal mm, not stretch factors.
+page=canvas(size=(210 mm,128 mm),background="#ffffff")
+s=plot_style(font_family="DejaVu Sans",font_size=8 pt)
+p=plot(size=(195 mm,112 mm),plot_area=box(offset=(24 mm, 20 mm), size=(110 mm, 62 mm)),style=s,
+ x=axis(label="Time (s)",range=(0,10),ticks=[0,1,2,8,9,10],breaks=[(2,8)],break_gap=3 mm,segment_lengths=[45 mm,62 mm],minor_ticks="auto"),
+ y=axis(label="Signal (a.u.)",range=(0,100),ticks=[0,5,80,90,100],breaks=[(10,80)],break_gap=2 mm,segment_lengths=[20 mm,40 mm],line_color="#264b69"))
+p.add_axis(name="temperature",side= right,offset=0 mm,
+ axis=axis(label="Temperature (K)",range=(200,1000),ticks=[200,400,800,1000],breaks=[(400,800)],break_gap=4 mm,segment_lengths=[29 mm,29 mm],line_color="#a04725"))
+p.add_axis(name="pressure",side= right,offset=29 mm,
+ axis=axis(label="Pressure (MPa)",range=(0,100),ticks=[0,25,50,75,100],line_color="#34705a"))
+a=p.line(x=[0,1,2,8,9,10],y=[1,5,9,84,92,98],marker= circle,color="#264b69",label="Signal")
+b=p.line(x=[0,1,2,8,9,10],y=[220,300,380,830,910,980],y_axis="temperature",marker= diamond,color="#a04725",label="Temperature")
+c=p.line(x=[0,1,2,8,9,10],y=[15,26,40,55,72,91],y_axis="pressure",line_dash=[2 mm,1 mm],color="#34705a",label="Pressure")
+p.errorbar(x=[1,9],y=[5,91],yerr=[4,8],color="#264b69",cap_size=2 mm)
+chart=page.add(p,offset=(6 mm,8 mm))
+page.add(text(content="Independent gaps on three vertical axes",font_family="DejaVu Sans",font_size=10 pt),target=chart.plot_top_left,offset=(0 mm,-14 mm))
+page.add(legend(layers=[a,b,c],columns=3,gap=3 mm,background="none"),target=chart.plot_bottom_left,offset=(0 mm,23 mm))
+# This data anchor uses temperature values, including its independent break.
+page.add(text(content="T",font_family="DejaVu Sans",font_size=8 pt,color="#a04725"),anchor=bottom_left,target=chart.data(x=9,y=910,y_axis="temperature"),offset=(2 mm,-2 mm))
+# END DEMO
+```
+
+![multi-axes-breaks.lay 渲染结果](../../site/media/plot-multi-axes-breaks-960.webp)
+
+源码 · [multi-axes-breaks.lay](../../examples/plot/multi-axes-breaks.lay)
+
+<!-- /example -->
 
 不会自动为同侧多个轴留出间距。断轴区间必须在显式范围内递增且不重叠；segment_lengths 加间隙必须等于数据区边长，不会自动缩放。
 
-## 逐项功能说明
-
-### plot-add_axis
-
-给尚未放置图表添加唯一命名的轴。side 决定方向与位置，图层用 x_axis/y_axis 选择此轴；同侧间距需显式 offset。
-
-返回：axis
-
-必需输入：`name`, `side`, `axis`.
-
-[最小完整源码](../../examples/manual/plot-add_axis.lay) · [组合源码](../../examples/plot/multi-axes-breaks.lay) · [全部参数](interface-reference.zh-CN.md#plot-add_axis)
-
-<!-- walkthrough:end -->
-
-## 详细行为与补充示例
-
-### 参数
+## 参数
 
 | 参数 | 用途 | 默认或要求 |
 | --- | --- | --- |
@@ -45,7 +63,7 @@
 | `break_gap` | 断口物理间距 | 2 mm |
 | `segment_lengths` | 可见段物理长度 | 省略时按变换后跨度分配 |
 
-### 常见用法
+## 常见用法
 
 `x/y` 是主轴名称。每个新名称须非空且唯一；`side="left|right|top|bottom"`，默认 `right`。`offset=0 mm` 从绘图区对应边向外量，允许负值。同侧多轴不会自动推开；根据文字宽度自行留空间。每个图层都接受 `x_axis/y_axis`，默认 `x/y`；方向不匹配或名称不存在时报错。自动范围只统计绑定该轴的数据，未使用的轴应给出显式 `range`。
 
@@ -74,6 +92,6 @@
 
 检查输出含绘图区、各轴数据范围与变换、可见段及长度、断口及宽度、装饰边界，单位均为局部 mm。`page_transform=[a,b,c,d,e,f]` 将局部坐标映射到页面：`X=a*x+c*y+e`，`Y=b*x+d*y+f`，包括图表旋转与上层组缩放。
 
-### 限制与相关主题
+## 限制与相关主题
 
-[折线与散点](line-scatter.zh-CN.md) · [误差棒与填充带](uncertainty.zh-CN.md) · [柱图与阶梯](bars.zh-CN.md) · [热图与等高线](heatmaps.zh-CN.md)
+[折线与散点](line-scatter.zh-CN.md) · [误差棒与填充带](line-scatter.zh-CN.md#uncertainty) · [柱图与阶梯](bars.zh-CN.md) · [热图与等高线](heatmaps.zh-CN.md)

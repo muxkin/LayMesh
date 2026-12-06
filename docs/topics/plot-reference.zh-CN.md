@@ -1,4 +1,52 @@
-# 绘图对象与方法
+# 绘图总览
+
+按数据层组织图表，查阅常用绘图方法及版面控制。
+
+<!-- example:examples/plot/publication.lay -->
+
+```lay
+# Each data rectangle is explicitly 64 x 45 mm. Placement uses data-area anchors.
+# Changing ticks, label sizes or legends never aligns or resizes the other panel.
+page = canvas(size=(190 mm, 95 mm), background="#ffffff")
+style = plot_style(font_family="DejaVu Sans", font_size=8 pt,
+                   tick_font_size=7 pt, label_font_size=9 pt,
+                   grid_color="#d0d0d0", grid_line_width=0.3 pt, grid_line_dash=[1 pt, 2 pt])
+
+left = plot(size=(87 mm, 82 mm), plot_area=box(offset=(17 mm, 18 mm), size=(64 mm, 45 mm)), frame= box,
+            x=axis(label="Time (s)", range=(0, 10), ticks=[0, 2, 4, 6, 8, 10],
+                   minor_ticks=[1, 3, 5, 7, 9], tick_direction= in, grid= major),
+            y=axis(label="Intensity (a.u.)", range=(0, 1.2), ticks=[0, 0.4, 0.8, 1.2],
+                   format=".1f", minor_ticks=[0.2, 0.6, 1.0], tick_direction= in, grid= both), style=style)
+left.line(x=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          y=[0.1, 0.2, 0.38, 0.67, 0.95, 0.79, 0.51, 0.33, 0.23, 0.18, 0.15], label="Fit")
+left.scatter(x=[0, 2, 4, 6, 8, 10], y=[0.12, 0.36, 0.98, 0.49, 0.25, 0.14],
+             color="#D55E00", marker_size=3 pt, label="Measured")
+left.legend(position=(0 mm, -9 mm), columns=2, font_size=7 pt, background="none")
+a = page.add(left, anchor= plot_top_left, offset=(20 mm, 26 mm))
+
+right = plot(size=(87 mm, 82 mm), plot_area=box(offset=(17 mm, 18 mm), size=(64 mm, 45 mm)), frame= box,
+             x=axis(label="Cycle count", scale= log, range=(1, 100), ticks=[1, 10, 100], format=".0f",
+                    minor_ticks=[2, 3, 4, 5, 6, 7, 8, 9, 20, 30, 40, 50, 60, 70, 80, 90],
+                    tick_direction= in, grid= both),
+             y=axis(label="Response (%)", range=(0, 100), ticks=[0, 25, 50, 75, 100],
+                    format=".0f", tick_direction= in, grid= major), style=style)
+right.line(x=[1, 2, 5, 10, 20, 50, 100], y=[94, 88, 74, 62, 51, 36, 25], label="Run A")
+right.line(x=[1, 2, 5, 10, 20, 50, 100], y=[90, 80, 66, 55, 41, 26, 17],
+           line_dash=[3 pt, 2 pt], label="Run B")
+right.legend(position=(0 mm, -9 mm), columns=2, font_size=7 pt, background="none")
+b = page.add(right, anchor= plot_top_left, offset=(115 mm, 26 mm))
+
+page.add(text(content="(a) Linear axes", font_family="DejaVu Sans", font_size=9 pt),
+         target=a.plot_top_left, offset=(0 mm, -20 mm))
+page.add(text(content="(b) Logarithmic axis", font_family="DejaVu Sans", font_size=9 pt),
+         target=b.plot_top_left, offset=(0 mm, -20 mm))
+```
+
+![publication.lay 渲染结果](../../site/media/plot-publication-960.webp)
+
+源码 · [publication.lay](../../examples/plot/publication.lay)
+
+<!-- /example -->
 
 ## 操作流程
 
@@ -141,7 +189,7 @@ p.colorbar(heat, position="bottom", length=45 mm, thickness=3 mm,
 
 竖直色标从下到上增大，水平色标从左到右增大；颜色映射与绑定图层完全相同，包括共享非线性归一化。左右侧刻度朝外，上下侧刻度朝外；手动竖直色标刻度在右，手动水平色标刻度在下。色标倍率在竖直色带上方靠左，水平刻度外侧靠右；可用 `exponent_offset` 调整。
 
-自动留白会测量侧边色标，固定留白和固定绘图区保持用户设置。手动色标不改变留白；溢出外框、长标签或重叠刻度会给出 `W_PLOT_LAYOUT`，仍保留长度、厚度、字号、位置和显式刻度。局部 `p.colorbar(...)` 绑定本图图层；跨图共享使用独立的 `colorbar(scale=..., length=...)` 素材，并让各图层使用同一个 `color_scale`，详见[共享装饰](../cartesian-plots.zh-CN.md#独立图例与色标)。两种形式均不自动避让其他面板或手动装饰。
+自动留白会测量侧边色标，固定留白和固定绘图区保持用户设置。手动色标不改变留白；溢出外框、长标签或重叠刻度会给出 `W_PLOT_LAYOUT`，仍保留长度、厚度、字号、位置和显式刻度。局部 `p.colorbar(...)` 绑定本图图层；跨图共享使用独立的 `colorbar(scale=..., length=...)` 素材，并让各图层使用同一个 `color_scale`，详见[共享装饰](plot-reference.zh-CN.md)。两种形式均不自动避让其他面板或手动装饰。
 
 ![四侧色标与科学标签](../../site/media/plot-colorbars-1920.webp)
 
@@ -161,10 +209,9 @@ z = array(src="matrix.json")
 
 ## 限制与相关主题
 
-[dsl-reference](../language-reference.zh-CN.md) · [Rust/WASM API](node-reference.zh-CN.md) · [Python API](python-reference.zh-CN.md) · [CLI 参数](cli-reference.zh-CN.md)
+[dsl-reference](../language-reference.zh-CN.md) · [Rust/WASM API](node.zh-CN.md#node-reference) · [Python API](python-reference.zh-CN.md) · [CLI 参数](cli.zh-CN.md#reference)
 
 ## 固定布局与科研样式
-
 
 `plot_area=box(offset=(左,上), size=(宽,高))` 的四个值都是物理长度，相对于图表外框。左、上非负，宽、高为正，边界须为有限值；超出 `size` 时给出警告并保留设置。它与固定四边 `margins` 的区别是：覆盖外框 `size=(width, height)` 时，绘图区位置和尺寸仍固定，只有外围空间改变。字号、刻度、轴标签、图例或色标的修改也不会挤压绘图区；空间不足会报带源码位置的 `W_PLOT_LAYOUT` 并继续出图。锁定模式下，轴标签和色标标签随各自坐标轴定位，不会漂到扩大的外框边缘。
 
@@ -201,8 +248,6 @@ page.add(text(content="(a)", font_size=9 pt),
 
 [可编辑源码](../../examples/plot/annotations.lay) · [SVG](../../examples/plot/annotations.svg) · [PDF](../../examples/plot/annotations.pdf)。示例绘图区为 **88 × 55 mm**，左上角固定在页面 **(26, 20) mm**；峰值箭头、阈值文字和标题分别放置。
 
-
-
 新增选项均显式启用，省略时保持原有样式。它们不会修改 `plot_area`、数据范围、图表放置锚点或其他面板。自动留白模式仍会根据实际轴文字测量留白；需要固定数据区域时使用 `plot_area`。固定留白或固定绘图区周围空间不足时继续输出并报告 `W_PLOT_LAYOUT`，不缩小字号、不平移或压缩绘图区。
 
 | 参数 | 行为与默认值 |
@@ -225,8 +270,6 @@ page.add(text(content="(a)", font_size=9 pt),
 
 [可编辑源码](../../examples/plot/publication.lay) · [SVG](../../examples/plot/publication.svg) · [PDF](../../examples/plot/publication.pdf)。两个绘图区分别明确设为 **64 × 45 mm**，左上角由使用者指定在页面 **(20, 26) mm** 和 **(115, 26) mm**；这个示例没有调用自动对齐。
 
-
-
 ## 扩展图层与投影
 
-[多轴与断轴](multi-axes.zh-CN.md) · [柱图与阶梯](bars.zh-CN.md) · [直方图与 ECDF](hist-ecdf.zh-CN.md) · [箱线图与小提琴](box-violin.zh-CN.md) · [热图与等高线](heatmaps.zh-CN.md) · [极坐标投影](polar-projection.zh-CN.md) · [极坐标图层](polar-layers.zh-CN.md) · [雷达图](radar.zh-CN.md)
+[多轴与断轴](multi-axes.zh-CN.md) · [柱图与阶梯](bars.zh-CN.md) · [直方图与 ECDF](hist-ecdf.zh-CN.md) · [箱线图与小提琴](hist-ecdf.zh-CN.md#box-violin) · [热图与等高线](heatmaps.zh-CN.md) · [极坐标投影](polar-projection.zh-CN.md) · [极坐标图层](polar-projection.zh-CN.md#polar-layers) · [雷达图](polar-projection.zh-CN.md#radar)

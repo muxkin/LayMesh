@@ -1,4 +1,52 @@
-# Plot objects and methods
+# Plotting overview
+
+Organize plots by data layer and find plotting methods and layout controls.
+
+<!-- example:examples/plot/publication.lay -->
+
+```lay
+# Each data rectangle is explicitly 64 x 45 mm. Placement uses data-area anchors.
+# Changing ticks, label sizes or legends never aligns or resizes the other panel.
+page = canvas(size=(190 mm, 95 mm), background="#ffffff")
+style = plot_style(font_family="DejaVu Sans", font_size=8 pt,
+                   tick_font_size=7 pt, label_font_size=9 pt,
+                   grid_color="#d0d0d0", grid_line_width=0.3 pt, grid_line_dash=[1 pt, 2 pt])
+
+left = plot(size=(87 mm, 82 mm), plot_area=box(offset=(17 mm, 18 mm), size=(64 mm, 45 mm)), frame= box,
+            x=axis(label="Time (s)", range=(0, 10), ticks=[0, 2, 4, 6, 8, 10],
+                   minor_ticks=[1, 3, 5, 7, 9], tick_direction= in, grid= major),
+            y=axis(label="Intensity (a.u.)", range=(0, 1.2), ticks=[0, 0.4, 0.8, 1.2],
+                   format=".1f", minor_ticks=[0.2, 0.6, 1.0], tick_direction= in, grid= both), style=style)
+left.line(x=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          y=[0.1, 0.2, 0.38, 0.67, 0.95, 0.79, 0.51, 0.33, 0.23, 0.18, 0.15], label="Fit")
+left.scatter(x=[0, 2, 4, 6, 8, 10], y=[0.12, 0.36, 0.98, 0.49, 0.25, 0.14],
+             color="#D55E00", marker_size=3 pt, label="Measured")
+left.legend(position=(0 mm, -9 mm), columns=2, font_size=7 pt, background="none")
+a = page.add(left, anchor= plot_top_left, offset=(20 mm, 26 mm))
+
+right = plot(size=(87 mm, 82 mm), plot_area=box(offset=(17 mm, 18 mm), size=(64 mm, 45 mm)), frame= box,
+             x=axis(label="Cycle count", scale= log, range=(1, 100), ticks=[1, 10, 100], format=".0f",
+                    minor_ticks=[2, 3, 4, 5, 6, 7, 8, 9, 20, 30, 40, 50, 60, 70, 80, 90],
+                    tick_direction= in, grid= both),
+             y=axis(label="Response (%)", range=(0, 100), ticks=[0, 25, 50, 75, 100],
+                    format=".0f", tick_direction= in, grid= major), style=style)
+right.line(x=[1, 2, 5, 10, 20, 50, 100], y=[94, 88, 74, 62, 51, 36, 25], label="Run A")
+right.line(x=[1, 2, 5, 10, 20, 50, 100], y=[90, 80, 66, 55, 41, 26, 17],
+           line_dash=[3 pt, 2 pt], label="Run B")
+right.legend(position=(0 mm, -9 mm), columns=2, font_size=7 pt, background="none")
+b = page.add(right, anchor= plot_top_left, offset=(115 mm, 26 mm))
+
+page.add(text(content="(a) Linear axes", font_family="DejaVu Sans", font_size=9 pt),
+         target=a.plot_top_left, offset=(0 mm, -20 mm))
+page.add(text(content="(b) Logarithmic axis", font_family="DejaVu Sans", font_size=9 pt),
+         target=b.plot_top_left, offset=(0 mm, -20 mm))
+```
+
+![publication.lay preview](../../site/media/plot-publication-960.webp)
+
+Source · [publication.lay](../../examples/plot/publication.lay)
+
+<!-- /example -->
 
 ## Workflow
 
@@ -132,7 +180,7 @@ p.colorbar(heat, position="bottom", length=45 mm, thickness=3 mm,
 
 Vertical values increase from bottom to top; horizontal values increase from left to right. Colors share the layer's normalization. Side ticks face outward; manual vertical ticks face right and manual horizontal ticks face down. Colorbar multipliers sit above vertical strips at the left, or beyond horizontal ticks at the right; adjust with `exponent_offset`.
 
-Automatic margins measure side colorbars. Fixed margins and fixed data rectangles retain the requested geometry. Manual colorbars never change margins. Out-of-frame content, long labels, and overlapping ticks produce `W_PLOT_LAYOUT` while preserving length, thickness, fonts, positions, and explicit ticks. A local `p.colorbar(...)` binds a layer in its own plot. To share one across plots, give those layers the same `color_scale` and place a standalone `colorbar(scale=..., length=...)` asset; see [Cartesian plots](../cartesian-plots.en.md). Neither form automatically avoids other panels or manual decorations.
+Automatic margins measure side colorbars. Fixed margins and fixed data rectangles retain the requested geometry. Manual colorbars never change margins. Out-of-frame content, long labels, and overlapping ticks produce `W_PLOT_LAYOUT` while preserving length, thickness, fonts, positions, and explicit ticks. A local `p.colorbar(...)` binds a layer in its own plot. To share one across plots, give those layers the same `color_scale` and place a standalone `colorbar(scale=..., length=...)` asset; see [Cartesian plots](plot-reference.en.md). Neither form automatically avoids other panels or manual decorations.
 
 ![Four colorbar sides with scientific labels](../../site/media/plot-colorbars-1920.webp)
 
@@ -146,10 +194,9 @@ Missing rows break lines/bands, skip scatter/error bars, or become transparent h
 
 ## Limits and related topics
 
-[dsl-reference](../language-reference.en.md) · [Rust/WASM API](node-reference.en.md) · [Python API](python-reference.en.md) · [CLI options](cli-reference.en.md)
+[dsl-reference](../language-reference.en.md) · [Rust/WASM API](node.en.md#node-reference) · [Python API](python-reference.en.md) · [CLI options](cli.en.md#reference)
 
 ## Fixed layout and scientific style
-
 
 Use `plot_area=box(offset=(left,top), size=(width,height))` to lock the data rectangle relative to the outer plot frame. All four values are physical lengths: left/top must be nonnegative, width/height positive, and boundaries finite. Extending beyond `size` produces a warning and retains the rectangle. This option is mutually exclusive with `margins`. Placement width/height overrides change the surrounding space while preserving the data rectangle. Changes to fonts, ticks, labels, legends or colorbars also preserve it; insufficient space produces a located `W_PLOT_LAYOUT` warning and output continues. In this mode axis and colorbar labels stay next to their respective axes when the outer frame grows.
 
@@ -186,8 +233,6 @@ page.add(text(content="(a)", font_size=9 pt),
 
 [Editable source](../../examples/plot/annotations.lay) · [SVG](../../examples/plot/annotations.svg) · [PDF](../../examples/plot/annotations.pdf). The example fixes an **88 × 55 mm** data area with its top-left at **(26, 20) mm** on the page. The peak arrow, threshold label and title are separate placements.
 
-
-
 These options are opt-in and retain the previous appearance when omitted. They do not change `plot_area`, data domains, placement anchors, or other panels. Automatic margins still respond to measured axis text; use `plot_area` when the data rectangle must remain fixed. Insufficient fixed margins or space around a fixed rectangle produce `W_PLOT_LAYOUT` without reducing font sizes, moving, or compressing the data rectangle.
 
 | Option | Behavior and defaults |
@@ -210,8 +255,6 @@ Manual legends may sit outside the data rectangle. They never reserve margins or
 
 [Editable source](../../examples/plot/publication.lay) · [SVG](../../examples/plot/publication.svg) · [PDF](../../examples/plot/publication.pdf). Both data rectangles are explicitly **64 × 45 mm**, with top-left positions set by the author to **(20, 26) mm** and **(115, 26) mm** on the page. This example does not use automatic alignment.
 
-
-
 ## Extended layers and projections
 
-[Multiple axes and breaks](multi-axes.en.md) · [Bars and steps](bars.en.md) · [Histograms and ECDF](hist-ecdf.en.md) · [Boxplots and violins](box-violin.en.md) · [Heatmaps and contours](heatmaps.en.md) · [Polar projection](polar-projection.en.md) · [Polar layers](polar-layers.en.md) · [Radar charts](radar.en.md)
+[Multiple axes and breaks](multi-axes.en.md) · [Bars and steps](bars.en.md) · [Histograms and ECDF](hist-ecdf.en.md) · [Boxplots and violins](hist-ecdf.en.md#box-violin) · [Heatmaps and contours](heatmaps.en.md) · [Polar projection](polar-projection.en.md) · [Polar layers](polar-projection.en.md#polar-layers) · [Radar charts](polar-projection.en.md#radar)

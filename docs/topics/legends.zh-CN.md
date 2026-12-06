@@ -1,77 +1,60 @@
 # 图例与共享色标
 
-<!-- walkthrough:start -->
-## 用途与概念
-
 图例解释离散系列，色标解释数值颜色映射。图层 label 生成图例项目；color_scale 把同一数值规则共享给散点、热图、等高线和独立 colorbar。
-
-## 最小完整示例
-
-此文件包含画布及必要定义，可直接运行 `laymesh validate` 或 `laymesh render`，不依赖前文未声明的变量。
 
 <!-- example:examples/manual/color_scale.lay -->
 
-## 组合用法
+```lay
+# Minimal complete example: color_scale
+page=canvas(size=(100mm,75mm),background="#ffffff")
+s=color_scale(norm=linear,vmin=0,vmax=5,cmap=["#ffffff90","#087f8c"])
+p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
+p.scatter(x=[0,1,2,3],y=[1,2,4,3],c=[0,2,4,5],color_scale=s)
+page.add(p,offset=(7mm,6mm))
+```
+
+![color_scale.lay 渲染结果](../../site/media/manual-color_scale-960.webp)
+
+源码 · [color_scale.lay](../../examples/manual/color_scale.lay)
+
+<!-- /example -->
 
 p.legend/p.colorbar 是图表内部装饰；legend(layers=...) 和 colorbar(scale=...) 是可独立放置的素材。共享色标需要显式范围与同一配置对象，不能只选同名配色。
 
 <!-- example:examples/plot/shared-colors.lay -->
 
-## 常见错误与限制
+```lay
+# BEGIN DEMO
+# One physical color scale for nonuniform cells, contours and point colors.
+page=canvas(size=(256 mm,132 mm),background="#ffffff")
+s=plot_style(font_family="DejaVu Sans",font_size=7 pt)
+colors=color_scale(norm= centered,vmin=-2,vmax=2,center=0,cmap=["#264b69","#f4f3ef","#a04725"])
+a=plot(size=(82 mm,92 mm),plot_area=box(offset=(16 mm, 18 mm), size=(60 mm, 54 mm)),style=s,x=axis(label="x",range=(0,4),ticks=[0,2,4]),y=axis(label="y",range=(0,4),ticks=[0,2,4]))
+a.heatmap(z=[[-2,-1,0,1],[-1,0,1,2],[0,1,2,1],[1,2,1,0]],x_edges=[0,0.5,1.5,3,4],y_edges=[0,1,2.5,3,4],color_scale=colors)
+ca=page.add(a,offset=(2 mm,5 mm))
+page.add(text(content="(a) Nonuniform cells",font_family="DejaVu Sans",font_size=9 pt),target=ca.plot_top_left,offset=(0 mm,-12 mm))
+b=plot(size=(82 mm,92 mm),plot_area=box(offset=(16 mm, 18 mm), size=(60 mm, 54 mm)),style=s,x=axis(label="x",range=(0,4),ticks=[0,2,4]),y=axis(label="y",range=(0,4),ticks=[0,2,4]))
+b.contourf(z=[[-2,-1,0,1,2],[-1,0,1,2,1],[0,1,2,1,0],[1,2,1,0,-1],[2,1,0,-1,-2]],x=[0,1,2,3,4],y=[0,1,2,3,4],levels=[-2,-1,0,1],color_scale=colors)
+b.contour(z=[[-2,-1,0,1,2],[-1,0,1,2,1],[0,1,2,1,0],[1,2,1,0,-1],[2,1,0,-1,-2]],levels=[-1,0,1],color="#555555",line_width=0.3 pt)
+cb=page.add(b,offset=(83 mm,5 mm))
+page.add(text(content="(b) Grid contours",font_family="DejaVu Sans",font_size=9 pt),target=cb.plot_top_left,offset=(0 mm,-12 mm))
+c=plot(size=(82 mm,92 mm),plot_area=box(offset=(16 mm, 18 mm), size=(60 mm, 54 mm)),style=s,x=axis(label="x",range=(0,4),ticks=[0,2,4]),y=axis(label="y",range=(0,4),ticks=[0,2,4]))
+c.scatter(x=[0.5,1,1.5,2,2.5,3,3.5],y=[1,3,2,1,3,2,3],c=[-2,-1,0,1,2,1,-1],color_scale=colors,marker_size=[2 mm,3 mm,4 mm,5 mm,6 mm,4 mm,3 mm],opacity=[1,1,0.7,1,1,0.7,1],marker_border_color="#444444",marker_border_width=0.2 mm)
+cc=page.add(c,offset=(164 mm,5 mm))
+page.add(text(content="(c) Color, size, opacity",font_family="DejaVu Sans",font_size=9 pt),target=cc.plot_top_left,offset=(0 mm,-12 mm))
+page.add(colorbar(scale=colors,orientation= horizontal,length=92 mm,ticks=[-2,-1,0,1,2],label=formula(source=r"\Delta E\;(\mathrm{eV})",font_size=9 pt),style=s),offset=(76 mm,101 mm))
+# END DEMO
+```
+
+![shared-colors.lay 渲染结果](../../site/media/plot-shared-colors-960.webp)
+
+源码 · [shared-colors.lay](../../examples/plot/shared-colors.lay)
+
+<!-- /example -->
 
 color_scale 与图层私有 cmap/vmin/vmax 不能同时指定。连续色标按 RGB 插值并处理 alpha。独立图例中的图层应来自当前作品的有效图表。
 
-## 逐项功能说明
-
-### color_scale
-
-定义数值到颜色的共享映射。连续 norm 需要明确范围，boundary 使用分段边界；各图层和独立色标引用同一配置。
-
-返回：color_scale
-
-[最小完整源码](../../examples/manual/color_scale.lay) · [组合源码](../../examples/plot/shared-colors.lay) · [全部参数](interface-reference.zh-CN.md#color_scale)
-
-### legend
-
-由已有图层列表创建可独立放置的图例素材。label 决定文字，样例来自图层样式；用 add 在页面或组中定位。
-
-返回：material
-
-必需输入：`layers`.
-
-[最小完整源码](../../examples/manual/legend.lay) · [组合源码](../../examples/plot/complete-data.lay) · [全部参数](interface-reference.zh-CN.md#legend)
-
-### colorbar
-
-由 color_scale 创建独立色标素材。length/thickness 是物理尺寸，刻度数值与配色映射一致；用 add 定位。
-
-返回：material
-
-必需输入：`scale`.
-
-[最小完整源码](../../examples/manual/colorbar.lay) · [组合源码](../../examples/plot/shared-colors.lay) · [全部参数](interface-reference.zh-CN.md#colorbar)
-
-### plot-legend
-
-在尚未放置的图表中添加图例装饰，默认使用带 label 的图层。position 属于图表局部坐标；独立图例使用 legend(layers=...)。
-
-返回：decoration
-
-[最小完整源码](../../examples/manual/plot-legend.lay) · [组合源码](../../examples/plot/first-plot.lay) · [全部参数](interface-reference.zh-CN.md#plot-legend)
-
-### plot-colorbar
-
-为图表图层添加内部色标装饰。传入图层引用确定映射，位置与长度在图表局部确定；共享独立色标使用 colorbar(scale=...)。
-
-返回：decoration
-
-[最小完整源码](../../examples/manual/plot-colorbar.lay) · [组合源码](../../examples/plot/colorbars.lay) · [全部参数](interface-reference.zh-CN.md#plot-colorbar)
-
-<!-- walkthrough:end -->
-
-## 详细行为与补充示例
-
-### 参数
+## 参数
 
 | 参数 | 用途 | 默认或要求 |
 | --- | --- | --- |
@@ -79,7 +62,7 @@ color_scale 与图层私有 cmap/vmin/vmax 不能同时指定。连续色标按 
 | `orientation` | 色标方向 | vertical / horizontal |
 | `length` | 色标物理长度 | 正长度 |
 
-### 常见用法
+## 常见用法
 
 `color_scale` 的连续模式为 `linear/log/symlog/centered`，必须指定有限递增的 `vmin/vmax`。log 的范围及有效颜色数据必须为正；symlog 接受正的 `constant`；centered 的 `center` 必须严格位于范围内。离散模式用 `norm="boundary",boundaries=[...]`，不用 vmin/vmax，边界值进入右侧区间，最终端点仍属于最后一段。
 
@@ -91,6 +74,6 @@ color_scale 与图层私有 cmap/vmin/vmax 不能同时指定。连续色标按 
 
 局部 `p.legend(...)` 使用同样图例选项；`p.colorbar(layer,...)` 可以绑定本图热图或任何带颜色标尺的图层，每图仍最多一个。其四侧/手动位置规则保留，额外支持独立 `label_offset`。共享色标无需绑定图表；横向从左到右、纵向从下到上增加，刻度与颜色使用相同归一化。
 
-### 限制与相关主题
+## 限制与相关主题
 
-[数据输入与缺失值](data.zh-CN.md) · [绘图区与物理尺寸](plot-area.zh-CN.md) · [坐标轴与刻度](axes.zh-CN.md) · [标签与科学计数法](labels.zh-CN.md) · [数据锚点与标注](annotations.zh-CN.md)
+[数据输入与缺失值](data.zh-CN.md) · [绘图区与物理尺寸](plot-area.zh-CN.md) · [坐标轴与刻度](axes.zh-CN.md) · [标签与科学计数法](axes.zh-CN.md#labels) · [数据锚点与标注](annotations.zh-CN.md)
