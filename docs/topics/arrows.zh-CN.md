@@ -1,81 +1,62 @@
 # 形状箭头
 
-<!-- walkthrough:start -->
-## 用途与概念
-
 形状箭头是一体式闭合轮廓；构造素材后通过 add 放置。默认 arrow() 为直箭头，各模板使用 arrow.arc() 等独立入口，共享填充、边框与特效。
-
-## 最小完整示例
-
-此文件包含画布及必要定义，可直接运行 `laymesh validate` 或 `laymesh render`，不依赖前文未声明的变量。
 
 <!-- example:examples/manual/arrow.lay -->
 
-## 组合用法
+```lay
+page=canvas(size=(85mm,70mm),background="#ffffff")
+a=page.add(arrow(length=50mm,shaft_width=(2mm,5mm),fill="#087f8c"),offset=(10mm,10mm))
+page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
+centerline_length = a.centerline.length
+```
+
+![arrow.lay 渲染结果](../../site/media/manual-arrow-960.webp)
+
+源码 · [arrow.lay](../../examples/manual/arrow.lay)
+
+<!-- /example -->
 
 弧形和自由路径在箭身末端沿切线接出居中的三角头。自由路径保留完整曲线，弧形从总扫角中扣除头部占角。在 add 中用 start/end 将最终箭尖或无头端连接锚点；shaft_width 按箭身弧长插值。
 
 <!-- example:examples/gallery/shapes/arrows.lay -->
 
-## 常见错误与限制
+```lay
+page=canvas(size=(240mm,160mm),background="#f4f7fc")
+style {
+  text { font-family:"DejaVu Sans"; font-size:10pt; color:#24324b; }
+  arrow { fill:#087f8c; border-color:#ffffff; border-width:0.45mm; }
+  arrow.orange { fill:#ee784b; }
+}
+page.add(text("Filled arrows",font_size=23pt,font_weight=700),offset=(10,8))
+page.add(text("One silhouette. Reusable materials. Independent shaft and heads.",font_size=10pt),offset=(10,20))
+for x in [8,86,164] { for y in [30,88] {
+  page.add(rect(size=(68,52),fill="#ffffff",border_radius=3mm),offset=(x,y))
+}}
+page.add(text("arrow()",font_weight=700),offset=(12,34))
+page.add(arrow(length=55,shaft_width=5,head_size=(11,13)),offset=(14,45))
+page.add(arrow(length=55,shaft_width=3,heads=both,head_size=(9,9),class="orange"),offset=(14,65))
+page.add(text("arrow.arc()",font_weight=700),offset=(90,34))
+page.add(arrow.arc(radius=15,start_angle=160deg,sweep_angle=250deg,shaft_width=4,head_size=(8,10)),offset=(100,44))
+page.add(text("arrow.bent()",font_weight=700),offset=(168,34))
+page.add(arrow.bent(span=(43,24),corner_radius=8,shaft_width=4,head_size=(9,11),class="orange"),offset=(176,45))
+page.add(text("arrow.uturn()",font_weight=700),offset=(12,92))
+page.add(arrow.uturn(span=(39,25),corner_radius=9,shaft_width=4,heads=both,head_size=(8,10)),offset=(22,103))
+page.add(text("arrow.chevron()",font_weight=700),offset=(90,92))
+page.add(arrow.chevron(length=54,shaft_width=(5,8),head_size=(14,17),notch_depth=5,class="orange"),offset=(93,110))
+page.add(text("arrow.path()",font_weight=700),offset=(168,92))
+curve=path(commands=[move_to(0,20),cubic_to(18,20,10,0,28,0),cubic_to(44,0,36,20,54,20)])
+page.add(arrow.path(path=curve,shaft_width=[(0,2mm),(0.5,6mm),(1,3mm)],head_size=(8,10)),offset=(168,105))
+page.add(text("All arrows use fill, border_* and effects. Shape paths and centerlines remain separate."),offset=(10,149))
+```
+
+![arrows.lay 渲染结果](../../site/media/gallery-shapes-arrows-960.webp)
+
+源码 · [arrows.lay](../../examples/gallery/shapes/arrows.lay)
+
+<!-- /example -->
 
 圆弧半径、总扫角、头部尺寸与端点距离必须一致；没有正箭身解、端点重合、整圈扫角、非法宽度或自交轮廓报错。centerline 包含头部轴线，path 是闭合轮廓。
-
-## 逐项功能说明
-
-### arrow
-
-创建可复用的直箭头形状；可在 add 中通过 start/end 连接锚点，使用 fill、border_* 与 effects。
-
-返回：可复用的形状箭头素材。
-
-[最小完整源码](../../examples/manual/arrow.lay) · [组合源码](../../examples/gallery/shapes/arrows.lay) · [全部参数](interface-reference.zh-CN.md#arrow)
-
-### arrow-arc
-
-创建弧形箭身并沿末端切线接出直边三角头；总扫角包含头部，连接时将头部计入端点求解。
-
-返回：可复用的形状箭头素材。
-
-[最小完整源码](../../examples/manual/arrow-arc.lay) · [组合源码](../../examples/gallery/shapes/arrows.lay) · [全部参数](interface-reference.zh-CN.md#arrow-arc)
-
-### arrow-bent
-
-创建 L 形折弯箭头；可设置中心线跨度与圆角，并连接两个锚点。
-
-返回：可复用的形状箭头素材。
-
-[最小完整源码](../../examples/manual/arrow-bent.lay) · [组合源码](../../examples/gallery/shapes/arrows.lay) · [全部参数](interface-reference.zh-CN.md#arrow-bent)
-
-### arrow-uturn
-
-创建 U 形回转箭头；双端连接调整中心线，保留箭身与头部物理尺寸。
-
-返回：可复用的形状箭头素材。
-
-[最小完整源码](../../examples/manual/arrow-uturn.lay) · [组合源码](../../examples/gallery/shapes/arrows.lay) · [全部参数](interface-reference.zh-CN.md#arrow-uturn)
-
-### arrow-chevron
-
-创建单头燕尾箭头；尾部凹口与箭身组成同一个闭合轮廓。
-
-返回：可复用的形状箭头素材。
-
-[最小完整源码](../../examples/manual/arrow-chevron.lay) · [组合源码](../../examples/gallery/shapes/arrows.lay) · [全部参数](interface-reference.zh-CN.md#arrow-chevron)
-
-### arrow-path
-
-保留完整自由开放路径作为箭身，在两端沿切线向外接出直边三角头；支持变宽与独立头部尺寸。
-
-返回：可复用的形状箭头素材。
-
-必需输入：`path`.
-
-[最小完整源码](../../examples/manual/arrow-path.lay) · [组合源码](../../examples/gallery/shapes/arrows.lay) · [全部参数](interface-reference.zh-CN.md#arrow-path)
-
-<!-- walkthrough:end -->
-
-## 详细行为与补充示例
 
 ## 几何与放置
 
@@ -110,7 +91,9 @@ page.add(arrow.arc(radius=-80mm,fill="#5273c5"),start=a.bottom_center,end=b.bott
 
 过短路径、无法确定方向的尖点、非法宽度和自交轮廓会产生错误。不会通过缩小头部或改变用户宽度掩盖无效几何。
 
-## centerline
+<a id="centerline"></a>
+
+## 沿箭头中心线取点
 
 实例 `.start/.end` 是逻辑起终点。`.centerline` 保留生成箭头的开放中心线，支持现有路径查询，如 `.at(fraction=0.5)`、`.segments`、`.length` 和切线查询；弧形和自由路径的 `.centerline` 包含箭身及追加的直线头部轴线，所以 `.length` 计入头部长，端点及切线与最终箭尖一致。自由路径保留原始曲线段；有起始头时这些段的索引顺延一位，末端头轴线位于最后一段。原始路径段不会变成渲染采样点。`.path` 是闭合形状轮廓，`.ink` 是填充和描边区域，`.bounds` 是布局框。
 
@@ -121,6 +104,25 @@ page.add(arrow.arc(radius=-80mm,fill="#5273c5"),start=a.bottom_center,end=b.bott
 所有模板在 LCSS 中共享 `arrow` 类型选择器。`arrow.demo` 表示带 `demo` 类的箭头，不表示 `arrow.demo()` 构造器。可设置 `shaft-width`、`heads`、`head-size`、`start-head-size`、`end-head-size`，以及现有填充、边框和特效。尺寸对可写为 `8mm 10mm`，宽度控制点沿用列表形式。
 
 <!-- example:examples/manual/arrow-style.lay -->
+
+```lay
+page=canvas(size=(100mm,65mm),background="#eef3f9")
+style {
+ arrow.demo {
+  fill:#087f8c; border-color:#ffffff; border-width:0.5mm;
+  shaft-width:[(0,2mm),(0.5,5mm),(1,3mm)]; heads:both;
+  head-size:8mm 9mm; start-head-size:7mm 8mm; end-head-size:9mm 10mm;
+  effects:[shadow(blur=1mm,offset=(1mm,1mm))];
+ }
+}
+page.add(arrow(length=75mm,class="demo"),offset=(10mm,25mm))
+```
+
+![arrow-style.lay 渲染结果](../../site/media/manual-arrow-style-960.webp)
+
+源码 · [arrow-style.lay](../../examples/manual/arrow-style.lay)
+
+<!-- /example -->
 
 ## 导出与兼容
 

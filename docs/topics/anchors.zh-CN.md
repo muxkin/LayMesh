@@ -1,149 +1,96 @@
 # 放置、几何锚点与路径定位
 
-<!-- walkthrough:start -->
-## 用途与概念
-
 定位关系需要明确自身选哪个点、目标选哪个点、额外移动多少。默认九点属于布局框，圆角矩形和椭圆的框角通常不在轮廓上。需要轮廓点时使用 path 或 ink.boundary 查询并显式索引候选。
-
-## 最小完整示例
-
-此文件包含画布及必要定义，可直接运行 `laymesh validate` 或 `laymesh render`，不依赖前文未声明的变量。
 
 <!-- example:examples/manual/path-at.lay -->
 
-## 组合用法
+```lay
+# Minimal complete example: path.at
+page=canvas(size=(100mm,75mm),background="#ffffff")
+curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
+route=curve.path.subpaths[0]
+dot=ellipse(size=(2mm,2mm),fill="#e36b70")
+point=route.at(fraction=0.5)
+page.add(dot,anchor=center,target=point)
+```
+
+![path-at.lay 渲染结果](../../site/media/manual-path-at-960.webp)
+
+源码 · [path-at.lay](../../examples/manual/path-at.lay)
+
+<!-- /example -->
 
 将曲线的弧长中点用作文字 target，并将 rotation 设置为该点的 tangent_angle。需要沿线与法线偏移时使用 offset_space=target；尖角先选择 incoming 或 outgoing。 线条和形状箭头可在 add 中用 start/end 连接物理坐标、数据点或锚点；start_offset/end_offset 分别微调两端，offset 平移整个实例。每端的 *_offset_space 可选 container 或 target。
 
 <!-- example:examples/gallery/positioning/anchors.lay -->
 
-## 常见错误与限制
+```lay
+# Gallery: positioning / anchors
+page = canvas(name="Nine anchors", size=(120 mm, 80 mm), background="#f7f9fc")
+font = "DejaVu Sans"
+heading = text(content="Nine anchors", font_family=font, font_size=14 pt, color="#203864")
+page.add(heading, target=page.top_left, offset=(7 mm, 5 mm))
+# BEGIN DEMO
+panel = rect(size=(72 mm, 45 mm), fill="#e6f2f3", border_color="#087f8c", border_width=0.5 mm)
+placed = page.add(panel, target=page.top_left, offset=(24 mm, 26 mm))
+dot = ellipse(size=(4 mm, 4 mm), fill="#df6e70")
+page.add(dot, anchor=center, target=placed.top_left)
+page.add(dot, anchor=center, target=placed.top_center)
+page.add(dot, anchor=center, target=placed.top_right)
+page.add(dot, anchor=center, target=placed.middle_left)
+page.add(dot, anchor=center, target=placed.center)
+page.add(dot, anchor=center, target=placed.middle_right)
+page.add(dot, anchor=center, target=placed.bottom_left)
+page.add(dot, anchor=center, target=placed.bottom_center)
+page.add(dot, anchor=center, target=placed.bottom_right)
+# END DEMO
+```
+
+![anchors.lay 渲染结果](../../site/media/gallery-positioning-anchors-960.webp)
+
+源码 · [anchors.lay](../../examples/gallery/positioning/anchors.lay)
+
+<!-- /example -->
 
 候选集合不能直接传给 target。空集合索引报错；连续重合和无限个最近点不会被随意抽样。self 只在 anchor 中绑定，未放置的素材不能充当目标实例。 双端点适用于 line 和形状箭头，必须同时指定，且与显式 anchor/target/rotation/size 互斥；端点须属于同一容器，整体 offset_space 只接受 container。
 
-## 逐项功能说明
-
-### instance-data
-
-在已放置图表中选择原始数据坐标点。轴变换、断轴、实例变换及组重放都重新解析此引用；点必须处于有效可见数据域。
-
-返回：anchor
-
-[最小完整源码](../../examples/manual/instance-data.lay) · [组合源码](../../examples/gallery/positioning/chart-parts.lay) · [全部参数](interface-reference.zh-CN.md#instance-data)
-
-### instance-axis
-
-按名称选择图表轴的数值起端、物理中点或数值终端。保留旧变换语义；新几何查询可通过 axes[name].spine.path 选轴线。
-
-返回：anchor
-
-[最小完整源码](../../examples/manual/instance-axis.lay) · [组合源码](../../examples/manual/geometry-composition.lay) · [全部参数](interface-reference.zh-CN.md#instance-axis)
-
-### add
-
-将素材放置到画布或组合中；使用 anchor/target 单点定位，或为 line 与形状箭头指定 start/end 双端点连接。offset 平移整个实例，同一素材可重复放置并独立覆盖样式。
-
-返回：已放置实例；可读取测量尺寸并引用其锚点继续定位。
-
-必需输入：`material`.
-
-[最小完整源码](../../examples/manual/add.lay) · [组合源码](../../examples/gallery/positioning/anchors.lay) · [全部参数](interface-reference.zh-CN.md#add)
-
-### ray
-
-创建有起点和非零方向的查询射线。origin 与目标路径必须在同一容器；direction 在路径所选测量空间中解释。
-
-返回：ray
-
-必需输入：`origin`, `direction`.
-
-[最小完整源码](../../examples/manual/ray.lay) · [组合源码](../../examples/manual/geometry-composition.lay) · [全部参数](interface-reference.zh-CN.md#ray)
-
-### path-at
-
-按弧长比例或距离选点；先选 segments[i] 才能使用原始参数 t。默认按放置后的路径测量。
-
-返回：path_anchor
-
-[最小完整源码](../../examples/manual/path-at.lay) · [组合源码](../../examples/manual/geometry-composition.lay) · [全部参数](interface-reference.zh-CN.md#path-at)
-
-### path-nearest
-
-返回所有全局最近路径位置，按子路径、源段和参数排序。必须索引；无限多个最近点报错。
-
-返回：anchor_collection
-
-必需输入：`to`.
-
-[最小完整源码](../../examples/manual/path-nearest.lay) · [组合源码](../../examples/manual/geometry-composition.lay) · [全部参数](interface-reference.zh-CN.md#path-nearest)
-
-### path-extrema
-
-返回所选空间中的局部坐标极值，不含普通端点或常量区间。
-
-返回：anchor_collection
-
-[最小完整源码](../../examples/manual/path-extrema.lay) · [组合源码](../../examples/manual/geometry-composition.lay) · [全部参数](interface-reference.zh-CN.md#path-extrema)
-
-### path-inflections
-
-返回曲率改变符号且方向平滑的拐点。
-
-返回：anchor_collection
-
-[最小完整源码](../../examples/manual/path-inflections.lay) · [组合源码](../../examples/manual/geometry-composition.lay) · [全部参数](interface-reference.zh-CN.md#path-inflections)
-
-### path-corners
-
-返回方向不平滑的连接节点；方向需 with_side 明确选择。
-
-返回：anchor_collection
-
-[最小完整源码](../../examples/manual/path-corners.lay) · [组合源码](../../examples/manual/geometry-composition.lay) · [全部参数](interface-reference.zh-CN.md#path-corners)
-
-### path-intersections
-
-返回与射线相交的全部路径位置；自交处保留不同路径位置，连续重合报错。
-
-返回：anchor_collection
-
-必需输入：`ray`.
-
-[最小完整源码](../../examples/manual/path-intersections.lay) · [组合源码](../../examples/manual/geometry-composition.lay) · [全部参数](interface-reference.zh-CN.md#path-intersections)
-
-### path-between
-
-沿原路径顺序选择两个路径锚点间的连续区间；端点必须来自同一实例和子路径。
-
-返回：geometry_path
-
-[最小完整源码](../../examples/manual/path-between.lay) · [组合源码](../../examples/manual/geometry-composition.lay) · [全部参数](interface-reference.zh-CN.md#path-between)
-
-### path-in_space
-
-切换弧长、最近点和特征查询的测量空间；结果仍是当前容器中的锚点。
-
-返回：geometry_path
-
-[最小完整源码](../../examples/manual/path-in_space.lay) · [组合源码](../../examples/manual/geometry-composition.lay) · [全部参数](interface-reference.zh-CN.md#path-in_space)
-
-### anchor-with_side
-
-选择尖角的 incoming 或 outgoing 方向；正法线为沿遍历方向的左侧。
-
-返回：path_anchor
-
-[最小完整源码](../../examples/manual/anchor-with_side.lay) · [组合源码](../../examples/manual/geometry-composition.lay) · [全部参数](interface-reference.zh-CN.md#anchor-with_side)
-
-<!-- walkthrough:end -->
-
-## 详细行为与补充示例
-
-### 双端点连接
+## 双端点连接
 
 `line()` 和 `arrow()` 可以先只定义样式，在 `add` 时决定起终点；`arrow.arc()` 的双端连接还须指定扫角或有符号半径。两端可混合使用当前容器中的物理坐标、实例锚点、`chart.data(...)` 和已索引的几何查询锚点。
 
 <!-- example:examples/gallery/positioning/line-connections.lay -->
+
+```lay
+# Reusable line styles, box anchors, physical points and data anchors.
+page=canvas(size=(150mm,110mm),background="#ffffff",font_family="serif",font_size=9pt)
+pointer=line(line_color="#d55e00",line_width=0.55pt,end_head=head(shape=open,size=(1.5mm,1.1mm)))
+
+# Each placement chooses its own geometry without changing the material.
+a=page.add(rect(size=(30mm,12mm),fill="#e6f0ef",border_color="#087f8c",border_width=0.6pt),offset=(12mm,9mm))
+b=page.add(rect(size=(30mm,12mm),fill="#e6f0ef",border_color="#087f8c",border_width=0.6pt),offset=(108mm,9mm))
+page.add(text("Source"),anchor=center,target=a.center)
+page.add(text("Destination"),anchor=center,target=b.center)
+page.add(pointer,start=a.middle_right,end=b.middle_left,start_offset=(2mm,0mm),end_offset=(-2mm,0mm))
+
+# Data mapping is resolved before the physical endpoint offset.
+p=plot(size=(135mm,73mm),plot_area=box(offset=(18mm,6mm),size=(100mm,48mm)),
+ x=axis(range=(2,6),label="Pair separation (Å)"),
+ y=axis(range=(-1.3,0.3),label="Energy (eV)"))
+p.hline(y=0,color="#777777",line_dash=[1pt,2pt],line_width=0.6pt)
+p.scatter(x=[2.8,4.95,5.15],y=[0.174,0.073,-1.096],color="#c94c4c",marker=circle,marker_size=4.8pt)
+chart=page.add(p,offset=(7mm,32mm))
+peak=page.add(text("Shortest: +0.174",color="#d55e00"),offset=(54mm,34mm))
+page.add(pointer,start=peak.bottom_left,end=chart.data(x=2.8,y=0.174),end_offset=(0mm,-1mm))
+axial=page.add(text("Axial: -1.096",color="#d55e00"),offset=(38mm,67mm))
+page.add(pointer,start=axial.bottom_left,end=chart.data(x=5.15,y=-1.096),end_offset=(-1mm,0mm))
+page.add(pointer,start=(130mm,55mm),end=chart.data(x=4.95,y=0.073),line_color="#087f8c")
+```
+
+![line-connections.lay 渲染结果](../../site/media/gallery-positioning-line-connections-960.webp)
+
+源码 · [line-connections.lay](../../examples/gallery/positioning/line-connections.lay)
+
+<!-- /example -->
 
 `start_offset/end_offset` 默认 `(0,0)`，裸值使用画布单位。`start_offset_space/end_offset_space` 默认 `"container"`；设为 `"target"` 时沿对应路径锚点的切线和左法线偏移，尖角须先选择 `with_side(...)`。数据锚点和普通布局锚点没有路径方向。
 
@@ -153,7 +100,7 @@
 
 构造 `line()` 不要求几何；放置 `page.add(line())` 时由于没有几何和双端点，错误定位到 `add`。跨容器、未放置素材、`self` 和未索引候选集合不能用作连接端点。
 
-### 三种几何视图
+## 三种几何视图
 
 | 视图 | 含义 | 用途 |
 | --- | --- | --- |
@@ -163,7 +110,7 @@
 
 `placed.top_left` 等九点简写保留原语义，等同于 `placed.bounds.top_left`。`path.bounds` 和 `ink.bounds` 是对应几何的紧致外接框；**框角不保证位于图形上**。圆角矩形、椭圆的框角和边界点应分别选取：
 
-```lay
+```lay fragment
 page.add(dot, anchor=center, target=placed.bounds.top_left)
 page.add(dot, anchor=center,
          target=placed.path.nearest(to=placed.bounds.top_left)[0])
@@ -173,9 +120,9 @@ page.add(dot, anchor=center,
 
 带箭头线条的 `path` 包含完整逻辑中心线，末端不会被箭头头部截短。形状箭头的 `path` 是闭合外轮廓，其逻辑路线通过 `centerline` 查询，`.centerline.length` 返回弧长；详见[形状箭头](arrows.zh-CN.md)。线条的 `path.bounds` 可以零高度，`ink.bounds` 计入线宽、端帽及箭头头部。本轮仅支持原生矢量几何；图片与文字继续使用 `bounds`，不提取像素或字形轮廓。
 
-### 节点、曲线段与沿途选点
+## 节点、曲线段与沿途选点
 
-```lay
+```lay fragment
 route = curve.path.subpaths[0]
 route.start
 route.end
@@ -191,9 +138,9 @@ route.between(route.nodes[1], route.nodes[3]).at(fraction=0.5)
 
 默认在当前容器中测量：不等比缩放会改变弧长、最近点及极值位置。`route.in_space("local")` 按原始局部几何测量，`in_space("parent")` 恢复容器测量；所有结果仍转换为当前容器中的锚点。直接访问外接框时，九点遵循所选测量空间的矩形。
 
-### 搜索始终返回集合
+## 搜索始终返回集合
 
-```lay
+```lay fragment
 route.nearest(to=another.bounds.center)[0]
 route.extrema(axis="y")[0]
 route.inflections()[0]
@@ -205,9 +152,9 @@ route.intersections(ray(origin=another.bounds.center, direction=(1, 0)))[0]
 
 `extrema` 返回所选空间中的局部坐标极值，普通端点和常量区间不算孤立极值；`inflections` 返回曲率改变符号的平滑拐点；`corners` 返回方向不平滑的连接节点。射线只取正向部分，方向 `(dx,dy)` 在路径所选测量空间中解释，方向不能为零。
 
-### 自身锚点、方向与偏移
+## 自身锚点、方向与偏移
 
-```lay
+```lay fragment
 point = placed.path.at(fraction=0.5)
 page.add(curve, anchor=self.path.start, target=point,
          offset=(2 mm, 3 mm), offset_space="target",
@@ -226,9 +173,9 @@ page.add(curve, anchor=self.path.start, target=point,
 | `offset_space` | `container` 为容器横纵方向；`target` 为目标切线、左法线方向 | `container` |
 | `rotation` | 围绕实例中心旋转，也接受 `point.tangent_angle` | `0deg` |
 
-### 图表内部部件
+## 图表内部部件
 
-```lay
+```lay fragment
 chart.plot_area.bounds.top_left
 chart.axes["x"].bounds.bottom_center   # 完整轴组件：轴线、刻度与标题
 chart.axes["x"].spine.path.at(fraction=0.5)
@@ -242,20 +189,146 @@ chart.data(x=2, y=1.8)
 
 实例身份、部件与选点条件保存在引用中；组重放和图表重新排版后，会重新计算路径、部件、数据锚点及直接读取的 `tangent_angle` 等测量值。
 
-[完整接口清单](interface-reference.zh-CN.md) · [单位与尺寸](units.zh-CN.md) · [旋转与图层](transforms.zh-CN.md) · [组与复用](groups.zh-CN.md)
+[完整接口清单](interface-reference.zh-CN.md) · [单位与尺寸](units.zh-CN.md) · [旋转与图层](#transforms) · [组与复用](groups.zh-CN.md)
 
-## geometry-model
+<a id="geometry-model"></a>
+
+## 几何视图与测量空间
 
 类型参考列出全部视图成员和方法，源码身份与测量空间规则见上文；复合路径连续遍历前先选 `.subpaths[i]`。
 
 下例分别读取实例、布局框、真实路径及绘制区域；同一个九点接口也能用于图表区域、完整坐标轴、标签、刻度和指数标签。红点标记布局框，蓝点标记绘制边界，黄色点标记控制点和轴标签。控制点须通过 `.segments[i].controls[j]` 选取；它提供位置，但通常不在曲线上。
 
-<!-- example:examples/manual/geometry-members.lay -->
+<!-- example:examples/manual/geometry-members.lay collapse -->
+
+<details><summary>完整源码（70 行）</summary>
+
+```lay
+# Views retain their own meaning even though they share the nine-point API.
+page=canvas(size=(145mm,120mm),background="#ffffff")
+function mark_frame(view,color) {
+    for location in [view.top_left,view.top_center,view.top_right,
+                     view.middle_left,view.center,view.middle_right,
+                     view.bottom_left,view.bottom_center,view.bottom_right] {
+        page.add(ellipse(size=(1.5mm,1.5mm),fill=color),anchor=center,target=location)
+    }
+}
+curve=page.add(path(commands=[move_to(0mm,20mm),
+    cubic_to(15mm,-5mm,40mm,40mm,60mm,20mm)],
+    border_color="#0072b2",border_width=1mm),offset=(15mm,12mm))
+marked=mark_frame(curve,"#df6e70")
+layout=curve.bounds
+marked=mark_frame(layout,"#df6e70")
+page.add(rect(size=(layout.width,layout.height),border_color="#df6e70",
+              border_width=0.15mm),target=layout.top_left)
+marked=mark_frame(curve.path,"#009e88")
+marked=mark_frame(curve.path.bounds,"#009e88")
+painted=curve.ink
+marked=mark_frame(painted.bounds,"#287dc3")
+boundary=painted.boundary
+page.add(ellipse(size=(2mm,2mm),fill="#287dc3"),anchor=center,
+         target=boundary.nearest(to=layout.top_left)[0])
+
+# List indices refer to original subpaths, segments, nodes and controls.
+route=curve.path.subpaths[0]
+same_route=route.path
+segment=route.segments[0]
+node=route.nodes[1]
+control=segment.controls[0]
+all_controls=segment.controls
+for location in [route.start,route.end,node,control,all_controls[1]] {
+    page.add(ellipse(size=(2mm,2mm),fill="#e69f00"),anchor=center,target=location)
+}
+point=segment.at(t=0.5)
+coordinate=(point.x,point.y)
+page.add(text("t = 0.5",font_size=6pt),offset=(coordinate[0]+2mm,coordinate[1]-4mm))
+direction=point.tangent
+left_normal=point.normal
+page.add(line(length=7mm,line_color="#009e88"),anchor=self.path.start,
+         target=point,rotation=point.tangent_angle)
+page.add(ellipse(size=(2mm,2mm),fill="#009e88"),anchor=center,
+         target=point,offset=(left_normal[0]*5mm,left_normal[1]*5mm))
+page.add(ellipse(size=(2mm,2mm),fill="#009e88"),anchor=center,
+         target=point,offset=(direction[0]*5mm,direction[1]*5mm))
+box_point=layout.top_left
+page.add(text("Bounds / path / ink",font_size=9pt),
+         offset=(box_point.x,box_point.y-5mm))
+
+# Plot areas, complete axes, labels, ticks and exponent labels are components.
+p=plot(size=(105mm,50mm),x=axis(range=(0,4000),notation=offset,
+       exponent=3,label="Time"),y=axis(range=(0,5),label="Signal"))
+p.line(x=[0,1000,2000,3000,4000],y=[1,2,4,3,4])
+chart=page.add(p,offset=(15mm,65mm))
+area=chart.plot_area
+marked=mark_frame(area,"#df6e70")
+marked=mark_frame(area.bounds,"#df6e70")
+axes=chart.axes
+horizontal=axes["x"]
+marked=mark_frame(horizontal,"#009e88")
+marked=mark_frame(horizontal.bounds,"#009e88")
+marked=mark_frame(horizontal.label,"#e69f00")
+marked=mark_frame(horizontal.exponent,"#e69f00")
+tick=horizontal.ticks[0]
+marked=mark_frame(tick,"#e69f00")
+for location in [horizontal.min,horizontal.max,
+                 horizontal.spine.path.at(fraction=0.5)] {
+    page.add(ellipse(size=(2mm,2mm),fill="#287dc3"),anchor=center,target=location)
+}
+```
+
+</details>
+
+![geometry-members.lay 渲染结果](../../site/media/manual-geometry-members-960.webp)
+
+源码 · [geometry-members.lay](../../examples/manual/geometry-members.lay)
+
+<!-- /example -->
 
 `point.x` 与 `point.y` 返回当前容器中的物理坐标；`point.tangent` 和 `point.normal` 返回两个无量纲分量，分别可用 `[0]` 和 `[1]` 读取。乘以物理长度可计算偏移，正法线始终在遍历方向左侧。`target=point` 保留锚点引用；数值二元组可用于 `offset`。重新放置后的依赖关系见[组合源码](../../examples/manual/geometry-composition.lay)。
 
 [几何视图类型](interface-reference.zh-CN.md#几何视图类型)
 
-## workflow
+<a id="transforms"></a>
 
-本流程的完整源码与可执行验证文件列在[功能覆盖清单](feature-map.zh-CN.md)。组合使用时请遵循本页的输入条件与限制。
+## 旋转与图层
+
+<!-- example:examples/gallery/positioning/rotation.lay static -->
+
+```lay
+# Gallery: positioning / rotation
+page = canvas(name="Rotated instance", size=(120 mm, 80 mm), background="#f7f9fc")
+font = "DejaVu Sans"
+heading = text(content="Rotated instance", font_family=font, font_size=14 pt, color="#203864")
+page.add(heading, target=page.top_left, offset=(7 mm, 5 mm))
+# BEGIN DEMO
+tile = rect(size=(47 mm, 24 mm), fill="#e4b65f", border_color="#965f32", border_width=0.6 mm)
+page.add(tile, anchor=center, target=page.center, rotation=27 deg)
+marker = ellipse(size=(3 mm, 3 mm), fill="#203864")
+page.add(marker, anchor=center, target=page.center)
+# END DEMO
+```
+
+![rotation.lay 渲染结果](../../site/media/gallery-positioning-rotation-960.webp)
+
+源码 · [rotation.lay](../../examples/gallery/positioning/rotation.lay)
+
+<!-- /example -->
+
+### 参数
+
+| 参数 | 用途 | 默认或要求 |
+| --- | --- | --- |
+| `rotation` | 旋转角 | 0 |
+| `opacity` | 不透明度 | 1 |
+
+### 常见用法
+
+画布和布局使用物理尺寸。可用单位为 `mm`、`cm`、`in/inch`、`pt` 和 `px`；`px` 按画布的 `layout_dpi` 换算，默认值为 96。`--dpi` 决定位图导出的像素数，不改变 SVG、PDF 的物理尺寸或对象位置。例如 160 × 100 mm 的画布按 300 DPI 导出约为 1890 × 1181 px。
+
+放置时，`anchor` 指当前实例的锚点，`target` 指画布、当前组或此前创建的实例的锚点；`offset` 在目标位置上增加偏移：
+
+九个锚点是 `top_left`、`top_center`、`top_right`、`middle_left`、`center`、`middle_right`、`bottom_left`、`bottom_center`、`bottom_right`。相对定位只能引用同一坐标空间中已经创建的实例。`add` 顺序也是从底到顶的绘制顺序。实例可以设置 `rotation`、`opacity`；图片实例还可分别设置 `size`、`fit` 和 `crop`。同一张图片放置多次时，各实例的缩放和裁剪互不影响。
+
+### 限制与相关主题
+
+[单位与尺寸](units.zh-CN.md) · [放置与锚点](anchors.zh-CN.md) · [组与复用](groups.zh-CN.md)

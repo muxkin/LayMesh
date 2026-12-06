@@ -1,149 +1,96 @@
 # Placement, geometric anchors and path locations
 
-<!-- walkthrough:start -->
-## Purpose and concepts
-
 Placement states which source point meets which target point and how much offset to add. Nine-point defaults belong to layout bounds. Rounded-rectangle and ellipse box corners often lie off the outline; use path or ink.boundary queries and explicitly index candidates.
-
-## Minimal complete example
-
-Run this file directly with `laymesh validate` or `laymesh render`; it contains its own canvas and required definitions.
 
 <!-- example:examples/manual/path-at.lay -->
 
-## Composition
+```lay
+# Minimal complete example: path.at
+page=canvas(size=(100mm,75mm),background="#ffffff")
+curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
+route=curve.path.subpaths[0]
+dot=ellipse(size=(2mm,2mm),fill="#e36b70")
+point=route.at(fraction=0.5)
+page.add(dot,anchor=center,target=point)
+```
+
+![path-at.lay preview](../../site/media/manual-path-at-960.webp)
+
+Source · [path-at.lay](../../examples/manual/path-at.lay)
+
+<!-- /example -->
 
 Target a curve’s arc-length midpoint with text and use its tangent_angle for rotation. offset_space=target applies tangent/normal offsets; choose incoming or outgoing at a corner first. Connect physical coordinates, data points or anchors with start/end in add. start_offset/end_offset adjust each endpoint, while offset translates the whole instance. Each endpoint frame may be container or target.
 
 <!-- example:examples/gallery/positioning/anchors.lay -->
 
-## Common errors and limits
+```lay
+# Gallery: positioning / anchors
+page = canvas(name="Nine anchors", size=(120 mm, 80 mm), background="#f7f9fc")
+font = "DejaVu Sans"
+heading = text(content="Nine anchors", font_family=font, font_size=14 pt, color="#203864")
+page.add(heading, target=page.top_left, offset=(7 mm, 5 mm))
+# BEGIN DEMO
+panel = rect(size=(72 mm, 45 mm), fill="#e6f2f3", border_color="#087f8c", border_width=0.5 mm)
+placed = page.add(panel, target=page.top_left, offset=(24 mm, 26 mm))
+dot = ellipse(size=(4 mm, 4 mm), fill="#df6e70")
+page.add(dot, anchor=center, target=placed.top_left)
+page.add(dot, anchor=center, target=placed.top_center)
+page.add(dot, anchor=center, target=placed.top_right)
+page.add(dot, anchor=center, target=placed.middle_left)
+page.add(dot, anchor=center, target=placed.center)
+page.add(dot, anchor=center, target=placed.middle_right)
+page.add(dot, anchor=center, target=placed.bottom_left)
+page.add(dot, anchor=center, target=placed.bottom_center)
+page.add(dot, anchor=center, target=placed.bottom_right)
+# END DEMO
+```
+
+![anchors.lay preview](../../site/media/gallery-positioning-anchors-960.webp)
+
+Source · [anchors.lay](../../examples/gallery/positioning/anchors.lay)
+
+<!-- /example -->
 
 A candidate collection cannot be passed directly to target. Indexing an empty collection errors; continuous overlap and infinitely many nearest points are not arbitrarily sampled. self binds only in anchor, and unplaced material cannot serve as a target. Connections require line or filled-arrow material and both endpoints, exclusive with explicit anchor/target/rotation/size. Endpoints belong to the same container; overall offset_space accepts container only.
 
-## Individual functions
-
-### instance-data
-
-Select an original-data point on a placed chart. Axis transforms, breaks, instance transforms and group replay resolve the reference again; the point must be in a valid visible domain.
-
-Returns: anchor
-
-[Minimal complete source](../../examples/manual/instance-data.lay) · [Composition source](../../examples/gallery/positioning/chart-parts.lay) · [All parameters](interface-reference.en.md#instance-data)
-
-### instance-axis
-
-Select a named chart axis at its numeric start, physical midpoint or numeric end. Legacy transforms are retained; axes[name].spine.path provides explicit spine queries.
-
-Returns: anchor
-
-[Minimal complete source](../../examples/manual/instance-axis.lay) · [Composition source](../../examples/manual/geometry-composition.lay) · [All parameters](interface-reference.en.md#instance-axis)
-
-### add
-
-Place material in a canvas or group using anchor/target, or connect two start/end points with line or filled-arrow material. Offset translates the entire instance. Reuse material with independent style overrides.
-
-Returns: A placed instance with measured dimensions and anchors for subsequent placement.
-
-Required inputs: `material`.
-
-[Minimal complete source](../../examples/manual/add.lay) · [Composition source](../../examples/gallery/positioning/anchors.lay) · [All parameters](interface-reference.en.md#add)
-
-### ray
-
-Create a query ray with an origin and nonzero direction. The origin shares the path container; direction uses the selected measurement space.
-
-Returns: ray
-
-Required inputs: `origin`, `direction`.
-
-[Minimal complete source](../../examples/manual/ray.lay) · [Composition source](../../examples/manual/geometry-composition.lay) · [All parameters](interface-reference.en.md#ray)
-
-### path-at
-
-Select by arc-length fraction or distance. Original parameter t requires segments[i]. Lengths use placed geometry by default.
-
-Returns: path_anchor
-
-[Minimal complete source](../../examples/manual/path-at.lay) · [Composition source](../../examples/manual/geometry-composition.lay) · [All parameters](interface-reference.en.md#path-at)
-
-### path-nearest
-
-Return all globally nearest path positions in source order. Explicit indexing is required; infinitely many nearest points are diagnosed.
-
-Returns: anchor_collection
-
-Required inputs: `to`.
-
-[Minimal complete source](../../examples/manual/path-nearest.lay) · [Composition source](../../examples/manual/geometry-composition.lay) · [All parameters](interface-reference.en.md#path-nearest)
-
-### path-extrema
-
-Return local coordinate extrema in the selected space, excluding ordinary endpoints and constant intervals.
-
-Returns: anchor_collection
-
-[Minimal complete source](../../examples/manual/path-extrema.lay) · [Composition source](../../examples/manual/geometry-composition.lay) · [All parameters](interface-reference.en.md#path-extrema)
-
-### path-inflections
-
-Return smooth inflections where signed curvature changes sign.
-
-Returns: anchor_collection
-
-[Minimal complete source](../../examples/manual/path-inflections.lay) · [Composition source](../../examples/manual/geometry-composition.lay) · [All parameters](interface-reference.en.md#path-inflections)
-
-### path-corners
-
-Return nonsmooth joining nodes; choose direction explicitly with with_side.
-
-Returns: anchor_collection
-
-[Minimal complete source](../../examples/manual/path-corners.lay) · [Composition source](../../examples/manual/geometry-composition.lay) · [All parameters](interface-reference.en.md#path-corners)
-
-### path-intersections
-
-Return all path positions intersecting a ray. Preserve distinct self-intersection occurrences and diagnose continuous overlap.
-
-Returns: anchor_collection
-
-Required inputs: `ray`.
-
-[Minimal complete source](../../examples/manual/path-intersections.lay) · [Composition source](../../examples/manual/geometry-composition.lay) · [All parameters](interface-reference.en.md#path-intersections)
-
-### path-between
-
-Select a continuous interval in traversal order. Endpoints must belong to the same instance and subpath.
-
-Returns: geometry_path
-
-[Minimal complete source](../../examples/manual/path-between.lay) · [Composition source](../../examples/manual/geometry-composition.lay) · [All parameters](interface-reference.en.md#path-between)
-
-### path-in_space
-
-Choose the measurement space for lengths, nearest points and features. Resulting anchors remain in the current container.
-
-Returns: geometry_path
-
-[Minimal complete source](../../examples/manual/path-in_space.lay) · [Composition source](../../examples/manual/geometry-composition.lay) · [All parameters](interface-reference.en.md#path-in_space)
-
-### anchor-with_side
-
-Choose the incoming or outgoing direction at a corner. The positive normal is the left side along traversal.
-
-Returns: path_anchor
-
-[Minimal complete source](../../examples/manual/anchor-with_side.lay) · [Composition source](../../examples/manual/geometry-composition.lay) · [All parameters](interface-reference.en.md#anchor-with_side)
-
-<!-- walkthrough:end -->
-
-## Detailed behavior and further examples
-
-### Two-endpoint connections
+## Two-endpoint connections
 
 Define reusable styling with `line()` or `arrow()` and choose endpoints in `add`. Connecting `arrow.arc()` also requires a sweep angle or signed radius. Mix physical coordinate pairs, instance anchors, `chart.data(...)` and explicitly indexed geometry-query anchors in the current container.
 
 <!-- example:examples/gallery/positioning/line-connections.lay -->
+
+```lay
+# Reusable line styles, box anchors, physical points and data anchors.
+page=canvas(size=(150mm,110mm),background="#ffffff",font_family="serif",font_size=9pt)
+pointer=line(line_color="#d55e00",line_width=0.55pt,end_head=head(shape=open,size=(1.5mm,1.1mm)))
+
+# Each placement chooses its own geometry without changing the material.
+a=page.add(rect(size=(30mm,12mm),fill="#e6f0ef",border_color="#087f8c",border_width=0.6pt),offset=(12mm,9mm))
+b=page.add(rect(size=(30mm,12mm),fill="#e6f0ef",border_color="#087f8c",border_width=0.6pt),offset=(108mm,9mm))
+page.add(text("Source"),anchor=center,target=a.center)
+page.add(text("Destination"),anchor=center,target=b.center)
+page.add(pointer,start=a.middle_right,end=b.middle_left,start_offset=(2mm,0mm),end_offset=(-2mm,0mm))
+
+# Data mapping is resolved before the physical endpoint offset.
+p=plot(size=(135mm,73mm),plot_area=box(offset=(18mm,6mm),size=(100mm,48mm)),
+ x=axis(range=(2,6),label="Pair separation (Å)"),
+ y=axis(range=(-1.3,0.3),label="Energy (eV)"))
+p.hline(y=0,color="#777777",line_dash=[1pt,2pt],line_width=0.6pt)
+p.scatter(x=[2.8,4.95,5.15],y=[0.174,0.073,-1.096],color="#c94c4c",marker=circle,marker_size=4.8pt)
+chart=page.add(p,offset=(7mm,32mm))
+peak=page.add(text("Shortest: +0.174",color="#d55e00"),offset=(54mm,34mm))
+page.add(pointer,start=peak.bottom_left,end=chart.data(x=2.8,y=0.174),end_offset=(0mm,-1mm))
+axial=page.add(text("Axial: -1.096",color="#d55e00"),offset=(38mm,67mm))
+page.add(pointer,start=axial.bottom_left,end=chart.data(x=5.15,y=-1.096),end_offset=(-1mm,0mm))
+page.add(pointer,start=(130mm,55mm),end=chart.data(x=4.95,y=0.073),line_color="#087f8c")
+```
+
+![line-connections.lay preview](../../site/media/gallery-positioning-line-connections-960.webp)
+
+Source · [line-connections.lay](../../examples/gallery/positioning/line-connections.lay)
+
+<!-- /example -->
 
 `start_offset/end_offset` default to `(0,0)`; unitless values use the canvas unit. `start_offset_space/end_offset_space` default to `"container"`. Select `"target"` for the corresponding path anchor's tangent and left normal; corners require `with_side(...)`. Data and ordinary layout anchors have no path direction.
 
@@ -153,7 +100,7 @@ Both endpoints are required, exclusive with explicit `anchor/target/rotation/siz
 
 Constructing `line()` requires no geometry. Placing `page.add(line())` without endpoints or geometry reports an error at `add`. Foreign-container anchors, unplaced material, `self` and unindexed candidate collections cannot be connection endpoints.
 
-### Three geometry views
+## Three geometry views
 
 | View | Meaning | Use |
 | --- | --- | --- |
@@ -163,7 +110,7 @@ Constructing `line()` requires no geometry. Placing `page.add(line())` without e
 
 The nine shortcuts such as `placed.top_left` retain their meaning and equal `placed.bounds.top_left`. `path.bounds` and `ink.bounds` tightly enclose their respective geometry. **Box corners need not lie on the shape.** Select a box corner and a rounded rectangle or ellipse boundary separately:
 
-```lay
+```lay fragment
 page.add(dot, anchor=center, target=placed.bounds.top_left)
 page.add(dot, anchor=center,
          target=placed.path.nearest(to=placed.bounds.top_left)[0])
@@ -173,9 +120,9 @@ page.add(dot, anchor=center,
 
 A line with arrowheads keeps its complete logical centerline in `path`, including the portion under its head. A filled arrow uses `path` for its closed outline and `centerline` for its logical route; `.centerline.length` returns arc length. See [shape arrows](arrows.en.md). A line's `path.bounds` may have zero height; `ink.bounds` includes width, caps and the head. These views cover native vector geometry. Images and text retain `bounds`; no pixel or glyph outlines are extracted.
 
-### Nodes, segments and points along a route
+## Nodes, segments and points along a route
 
-```lay
+```lay fragment
 route = curve.path.subpaths[0]
 route.start
 route.end
@@ -191,9 +138,9 @@ Nodes and segment indices follow original geometry rather than rendering subdivi
 
 The default measurement space is the current container: nonuniform resizing changes lengths, nearest points and extrema. `route.in_space("local")` measures original local geometry; `in_space("parent")` restores container measurements. Results always become anchors in the current container. Bounds shortcuts use the rectangle in the selected measurement space.
 
-### Searches always return collections
+## Searches always return collections
 
-```lay
+```lay fragment
 route.nearest(to=another.bounds.center)[0]
 route.extrema(axis="y")[0]
 route.inflections()[0]
@@ -205,9 +152,9 @@ Explicit indexing is required before passing a collection to `target`, even for 
 
 `extrema` finds local coordinate extrema in the selected space, excluding ordinary endpoints and constant intervals. `inflections` finds smooth signed-curvature changes; `corners` finds nonsmooth joining nodes. Rays select their forward half only. Their nonzero direction is interpreted in the path's selected measurement space.
 
-### Source selectors, direction and offsets
+## Source selectors, direction and offsets
 
-```lay
+```lay fragment
 point = placed.path.at(fraction=0.5)
 page.add(curve, anchor=self.path.start, target=point,
          offset=(2 mm, 3 mm), offset_space="target",
@@ -226,9 +173,9 @@ Path anchors expose `tangent`, `normal` (two dimensionless components), and `tan
 | `offset_space` | `container`: container axes; `target`: target tangent and left normal | `container` |
 | `rotation` | Rotation about the instance center, including `point.tangent_angle` | `0deg` |
 
-### Chart components
+## Chart components
 
-```lay
+```lay fragment
 chart.plot_area.bounds.top_left
 chart.axes["x"].bounds.bottom_center   # Complete spine, ticks and title component
 chart.axes["x"].spine.path.at(fraction=0.5)
@@ -242,20 +189,146 @@ Axis shortcuts select the complete component layout box; select `spine` for the 
 
 References retain instance identity, component and selection conditions. Group replay and chart reflow recompute paths, components, data anchors and directly read measurements such as `tangent_angle`.
 
-[Complete interface](interface-reference.en.md) · [Units and sizes](units.en.md) · [Transforms](transforms.en.md) · [Groups](groups.en.md)
+[Complete interface](interface-reference.en.md) · [Units and sizes](units.en.md) · [Transforms](#transforms) · [Groups](groups.en.md)
 
-## geometry-model
+<a id="geometry-model"></a>
+
+## Geometry views and measurement spaces
 
 The reference lists every view member and method. Original identity and measurement rules are described above; select `.subpaths[i]` before continuously traversing a compound path.
 
 The example below reads the instance, layout box, original path and painted region separately. The same nine-point interface also works on plot areas, complete axes, labels, ticks and exponent labels. Red dots mark layout frames, blue dots mark the painted boundary, and yellow dots mark control points and axis labels. Select controls with `.segments[i].controls[j]`; they provide positions and usually lie off the curve.
 
-<!-- example:examples/manual/geometry-members.lay -->
+<!-- example:examples/manual/geometry-members.lay collapse -->
+
+<details><summary>Full source (70 lines)</summary>
+
+```lay
+# Views retain their own meaning even though they share the nine-point API.
+page=canvas(size=(145mm,120mm),background="#ffffff")
+function mark_frame(view,color) {
+    for location in [view.top_left,view.top_center,view.top_right,
+                     view.middle_left,view.center,view.middle_right,
+                     view.bottom_left,view.bottom_center,view.bottom_right] {
+        page.add(ellipse(size=(1.5mm,1.5mm),fill=color),anchor=center,target=location)
+    }
+}
+curve=page.add(path(commands=[move_to(0mm,20mm),
+    cubic_to(15mm,-5mm,40mm,40mm,60mm,20mm)],
+    border_color="#0072b2",border_width=1mm),offset=(15mm,12mm))
+marked=mark_frame(curve,"#df6e70")
+layout=curve.bounds
+marked=mark_frame(layout,"#df6e70")
+page.add(rect(size=(layout.width,layout.height),border_color="#df6e70",
+              border_width=0.15mm),target=layout.top_left)
+marked=mark_frame(curve.path,"#009e88")
+marked=mark_frame(curve.path.bounds,"#009e88")
+painted=curve.ink
+marked=mark_frame(painted.bounds,"#287dc3")
+boundary=painted.boundary
+page.add(ellipse(size=(2mm,2mm),fill="#287dc3"),anchor=center,
+         target=boundary.nearest(to=layout.top_left)[0])
+
+# List indices refer to original subpaths, segments, nodes and controls.
+route=curve.path.subpaths[0]
+same_route=route.path
+segment=route.segments[0]
+node=route.nodes[1]
+control=segment.controls[0]
+all_controls=segment.controls
+for location in [route.start,route.end,node,control,all_controls[1]] {
+    page.add(ellipse(size=(2mm,2mm),fill="#e69f00"),anchor=center,target=location)
+}
+point=segment.at(t=0.5)
+coordinate=(point.x,point.y)
+page.add(text("t = 0.5",font_size=6pt),offset=(coordinate[0]+2mm,coordinate[1]-4mm))
+direction=point.tangent
+left_normal=point.normal
+page.add(line(length=7mm,line_color="#009e88"),anchor=self.path.start,
+         target=point,rotation=point.tangent_angle)
+page.add(ellipse(size=(2mm,2mm),fill="#009e88"),anchor=center,
+         target=point,offset=(left_normal[0]*5mm,left_normal[1]*5mm))
+page.add(ellipse(size=(2mm,2mm),fill="#009e88"),anchor=center,
+         target=point,offset=(direction[0]*5mm,direction[1]*5mm))
+box_point=layout.top_left
+page.add(text("Bounds / path / ink",font_size=9pt),
+         offset=(box_point.x,box_point.y-5mm))
+
+# Plot areas, complete axes, labels, ticks and exponent labels are components.
+p=plot(size=(105mm,50mm),x=axis(range=(0,4000),notation=offset,
+       exponent=3,label="Time"),y=axis(range=(0,5),label="Signal"))
+p.line(x=[0,1000,2000,3000,4000],y=[1,2,4,3,4])
+chart=page.add(p,offset=(15mm,65mm))
+area=chart.plot_area
+marked=mark_frame(area,"#df6e70")
+marked=mark_frame(area.bounds,"#df6e70")
+axes=chart.axes
+horizontal=axes["x"]
+marked=mark_frame(horizontal,"#009e88")
+marked=mark_frame(horizontal.bounds,"#009e88")
+marked=mark_frame(horizontal.label,"#e69f00")
+marked=mark_frame(horizontal.exponent,"#e69f00")
+tick=horizontal.ticks[0]
+marked=mark_frame(tick,"#e69f00")
+for location in [horizontal.min,horizontal.max,
+                 horizontal.spine.path.at(fraction=0.5)] {
+    page.add(ellipse(size=(2mm,2mm),fill="#287dc3"),anchor=center,target=location)
+}
+```
+
+</details>
+
+![geometry-members.lay preview](../../site/media/manual-geometry-members-960.webp)
+
+Source · [geometry-members.lay](../../examples/manual/geometry-members.lay)
+
+<!-- /example -->
 
 `point.x` and `point.y` return physical coordinates in the current container. `point.tangent` and `point.normal` return two dimensionless components, accessible with `[0]` and `[1]`. Multiply by a physical length to compute an offset; the positive normal follows the left side of traversal. `target=point` retains the anchor reference; numeric pairs can be used for `offset`. See the [composition source](../../examples/manual/geometry-composition.lay) for dependent placement.
 
 [Geometry view types](interface-reference.en.md#geometry-view-types)
 
-## workflow
+<a id="transforms"></a>
 
-Complete sources and executable verification fixtures for this workflow are listed in the [feature coverage map](feature-map.en.md). Follow this page’s input conditions and limits when composing features.
+## Transforms and drawing order
+
+<!-- example:examples/gallery/positioning/rotation.lay static -->
+
+```lay
+# Gallery: positioning / rotation
+page = canvas(name="Rotated instance", size=(120 mm, 80 mm), background="#f7f9fc")
+font = "DejaVu Sans"
+heading = text(content="Rotated instance", font_family=font, font_size=14 pt, color="#203864")
+page.add(heading, target=page.top_left, offset=(7 mm, 5 mm))
+# BEGIN DEMO
+tile = rect(size=(47 mm, 24 mm), fill="#e4b65f", border_color="#965f32", border_width=0.6 mm)
+page.add(tile, anchor=center, target=page.center, rotation=27 deg)
+marker = ellipse(size=(3 mm, 3 mm), fill="#203864")
+page.add(marker, anchor=center, target=page.center)
+# END DEMO
+```
+
+![rotation.lay preview](../../site/media/gallery-positioning-rotation-960.webp)
+
+Source · [rotation.lay](../../examples/gallery/positioning/rotation.lay)
+
+<!-- /example -->
+
+### Parameters
+
+| Parameter | Purpose | Default or requirement |
+| --- | --- | --- |
+| `rotation` | Rotation angle | 0 |
+| `opacity` | Opacity | 1 |
+
+### Common usage
+
+The canvas and layout use physical dimensions: `mm`, `cm`, `in/inch`, `pt`, or `px`. Layout `px` is converted using `canvas(layout_dpi=96)` by default. Export `--dpi` changes raster pixel dimensions. For example, 160 × 100 mm at 300 DPI gives about 1890 × 1181 px, with the same SVG/PDF page geometry.
+
+On placement, `anchor` belongs to the new instance, `target` belongs to the canvas, current group, or an earlier instance, and `offset` shifts the alignment point:
+
+The nine anchors are `top_left`, `top_center`, `top_right`, `middle_left`, `center`, `middle_right`, `bottom_left`, `bottom_center`, and `bottom_right`. Relative targets must already exist in the same coordinate space. Later `add` calls paint over earlier ones. Each placement may set `rotation` and `opacity`; image placements can also override `size`, `fit`, and `crop` independently.
+
+### Limits and related topics
+
+[Units and dimensions](units.en.md) · [Placement and anchors](anchors.en.md) · [Groups and reuse](groups.en.md)

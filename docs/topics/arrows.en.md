@@ -1,81 +1,62 @@
 # Filled arrows
 
-<!-- walkthrough:start -->
-## Purpose and concepts
-
 Filled arrows are single closed silhouettes. Construct a material and place it with add. arrow() is straight; independent constructors such as arrow.arc() share paints, borders and effects.
-
-## Minimal complete example
-
-Run this file directly with `laymesh validate` or `laymesh render`; it contains its own canvas and required definitions.
 
 <!-- example:examples/manual/arrow.lay -->
 
-## Composition
+```lay
+page=canvas(size=(85mm,70mm),background="#ffffff")
+a=page.add(arrow(length=50mm,shaft_width=(2mm,5mm),fill="#087f8c"),offset=(10mm,10mm))
+page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
+centerline_length = a.centerline.length
+```
+
+![arrow.lay preview](../../site/media/manual-arrow-960.webp)
+
+Source · [arrow.lay](../../examples/manual/arrow.lay)
+
+<!-- /example -->
 
 Arc and custom-path arrows append centered triangular heads along shaft endpoint tangents. Custom paths retain the complete curve; arcs reserve head angles within the total sweep. Connect final tips or unheaded ends using start/end in add; shaft_width interpolates along shaft arclength.
 
 <!-- example:examples/gallery/shapes/arrows.lay -->
 
-## Common errors and limits
+```lay
+page=canvas(size=(240mm,160mm),background="#f4f7fc")
+style {
+  text { font-family:"DejaVu Sans"; font-size:10pt; color:#24324b; }
+  arrow { fill:#087f8c; border-color:#ffffff; border-width:0.45mm; }
+  arrow.orange { fill:#ee784b; }
+}
+page.add(text("Filled arrows",font_size=23pt,font_weight=700),offset=(10,8))
+page.add(text("One silhouette. Reusable materials. Independent shaft and heads.",font_size=10pt),offset=(10,20))
+for x in [8,86,164] { for y in [30,88] {
+  page.add(rect(size=(68,52),fill="#ffffff",border_radius=3mm),offset=(x,y))
+}}
+page.add(text("arrow()",font_weight=700),offset=(12,34))
+page.add(arrow(length=55,shaft_width=5,head_size=(11,13)),offset=(14,45))
+page.add(arrow(length=55,shaft_width=3,heads=both,head_size=(9,9),class="orange"),offset=(14,65))
+page.add(text("arrow.arc()",font_weight=700),offset=(90,34))
+page.add(arrow.arc(radius=15,start_angle=160deg,sweep_angle=250deg,shaft_width=4,head_size=(8,10)),offset=(100,44))
+page.add(text("arrow.bent()",font_weight=700),offset=(168,34))
+page.add(arrow.bent(span=(43,24),corner_radius=8,shaft_width=4,head_size=(9,11),class="orange"),offset=(176,45))
+page.add(text("arrow.uturn()",font_weight=700),offset=(12,92))
+page.add(arrow.uturn(span=(39,25),corner_radius=9,shaft_width=4,heads=both,head_size=(8,10)),offset=(22,103))
+page.add(text("arrow.chevron()",font_weight=700),offset=(90,92))
+page.add(arrow.chevron(length=54,shaft_width=(5,8),head_size=(14,17),notch_depth=5,class="orange"),offset=(93,110))
+page.add(text("arrow.path()",font_weight=700),offset=(168,92))
+curve=path(commands=[move_to(0,20),cubic_to(18,20,10,0,28,0),cubic_to(44,0,36,20,54,20)])
+page.add(arrow.path(path=curve,shaft_width=[(0,2mm),(0.5,6mm),(1,3mm)],head_size=(8,10)),offset=(168,105))
+page.add(text("All arrows use fill, border_* and effects. Shape paths and centerlines remain separate."),offset=(10,149))
+```
+
+![arrows.lay preview](../../site/media/gallery-shapes-arrows-960.webp)
+
+Source · [arrows.lay](../../examples/gallery/shapes/arrows.lay)
+
+<!-- /example -->
 
 Radius, total sweep, head dimensions and endpoint distance must agree. Missing positive shaft solutions, coincident endpoints, full-circle sweeps, invalid widths and self-intersections error. centerline includes head axes; path is the closed outline.
-
-## Individual functions
-
-### arrow
-
-Create a reusable filled straight arrow. Connect anchors using start/end in add, and style with fill, border_* and effects.
-
-Returns: Reusable filled arrow material.
-
-[Minimal complete source](../../examples/manual/arrow.lay) · [Composition source](../../examples/gallery/shapes/arrows.lay) · [All parameters](interface-reference.en.md#arrow)
-
-### arrow-arc
-
-Append straight triangular heads along an arc shaft’s endpoint tangents. The total sweep includes heads; connections solve for the complete endpoints.
-
-Returns: Reusable filled arrow material.
-
-[Minimal complete source](../../examples/manual/arrow-arc.lay) · [Composition source](../../examples/gallery/shapes/arrows.lay) · [All parameters](interface-reference.en.md#arrow-arc)
-
-### arrow-bent
-
-Create an L-shaped arrow with centerline span and corner radius, optionally connected between anchors.
-
-Returns: Reusable filled arrow material.
-
-[Minimal complete source](../../examples/manual/arrow-bent.lay) · [Composition source](../../examples/gallery/shapes/arrows.lay) · [All parameters](interface-reference.en.md#arrow-bent)
-
-### arrow-uturn
-
-Create a U-turn arrow. Endpoint connections transform its centerline while retaining physical shaft and head dimensions.
-
-Returns: Reusable filled arrow material.
-
-[Minimal complete source](../../examples/manual/arrow-uturn.lay) · [Composition source](../../examples/gallery/shapes/arrows.lay) · [All parameters](interface-reference.en.md#arrow-uturn)
-
-### arrow-chevron
-
-Create a single-headed notched arrow whose tail and shaft share one continuous closed silhouette.
-
-Returns: Reusable filled arrow material.
-
-[Minimal complete source](../../examples/manual/arrow-chevron.lay) · [Composition source](../../examples/gallery/shapes/arrows.lay) · [All parameters](interface-reference.en.md#arrow-chevron)
-
-### arrow-path
-
-Preserve a complete custom open path as the shaft and append straight triangular heads along its outward endpoint tangents; supports variable width and independent head sizes.
-
-Returns: Reusable filled arrow material.
-
-Required inputs: `path`.
-
-[Minimal complete source](../../examples/manual/arrow-path.lay) · [Composition source](../../examples/gallery/shapes/arrows.lay) · [All parameters](interface-reference.en.md#arrow-path)
-
-<!-- walkthrough:end -->
-
-## Detailed behavior and further examples
 
 ## Geometry and placement
 
@@ -110,7 +91,9 @@ Connections retain `start_offset/end_offset`, per-end `*_offset_space`, and over
 
 Short paths, undefined cusp directions, invalid widths and self-intersecting silhouettes produce diagnostics. The engine does not shrink heads or change specified widths to conceal invalid geometry.
 
-## centerline
+<a id="centerline"></a>
+
+## Points on the arrow centerline
 
 Instance `.start/.end` are logical endpoints. `.centerline` retains the open generating path and supports existing path queries such as `.at(fraction=0.5)`, `.segments`, `.length` and tangents. For arcs and custom paths, centerline includes the shaft and appended straight head axes. Its length includes the head lengths, and its endpoint tangents agree with the final tips. Custom-path source curves are preserved; a start head shifts their segment indices by one, and an end head adds the last segment. Source segments do not become render samples. `.path` is the closed shape outline, `.ink` its painted region, and `.bounds` its layout frame.
 
@@ -121,6 +104,25 @@ The [anchor example](../../examples/gallery/shapes/arrow-connections.lay) positi
 All templates share the `arrow` type selector. `arrow.demo` selects arrows with class `demo`; it does not name a constructor. Styles include `shaft-width`, `heads`, `head-size`, `start-head-size`, `end-head-size`, and existing paints, borders and effects. Size pairs can use `8mm 10mm`; width stops use the list syntax.
 
 <!-- example:examples/manual/arrow-style.lay -->
+
+```lay
+page=canvas(size=(100mm,65mm),background="#eef3f9")
+style {
+ arrow.demo {
+  fill:#087f8c; border-color:#ffffff; border-width:0.5mm;
+  shaft-width:[(0,2mm),(0.5,5mm),(1,3mm)]; heads:both;
+  head-size:8mm 9mm; start-head-size:7mm 8mm; end-head-size:9mm 10mm;
+  effects:[shadow(blur=1mm,offset=(1mm,1mm))];
+ }
+}
+page.add(arrow(length=75mm,class="demo"),offset=(10mm,25mm))
+```
+
+![arrow-style.lay preview](../../site/media/manual-arrow-style-960.webp)
+
+Source · [arrow-style.lay](../../examples/manual/arrow-style.lay)
+
+<!-- /example -->
 
 ## Export and compatibility
 

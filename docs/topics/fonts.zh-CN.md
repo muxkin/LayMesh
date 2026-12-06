@@ -1,51 +1,45 @@
 # 正文字体与 Page 预览
 
-<!-- walkthrough:start -->
-## 用途与概念
-
 text 的字号是物理尺寸。宽度约束触发换行，spans 可在同一段中设置不同颜色、字体、字重或公式。文字的度量决定布局框，而不会提供字形轮廓锚点。
-
-## 最小完整示例
-
-此文件包含画布及必要定义，可直接运行 `laymesh validate` 或 `laymesh render`，不依赖前文未声明的变量。
 
 <!-- example:examples/manual/text.lay -->
 
-## 组合用法
+```lay
+# Minimal complete example: text
+page=canvas(size=(100mm,75mm),background="#ffffff")
+page.add(text("Wrapping preserves physical type size.",size=(45mm,auto),font_size=12pt),offset=(8mm,8mm))
+```
+
+![text.lay 渲染结果](../../site/media/manual-text-960.webp)
+
+源码 · [text.lay](../../examples/manual/text.lay)
+
+<!-- /example -->
 
 复用 text 素材时可给不同实例设置宽度，让每个实例独立换行。font_family 使用名称、字体文件路径或有序回退列表；跨机器复现时随作品保存字体。
 
 <!-- example:examples/gallery/typography/font.lay -->
 
-## 常见错误与限制
+```lay
+# Gallery: typography / font
+page = canvas(name="Embedded font", size=(120 mm, 80 mm), background="#f7f9fc")
+font = ["DejaVu Sans", "Noto Sans CJK SC"]
+heading = text(content="Embedded font", font_family=font, font_size=14 pt, color="#203864")
+page.add(heading, target=page.top_left, offset=(7 mm, 5 mm))
+# BEGIN DEMO
+label = text(content="Signal 信号: fonts in priority order", font_family=font,
+             font_size=13 pt, color="#087f8c")
+page.add(label, target=page.top_left, offset=(9 mm, 34 mm))
+# END DEMO
+```
+
+![font.lay 渲染结果](../../site/media/gallery-typography-font-960.webp)
+
+源码 · [font.lay](../../examples/gallery/typography/font.lay)
+
+<!-- /example -->
 
 font_weight 是 100–900 的整数。缺字产生 W_FONT 并显示度量后的方框；普通系统字体不随文档打包。font_style 的固定选项仍可写 normal/italic 或对应字符串。
-
-## 逐项功能说明
-
-### text
-
-创建文字素材，自动识别普通字符串中的行内公式；可设置字体回退、字号、颜色与底框。size 可限定换行宽度，原始字符串关闭自动公式解析。
-
-返回：可重复放置的文字素材。
-
-必需输入：`content / spans`.
-
-[最小完整源码](../../examples/manual/text.lay) · [组合源码](../../examples/gallery/typography/font.lay) · [全部参数](interface-reference.zh-CN.md#text)
-
-### span
-
-定义 text(spans=[...]) 内的一段文字及局部字体或颜色覆盖。span 本身不是可以独立放置的素材。
-
-返回：value
-
-必需输入：`content`.
-
-[最小完整源码](../../examples/manual/span.lay) · [组合源码](../../examples/gallery/typography/inline-formula.lay) · [全部参数](interface-reference.zh-CN.md#span)
-
-<!-- walkthrough:end -->
-
-## 详细行为与补充示例
 
 `font_family` 接受系统字体族名、用户字体文件路径或按优先顺序排列的列表。文件支持 TTF、OTF、TTC 和 OTC；集合字体使用 `文件路径#字面名称`。相对路径以定义资源的 `.lay` 模块为准。省略该参数时由系统解析默认 sans-serif 字体。
 

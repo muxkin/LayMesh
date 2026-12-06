@@ -2,9 +2,28 @@
 
 视频像图片一样用 `add` 放置，音频没有版面几何。`play` 绑定播放规则；只定义或放置素材不会自动开始播放。
 
-## video
+<a id="video"></a>
+
+<!-- example:examples/media/first.lay -->
 
 ```lay
+p=canvas(size=(100mm,65mm),background="#f4f5f7")
+v=p.add(video(src="demo.mp4"),size=(80mm,45mm),offset=(10mm,5mm))
+p.add(text("Video + audio",font_size=4mm),offset=(10mm,55mm))
+p.play(v)
+p.play(audio(src="music.wav"),loop=true,volume=0.2)
+s=p.step(duration=3s,hold=0s,start="after-previous")
+```
+
+![first.lay 渲染结果](../../site/media/media-first-960.webp)
+
+源码 · [first.lay](../../examples/media/first.lay) · 依赖 · [demo.mp4](../../examples/media/demo.mp4), [music.wav](../../examples/media/music.wav)
+
+<!-- /example -->
+
+## 放置与控制视频
+
+```lay fragment
 p = canvas(size=(100mm,60mm))
 v = p.add(video(src="demo.mp4"),size=(80mm,45mm),offset=(10mm,5mm))
 p.play(v)
@@ -16,18 +35,22 @@ VS Code 预览、窗口／全屏放映及离线 HTML 共用视频控件：播放
 
 独立操作只影响当前视频和原声，不启动其他音轨，不推进步骤，也不改变页面时钟。拖动结束后恢复拖动前的播放状态。手动操作后，本次页面访问的自动启动规则不再覆盖该视频的播放状态；翻页后重置。全局暂停、菜单及后台暂停仍统一管理媒体。控件随缩放、平移和动画变换定位，隐藏或离屏的视频不显示控件。
 
-## audio
+<a id="audio"></a>
 
-```lay
+## 页面与文档音轨
+
+```lay fragment
 s = p.step(duration=3s,hold=0s)
 s.play(audio(src="narration.mp3"),delay=200ms,volume=0.8)
 ```
 
-## play
+<a id="play"></a>
+
+## 播放时间与裁剪
 
 `.laydoc` 的背景音乐跨页连续播放；页内视频、配音或音效离开页面就停止。
 
-```lay
+```lay fragment
 d = document(name="演示")
 d.play(audio(src="music.wav"),loop=true,volume=0.2)
 d.add(page(src="first.lay"))
@@ -48,7 +71,7 @@ MP4 包含视频画面、视频原声、页面音轨和背景音乐。时间定�
 
 点击视频需要单独的导出开始时间：
 
-```lay
+```lay fragment
 p.play(v,trigger="click",export_start=2s,trim_start=500ms,trim_end=3s)
 ```
 

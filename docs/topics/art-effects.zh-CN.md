@@ -2,33 +2,74 @@
 
 所有装饰默认关闭。`border_*` 控制布局外框；`text_stroke_*` 沿实际字形描边。字体继续由用户提供，并遵守原有嵌入许可检查。
 
-<!-- example:examples/effects/art-text.lay -->
+<!-- example:examples/effects/art-text.lay static -->
+
+```lay
+page=canvas(size=(180mm,150mm),background="#f3f5f9")
+font="DejaVu Sans"
+paint=linear_gradient(stops=[(0,"#ea366d"),(1,"#365de6")],start=(0,0),end=(1,0))
+page.add(text("LayMesh 0.4.0",font_family=font,font_size=30pt,font_weight=700,text_fill=paint,text_stroke_color="#ffffff",text_stroke_width=0.7pt,extrude=text_extrude(depth=1.4mm,angle=45deg,color="#213864"),effects=[shadow(blur=0.8mm,offset=(1mm,2mm))]),offset=(10mm,8mm))
+route=path(commands=[move_to(0mm,12mm),cubic_to(35mm,0mm,95mm,0mm,130mm,12mm)])
+page.add(text("Text follows a curved path",font_family=font,font_size=17pt,path=text_path(route,align="center"),color="#3255b7"),offset=(20mm,32mm))
+page.add(text("ARC LETTERS",font_family=font,font_size=25pt,font_weight=700,warp=text_warp("arc",angle=55deg),text_fill=paint),offset=(30mm,62mm))
+page.add(text("Wave and glow",font_family=font,font_size=23pt,warp=text_warp("wave",amplitude=2mm,wavelength=30mm),color="#213864",effects=[glow(color="#4a8eff",blur=0.7mm,spread=0.2mm)]),offset=(25mm,88mm))
+page.add(text("PERSPECTIVE",font_family=font,font_size=26pt,font_weight=700,warp=text_warp("perspective",corners=[(0mm,2mm),(85mm,0mm),(75mm,12mm),(8mm,9mm)]),text_fill=paint,extrude=text_extrude(depth=1mm,color="#324165")),offset=(35mm,113mm))
+```
+
+![art-text.lay 渲染结果](../../site/media/effects-art-text-960.webp)
+
+源码 · [art-text.lay](../../examples/effects/art-text.lay)
+
+<!-- /example -->
 
 ## Glyph paint
 
 `text_fill` 支持颜色、线性和径向渐变等已有填充。渐变覆盖整段变形文字，不在每个字形上重新开始。`text_stroke_color` 与 `text_stroke_width` 设置居中的实线字形描边，裸线宽使用 pt。未设置 `text_fill` 时沿用 `color`；`span` 可分别覆盖字形填充和描边。
 
-## text_path
+<a id="text_path"></a>
+
+## 沿路径排字
 
 `path=text_path(route,start=0mm,align="center",reverse=false)` 沿本地单条开放路径排字，支持 `path`、`line`、`polyline` 和 `arc` 素材。字形中心按弧长定位，并随切线旋转；保留字形塑形、字距与字体回退。负起始距离、路径长度不足、多子路径、闭合或零长度路径及多行文字均报错。行内公式支持变形和挤出，本版本不支持沿路径排公式。
 
-## text_warp
+<a id="text_warp"></a>
+
+## 字形弯曲
 
 `warp=text_warp("arc",angle=45deg)` 生成正向弧形字。`text_warp("wave",amplitude=2mm,wavelength=20mm,phase=0deg)` 按正弦曲线移动基线。`text_warp("perspective",corners=[(0mm,0mm),(60mm,2mm),(55mm,15mm),(5mm,12mm)])` 进行四角透视映射，角点顺序为左上、右上、右下、左下；退化、自交或非凸四边形报错。非线性变形生成矢量轮廓，源轮廓细分容差为 0.002 mm。
 
-## text_extrude
+<a id="text_extrude"></a>
+
+## 文字挤出
 
 `extrude=text_extrude(depth=1mm,angle=45deg,color="#555555")` 生成矢量背面和沿边扫掠的侧面，可控制深度、方向与侧面颜色。采用二维矢量挤出，不包含三维相机或光照。处理顺序固定为排版、路径定位、整体变形、挤出、描边和效果。
 
-## shadow
+<a id="shadow"></a>
+
+## 对象投影
 
 `effects=[shadow(color="#000000",opacity=0.5,blur=1mm,spread=0mm,offset=(1mm,1mm),mode="outer",target="content")]` 根据可见内容的 Alpha 轮廓生成阴影，包括透明图片的实际轮廓。`blur` 是高斯标准差，`spread` 是非负扩散半径；偏移沿局部坐标，x 向右、y 向下。`mode="inner"` 把阴影限制在主体内部。颜色 Alpha 与效果透明度相乘。
 
-## glow
+<a id="glow"></a>
+
+## 外发光
 
 `glow(color="#ffffff",opacity=1,blur=1mm,spread=0mm,mode="outer",target="content")` 与阴影共享参数，但没有偏移。外效果位于主体后方，内效果位于主体前方，各层内按列表顺序绘制；效果依据主体 Alpha 独立生成，不串联前一个效果。`target="object"` 包含底框与背景，默认 `content` 排除底框。组的内容包含子对象；组缩放和旋转同步作用于效果。
 
-<!-- example:examples/effects/shadow-glow.lay -->
+<!-- example:examples/effects/shadow-glow.lay static -->
+
+```lay
+page=canvas(size=(150mm,95mm),background="#202936")
+page.add(rect(size=(35mm,25mm),border_radius=4mm,fill="#3782d6",effects=[shadow(blur=2mm,offset=(2mm,3mm)),glow(color="#59b7ff",blur=1mm,spread=0.5mm)]),offset=(12mm,15mm))
+page.add(ellipse(size=(35mm,25mm),fill="#eb6d9b",effects=[shadow(mode="inner",blur=2mm,offset=(2mm,2mm),opacity=0.8),glow(mode="inner",color="#ffe9f2",blur=1mm)]),offset=(58mm,15mm))
+page.add(text("Mixed effects",font_family="DejaVu Sans",font_size=25pt,color="#f6f6f6",effects=[glow(color="#8d6cff",blur=1mm),shadow(blur=0.5mm,offset=(1mm,1mm))]),offset=(18mm,59mm))
+```
+
+![shadow-glow.lay 渲染结果](../../site/media/effects-shadow-glow-960.webp)
+
+源码 · [shadow-glow.lay](../../examples/effects/shadow-glow.lay)
+
+<!-- /example -->
 
 ## LCSS decorations
 
@@ -61,19 +102,47 @@ LCSS 支持 `text-fill`、`text-stroke-color`、`text-stroke-width`、`effects`�
 
 [三库卡片与艺术字海报](style-animation-examples.zh-CN.md)展示主题、布局、关键帧和步骤如何一起使用，并提供已有复杂仪表板场景的完整源码。
 
-## reflection
+<a id="reflection"></a>
+
+## 倒影
 
 `reflection(distance=1mm,length=0.5,opacity=0.4,fade=1,blur=0mm,target="content")` 把投影后的主体沿其底边向下镜像。`distance` 是与底边的间隔；`length` 是保留的主体高度比例（0–1，不压缩倒影）；`opacity` 是上端透明度；下端透明度为 `opacity*(1-fade)`。`blur` 是高斯标准差。倒影不再复制阴影、发光或其他倒影。
 
-<!-- example:examples/manual/reflection.lay -->
+<!-- example:examples/manual/reflection.lay static -->
 
-## soft_edge
+```lay
+p=canvas(size=(70mm,60mm),background="#ffffff")
+p.add(rect(size=(30mm,16mm),fill="#3c91b5",effects=[reflection(distance=2mm,length=0.7,opacity=0.5,fade=1,blur=0.3mm)]),offset=(15mm,10mm))
+```
+
+![reflection.lay 渲染结果](../../site/media/manual-reflection-960.webp)
+
+源码 · [reflection.lay](../../examples/manual/reflection.lay)
+
+<!-- /example -->
+
+<a id="soft_edge"></a>
+
+## 柔化边缘
 
 `soft_edge(radius=1mm,target="content")` 在实际可见 Alpha 轮廓上向内柔化，包括字形孔洞、透明图片边缘和三维投影。它不模糊主体颜色，不增加可见范围；0 半径等同关闭。多个柔边取最大半径。柔边始终先作用于主体，阴影、发光和倒影随后独立生成；列表顺序仅决定同类前／后装饰层的叠放。
 
-<!-- example:examples/manual/soft_edge.lay -->
+<!-- example:examples/manual/soft_edge.lay static -->
 
-## three_d
+```lay
+p=canvas(size=(70mm,60mm),background="#ffffff")
+p.add(ellipse(size=(32mm,25mm),fill="#a665ab",effects=[soft_edge(radius=2mm),shadow(blur=1mm)]),offset=(16mm,12mm))
+```
+
+![soft_edge.lay 渲染结果](../../site/media/manual-soft_edge-960.webp)
+
+源码 · [soft_edge.lay](../../examples/manual/soft_edge.lay)
+
+<!-- /example -->
+
+<a id="three_d"></a>
+
+## 对象级三维效果
 
 `three_d=three_d(...)` 适用于形状、文字、公式和图片，也可在 `add` 时覆盖。默认厚度 2 mm、XYZ 旋转为零、无斜面、正交投影、哑光材质及左上方白光；不设置该参数时完全沿用二维绘制。前后面和侧面保留孔洞，描边参与轮廓。图片使用裁剪和圆角后的平板轮廓，原图作为纹理；透明区域保留 Alpha。
 
@@ -87,7 +156,18 @@ LCSS 支持 `text-fill`、`text-stroke-color`、`text-stroke-width`、`effects`�
 | `light_direction` | 指向光源的非零向量，默认 `(-1,-1,2)`；X 向右、Y 向下、Z 朝观察者 |
 | `light_color`、`intensity`、`ambient` | 默认 `"#ffffff"`、`1`、`0.25`；强度非负，环境光比例 0–1 |
 
-<!-- example:examples/manual/three_d.lay -->
+<!-- example:examples/manual/three_d.lay static -->
+
+```lay
+p=canvas(size=(70mm,60mm),background="#ffffff")
+p.add(rect(size=(30mm,20mm),fill="#dcad66",three_d=three_d(depth=5mm,rotation=(20deg,-30deg,0deg),bevel_top=(2mm,1mm),bevel_bottom=(1mm,0.5mm),material="metal"),effects=[soft_edge(radius=0.15mm),reflection(distance=1mm,length=0.6)]),offset=(18mm,12mm))
+```
+
+![three_d.lay 渲染结果](../../site/media/manual-three_d-960.webp)
+
+源码 · [three_d.lay](../../examples/manual/three_d.lay)
+
+<!-- /example -->
 
 组可以包含多个独立三维对象；不支持把整个组、图表或视频变为统一三维场景。对象内部用深度缓冲解决遮挡，不同对象继续按页面图层顺序合成。没有跨对象投影、折射或全局光照；`text_extrude()` 的二维矢量语义保持兼容。退化轮廓、穿过物体的相机和会破坏孔洞／边缘的斜面明确报错；遇到窄笔画应减小斜面宽度。
 
@@ -109,4 +189,4 @@ Python 接口直接使用相同源码：`render_source(source, output="effects.p
 
 类别参考 [Microsoft 的形状效果说明](https://support.microsoft.com/en-us/office/graphics-visuals/add-a-fill-or-effect-to-a-shape-or-text-box)，不保证 PowerPoint 逐像素一致；LayMesh 允许在三维投影后继续应用柔边。
 
-[本次可复现验证记录](../benchmarks/object-effects-2026-10-19/README.zh-CN.md)。
+[本次可复现验证记录](https://github.com/muxkin/LayMesh/blob/v0.8.2/docs/benchmarks/object-effects-2026-10-19/README.zh-CN.md)。

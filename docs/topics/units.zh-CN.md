@@ -1,31 +1,56 @@
 # 单位与尺寸
 
-<!-- walkthrough:start -->
-## 用途与概念
-
 几何裸值采用 canvas.unit，初始为 mm；字号和线宽裸值采用 pt。显式单位最便于阅读和跨主题复现。布局 px 使用 layout_dpi，位图输出 DPI 则决定最终像素数。
-
-## 最小完整示例
-
-此文件包含画布及必要定义，可直接运行 `laymesh validate` 或 `laymesh render`，不依赖前文未声明的变量。
 
 <!-- example:examples/manual/line.lay -->
 
-## 组合用法
+```lay
+# Minimal complete example: line
+page=canvas(size=(100mm,75mm),background="#ffffff")
+page.add(line(length=55mm,angle=20deg,start_cap=round,end_head=head(shape=triangle,size=(6mm,5mm)),line_width=2mm),offset=(12mm,15mm))
+# Geometry-free material: its endpoints are supplied when placed.
+wire=line(line_color="#087f8c",end_head=head(shape=open))
+a=page.add(rect(size=(18mm,10mm),fill="#e0f1ef"),offset=(10mm,50mm))
+b=page.add(rect(size=(18mm,10mm),fill="#e0f1ef"),offset=(70mm,55mm))
+page.add(wire,start=a.middle_right,end=b.middle_left,start_offset=(2mm,0mm),end_offset=(-2mm,0mm))
+```
+
+![line.lay 渲染结果](../../site/media/manual-line-960.webp)
+
+源码 · [line.lay](../../examples/manual/line.lay)
+
+<!-- /example -->
 
 长度乘无单位数仍是长度；两个同类长度相除得到比例。size=(40mm,auto) 常用于图片保留比例与文本自然高度，是否支持 auto 由素材决定。
 
 <!-- example:examples/gallery/positioning/dependent-size.lay -->
 
-## 常见错误与限制
+```lay
+# Gallery: positioning / dependent-size
+page = canvas(name="Size moves followers", size=(120 mm, 80 mm), background="#f7f9fc")
+font = "DejaVu Sans"
+heading = text(content="Size moves followers", font_family=font, font_size=14 pt, color="#203864")
+page.add(heading, target=page.top_left, offset=(7 mm, 5 mm))
+# BEGIN DEMO
+box = rect(size=(20 mm, 23 mm), fill="#087f8c")
+first = page.add(box,size=(47 mm, auto), target=page.top_left, offset=(10 mm, 28 mm))
+follower = page.add(box, target=first.top_right, offset=(6 mm, 0 mm))
+page.add(text(content="47 mm", font_family=font, font_size=9 pt, color="#ffffff"),
+         anchor=center, target=first.center)
+page.add(text(content="next", font_family=font, font_size=9 pt, color="#ffffff"),
+         anchor=center, target=follower.center)
+# END DEMO
+```
+
+![dependent-size.lay 渲染结果](../../site/media/gallery-positioning-dependent-size-960.webp)
+
+源码 · [dependent-size.lay](../../examples/gallery/positioning/dependent-size.lay)
+
+<!-- /example -->
 
 页面尺寸必须为正且不接受 auto。不能把角度与长度相加。line(angle=...) 支持 deg/rad，裸角度按度；极坐标数据角度由 angle_unit 指定。
 
-<!-- walkthrough:end -->
-
-## 详细行为与补充示例
-
-### 物理长度与标量
+## 物理长度与标量
 
 ```lay
 page = canvas(size=(150, 100), unit="mm")
@@ -41,25 +66,21 @@ page.add(panel, offset=(2cm, 35))
 
 量纲错误保持 `E_UNIT` 和运算符的源码位置。对于 `160*100/90mm`，提示说明 `mm` 属于 `90`，展示 `(160*100)/(90mm)`，并给出已验证合法的 `160mm*100/90` 和 `(160*100/90)*1mm`。其他数字或单位会生成相应建议；变量、函数等复杂表达式只提示原因与修改方向，不自动改写源码。`1+2mm` 仍不合法，`10mm/2mm` 得到无量纲数 5；将这个 5 放进采用 cm 的 size 参数时才得到 5cm。
 
-### 自动尺寸
+## 自动尺寸
 
 图片 `size=(80, auto)` 固定宽度并保持原图比例；文字使用它限定换行宽度，高度随内容计算。`page.add(plot, size=(120, 90))` 会重新排版图表；固定绘图区不随外框缩放。
 
-```lay
+```lay fragment
 photo = image(src="sample.png")
 page.add(photo, size=(2inch, auto), offset=(2cm, 35))
 ```
 
 `.width` 和 `.height` 保留为实例的只读测量值。不能再向构造器或 `add` 传入 `width=`、`height=`。
 
-### 具名区域
+## 具名区域
 
 固定绘图区使用 `plot_area=box(offset=(20, 10), size=(80, 55))`。图片裁剪使用 `crop=box(offset=(0.1, 0.1), size=(0.8, 0.8))`；裁剪数值是原图归一化坐标，仍是 0–1 的标量。
 
 [完整参数](interface-reference.zh-CN.md) · [公式](formulas.zh-CN.md) · [LCSS](lcss.zh-CN.md)
-
-## workflow
-
-本流程的完整源码与可执行验证文件列在[功能覆盖清单](feature-map.zh-CN.md)。组合使用时请遵循本页的输入条件与限制。
 
 LCSS 与动画共用这些项目单位与 `layout_dpi`，包括 `inch`、`deg/rad`、`s/ms`。CSS 还接受相对长度和带量纲的 `calc/min/max/clamp` 表达式，见[CSS 单位](lcss.zh-CN.md#css-units)。
