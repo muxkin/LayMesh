@@ -1,0 +1,197 @@
+[
+  {
+    "source": "examples/hello.lay",
+    "slug": "hello",
+    "group": "comprehensive",
+    "title": [
+      "第一张图",
+      "First figure"
+    ],
+    "description": [
+      "用矩形、文字和锚点创建简单页面。",
+      "Build a simple page with rectangles, text, and anchors."
+    ]
+  },
+  {
+    "source": "examples/basic.lay",
+    "slug": "basic",
+    "group": "comprehensive",
+    "title": [
+      "素材拼版",
+      "Image composition"
+    ],
+    "description": [
+      "一份素材定义在两个位置以不同宽度和裁剪参数复用。",
+      "Reuse one asset definition at two positions with different widths and crops."
+    ]
+  },
+  {
+    "source": "examples/functions.lay",
+    "slug": "functions",
+    "group": "comprehensive",
+    "title": [
+      "函数与控制流",
+      "Functions and control flow"
+    ],
+    "description": [
+      "用列表、单位、自定义函数和循环计算文字结果。",
+      "Use lists, units, functions, and loops to compute visible text."
+    ]
+  },
+  {
+    "source": "examples/scripted.lay",
+    "slug": "scripted",
+    "group": "comprehensive",
+    "title": [
+      "组件卡片",
+      "Component cards"
+    ],
+    "description": [
+      "导入本地组件，在循环中放置三张卡片。",
+      "Import a local component and place three cards in a loop."
+    ]
+  },
+  {
+    "source": "examples/vector.lay",
+    "slug": "vector",
+    "group": "comprehensive",
+    "title": [
+      "矢量绘制",
+      "Vector drawing"
+    ],
+    "description": [
+      "集中展示路径、渐变、镂空、虚线和轮廓融合。",
+      "Combine paths, gradients, holes, dashes, and visible-outline fusion."
+    ]
+  },
+  {
+    "source": "examples/outlines.lay",
+    "slug": "outlines",
+    "group": "comprehensive",
+    "title": [
+      "复合边框",
+      "Compound outlines"
+    ],
+    "description": [
+      "单线、双线、三线以及虚线边框可重复使用。",
+      "Reuse single, double, triple, and dashed outlines."
+    ]
+  },
+  {
+    "source": "examples/typography.lay",
+    "slug": "typography",
+    "group": "comprehensive",
+    "title": [
+      "文字与公式",
+      "Text and formulas"
+    ],
+    "description": [
+      "混合字体、彩色文字段、换行与公式排版。",
+      "Mix fonts, colored spans, wrapping, and formula layout."
+    ]
+  },
+  {
+    "source": "examples/showcase.lay",
+    "slug": "showcase",
+    "group": "comprehensive",
+    "title": [
+      "完整排版图版",
+      "Complete layout atlas"
+    ],
+    "description": [
+      "将图像、矢量、文字、组和组件组合在 16 cm 宽的单页版面。",
+      "Combine images, vectors, text, groups, and components in a 16 cm wide page."
+    ]
+  },
+  {
+    "source": "examples/gallery/notebook/vector.lay",
+    "slug": "vector",
+    "group": "notebook",
+    "title": [
+      "Matplotlib 矢量曲线",
+      "Matplotlib vector curves"
+    ],
+    "description": [
+      "将 Matplotlib 正弦和余弦曲线保存为 SVG，再在独立的 Lay 页面中添加图注。",
+      "Save Matplotlib sine and cosine curves as an SVG asset, then place a caption on the Lay page."
+    ]
+  },
+  {
+    "source": "examples/gallery/notebook/heatmap.lay",
+    "slug": "heatmap",
+    "group": "notebook",
+    "title": [
+      "Matplotlib 栅格热图",
+      "Matplotlib raster heatmap"
+    ],
+    "description": [
+      "以 240 DPI 保存含 imshow 的图像素材，再用 LayMesh 指定整页的物理尺寸和导出 DPI。",
+      "Store the imshow asset at 240 DPI, then use LayMesh to control page dimensions and final render resolution."
+    ]
+  },
+  {
+    "source": "examples/recipes/multipanel/figure.lay",
+    "slug": "recipe-multipanel",
+    "group": "comprehensive",
+    "title": [
+      "双栏四面板图",
+      "Four panels at double-column width"
+    ],
+    "description": [
+      "将 CSV 中四组时间序列放在同样大小的数据矩形内，按绘图区锚点对齐。",
+      "Align four CSV time series by their data-area anchors inside equal-sized plot rectangles."
+    ]
+  },
+  {
+    "source": "examples/recipes/microscopy/figure.lay",
+    "slug": "recipe-microscopy",
+    "group": "comprehensive",
+    "title": [
+      "显微图与局部放大",
+      "Microscopy field and detail"
+    ],
+    "description": [
+      "在一幅合成显微图上标出取景区，分别由源图像素间距计算全图与放大图的矢量标尺。",
+      "Outline a region on a synthetic micrograph and compute vector scale bars from source-pixel spacing for both views."
+    ]
+  },
+  {
+    "source": "examples/recipes/schematic/figure.lay",
+    "slug": "recipe-schematic",
+    "group": "comprehensive",
+    "title": [
+      "扩散通量示意图",
+      "Diffusive flux diagram"
+    ],
+    "description": [
+      "让箭头跟随两个浓度区的相对位置，用矢量公式说明通量的方向。",
+      "Attach an arrow to two concentration reservoirs and show the flux direction alongside a typeset equation."
+    ]
+  },
+  {
+    "source": "examples/recipes/python-data/figure.lay",
+    "slug": "recipe-python-data",
+    "group": "comprehensive",
+    "title": [
+      "重复测量的均值与标准差",
+      "Mean and SD of replicate measurements"
+    ],
+    "description": [
+      "用 pandas 和 NumPy 汇总每个时间点的三个示例值，保存可独立渲染的图版及数组。",
+      "Summarize three illustrative replicates per time point with pandas and NumPy and save the standalone figure and arrays."
+    ]
+  },
+  {
+    "source": "examples/recipes/deck/briefing.laydoc",
+    "slug": "recipe-deck",
+    "group": "comprehensive",
+    "title": [
+      "组会双页报告",
+      "Two-slide research briefing"
+    ],
+    "description": [
+      "用 .laydoc 组织研究问题和示例浓度曲线，两页保持相同的 16:9 比例。",
+      "A .laydoc orders a research question and an illustrative concentration profile on matching 16:9 pages."
+    ]
+  }
+]

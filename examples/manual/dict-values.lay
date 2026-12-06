@@ -1,0 +1,5 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+samples = {"A": 7, "B": 12}
+counts = samples.values()
+caption = f"Total: {counts[0] + counts[1]}"
+page.add(text(caption, font_size=12 pt), offset=(5 mm, 6 mm))

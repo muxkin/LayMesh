@@ -1,7 +1,8 @@
-# Public parameters and examples
+# Public API reference
 
-The shared registry supplies runtime options, parameter completion, hover, signature help and this reference. Every function below has a runnable minimal source and a composition source. See the [feature map](feature-map.en.md) for complete coverage.
+The compiler, completions and language-server hover use the same API registry. Follow each example link for a runnable program.
 
+<!-- api-filter -->
 
 ## Predefined string variables
 
@@ -129,7 +130,11 @@ Names below are ordinary string variables, available without declarations. User 
 | `wave` | `string` | `"wave"` |
 | `perspective` | `string` | `"perspective"` |
 
-## document
+<section class="api-entry" data-search="document Create a .laydoc document; doc.add(page) determines page order. name transition">
+
+<a id="document"></a>
+
+## `document`
 
 Create a .laydoc document; doc.add(page) determines page order.
 
@@ -140,26 +145,15 @@ Returns: Create a .laydoc document; doc.add(page) determines page order.
 | `name` | string | Document name | "Untitled" |
 | `transition` | transition\|string | Entering transition; page overrides document default, none disables, omitted inherits LCSS | — |
 
-### Minimal complete example
+Runnable example · [document.laydoc](../../examples/manual/document.laydoc)
 
-```lay
-# Each page remains an ordinary, independently renderable .lay file.
-doc = document(name="LayMesh multi-page report")
-pages = [
-    page(src="./pages/cover.lay", id="cover", name="封面 / Cover"),
-    page(src="./pages/results.lay", id="results", name="结果 / Results"),
-    page(src="./pages/summary.lay", id="summary", name="总结 / Summary"),
-]
+</section>
 
-# Move entries in the list to reorder the document.
-for p in pages {
-    doc.add(p)
-}
-```
+<section class="api-entry" data-search="page Reference an independent .lay page; compilation and asset paths belong to that page. src id name transition">
 
-[Concepts and common errors](documents.en.md#document) · [Composition source](../../examples/document/report.laydoc)
+<a id="page"></a>
 
-## page
+## `page`
 
 Reference an independent .lay page; compilation and asset paths belong to that page.
 
@@ -174,26 +168,15 @@ Required: `src`.
 | `name` | string | Display name; defaults to id | — |
 | `transition` | transition\|string | Entering transition; page overrides document default, none disables, omitted inherits LCSS | — |
 
-### Minimal complete example
+Runnable example · [page.laydoc](../../examples/manual/page.laydoc)
 
-```lay
-# Each page remains an ordinary, independently renderable .lay file.
-doc = document(name="LayMesh multi-page report")
-pages = [
-    page(src="./pages/cover.lay", id="cover", name="封面 / Cover"),
-    page(src="./pages/results.lay", id="results", name="结果 / Results"),
-    page(src="./pages/summary.lay", id="summary", name="总结 / Summary"),
-]
+</section>
 
-# Move entries in the list to reorder the document.
-for p in pages {
-    doc.add(p)
-}
-```
+<section class="api-entry" data-search="transition Configure a GL Transitions page transition; texture paths are relative to this declaration. name duration easing params textures">
 
-[Concepts and common errors](documents.en.md#page) · [Composition source](../../examples/document/report.laydoc)
+<a id="transition"></a>
 
-## transition
+## `transition`
 
 Configure a GL Transitions page transition; texture paths are relative to this declaration.
 
@@ -209,24 +192,15 @@ Required: `name`.
 | `params` | dict | Effect parameters in kebab-case | {} |
 | `textures` | dict | Extra texture relative paths | {} |
 
-### Minimal complete example
+Runnable example · [transition.laydoc](../../examples/manual/transition.laydoc)
 
-```lay
-doc = document(
-    name="GL Transitions · Page turns",
-    transition=transition(name="InvertedPageCurl", duration=700ms, easing="ease-in-out")
-)
-doc.add(page(src="pages/start.lay", id="start", name="Start"))
-doc.add(page(src="pages/curl.lay", id="curl", name="Page curl"))
-doc.add(page(src="pages/cube.lay", id="cube", name="Cube",
-    transition=transition(name="cube", params={"persp":0.6})))
-doc.add(page(src="pages/mask.lay", id="mask", name="Texture reveal",
-    transition=transition(name="luma", textures={"luma":"assets/mask.png"})))
-```
+</section>
 
-[Concepts and common errors](page-transitions.en.md#transition) · [Composition source](../../examples/animation/transitions/demo.laydoc)
+<section class="api-entry" data-search="document.add Append a page reference with a unique ID. Configure transitions with document/page transition parameters. page">
 
-## document.add
+<a id="document-add"></a>
+
+## `document.add`
 
 Append a page reference with a unique ID. Configure transitions with document/page transition parameters.
 
@@ -240,26 +214,15 @@ Required: `page`.
 | --- | --- | --- | --- |
 | `page` | page | Independent page reference | — |
 
-### Minimal complete example
+Runnable example · [document-add.laydoc](../../examples/manual/document-add.laydoc)
 
-```lay
-# Each page remains an ordinary, independently renderable .lay file.
-doc = document(name="LayMesh multi-page report")
-pages = [
-    page(src="./pages/cover.lay", id="cover", name="封面 / Cover"),
-    page(src="./pages/results.lay", id="results", name="结果 / Results"),
-    page(src="./pages/summary.lay", id="summary", name="总结 / Summary"),
-]
+</section>
 
-# Move entries in the list to reorder the document.
-for p in pages {
-    doc.add(p)
-}
-```
+<section class="api-entry" data-search="canvas Create a page with physical dimensions, a background and a default geometry unit. Place material with add. Unitless geometry initially uses mm; font sizes and line widths use pt. name size unit layout_dpi stylesheet class background font_family math_font math_text_fallback font_size font_weight font_style color line_height">
 
-[Concepts and common errors](documents.en.md#document-add) · [Composition source](../../examples/document/report.laydoc)
+<a id="canvas"></a>
 
-## canvas
+## `canvas`
 
 Create a page with physical dimensions, a background and a default geometry unit. Place material with add. Unitless geometry initially uses mm; font sizes and line widths use pt.
 
@@ -285,17 +248,15 @@ Required: `size`.
 | `color` | color | Text color or base series color | — |
 | `line_height` | length / pt | Text line height; unitless values are pt | 1.2 × font_size |
 
-### Minimal complete example
+Runnable example · [canvas.lay](../../examples/manual/canvas.lay)
 
-```lay
-# Minimal complete example: canvas
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(text("Physical page",font_size=12pt),offset=(5mm,5mm))
-```
+</section>
 
-[Concepts and common errors](concepts.en.md#canvas) · [Composition source](../../examples/hello.lay)
+<section class="api-entry" data-search="image Define reusable image material from a local file. add controls size, crop and contain/cover/stretch fitting; paths resolve relative to the defining file. Accepts PNG, JPEG, BMP, WebP, GIF, ICO, PNM, TGA, safe SVG, and single-page unsigned 8/16-bit grayscale/RGB TIFF with optional alpha. GIF and animated WebP use the first frame; 16-bit intensities are not stretched. src size class background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## image
+<a id="image"></a>
+
+## `image`
 
 Define reusable image material from a local file. add controls size, crop and contain/cover/stretch fitting; paths resolve relative to the defining file. Accepts PNG, JPEG, BMP, WebP, GIF, ICO, PNM, TGA, safe SVG, and single-page unsigned 8/16-bit grayscale/RGB TIFF with optional alpha. GIF and animated WebP use the first frame; 16-bit intensities are not stretched.
 
@@ -325,17 +286,15 @@ Required: `src`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [image.lay](../../examples/manual/image.lay)
 
-```lay
-# Minimal complete example: image
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(image(src="../assets/photo.png"),size=(55mm,auto),offset=(8mm,8mm))
-```
+</section>
 
-[Concepts and common errors](images.en.md#image) · [Composition source](../../examples/gallery/images/crop.lay)
+<section class="api-entry" data-search="text Create text material, recognizing inline mathematics in ordinary strings. Configure font fallback, size, color and a background box. size can constrain wrapping; raw strings disable automatic mathematics. content spans size class font_family math_font math_text_fallback font_size font_weight font_style color line_height align background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity text_fill text_stroke_color text_stroke_width path warp extrude effects three_d">
 
-## text
+<a id="text"></a>
+
+## `text`
 
 Create text material, recognizing inline mathematics in ordinary strings. Configure font fallback, size, color and a background box. size can constrain wrapping; raw strings disable automatic mathematics.
 
@@ -381,17 +340,15 @@ Required: `content / spans`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [text.lay](../../examples/manual/text.lay)
 
-```lay
-# Minimal complete example: text
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(text("Wrapping preserves physical type size.",size=(45mm,auto),font_size=12pt),offset=(8mm,8mm))
-```
+</section>
 
-[Concepts and common errors](fonts.en.md#text) · [Composition source](../../examples/gallery/typography/font.lay)
+<section class="api-entry" data-search="span Define a run inside text(spans=[...]) with local font/color overrides. A span is not independently placed material. content class font_family math_font math_text_fallback font_size font_weight font_style color text_fill text_stroke_color text_stroke_width">
 
-## span
+<a id="span"></a>
+
+## `span`
 
 Define a run inside text(spans=[...]) with local font/color overrides. A span is not independently placed material.
 
@@ -416,17 +373,15 @@ Required: `content`.
 | `text_stroke_color` | color | 字形描边颜色 / Glyph stroke color | none |
 | `text_stroke_width` | length / pt | 字形描边宽度 / Glyph stroke width | 0 |
 
-### Minimal complete example
+Runnable example · [span.lay](../../examples/manual/span.lay)
 
-```lay
-# Minimal complete example: span
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(text(spans=[span("Red ",color="#e36b70"),span("bold",font_weight=700)],font_size=12pt),offset=(8mm,8mm))
-```
+</section>
 
-[Concepts and common errors](fonts.en.md#span) · [Composition source](../../examples/gallery/typography/inline-formula.lay)
+<section class="api-entry" data-search="formula Create formula material from LaTeX without dollar delimiters, or a run in text. Raw strings preserve backslashes; style selects inline/display layout. source class font_size color math_font math_text_fallback style background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects font_family font_weight font_style three_d">
 
-## formula
+<a id="formula"></a>
+
+## `formula`
 
 Create formula material from LaTeX without dollar delimiters, or a run in text. Raw strings preserve backslashes; style selects inline/display layout.
 
@@ -463,17 +418,15 @@ Required: `source`.
 | `font_style` | "normal" \| "italic" | Normal or italic<br>`normal`: Upright font style<br>`italic`: Italic font style | 继承 / inherit |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [formula.lay](../../examples/manual/formula.lay)
 
-```lay
-# Minimal complete example: formula
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(formula(r"E=mc^2",style=display,font_size=16pt,math_font=ratex_katex),offset=(8mm,8mm))
-```
+</section>
 
-[Concepts and common errors](formulas.en.md#formula) · [Composition source](../../examples/gallery/typography/display-formula.lay)
+<section class="api-entry" data-search="rect Create a rectangle material. Set physical dimensions with size, interior paint with fill, the outline with border_*, and rounded corners with border_radius. Place it on the page with add. size class fill fill_rule background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## rect
+<a id="rect"></a>
+
+## `rect`
 
 Create a rectangle material. Set physical dimensions with size, interior paint with fill, the outline with border_*, and rounded corners with border_radius. Place it on the page with add.
 
@@ -502,17 +455,15 @@ Required: `size`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [rect.lay](../../examples/manual/rect.lay)
 
-```lay
-# Minimal complete example: rect
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(40mm,25mm),border_radius=7mm,fill="#e6f2f3",border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#rect) · [Composition source](../../examples/basic.lay)
+<section class="api-entry" data-search="ellipse Define ellipse material with size=(width,height). fill and border_* control interior and outline; layout corners need not lie on the ellipse. size class fill fill_rule border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## ellipse
+<a id="ellipse"></a>
+
+## `ellipse`
 
 Define ellipse material with size=(width,height). fill and border_* control interior and outline; layout corners need not lie on the ellipse.
 
@@ -538,17 +489,15 @@ Required: `size`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [ellipse.lay](../../examples/manual/ellipse.lay)
 
-```lay
-# Minimal complete example: ellipse
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(ellipse(size=(45mm,25mm),fill="#e6f2f3",border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#ellipse) · [Composition source](../../examples/basic.lay)
+<section class="api-entry" data-search="line Create reusable line material. Omit geometry and supply start/end in add, or define dx/dy or length/angle. Placement requires geometry; zero length requires an explicit angle. Supports independent caps and heads. length angle dx dy class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity start_head end_head start_cap end_cap effects three_d">
 
-## line
+<a id="line"></a>
+
+## `line`
 
 Create reusable line material. Omit geometry and supply start/end in add, or define dx/dy or length/angle. Placement requires geometry; zero length requires an explicit angle. Supports independent caps and heads.
 
@@ -577,22 +526,15 @@ Returns: material
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [line.lay](../../examples/manual/line.lay)
 
-```lay
-# Minimal complete example: line
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(line(length=55mm,angle=20deg,start_cap=round,end_head=head(shape=triangle,size=(6mm,5mm)),line_width=2mm),offset=(12mm,15mm))
-# Geometry-free material: its endpoints are supplied when placed.
-wire=line(line_color="#087f8c",end_head=head(shape=open))
-a=page.add(rect(size=(18mm,10mm),fill="#e0f1ef"),offset=(10mm,50mm))
-b=page.add(rect(size=(18mm,10mm),fill="#e0f1ef"),offset=(70mm,55mm))
-page.add(wire,start=a.middle_right,end=b.middle_left,start_offset=(2mm,0mm),end_offset=(-2mm,0mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#line) · [Composition source](../../examples/basic.lay)
+<section class="api-entry" data-search="group Create a reusable container with local coordinates. Populate it before placement; first placement seals contents and reuse replays internal positioning dependencies. class font_family font_size font_weight font_style color line_height background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects">
 
-## group
+<a id="group"></a>
+
+## `group`
 
 Create a reusable container with local coordinates. Populate it before placement; first placement seals contents and reuse replays internal positioning dependencies.
 
@@ -621,21 +563,15 @@ Returns: material
 | `border_opacity` | value | Independent border opacity, 0–1 | 1 |
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 
-### Minimal complete example
+Runnable example · [group.lay](../../examples/manual/group.lay)
 
-```lay
-# Minimal complete example: group
-page=canvas(size=(100mm,75mm),background="#ffffff")
-g=group()
-a=g.add(rect(size=(35mm,20mm),fill="#e6f2f3"))
-g.add(text("Reused"),target=a.center,anchor=center)
-page.add(g,offset=(8mm,8mm))
-page.add(g,offset=(55mm,38mm),rotation=15deg)
-```
+</section>
 
-[Concepts and common errors](groups.en.md#group) · [Composition source](../../examples/gallery/containers/group-reuse.lay)
+<section class="api-entry" data-search="path Define a path from original move_to/line_to/quad_to/cubic_to/arc_to/close commands. It may contain multiple subpaths; open subpaths support caps and heads. commands class fill fill_rule border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity start_head end_head start_cap end_cap effects three_d">
 
-## path
+<a id="path"></a>
+
+## `path`
 
 Define a path from original move_to/line_to/quad_to/cubic_to/arc_to/close commands. It may contain multiple subpaths; open subpaths support caps and heads.
 
@@ -665,17 +601,15 @@ Required: `commands`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [path.lay](../../examples/manual/path.lay)
 
-```lay
-# Minimal complete example: path
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,20mm),quad_to(20mm,0mm,40mm,20mm),line_to(40mm,35mm),close()],fill="#e6f2f3",border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#path) · [Composition source](../../examples/gallery/shapes/path-commands.lay)
+<section class="api-entry" data-search="polygon Define an automatically closed polygon from at least three points. Node order determines traversal; fill_rule controls self-intersecting fills. points class fill fill_rule border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## polygon
+<a id="polygon"></a>
+
+## `polygon`
 
 Define an automatically closed polygon from at least three points. Node order determines traversal; fill_rule controls self-intersecting fills.
 
@@ -701,17 +635,15 @@ Required: `points`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [polygon.lay](../../examples/manual/polygon.lay)
 
-```lay
-# Minimal complete example: polygon
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(polygon(points=[(0mm,0mm),(40mm,0mm),(30mm,30mm)],fill="#e6f2f3"),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#polygon) · [Composition source](../../examples/gallery/shapes/polygon-polyline.lay)
+<section class="api-entry" data-search="polyline Define an open polyline from at least two points. line_* controls stroke, start_head/end_head locate at logical endpoints, and line_join controls corners. points class fill fill_rule line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity start_head end_head start_cap end_cap effects three_d">
 
-## polyline
+<a id="polyline"></a>
+
+## `polyline`
 
 Define an open polyline from at least two points. line_* controls stroke, start_head/end_head locate at logical endpoints, and line_join controls corners.
 
@@ -741,17 +673,15 @@ Required: `points`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [polyline.lay](../../examples/manual/polyline.lay)
 
-```lay
-# Minimal complete example: polyline
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(polyline(points=[(0mm,20mm),(20mm,0mm),(45mm,20mm)],line_color="#087f8c",line_width=1.5mm,line_join=round),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#polyline) · [Composition source](../../examples/gallery/shapes/polygon-polyline.lay)
+<section class="api-entry" data-search="arc Define an open circular arc with radius/start/end. Page angles point right at 0 and down at 90; caps and heads are supported without closing to a sector. radius start end class fill fill_rule line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity start_head end_head start_cap end_cap effects three_d">
 
-## arc
+<a id="arc"></a>
+
+## `arc`
 
 Define an open circular arc with radius/start/end. Page angles point right at 0 and down at 90; caps and heads are supported without closing to a sector.
 
@@ -783,17 +713,15 @@ Required: `radius`, `start`, `end`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [arc.lay](../../examples/manual/arc.lay)
 
-```lay
-# Minimal complete example: arc
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(arc(radius=20mm,start=0deg,end=120deg,line_width=1mm,end_head=head(shape=open)),offset=(15mm,15mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#arc) · [Composition source](../../examples/gallery/shapes/arc-sector.lay)
+<section class="api-entry" data-search="sector Define a closed sector by radius and endpoint angles. Fill covers the region between center and arc; border_* controls the outline. radius start end class fill fill_rule border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## sector
+<a id="sector"></a>
+
+## `sector`
 
 Define a closed sector by radius and endpoint angles. Fill covers the region between center and arc; border_* controls the outline.
 
@@ -821,17 +749,15 @@ Required: `radius`, `start`, `end`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [sector.lay](../../examples/manual/sector.lay)
 
-```lay
-# Minimal complete example: sector
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(sector(radius=20mm,start=0deg,end=120deg,fill="#087f8c"),offset=(15mm,15mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#sector) · [Composition source](../../examples/gallery/shapes/arc-sector.lay)
+<section class="api-entry" data-search="star Define a closed star with point count, outer/inner radii and rotation. inner_radius must be smaller than outer_radius. points outer_radius inner_radius rotation class fill fill_rule border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## star
+<a id="star"></a>
+
+## `star`
 
 Define a closed star with point count, outer/inner radii and rotation. inner_radius must be smaller than outer_radius.
 
@@ -860,17 +786,15 @@ Required: `points`, `outer_radius`, `inner_radius`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [star.lay](../../examples/manual/star.lay)
 
-```lay
-# Minimal complete example: star
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(star(points=5,outer_radius=20mm,inner_radius=9mm,fill="#e6f2f3",border_color="#087f8c"),offset=(15mm,15mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#star) · [Composition source](../../examples/gallery/shapes/star-ring.lay)
+<section class="api-entry" data-search="ring Define a ring with a transparent inner hole. inner_radius is smaller than outer_radius; the hole reveals underlying paint rather than covering it with background. outer_radius inner_radius class fill fill_rule border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## ring
+<a id="ring"></a>
+
+## `ring`
 
 Define a ring with a transparent inner hole. inner_radius is smaller than outer_radius; the hole reveals underlying paint rather than covering it with background.
 
@@ -897,17 +821,15 @@ Required: `outer_radius`, `inner_radius`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [ring.lay](../../examples/manual/ring.lay)
 
-```lay
-# Minimal complete example: ring
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(ring(outer_radius=20mm,inner_radius=13mm,fill="#087f8c"),offset=(15mm,15mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#ring) · [Composition source](../../examples/gallery/shapes/star-ring.lay)
+<section class="api-entry" data-search="box Create a rectangular region configuration for plot_area or crop. box draws nothing by itself; units depend on use, with crop using normalized 0–1 coordinates. offset size">
 
-## box
+<a id="box"></a>
+
+## `box`
 
 Create a rectangular region configuration for plot_area or crop. box draws nothing by itself; units depend on use, with crop using normalized 0–1 coordinates.
 
@@ -920,17 +842,15 @@ Required: `size`.
 | `offset` | (length, length) / canvas unit | Horizontal and vertical offset from the target | (0, 0) |
 | `size` | (length \| auto, length \| auto) / canvas unit | Physical (width,height); auto preserves aspect or natural layout | — |
 
-### Minimal complete example
+Runnable example · [box.lay](../../examples/manual/box.lay)
 
-```lay
-# Minimal complete example: box
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(image(src="../assets/photo.png"),size=(60mm,auto),crop=box(offset=(0.25,0),size=(0.75,1)),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](plot-area.en.md#box) · [Composition source](../../examples/plot/publication.lay)
+<section class="api-entry" data-search="instance.data Select an original-data point on a placed chart. Axis transforms, breaks, instance transforms and group replay resolve the reference again; the point must be in a valid visible domain. x y x_axis y_axis theta r category value">
 
-## instance.data
+<a id="instance-data"></a>
+
+## `instance.data`
 
 Select an original-data point on a placed chart. Axis transforms, breaks, instance transforms and group replay resolve the reference again; the point must be in a valid visible domain.
 
@@ -947,20 +867,15 @@ Returns: anchor
 | `category` | value | Radar category name | — |
 | `value` | value | Input scalar, string or list element | — |
 
-### Minimal complete example
+Runnable example · [instance-data.lay](../../examples/manual/instance-data.lay)
 
-```lay
-# Minimal complete example: instance.data
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.scatter(x=[1,2,3],y=[1,3,2])
-chart=page.add(p,offset=(7mm,6mm))
-page.add(text("Peak"),target=chart.data(x=2,y=3),anchor=bottom_center,offset=(0mm,-2mm))
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#instance-data) · [Composition source](../../examples/gallery/positioning/chart-parts.lay)
+<section class="api-entry" data-search="instance.axis Select a named chart axis at its numeric start, physical midpoint or numeric end. Legacy transforms are retained; axes[name].spine.path provides explicit spine queries. name anchor">
 
-## instance.axis
+<a id="instance-axis"></a>
+
+## `instance.axis`
 
 Select a named chart axis at its numeric start, physical midpoint or numeric end. Legacy transforms are retained; axes[name].spine.path provides explicit spine queries.
 
@@ -971,20 +886,15 @@ Returns: anchor
 | `name` | string | Canvas title or unique named-axis identifier | — |
 | `anchor` | "start" \| "center" \| "end" | Anchor on this instance used for alignment<br>`start`: Start of the axis spine<br>`center`: Midpoint of the axis spine<br>`end`: End of the axis spine | top_left |
 
-### Minimal complete example
+Runnable example · [instance-axis.lay](../../examples/manual/instance-axis.lay)
 
-```lay
-# Minimal complete example: instance.axis
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.line(x=[0,1,2,3],y=[1,2,4,3])
-chart=page.add(p,offset=(7mm,6mm))
-page.add(ellipse(size=(2mm,2mm),fill="#e36b70"),anchor=center,target=chart.axis(name="x",anchor=center))
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#instance-axis) · [Composition source](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="add Place material in a canvas or group using anchor/target, or connect two start/end points with line or filled-arrow material. Offset translates the entire instance. Reuse material with independent style overrides. size fit crop anchor target offset rotation opacity class font_family font_size font_weight font_style color line_height background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity offset_space start end start_offset end_offset start_offset_space end_offset_space effects shaft_width heads head_size start_head_size end_head_size three_d">
 
-## add
+<a id="add"></a>
+
+## `add`
 
 Place material in a canvas or group using anchor/target, or connect two start/end points with line or filled-arrow material. Offset translates the entire instance. Reuse material with independent style overrides.
 
@@ -1047,19 +957,15 @@ Required: `material`.
 | `end_head_size` | (length,length) / canvas unit | Head longitudinal length and transverse width; endpoint sizes override head_size | head_size |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [add.lay](../../examples/manual/add.lay)
 
-```lay
-# Minimal complete example: add
-page=canvas(size=(100mm,75mm),background="#ffffff")
-material=rect(size=(25mm,18mm),fill="#087f8c")
-a=page.add(material,offset=(10mm,10mm))
-page.add(material,anchor=top_left,target=a.bottom_right,offset=(3mm,3mm))
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#add) · [Composition source](../../examples/gallery/positioning/anchors.lay)
+<section class="api-entry" data-search="fuse Fuse visible outlines of two placed vector instances in one container; inputs leave drawing and references. Connecting a gap requires positive bridge_width; images/text/groups are unsupported. points bridge_width junction radius fill fill_rule opacity border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity">
 
-## fuse
+<a id="fuse"></a>
+
+## `fuse`
 
 Fuse visible outlines of two placed vector instances in one container; inputs leave drawing and references. Connecting a gap requires positive bridge_width; images/text/groups are unsupported.
 
@@ -1084,19 +990,15 @@ Returns: instance
 | `border_miter_limit` | value | Maximum miter extension relative to line width | 4 |
 | `border_opacity` | value | Independent border opacity, 0–1 | 1 |
 
-### Minimal complete example
+Runnable example · [fuse.lay](../../examples/manual/fuse.lay)
 
-```lay
-# Minimal complete example: fuse
-page=canvas(size=(100mm,75mm),background="#ffffff")
-a=page.add(rect(size=(25mm,20mm),fill="#087f8c"),offset=(10mm,10mm))
-b=page.add(rect(size=(25mm,20mm),fill="#087f8c"),offset=(30mm,10mm))
-page.fuse(a,b,fill="#087f8c")
-```
+</section>
 
-[Concepts and common errors](groups.en.md#fuse) · [Composition source](../../examples/gallery/shapes/fuse-angled.lay)
+<section class="api-entry" data-search="linear_gradient Create linear-gradient paint with stops in 0–1 and start/end normalized to material bounds. Color alpha multiplies stop opacity. start end stops">
 
-## linear_gradient
+<a id="linear_gradient"></a>
+
+## `linear_gradient`
 
 Create linear-gradient paint with stops in 0–1 and start/end normalized to material bounds. Color alpha multiplies stop opacity.
 
@@ -1110,18 +1012,15 @@ Required: `stops`.
 | `end` | value / scalar | Arc end angle; normalized end point for linear gradients | — |
 | `stops` | (number, color, number?)[] / scalar | At least two ordered (position 0–1, color[, opacity]) stops | — |
 
-### Minimal complete example
+Runnable example · [linear_gradient.lay](../../examples/manual/linear_gradient.lay)
 
-```lay
-# Minimal complete example: linear_gradient
-page=canvas(size=(100mm,75mm),background="#ffffff")
-paint=linear_gradient(stops=[(0,"#0072b2"),(1,"#ffffff90")])
-page.add(rect(size=(60mm,30mm),fill=paint),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](fills.en.md#linear_gradient) · [Composition source](../../examples/gallery/shapes/linear-gradient.lay)
+<section class="api-entry" data-search="radial_gradient Create radial-gradient paint with center/radius relative to bounds. Reuse the paint across different shapes; placement dimensions determine final rendering. center radius stops">
 
-## radial_gradient
+<a id="radial_gradient"></a>
+
+## `radial_gradient`
 
 Create radial-gradient paint with center/radius relative to bounds. Reuse the paint across different shapes; placement dimensions determine final rendering.
 
@@ -1135,18 +1034,15 @@ Required: `stops`.
 | `radius` | value / scalar | Geometric radius; normalized scalar for radial_gradient | — |
 | `stops` | (number, color, number?)[] / scalar | At least two ordered (position 0–1, color[, opacity]) stops | — |
 
-### Minimal complete example
+Runnable example · [radial_gradient.lay](../../examples/manual/radial_gradient.lay)
 
-```lay
-# Minimal complete example: radial_gradient
-page=canvas(size=(100mm,75mm),background="#ffffff")
-paint=radial_gradient(stops=[(0,"#ffffff"),(1,"#087f8c")])
-page.add(ellipse(size=(60mm,35mm),fill=paint),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](fills.en.md#radial_gradient) · [Composition source](../../examples/gallery/shapes/radial-gradient.lay)
+<section class="api-entry" data-search="conic_gradient Create a conic-gradient paint stops center angle">
 
-## conic_gradient
+<a id="conic_gradient"></a>
+
+## `conic_gradient`
 
 Create a conic-gradient paint
 
@@ -1162,17 +1058,15 @@ Required: `stops`.
 | `center` | value / scalar | Normalized center, including outside the bounds | [0.5, 0.5] |
 | `angle` | angle / deg | Starting angle clockwise from the top | 0 |
 
-### Minimal complete example
+Runnable example · [conic_gradient.lay](../../examples/manual/conic_gradient.lay)
 
-```lay
-page=canvas(size=(100mm,75mm),background="#ffffff")
-paint=conic_gradient(stops=[(0,"#f97316"),(0.5,"#2563eb"),(1,"#f97316")],center=(0.5,0.5),angle=0deg)
-page.add(ellipse(size=(60mm,50mm),fill=paint,border_width=0),offset=(20mm,12mm))
-```
+</section>
 
-[Concepts and common errors](fills.en.md#conic_gradient) · [Composition source](../../examples/manual/gradient-composition.lay)
+<section class="api-entry" data-search="gradient Create paint from CSS gradient syntax, including repetition and color interpolation css">
 
-## gradient
+<a id="gradient"></a>
+
+## `gradient`
 
 Create paint from CSS gradient syntax, including repetition and color interpolation
 
@@ -1184,17 +1078,15 @@ Required: `css`.
 | --- | --- | --- | --- |
 | `css` | string | One CSS gradient function | — |
 
-### Minimal complete example
+Runnable example · [gradient.lay](../../examples/manual/gradient.lay)
 
-```lay
-page=canvas(size=(100mm,75mm),background="#ffffff")
-paint=gradient(css="repeating-linear-gradient(35deg in oklab, #f97316 0mm 4mm, #2563eb 4mm 8mm)")
-page.add(rect(size=(80mm,50mm),fill=paint,border_width=0),offset=(10mm,12mm))
-```
+</section>
 
-[Concepts and common errors](fills.en.md#gradient) · [Composition source](../../examples/manual/gradient-composition.lay)
+<section class="api-entry" data-search="hatch Create slash/cross/dots pattern paint. spacing and line_width are physical dimensions; the pattern is confined to the material fill region. pattern color background spacing line_width angle">
 
-## hatch
+<a id="hatch"></a>
+
+## `hatch`
 
 Create slash/cross/dots pattern paint. spacing and line_width are physical dimensions; the pattern is confined to the material fill region.
 
@@ -1209,17 +1101,15 @@ Returns: paint
 | `line_width` | length / pt | Open-line width; unitless values are pt | — |
 | `angle` | angle | Pattern rotation angle | 0deg |
 
-### Minimal complete example
+Runnable example · [hatch.lay](../../examples/manual/hatch.lay)
 
-```lay
-# Minimal complete example: hatch
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(60mm,30mm),fill=hatch(pattern=cross,color="#087f8c",spacing=3mm,line_width=0.5pt)),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](fills.en.md#hatch) · [Composition source](../../examples/unified.lay)
+<section class="api-entry" data-search="image_fill Use a local image as paint inside a shape, with fit controlling adaptation. Unlike image material, paint is confined to the shape outline, including rounded rectangles. src fit">
 
-## image_fill
+<a id="image_fill"></a>
+
+## `image_fill`
 
 Use a local image as paint inside a shape, with fit controlling adaptation. Unlike image material, paint is confined to the shape outline, including rounded rectangles.
 
@@ -1232,17 +1122,15 @@ Required: `src`.
 | `src` | string | Local resource path relative to the defining file | — |
 | `fit` | "contain" \| "cover" \| "stretch" | contain preserves the whole image; cover crops; stretch distorts<br>`contain`: Preserve aspect ratio and the complete content; unused space may remain<br>`cover`: Preserve aspect ratio and fill the container; crop overflow<br>`stretch`: Scale width and height independently to fill the target size | contain |
 
-### Minimal complete example
+Runnable example · [image_fill.lay](../../examples/manual/image_fill.lay)
 
-```lay
-# Minimal complete example: image_fill
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(60mm,35mm),fill=image_fill(src="../assets/photo.png",fit=cover),border_radius=8mm),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](fills.en.md#image_fill) · [Composition source](../../examples/manual/paint-composition.lay)
+<section class="api-entry" data-search="table Read CSV or column-oriented JSON with unique nonempty headers and equal column lengths. d[&quot;column&quot;] selects a column; null and empty CSV cells retain missing values. src">
 
-## table
+<a id="table"></a>
+
+## `table`
 
 Read CSV or column-oriented JSON with unique nonempty headers and equal column lengths. d["column"] selects a column; null and empty CSV cells retain missing values.
 
@@ -1256,20 +1144,15 @@ Required: `src`.
 | --- | --- | --- | --- |
 | `src` | string | Local resource path relative to the defining file | — |
 
-### Minimal complete example
+Runnable example · [table.lay](../../examples/manual/table.lay)
 
-```lay
-# Minimal complete example: table
-page=canvas(size=(100mm,75mm),background="#ffffff")
-d=table(src="../plot/first-plot.csv")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.line(x=d["time"],y=d["signal"])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](data.en.md#table) · [Composition source](../../examples/plot/first-plot.lay)
+<section class="api-entry" data-search="array Read a nonempty numeric vector/matrix from JSON. Matrices must be rectangular; null is missing. Inline data uses lists rather than array(values=...). src">
 
-## array
+<a id="array"></a>
+
+## `array`
 
 Read a nonempty numeric vector/matrix from JSON. Matrices must be rectangular; null is missing. Inline data uses lists rather than array(values=...).
 
@@ -1283,20 +1166,15 @@ Required: `src`.
 | --- | --- | --- | --- |
 | `src` | string | Local resource path relative to the defining file | — |
 
-### Minimal complete example
+Runnable example · [array.lay](../../examples/manual/array.lay)
 
-```lay
-# Minimal complete example: array
-page=canvas(size=(100mm,75mm),background="#ffffff")
-x=array(src="observations.json")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.scatter(x=x,y=[1,2,4,3],marker=circle)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](data.en.md#array) · [Composition source](../../examples/plot/complete-data.lay)
+<section class="api-entry" data-search="plot Create a native plot with physical dimensions and add data through layer methods. Configure axes with x and y, or fix the drawing area with plot_area. Place the plot on the page with add. size x y style margins plot_area frame projection theta r angle_unit theta_zero theta_direction r_label_angle inner_radius categories category_labels ranges radar_frame class font_family math_font math_text_fallback font_size font_weight font_style color line_height background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects">
 
-## plot
+<a id="plot"></a>
+
+## `plot`
 
 Create a native plot with physical dimensions and add data through layer methods. Configure axes with x and y, or fix the drawing area with plot_area. Place the plot on the page with add.
 
@@ -1348,19 +1226,15 @@ Required: `size`.
 | `border_opacity` | value | Independent border opacity, 0–1 | 1 |
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 
-### Minimal complete example
+Runnable example · [plot.lay](../../examples/manual/plot.lay)
 
-```lay
-# Minimal complete example: plot
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.line(x=[0,1,2,3],y=[1,2,4,3],label="Signal")
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](plot-area.en.md#plot) · [Composition source](../../examples/plot/publication.lay)
+<section class="api-entry" data-search="axis Configure data domain, linear/log/symlog mapping, ticks, labels and breaks. Domains use original values; text/stroke dimensions are physical. font_family font_size font_weight font_style color line_height notation format exponent exponent_offset label label_offset scale range ticks minor_ticks tick_direction tick_length minor_tick_length tick_labels tick_rotation tick_offset tick_font_size tick_color grid reverse constant breaks break_gap segment_lengths spine class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity tick_text break_mark_size">
 
-## axis
+<a id="axis"></a>
+
+## `axis`
 
 Configure data domain, linear/log/symlog mapping, ticks, labels and breaks. Domains use original values; text/stroke dimensions are physical.
 
@@ -1424,19 +1298,15 @@ Returns: axis
 | `tick_text` | (string \| text \| formula)[] | Text or math labels, one per explicit tick | — |
 | `break_mark_size` | value | Physical size of diagonal break marks | — |
 
-### Minimal complete example
+Runnable example · [axis.lay](../../examples/manual/axis.lay)
 
-```lay
-# Minimal complete example: axis
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4),ticks=[0,2,4],label="Time"),y=axis(range=(0,5),grid=major))
-p.line(x=[0,1,2,3],y=[1,2,4,3])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](axes.en.md#axis) · [Composition source](../../examples/plot/multi-axes-breaks.lay)
+<section class="api-entry" data-search="plot_style Define shared chart/layer/decoration style defaults. Explicit call parameters win; this is not an inline/display string option. font_family math_font math_text_fallback font_size font_weight font_style color line_height tick_font_size label_font_size line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity colors grid_color grid_line_width grid_line_dash">
 
-## plot_style
+<a id="plot_style"></a>
+
+## `plot_style`
 
 Define shared chart/layer/decoration style defaults. Explicit call parameters win; this is not an inline/display string option.
 
@@ -1468,20 +1338,15 @@ Returns: plot_style
 | `grid_line_width` | length / pt | Grid-line width; unitless values are pt | 0.3pt |
 | `grid_line_dash` | value | Grid dash pattern; unitless values are pt | [] |
 
-### Minimal complete example
+Runnable example · [plot_style.lay](../../examples/manual/plot_style.lay)
 
-```lay
-# Minimal complete example: plot_style
-page=canvas(size=(100mm,75mm),background="#ffffff")
-s=plot_style(font_size=9pt,line_width=1pt)
-p=plot(size=(86mm,62mm),style=s)
-p.line(x=[0,1,2,3],y=[1,2,4,3])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](plot-area.en.md#plot_style) · [Composition source](../../examples/plot/publication.lay)
+<section class="api-entry" data-search="color_scale Define a shared numeric color mapping. Continuous norms use explicit bounds; boundary uses interval edges. Layers and standalone colorbars reference the same configuration. norm vmin vmax center cmap constant boundaries under over">
 
-## color_scale
+<a id="color_scale"></a>
+
+## `color_scale`
 
 Define a shared numeric color mapping. Continuous norms use explicit bounds; boundary uses interval edges. Layers and standalone colorbars reference the same configuration.
 
@@ -1499,20 +1364,15 @@ Returns: color_scale
 | `under` | value | Color below the scale minimum | — |
 | `over` | value | Color above the scale maximum | — |
 
-### Minimal complete example
+Runnable example · [color_scale.lay](../../examples/manual/color_scale.lay)
 
-```lay
-# Minimal complete example: color_scale
-page=canvas(size=(100mm,75mm),background="#ffffff")
-s=color_scale(norm=linear,vmin=0,vmax=5,cmap=["#ffffff90","#087f8c"])
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.scatter(x=[0,1,2,3],y=[1,2,4,3],c=[0,2,4,5],color_scale=s)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](legends.en.md#color_scale) · [Composition source](../../examples/plot/shared-colors.lay)
+<section class="api-entry" data-search="legend Create independently placed legend material from existing layers. label supplies text and layer style supplies samples; add positions it on a page or group. layers style position columns font_size background frame title sample_width gap padding sample_gap class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity">
 
-## legend
+<a id="legend"></a>
+
+## `legend`
 
 Create independently placed legend material from existing layers. label supplies text and layer style supplies samples; add positions it on a page or group.
 
@@ -1545,20 +1405,15 @@ Required: `layers`.
 | `border_miter_limit` | value | Maximum miter extension relative to line width | 4 |
 | `border_opacity` | value | Independent border opacity, 0–1 | 1 |
 
-### Minimal complete example
+Runnable example · [legend.lay](../../examples/manual/legend.lay)
 
-```lay
-# Minimal complete example: legend
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-layer=p.line(x=[0,1,2,3],y=[1,2,4,3],label="Signal")
-page.add(p,offset=(7mm,6mm))
-page.add(legend(layers=[layer]),offset=(10mm,5mm))
-```
+</section>
 
-[Concepts and common errors](legends.en.md#legend) · [Composition source](../../examples/plot/complete-data.lay)
+<section class="api-entry" data-search="colorbar Create standalone colorbar material from color_scale. length/thickness are physical and ticks share the numeric mapping; use add for placement. scale style notation format exponent exponent_offset label label_offset position orientation length thickness gap ticks class background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity">
 
-## colorbar
+<a id="colorbar"></a>
+
+## `colorbar`
 
 Create standalone colorbar material from color_scale. length/thickness are physical and ticks share the numeric mapping; use add for placement.
 
@@ -1596,18 +1451,15 @@ Required: `scale`.
 | `border_miter_limit` | value | Maximum miter extension relative to line width | 4 |
 | `border_opacity` | value | Independent border opacity, 0–1 | 1 |
 
-### Minimal complete example
+Runnable example · [colorbar.lay](../../examples/manual/colorbar.lay)
 
-```lay
-# Minimal complete example: colorbar
-page=canvas(size=(100mm,75mm),background="#ffffff")
-s=color_scale(vmin=0,vmax=5,cmap="viridis")
-page.add(colorbar(scale=s,length=45mm,label="Value"),offset=(20mm,12mm))
-```
+</section>
 
-[Concepts and common errors](legends.en.md#colorbar) · [Composition source](../../examples/plot/shared-colors.lay)
+<section class="api-entry" data-search="plot.add_axis Add a uniquely named axis to an unplaced chart. side chooses direction/location, layers select it with x_axis/y_axis, and same-side spacing needs explicit offset. name side offset axis">
 
-## plot.add_axis
+<a id="plot-add_axis"></a>
+
+## `plot.add_axis`
 
 Add a uniquely named axis to an unplaced chart. side chooses direction/location, layers select it with x_axis/y_axis, and same-side spacing needs explicit offset.
 
@@ -1622,20 +1474,15 @@ Required: `name`, `side`, `axis`.
 | `offset` | (length, length) / canvas unit | Horizontal and vertical offset from the target | (0, 0) |
 | `axis` | value | axis(...) configuration | — |
 
-### Minimal complete example
+Runnable example · [plot-add_axis.lay](../../examples/manual/plot-add_axis.lay)
 
-```lay
-# Minimal complete example: plot.add_axis
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.add_axis(name="right_y",side=right,axis=axis(range=(0,10),label="Second scale"))
-p.line(x=[0,1,2,3],y=[1,2,4,3],y_axis="right_y")
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](multi-axes.en.md#plot-add_axis) · [Composition source](../../examples/plot/multi-axes-breaks.lay)
+<section class="api-entry" data-search="plot.line Add a line layer connecting data points in order, optionally with markers. Choose named axes with x_axis and y_axis; polar plots use theta and r, and radar plots use values. x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity marker marker_size marker_fill marker_border_color marker_border_width fill closed interpolation wrap zero_baseline theta r values theta_edges r_edges thetaerr rerr">
 
-## plot.line
+<a id="plot-line"></a>
+
+## `plot.line`
 
 Add a line layer connecting data points in order, optionally with markers. Choose named axes with x_axis and y_axis; polar plots use theta and r, and radar plots use values.
 
@@ -1678,19 +1525,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `thetaerr` | value | Angular error values | — |
 | `rerr` | value | Radial error values | — |
 
-### Minimal complete example
+Runnable example · [plot-line.lay](../../examples/manual/plot-line.lay)
 
-```lay
-# Minimal complete example: plot.line
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.line(x=[0,1,2,3],y=[1,2,4,3],marker=circle)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](line-scatter.en.md#plot-line) · [Composition source](../../examples/plot/line-scatter.lay)
+<section class="api-entry" data-search="plot.scatter Add a scatter layer. Set marker shape, physical size and border, or map numeric c values to colors through color_scale. x y x_axis y_axis color opacity label class marker marker_size marker_fill marker_border_color marker_border_width c color_scale theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.scatter
+<a id="plot-scatter"></a>
+
+## `plot.scatter`
 
 Add a scatter layer. Set marker shape, physical size and border, or map numeric c values to colors through color_scale.
 
@@ -1724,19 +1567,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-scatter.lay](../../examples/manual/plot-scatter.lay)
 
-```lay
-# Minimal complete example: plot.scatter
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.scatter(x=[0,1,2,3],y=[1,2,4,3],marker=diamond)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](line-scatter.en.md#plot-scatter) · [Composition source](../../examples/plot/line-scatter.lay)
+<section class="api-entry" data-search="plot.errorbar Add error bars. xerr and yerr accept symmetric errors or separate lower and upper errors; cap_size sets the physical cap length. x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity marker marker_size marker_fill marker_border_color marker_border_width yerr xerr cap_size theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.errorbar
+<a id="plot-errorbar"></a>
+
+## `plot.errorbar`
 
 Add error bars. xerr and yerr accept symmetric errors or separate lower and upper errors; cap_size sets the physical cap length.
 
@@ -1780,19 +1619,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-errorbar.lay](../../examples/manual/plot-errorbar.lay)
 
-```lay
-# Minimal complete example: plot.errorbar
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.errorbar(x=[1,2,3],y=[1,3,2],yerr=[0.2,0.4,0.3])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](uncertainty.en.md#plot-errorbar) · [Composition source](../../examples/plot/scientific.lay)
+<section class="api-entry" data-search="plot.band Filled band layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity lower upper fill hatch hatch_spacing hatch_width theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.band
+<a id="plot-band"></a>
+
+## `plot.band`
 
 Filled band layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -1834,19 +1669,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-band.lay](../../examples/manual/plot-band.lay)
 
-```lay
-# Minimal complete example: plot.band
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.band(x=[0,1,2,3],lower=[0.5,1,2,1],upper=[1.5,3,4,3])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](uncertainty.en.md#plot-band) · [Composition source](../../examples/plot/scientific.lay)
+<section class="api-entry" data-search="plot.hline Horizontal reference line layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.hline
+<a id="plot-hline"></a>
+
+## `plot.hline`
 
 Horizontal reference line layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -1882,19 +1713,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-hline.lay](../../examples/manual/plot-hline.lay)
 
-```lay
-# Minimal complete example: plot.hline
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.hline(y=2)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](annotations.en.md#plot-hline) · [Composition source](../../examples/plot/annotations.lay)
+<section class="api-entry" data-search="plot.vline Vertical reference line layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.vline
+<a id="plot-vline"></a>
+
+## `plot.vline`
 
 Vertical reference line layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -1930,19 +1757,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-vline.lay](../../examples/manual/plot-vline.lay)
 
-```lay
-# Minimal complete example: plot.vline
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.vline(x=2)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](annotations.en.md#plot-vline) · [Composition source](../../examples/manual/reference-lines-composition.lay)
+<section class="api-entry" data-search="plot.bar Bar plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity data_width angle_width fill hatch hatch_spacing hatch_width positions values orientation baseline theta r width_unit theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.bar
+<a id="plot-bar"></a>
+
+## `plot.bar`
 
 Bar plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -1988,19 +1811,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-bar.lay](../../examples/manual/plot-bar.lay)
 
-```lay
-# Minimal complete example: plot.bar
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.bar(positions=[1,2,3],values=[1,4,2],data_width=0.6)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](bars.en.md#plot-bar) · [Composition source](../../examples/plot/statistics.lay)
+<section class="api-entry" data-search="plot.step Step plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity where fill theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.step
+<a id="plot-step"></a>
+
+## `plot.step`
 
 Step plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -2038,19 +1857,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-step.lay](../../examples/manual/plot-step.lay)
 
-```lay
-# Minimal complete example: plot.step
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.step(x=[0,1,2,3],y=[1,2,4,3],where=post)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](bars.en.md#plot-step) · [Composition source](../../examples/plot/statistics.lay)
+<section class="api-entry" data-search="plot.area Area plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity baseline fill hatch hatch_spacing hatch_width theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.area
+<a id="plot-area"></a>
+
+## `plot.area`
 
 Area plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -2091,19 +1906,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-area.lay](../../examples/manual/plot-area.lay)
 
-```lay
-# Minimal complete example: plot.area
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.area(x=[0,1,2,3],y=[1,2,4,3])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](bars.en.md#plot-area) · [Composition source](../../examples/plot/polar-data.lay)
+<section class="api-entry" data-search="plot.hist Histogram layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity values bins weights orientation fill hatch hatch_spacing hatch_width stat theta r theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.hist
+<a id="plot-hist"></a>
+
+## `plot.hist`
 
 Histogram layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -2147,19 +1958,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-hist.lay](../../examples/manual/plot-hist.lay)
 
-```lay
-# Minimal complete example: plot.hist
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.hist(values=[0.2,0.8,1.1,1.2,2.4,3.1],bins=[0,1,2,3,4])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](hist-ecdf.en.md#plot-hist) · [Composition source](../../examples/plot/statistics.lay)
+<section class="api-entry" data-search="plot.boxplot Box plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity values position data_width outlier_size fill orientation whisker outliers median_color median_line_width whisker_color whisker_line_width outlier_marker outlier_fill outlier_border_color outlier_border_width theta r theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.boxplot
+<a id="plot-boxplot"></a>
+
+## `plot.boxplot`
 
 Box plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -2210,19 +2017,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-boxplot.lay](../../examples/manual/plot-boxplot.lay)
 
-```lay
-# Minimal complete example: plot.boxplot
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.boxplot(values=[1,2,2,3,4,4],position=2)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](box-violin.en.md#plot-boxplot) · [Composition source](../../examples/plot/statistics.lay)
+<section class="api-entry" data-search="plot.violin Violin plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity values position data_width bandwidth points fill orientation theta r theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.violin
+<a id="plot-violin"></a>
+
+## `plot.violin`
 
 Violin plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -2264,19 +2067,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-violin.lay](../../examples/manual/plot-violin.lay)
 
-```lay
-# Minimal complete example: plot.violin
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.violin(values=[1,1.5,2,2.2,3,4],position=2)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](box-violin.en.md#plot-violin) · [Composition source](../../examples/plot/statistics.lay)
+<section class="api-entry" data-search="plot.ecdf Empirical cumulative distribution layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity values complementary theta r theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.ecdf
+<a id="plot-ecdf"></a>
+
+## `plot.ecdf`
 
 Empirical cumulative distribution layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -2313,19 +2112,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-ecdf.lay](../../examples/manual/plot-ecdf.lay)
 
-```lay
-# Minimal complete example: plot.ecdf
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.ecdf(values=[0.2,0.8,1.1,1.2,2.4,3.1])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](hist-ecdf.en.md#plot-ecdf) · [Composition source](../../examples/plot/statistics.lay)
+<section class="api-entry" data-search="plot.heatmap Heatmap layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class z x_edges y_edges cmap vmin vmax color_scale extent origin mode theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.heatmap
+<a id="plot-heatmap"></a>
+
+## `plot.heatmap`
 
 Heatmap layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -2362,19 +2157,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-heatmap.lay](../../examples/manual/plot-heatmap.lay)
 
-```lay
-# Minimal complete example: plot.heatmap
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.heatmap(z=[[1,2,3],[2,4,2],[1,3,1]],extent=(0,4,0,5),origin=lower)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](heatmaps.en.md#plot-heatmap) · [Composition source](../../examples/plot/shared-colors.lay)
+<section class="api-entry" data-search="plot.contour Contours layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity z levels color_scale cmap vmin vmax extent periodic theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.contour
+<a id="plot-contour"></a>
+
+## `plot.contour`
 
 Contours layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -2418,19 +2209,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-contour.lay](../../examples/manual/plot-contour.lay)
 
-```lay
-# Minimal complete example: plot.contour
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.contour(z=[[1,2,3],[2,4,2],[1,3,1]],levels=[1.5,2.5,3.5],extent=(0,4,0,5))
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](heatmaps.en.md#plot-contour) · [Composition source](../../examples/plot/shared-colors.lay)
+<section class="api-entry" data-search="plot.contourf Filled contours layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters. x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity z levels color_scale cmap vmin vmax fill extent periodic theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.contourf
+<a id="plot-contourf"></a>
+
+## `plot.contourf`
 
 Filled contours layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -2475,19 +2262,15 @@ Returns: A layer handle that can be included in a shared legend.
 | `interpolation` | "polar" \| "chord" | Polar interpolation or straight chord segments<br>`polar`: Interpolate in polar data coordinates before projection<br>`chord`: Connect projected points with straight page chords | polar |
 | `closed` | boolean | Connect the first and last points | false |
 
-### Minimal complete example
+Runnable example · [plot-contourf.lay](../../examples/manual/plot-contourf.lay)
 
-```lay
-# Minimal complete example: plot.contourf
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.contourf(z=[[1,2,3],[2,4,2],[1,3,1]],levels=[1.5,2.5,3.5],extent=(0,4,0,5))
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](heatmaps.en.md#plot-contourf) · [Composition source](../../examples/plot/shared-colors.lay)
+<section class="api-entry" data-search="range Return a finite integer list excluding stop: one argument is stop, two are start/stop and three add step. step must be nonzero; at most 10,000 items. start stop step">
 
-## range
+<a id="range"></a>
+
+## `range`
 
 Return a finite integer list excluding stop: one argument is stop, two are start/stop and three add step. step must be nonzero; at most 10,000 items.
 
@@ -2501,17 +2284,15 @@ Positional parameters: `start`, `stop`, `step`.
 | `stop` | integer | Exclusive stop | — |
 | `step` | integer | Nonzero increment; default 1 | 1 |
 
-### Minimal complete example
+Runnable example · [range.lay](../../examples/manual/range.lay)
 
-```lay
-# Minimal complete example: range
-page=canvas(size=(100mm,75mm),background="#ffffff")
-for i in range(4) { page.add(rect(size=(10mm,10mm),fill="#087f8c"),offset=(10mm+i*16mm,20mm)) }
-```
+</section>
 
-[Concepts and common errors](values.en.md#range) · [Composition source](../../examples/functions.lay)
+<section class="api-entry" data-search="len Return list, dictionary or geometry collection size, or string length. value">
 
-## len
+<a id="len"></a>
+
+## `len`
 
 Return list, dictionary or geometry collection size, or string length.
 
@@ -2523,18 +2304,15 @@ Positional parameters: `value`.
 | --- | --- | --- | --- |
 | `value` | value | Input scalar, string or list element | — |
 
-### Minimal complete example
+Runnable example · [len.lay](../../examples/manual/len.lay)
 
-```lay
-# Minimal complete example: len
-page=canvas(size=(100mm,75mm),background="#ffffff")
-values=[1,2,3]
-page.add(text("Count: "+str(len(values))),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](values.en.md#len) · [Composition source](../../examples/gallery/scripting/units-builtins.lay)
+<section class="api-entry" data-search="append Return a copy of a list with one item appended, without mutating the input. Reassign the result when accumulating values. list value">
 
-## append
+<a id="append"></a>
+
+## `append`
 
 Return a copy of a list with one item appended, without mutating the input. Reassign the result when accumulating values.
 
@@ -2547,18 +2325,15 @@ Positional parameters: `list`, `value`.
 | `list` | value | Input list | — |
 | `value` | value | Input scalar, string or list element | — |
 
-### Minimal complete example
+Runnable example · [append.lay](../../examples/manual/append.lay)
 
-```lay
-# Minimal complete example: append
-page=canvas(size=(100mm,75mm),background="#ffffff")
-values=append([1,2],3)
-page.add(text("New count: "+str(len(values))),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](values.en.md#append) · [Composition source](../../examples/gallery/scripting/units-builtins.lay)
+<section class="api-entry" data-search="str Convert supported numeric/boolean/string values to text, retaining length units. Use it in labels without evaluating arbitrary formatting expressions. value">
 
-## str
+<a id="str"></a>
+
+## `str`
 
 Convert supported numeric/boolean/string values to text, retaining length units. Use it in labels without evaluating arbitrary formatting expressions.
 
@@ -2570,17 +2345,15 @@ Positional parameters: `value`.
 | --- | --- | --- | --- |
 | `value` | value | Input scalar, string or list element | — |
 
-### Minimal complete example
+Runnable example · [str.lay](../../examples/manual/str.lay)
 
-```lay
-# Minimal complete example: str
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(text("Measured: "+str(20mm)),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](values.en.md#str) · [Composition source](../../examples/gallery/scripting/units-builtins.lay)
+<section class="api-entry" data-search="abs Return absolute value while retaining numeric unit type. Accepts scalars or lengths, not material or lists. value">
 
-## abs
+<a id="abs"></a>
+
+## `abs`
 
 Return absolute value while retaining numeric unit type. Accepts scalars or lengths, not material or lists.
 
@@ -2592,17 +2365,15 @@ Positional parameters: `value`.
 | --- | --- | --- | --- |
 | `value` | value | Input scalar, string or list element | — |
 
-### Minimal complete example
+Runnable example · [abs.lay](../../examples/manual/abs.lay)
 
-```lay
-# Minimal complete example: abs
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(abs(-30mm),20mm),fill="#087f8c"),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](values.en.md#abs) · [Composition source](../../examples/gallery/scripting/units-builtins.lay)
+<section class="api-entry" data-search="min Return the minimum of one or more values with compatible units. Input types must be compatible; the result retains units. values">
 
-## min
+<a id="min"></a>
+
+## `min`
 
 Return the minimum of one or more values with compatible units. Input types must be compatible; the result retains units.
 
@@ -2614,17 +2385,15 @@ Positional parameters: `values`.
 | --- | --- | --- | --- |
 | `values` | number[] | Observed samples for statistics, or bar values | — |
 
-### Minimal complete example
+Runnable example · [min.lay](../../examples/manual/min.lay)
 
-```lay
-# Minimal complete example: min
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(min(30mm,45mm),20mm),fill="#087f8c"),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](values.en.md#min) · [Composition source](../../examples/gallery/scripting/units-builtins.lay)
+<section class="api-entry" data-search="max Return the maximum of one or more values with compatible units. Input types must be compatible; the result retains units. values">
 
-## max
+<a id="max"></a>
+
+## `max`
 
 Return the maximum of one or more values with compatible units. Input types must be compatible; the result retains units.
 
@@ -2636,17 +2405,15 @@ Positional parameters: `values`.
 | --- | --- | --- | --- |
 | `values` | number[] | Observed samples for statistics, or bar values | — |
 
-### Minimal complete example
+Runnable example · [max.lay](../../examples/manual/max.lay)
 
-```lay
-# Minimal complete example: max
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(max(30mm,45mm),20mm),fill="#087f8c"),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](values.en.md#max) · [Composition source](../../examples/gallery/scripting/units-builtins.lay)
+<section class="api-entry" data-search="move_to Create a command beginning a subpath at x/y without connecting it to the previous one. Use only inside path(commands=...). x y">
 
-## move_to
+<a id="move_to"></a>
+
+## `move_to`
 
 Create a command beginning a subpath at x/y without connecting it to the previous one. Use only inside path(commands=...).
 
@@ -2659,17 +2426,15 @@ Positional parameters: `x`, `y`.
 | `x` | length / canvas unit | Endpoint x; current geometry unit | — |
 | `y` | length / canvas unit | Endpoint y; current geometry unit | — |
 
-### Minimal complete example
+Runnable example · [move_to.lay](../../examples/manual/move_to.lay)
 
-```lay
-# Minimal complete example: move_to
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,10mm),line_to(30mm,10mm)],border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#move_to) · [Composition source](../../examples/gallery/shapes/path-commands.lay)
+<section class="api-entry" data-search="line_to Create a straight segment command from the current node to x/y. A preceding move_to is required; original node/segment identities are retained. x y">
 
-## line_to
+<a id="line_to"></a>
+
+## `line_to`
 
 Create a straight segment command from the current node to x/y. A preceding move_to is required; original node/segment identities are retained.
 
@@ -2682,17 +2447,15 @@ Positional parameters: `x`, `y`.
 | `x` | length / canvas unit | Endpoint x; current geometry unit | — |
 | `y` | length / canvas unit | Endpoint y; current geometry unit | — |
 
-### Minimal complete example
+Runnable example · [line_to.lay](../../examples/manual/line_to.lay)
 
-```lay
-# Minimal complete example: line_to
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,10mm),line_to(30mm,10mm)],border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#line_to) · [Composition source](../../examples/gallery/shapes/path-commands.lay)
+<section class="api-entry" data-search="quad_to Create a quadratic Bezier segment: cx/cy is the control and x/y the endpoint. Controls usually lie off-curve; t differs from arc-length fraction. cx cy x y">
 
-## quad_to
+<a id="quad_to"></a>
+
+## `quad_to`
 
 Create a quadratic Bezier segment: cx/cy is the control and x/y the endpoint. Controls usually lie off-curve; t differs from arc-length fraction.
 
@@ -2707,17 +2470,15 @@ Positional parameters: `cx`, `cy`, `x`, `y`.
 | `x` | length / canvas unit | Endpoint x; current geometry unit | — |
 | `y` | length / canvas unit | Endpoint y; current geometry unit | — |
 
-### Minimal complete example
+Runnable example · [quad_to.lay](../../examples/manual/quad_to.lay)
 
-```lay
-# Minimal complete example: quad_to
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,20mm),quad_to(15mm,0mm,30mm,20mm)],border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#quad_to) · [Composition source](../../examples/gallery/shapes/path-commands.lay)
+<section class="api-entry" data-search="cubic_to Create a cubic Bezier segment from two controls and an endpoint. controls queries retain originals and indices do not depend on render subdivisions. c1x c1y c2x c2y x y">
 
-## cubic_to
+<a id="cubic_to"></a>
+
+## `cubic_to`
 
 Create a cubic Bezier segment from two controls and an endpoint. controls queries retain originals and indices do not depend on render subdivisions.
 
@@ -2734,17 +2495,15 @@ Positional parameters: `c1x`, `c1y`, `c2x`, `c2y`, `x`, `y`.
 | `x` | length / canvas unit | Endpoint x; current geometry unit | — |
 | `y` | length / canvas unit | Endpoint y; current geometry unit | — |
 
-### Minimal complete example
+Runnable example · [cubic_to.lay](../../examples/manual/cubic_to.lay)
 
-```lay
-# Minimal complete example: cubic_to
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,20mm),cubic_to(10mm,0mm,20mm,35mm,40mm,20mm)],border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#cubic_to) · [Composition source](../../examples/gallery/shapes/path-commands.lay)
+<section class="api-entry" data-search="arc_to Create an elliptical arc command with radii, rotation, large_arc/sweep flags and endpoint. One command remains one original logical segment. rx ry rotation large_arc sweep x y">
 
-## arc_to
+<a id="arc_to"></a>
+
+## `arc_to`
 
 Create an elliptical arc command with radii, rotation, large_arc/sweep flags and endpoint. One command remains one original logical segment.
 
@@ -2762,17 +2521,15 @@ Positional parameters: `rx`, `ry`, `rotation`, `large_arc`, `sweep`, `x`, `y`.
 | `x` | length / canvas unit | Endpoint x; current geometry unit | — |
 | `y` | length / canvas unit | Endpoint y; current geometry unit | — |
 
-### Minimal complete example
+Runnable example · [arc_to.lay](../../examples/manual/arc_to.lay)
 
-```lay
-# Minimal complete example: arc_to
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,20mm),arc_to(20mm,15mm,0deg,false,true,40mm,20mm)],border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#arc_to) · [Composition source](../../examples/gallery/shapes/path-commands.lay)
+<section class="api-entry" data-search="close Create a command closing the current subpath to its start while preserving traversal. Closed start/end may coincide; seam-crossing intervals require explicit wrap=true.">
 
-## close
+<a id="close"></a>
+
+## `close`
 
 Create a command closing the current subpath to its start while preserving traversal. Closed start/end may coincide; seam-crossing intervals require explicit wrap=true.
 
@@ -2781,17 +2538,15 @@ Returns: path-command
 | Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
 | --- | --- | --- | --- |
 
-### Minimal complete example
+Runnable example · [close.lay](../../examples/manual/close.lay)
 
-```lay
-# Minimal complete example: close
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,0mm),line_to(30mm,0mm),line_to(15mm,20mm),close()],border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#close) · [Composition source](../../examples/gallery/shapes/evenodd-hole.lay)
+<section class="api-entry" data-search="plot.legend Add legend decoration to an unplaced chart, using labeled layers by default. position uses chart-local coordinates; legend(layers=...) creates standalone material. layers style position columns font_size background frame title sample_width gap padding sample_gap class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity">
 
-## plot.legend
+<a id="plot-legend"></a>
+
+## `plot.legend`
 
 Add legend decoration to an unplaced chart, using labeled layers by default. position uses chart-local coordinates; legend(layers=...) creates standalone material.
 
@@ -2822,20 +2577,15 @@ Returns: decoration
 | `border_miter_limit` | value | Maximum miter extension relative to line width | 4 |
 | `border_opacity` | value | Independent border opacity, 0–1 | 1 |
 
-### Minimal complete example
+Runnable example · [plot-legend.lay](../../examples/manual/plot-legend.lay)
 
-```lay
-# Minimal complete example: plot.legend
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.line(x=[0,1,2,3],y=[1,2,4,3],label="Signal")
-p.legend(position=top_left)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](legends.en.md#plot-legend) · [Composition source](../../examples/plot/first-plot.lay)
+<section class="api-entry" data-search="plot.colorbar Add an internal colorbar for a chart layer. A layer reference determines mapping; position/length are chart-local. Use colorbar(scale=...) for a shared standalone bar. scale style notation format exponent exponent_offset label label_offset position orientation length thickness gap ticks class background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity">
 
-## plot.colorbar
+<a id="plot-colorbar"></a>
+
+## `plot.colorbar`
 
 Add an internal colorbar for a chart layer. A layer reference determines mapping; position/length are chart-local. Use colorbar(scale=...) for a shared standalone bar.
 
@@ -2871,20 +2621,15 @@ Returns: decoration
 | `border_miter_limit` | value | Maximum miter extension relative to line width | 4 |
 | `border_opacity` | value | Independent border opacity, 0–1 | 1 |
 
-### Minimal complete example
+Runnable example · [plot-colorbar.lay](../../examples/manual/plot-colorbar.lay)
 
-```lay
-# Minimal complete example: plot.colorbar
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-layer=p.heatmap(z=[[1,2],[3,4]],extent=(0,4,0,5))
-p.colorbar(layer,label="Value")
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[Concepts and common errors](legends.en.md#plot-colorbar) · [Composition source](../../examples/plot/colorbars.lay)
+<section class="api-entry" data-search="ray Create a query ray with an origin and nonzero direction. The origin shares the path container; direction uses the selected measurement space. origin direction">
 
-## ray
+<a id="ray"></a>
+
+## `ray`
 
 Create a query ray with an origin and nonzero direction. The origin shares the path container; direction uses the selected measurement space.
 
@@ -2897,22 +2642,15 @@ Required: `origin`, `direction`.
 | `origin` | "lower" \| "upper" | Anchor or coordinates in the container<br>`lower`: First row at the bottom<br>`upper`: First row at the top | — |
 | `direction` | (number, number) | Nonzero direction in the selected measurement space | — |
 
-### Minimal complete example
+Runnable example · [ray.lay](../../examples/manual/ray.lay)
 
-```lay
-# Minimal complete example: ray
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-candidates=route.intersections(ray(origin=(0mm,30mm),direction=(1,0)))
-for point in candidates { page.add(dot,anchor=center,target=point) }
-page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#ray) · [Composition source](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.at Select by arc-length fraction or distance. Original parameter t requires segments[i]. Lengths use placed geometry by default. fraction distance t">
 
-## path.at
+<a id="path-at"></a>
+
+## `path.at`
 
 Select by arc-length fraction or distance. Original parameter t requires segments[i]. Lengths use placed geometry by default.
 
@@ -2924,21 +2662,15 @@ Returns: path_anchor
 | `distance` | length / canvas unit | Nonnegative arc length from the selected start, no greater than route length; exclusive with fraction/t | — |
 | `t` | number | Original segment parameter, 0–1 | — |
 
-### Minimal complete example
+Runnable example · [path-at.lay](../../examples/manual/path-at.lay)
 
-```lay
-# Minimal complete example: path.at
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-point=route.at(fraction=0.5)
-page.add(dot,anchor=center,target=point)
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#path-at) · [Composition source](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.nearest Return all globally nearest path positions in source order. Explicit indexing is required; infinitely many nearest points are diagnosed. to">
 
-## path.nearest
+<a id="path-nearest"></a>
+
+## `path.nearest`
 
 Return all globally nearest path positions in source order. Explicit indexing is required; infinitely many nearest points are diagnosed.
 
@@ -2950,22 +2682,15 @@ Required: `to`.
 | --- | --- | --- | --- |
 | `to` | anchor \| (length, length) | Reference anchor or coordinates in the same container | — |
 
-### Minimal complete example
+Runnable example · [path-nearest.lay](../../examples/manual/path-nearest.lay)
 
-```lay
-# Minimal complete example: path.nearest
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-candidates=route.nearest(to=curve.bounds.top_left)
-for point in candidates { page.add(dot,anchor=center,target=point) }
-page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#path-nearest) · [Composition source](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.extrema Return local coordinate extrema in the selected space, excluding ordinary endpoints and constant intervals. axis">
 
-## path.extrema
+<a id="path-extrema"></a>
+
+## `path.extrema`
 
 Return local coordinate extrema in the selected space, excluding ordinary endpoints and constant intervals.
 
@@ -2975,22 +2700,15 @@ Returns: anchor_collection
 | --- | --- | --- | --- |
 | `axis` | "x" \| "y" | Query x or y extrema<br>`x`: Horizontal coordinate in the selected space<br>`y`: Vertical coordinate in the selected space | "y" |
 
-### Minimal complete example
+Runnable example · [path-extrema.lay](../../examples/manual/path-extrema.lay)
 
-```lay
-# Minimal complete example: path.extrema
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-candidates=route.extrema(axis=y)
-for point in candidates { page.add(dot,anchor=center,target=point) }
-page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#path-extrema) · [Composition source](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.inflections Return smooth inflections where signed curvature changes sign.">
 
-## path.inflections
+<a id="path-inflections"></a>
+
+## `path.inflections`
 
 Return smooth inflections where signed curvature changes sign.
 
@@ -2999,22 +2717,15 @@ Returns: anchor_collection
 | Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
 | --- | --- | --- | --- |
 
-### Minimal complete example
+Runnable example · [path-inflections.lay](../../examples/manual/path-inflections.lay)
 
-```lay
-# Minimal complete example: path.inflections
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-candidates=route.inflections()
-for point in candidates { page.add(dot,anchor=center,target=point) }
-page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#path-inflections) · [Composition source](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.corners Return nonsmooth joining nodes; choose direction explicitly with with_side.">
 
-## path.corners
+<a id="path-corners"></a>
+
+## `path.corners`
 
 Return nonsmooth joining nodes; choose direction explicitly with with_side.
 
@@ -3023,22 +2734,15 @@ Returns: anchor_collection
 | Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
 | --- | --- | --- | --- |
 
-### Minimal complete example
+Runnable example · [path-corners.lay](../../examples/manual/path-corners.lay)
 
-```lay
-# Minimal complete example: path.corners
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-candidates=route.corners()
-for point in candidates { page.add(dot,anchor=center,target=point) }
-page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#path-corners) · [Composition source](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.intersections Return all path positions intersecting a ray. Preserve distinct self-intersection occurrences and diagnose continuous overlap. ray">
 
-## path.intersections
+<a id="path-intersections"></a>
+
+## `path.intersections`
 
 Return all path positions intersecting a ray. Preserve distinct self-intersection occurrences and diagnose continuous overlap.
 
@@ -3052,22 +2756,15 @@ Required: `ray`.
 | --- | --- | --- | --- |
 | `ray` | ray | Ray created with ray(...) | — |
 
-### Minimal complete example
+Runnable example · [path-intersections.lay](../../examples/manual/path-intersections.lay)
 
-```lay
-# Minimal complete example: path.intersections
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-candidates=route.intersections(ray(origin=(0mm,30mm),direction=(1,0)))
-for point in candidates { page.add(dot,anchor=center,target=point) }
-page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#path-intersections) · [Composition source](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.between Select a continuous interval in traversal order. Endpoints must belong to the same instance and subpath. start end wrap">
 
-## path.between
+<a id="path-between"></a>
+
+## `path.between`
 
 Select a continuous interval in traversal order. Endpoints must belong to the same instance and subpath.
 
@@ -3081,21 +2778,15 @@ Positional parameters: `start`, `end`.
 | `end` | path_anchor | Ending path position | — |
 | `wrap` | boolean | Explicitly enable crossing a closed seam | false |
 
-### Minimal complete example
+Runnable example · [path-between.lay](../../examples/manual/path-between.lay)
 
-```lay
-# Minimal complete example: path.between
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-point=route.between(route.nodes[1],route.nodes[3]).at(fraction=0.5)
-page.add(dot,anchor=center,target=point)
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#path-between) · [Composition source](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.in_space Choose the measurement space for lengths, nearest points and features. Resulting anchors remain in the current container. space">
 
-## path.in_space
+<a id="path-in_space"></a>
+
+## `path.in_space`
 
 Choose the measurement space for lengths, nearest points and features. Resulting anchors remain in the current container.
 
@@ -3107,21 +2798,15 @@ Positional parameters: `space`.
 | --- | --- | --- | --- |
 | `space` | "local" \| "parent" | local measures original geometry; parent measures in the current container<br>`local`: Measure original local geometry; return container-coordinate anchors<br>`parent`: Measure placed geometry in container coordinates | — |
 
-### Minimal complete example
+Runnable example · [path-in_space.lay](../../examples/manual/path-in_space.lay)
 
-```lay
-# Minimal complete example: path.in_space
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-point=route.in_space(local).at(fraction=0.5)
-page.add(dot,anchor=center,target=point)
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#path-in_space) · [Composition source](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="anchor.with_side Choose the incoming or outgoing direction at a corner. The positive normal is the left side along traversal. side">
 
-## anchor.with_side
+<a id="anchor-with_side"></a>
+
+## `anchor.with_side`
 
 Choose the incoming or outgoing direction at a corner. The positive normal is the left side along traversal.
 
@@ -3133,21 +2818,15 @@ Positional parameters: `side`.
 | --- | --- | --- | --- |
 | `side` | "incoming" \| "outgoing" | Select incoming or outgoing direction<br>`incoming`: Use the incoming tangent at the path position<br>`outgoing`: Use the outgoing tangent at the path position | — |
 
-### Minimal complete example
+Runnable example · [anchor-with_side.lay](../../examples/manual/anchor-with_side.lay)
 
-```lay
-# Minimal complete example: anchor.with_side
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-corner=route.corners()[0].with_side(incoming)
-page.add(line(length=8mm,line_color="#e36b70"),anchor=self.path.start,target=corner,rotation=corner.tangent_angle)
-```
+</section>
 
-[Concepts and common errors](anchors.en.md#anchor-with_side) · [Composition source](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="head Reusable endpoint head configuration, not a placeable material. size gives along-direction and transverse physical dimensions. shape size fill border_color border_width opacity">
 
-## head
+<a id="head"></a>
+
+## `head`
 
 Reusable endpoint head configuration, not a placeable material. size gives along-direction and transverse physical dimensions.
 
@@ -3162,18 +2841,15 @@ Returns: head
 | `border_width` | length / pt | Outline width; open heads inherit line width | — |
 | `opacity` | value | Head opacity, 0–1 | 1 |
 
-### Minimal complete example
+Runnable example · [head.lay](../../examples/manual/head.lay)
 
-```lay
-# Minimal complete example: head
-page=canvas(size=(100mm,75mm),background="#ffffff")
-h=head(shape=diamond,size=(6mm,5mm),fill="#e36b70")
-page.add(line(length=50mm,end_head=h,line_width=1.5mm),offset=(12mm,25mm))
-```
+</section>
 
-[Concepts and common errors](shapes.en.md#head) · [Composition source](../../examples/basic.lay)
+<section class="api-entry" data-search="rgb Create a RGB color with alpha=0–1. r g b alpha">
 
-## rgb
+<a id="rgb"></a>
+
+## `rgb`
 
 Create a RGB color with alpha=0–1.
 
@@ -3190,17 +2866,15 @@ Required: `r`, `g`, `b`.
 | `b` | number | sRGB b channel, 0–255; fractions are retained, alpha is separate | — |
 | `alpha` | number | Color alpha, 0–1 | 1 |
 
-### Minimal complete example
+Runnable example · [rgb.lay](../../examples/manual/rgb.lay)
 
-```lay
-# Minimal complete example: rgb
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(60mm,30mm),fill=rgb(255,80,40,alpha=0.6)),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](fills.en.md#rgb) · [Composition source](../../examples/gallery/shapes/colors-alpha.lay)
+<section class="api-entry" data-search="hsv Create a HSV color with alpha=0–1. h s v alpha">
 
-## hsv
+<a id="hsv"></a>
+
+## `hsv`
 
 Create a HSV color with alpha=0–1.
 
@@ -3217,17 +2891,15 @@ Required: `h`, `s`, `v`.
 | `v` | number | Value, 0–1; the panel displays a percentage | — |
 | `alpha` | number | Color alpha, 0–1 | 1 |
 
-### Minimal complete example
+Runnable example · [hsv.lay](../../examples/manual/hsv.lay)
 
-```lay
-# Minimal complete example: hsv
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(60mm,30mm),fill=hsv(200deg,0.7,0.8,alpha=0.6)),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](fills.en.md#hsv) · [Composition source](../../examples/gallery/shapes/colors-alpha.lay)
+<section class="api-entry" data-search="oklch Create a OKLCH color with alpha=0–1. l c h alpha">
 
-## oklch
+<a id="oklch"></a>
+
+## `oklch`
 
 Create a OKLCH color with alpha=0–1.
 
@@ -3244,17 +2916,15 @@ Required: `l`, `c`, `h`.
 | `h` | angle / deg | Hue: deg/rad, unitless degrees; normalized modulo 360 degrees | — |
 | `alpha` | number | Color alpha, 0–1 | 1 |
 
-### Minimal complete example
+Runnable example · [oklch.lay](../../examples/manual/oklch.lay)
 
-```lay
-# Minimal complete example: oklch
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(60mm,30mm),fill=oklch(0.7,0.15,200deg,alpha=0.6)),offset=(10mm,10mm))
-```
+</section>
 
-[Concepts and common errors](fills.en.md#oklch) · [Composition source](../../examples/gallery/shapes/colors-alpha.lay)
+<section class="api-entry" data-search="dict Create an empty dictionary or load an ordered nested JSON object; table validation remains strict. src">
 
-## dict
+<a id="dict"></a>
+
+## `dict`
 
 Create an empty dictionary or load an ordered nested JSON object; table validation remains strict.
 
@@ -3264,32 +2934,15 @@ Returns: dict
 | --- | --- | --- | --- |
 | `src` | string | Path to a JSON object file | — |
 
-### Minimal complete example
+Runnable example · [dict.lay](../../examples/manual/dict.lay)
 
-```lay
-# Ordered value dictionaries, safe updates and pair unpacking.
-page=canvas(size=(100mm,70mm),background="#ffffff")
-d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
-d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
-keys=d.keys()
-values=d.values()
-items=d.items()
-fallback=d.get("missing",{"label":"Default"})
-for i,(name,value) in enumerate(items) {
- if name in d {
-  page.add(rect(size=(18mm,8mm),fill=value["color"]),offset=(8mm,8mm+i*18mm))
-  page.add(text(content=f"{name}: {value['label']}",font_family="DejaVu Sans",font_size=10pt),offset=(30mm,8mm+i*18mm))
- }
-}
-```
+</section>
 
-[Concepts and common errors](values.en.md#dict) · [Composition source](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="enumerate Return index/value pairs for loop unpacking; start defaults to zero and input is limited to 10,000 items. seq start">
 
-## enumerate
+<a id="enumerate"></a>
+
+## `enumerate`
 
 Return index/value pairs for loop unpacking; start defaults to zero and input is limited to 10,000 items.
 
@@ -3304,37 +2957,15 @@ Required: `seq`.
 | `seq` | iterable | List, dictionary or geometry collection | — |
 | `start` | integer | Initial index | 0 |
 
-### Minimal complete example
+Runnable example · [enumerate.lay](../../examples/manual/enumerate.lay)
 
-```lay
-# Insertion order controls the layout; assigning a dictionary copies its values.
-page=canvas(size=(150mm,90mm),background="#ffffff")
-labels=dict()
-labels["B"]="Baseline"
-labels["A"]="Annealed"
-copy=labels
-copy["B"]="Changed copy"
-labels=labels.update({"C":"Cold worked"})
-keys=labels.keys()
-values=labels.values()
-items=labels.items()
-default=labels.get("missing","No data")
-colors=["#0072b2","#d55e00","#009e73"]
-for i,(key,value) in enumerate(items) {
- card=group()
- card.add(rect(size=(42mm,55mm),fill=colors[i]))
- card.add(text(content=key,font_family="DejaVu Sans",font_size=20pt,color="#ffffff"),offset=(5mm,7mm))
- card.add(text(content=value,font_family="DejaVu Sans",font_size=8pt,color="#ffffff"),offset=(5mm,35mm))
- page.add(card,offset=(5mm+i*48mm,10mm))
-}
-for i,(key,value) in enumerate(zip(keys,values)) {
- page.add(text(content=f"{i+1}. {key} = {value}",font_family="DejaVu Sans",font_size=8pt),offset=(5mm+i*48mm,72mm))
-}
-```
+</section>
 
-[Concepts and common errors](control-flow.en.md#enumerate) · [Composition source](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="zip Combine positional iterable inputs into tuples, stopping at the shortest input; no arguments return an empty list. sequences">
 
-## zip
+<a id="zip"></a>
+
+## `zip`
 
 Combine positional iterable inputs into tuples, stopping at the shortest input; no arguments return an empty list.
 
@@ -3346,37 +2977,15 @@ Positional parameters: `sequences`.
 | --- | --- | --- | --- |
 | `sequences` | iterable... | Lists, dictionaries or geometry collections | — |
 
-### Minimal complete example
+Runnable example · [zip.lay](../../examples/manual/zip.lay)
 
-```lay
-# Insertion order controls the layout; assigning a dictionary copies its values.
-page=canvas(size=(150mm,90mm),background="#ffffff")
-labels=dict()
-labels["B"]="Baseline"
-labels["A"]="Annealed"
-copy=labels
-copy["B"]="Changed copy"
-labels=labels.update({"C":"Cold worked"})
-keys=labels.keys()
-values=labels.values()
-items=labels.items()
-default=labels.get("missing","No data")
-colors=["#0072b2","#d55e00","#009e73"]
-for i,(key,value) in enumerate(items) {
- card=group()
- card.add(rect(size=(42mm,55mm),fill=colors[i]))
- card.add(text(content=key,font_family="DejaVu Sans",font_size=20pt,color="#ffffff"),offset=(5mm,7mm))
- card.add(text(content=value,font_family="DejaVu Sans",font_size=8pt,color="#ffffff"),offset=(5mm,35mm))
- page.add(card,offset=(5mm+i*48mm,10mm))
-}
-for i,(key,value) in enumerate(zip(keys,values)) {
- page.add(text(content=f"{i+1}. {key} = {value}",font_family="DejaVu Sans",font_size=8pt),offset=(5mm+i*48mm,72mm))
-}
-```
+</section>
 
-[Concepts and common errors](control-flow.en.md#zip) · [Composition source](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="cmap Get an immutable named Matplotlib 3.11.2 colormap for sampling, palette lists and reversal. name">
 
-## cmap
+<a id="cmap"></a>
+
+## `cmap`
 
 Get an immutable named Matplotlib 3.11.2 colormap for sampling, palette lists and reversal.
 
@@ -3388,27 +2997,15 @@ Positional parameters: `name`.
 | --- | --- | --- | --- |
 | `name` | string | Preset name, including _r and native aliases | viridis |
 
-### Minimal complete example
+Runnable example · [cmap.lay](../../examples/manual/cmap.lay)
 
-```lay
-# Preset discovery, sampling, colors and immutable reversal.
-page=canvas(size=(100mm,60mm),background="#ffffff")
-cm=cmap("viridis")
-names=cmap_names(category="sequential")
-colors=cm.colors(8)
-reverse=cm.reversed()
-accent=cm.sample(0.5)
-cycle=palette("tab10",8)
-for i,color in enumerate(colors) {
- page.add(rect(size=(10mm,12mm),fill=color),offset=(10mm+i*10mm,8mm))
- page.add(rect(size=(10mm,12mm),fill=reverse.sample(i/7)),offset=(10mm+i*10mm,24mm))
- page.add(rect(size=(10mm,8mm),fill=cycle[i]),offset=(10mm+i*10mm,40mm))
-}
-```
+</section>
 
-[Concepts and common errors](cmaps.en.md#cmap) · [Composition source](../../examples/plot/cmap-presets.lay)
+<section class="api-entry" data-search="cmap_names List canonical colormap names, optionally filtered by category and including reversed names; aliases are omitted. category reversed">
 
-## cmap_names
+<a id="cmap_names"></a>
+
+## `cmap_names`
 
 List canonical colormap names, optionally filtered by category and including reversed names; aliases are omitted.
 
@@ -3421,27 +3018,15 @@ Positional parameters: `category`, `reversed`.
 | `category` | string \| null | sequential/diverging/cyclic/qualitative/misc; null lists all | null |
 | `reversed` | boolean | Whether to include _r names | false |
 
-### Minimal complete example
+Runnable example · [cmap_names.lay](../../examples/manual/cmap_names.lay)
 
-```lay
-# Preset discovery, sampling, colors and immutable reversal.
-page=canvas(size=(100mm,60mm),background="#ffffff")
-cm=cmap("viridis")
-names=cmap_names(category="sequential")
-colors=cm.colors(8)
-reverse=cm.reversed()
-accent=cm.sample(0.5)
-cycle=palette("tab10",8)
-for i,color in enumerate(colors) {
- page.add(rect(size=(10mm,12mm),fill=color),offset=(10mm+i*10mm,8mm))
- page.add(rect(size=(10mm,12mm),fill=reverse.sample(i/7)),offset=(10mm+i*10mm,24mm))
- page.add(rect(size=(10mm,8mm),fill=cycle[i]),offset=(10mm+i*10mm,40mm))
-}
-```
+</section>
 
-[Concepts and common errors](cmaps.en.md#cmap_names) · [Composition source](../../examples/plot/cmap-presets.lay)
+<section class="api-entry" data-search="palette Create a palette: categorical colors cycle in native order, sequential colors sample evenly, and cyclic maps omit the repeated endpoint. name n">
 
-## palette
+<a id="palette"></a>
+
+## `palette`
 
 Create a palette: categorical colors cycle in native order, sequential colors sample evenly, and cyclic maps omit the repeated endpoint.
 
@@ -3454,27 +3039,15 @@ Positional parameters: `name`, `n`.
 | `name` | string | Preset name | tab10 |
 | `n` | integer \| null | 0–10,000; null uses the native LUT size | null |
 
-### Minimal complete example
+Runnable example · [palette.lay](../../examples/manual/palette.lay)
 
-```lay
-# Preset discovery, sampling, colors and immutable reversal.
-page=canvas(size=(100mm,60mm),background="#ffffff")
-cm=cmap("viridis")
-names=cmap_names(category="sequential")
-colors=cm.colors(8)
-reverse=cm.reversed()
-accent=cm.sample(0.5)
-cycle=palette("tab10",8)
-for i,color in enumerate(colors) {
- page.add(rect(size=(10mm,12mm),fill=color),offset=(10mm+i*10mm,8mm))
- page.add(rect(size=(10mm,12mm),fill=reverse.sample(i/7)),offset=(10mm+i*10mm,24mm))
- page.add(rect(size=(10mm,8mm),fill=cycle[i]),offset=(10mm+i*10mm,40mm))
-}
-```
+</section>
 
-[Concepts and common errors](cmaps.en.md#palette) · [Composition source](../../examples/plot/cmap-presets.lay)
+<section class="api-entry" data-search="dict.keys Return dictionary keys as a list in insertion order.">
 
-## dict.keys
+<a id="dict-keys"></a>
+
+## `dict.keys`
 
 Return dictionary keys as a list in insertion order.
 
@@ -3483,32 +3056,15 @@ Returns: list
 | Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
 | --- | --- | --- | --- |
 
-### Minimal complete example
+Runnable example · [dict-keys.lay](../../examples/manual/dict-keys.lay)
 
-```lay
-# Ordered value dictionaries, safe updates and pair unpacking.
-page=canvas(size=(100mm,70mm),background="#ffffff")
-d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
-d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
-keys=d.keys()
-values=d.values()
-items=d.items()
-fallback=d.get("missing",{"label":"Default"})
-for i,(name,value) in enumerate(items) {
- if name in d {
-  page.add(rect(size=(18mm,8mm),fill=value["color"]),offset=(8mm,8mm+i*18mm))
-  page.add(text(content=f"{name}: {value['label']}",font_family="DejaVu Sans",font_size=10pt),offset=(30mm,8mm+i*18mm))
- }
-}
-```
+</section>
 
-[Concepts and common errors](values.en.md#dict-keys) · [Composition source](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="dict.values Return values in insertion order, preserving units and object types.">
 
-## dict.values
+<a id="dict-values"></a>
+
+## `dict.values`
 
 Return values in insertion order, preserving units and object types.
 
@@ -3517,32 +3073,15 @@ Returns: list
 | Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
 | --- | --- | --- | --- |
 
-### Minimal complete example
+Runnable example · [dict-values.lay](../../examples/manual/dict-values.lay)
 
-```lay
-# Ordered value dictionaries, safe updates and pair unpacking.
-page=canvas(size=(100mm,70mm),background="#ffffff")
-d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
-d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
-keys=d.keys()
-values=d.values()
-items=d.items()
-fallback=d.get("missing",{"label":"Default"})
-for i,(name,value) in enumerate(items) {
- if name in d {
-  page.add(rect(size=(18mm,8mm),fill=value["color"]),offset=(8mm,8mm+i*18mm))
-  page.add(text(content=f"{name}: {value['label']}",font_family="DejaVu Sans",font_size=10pt),offset=(30mm,8mm+i*18mm))
- }
-}
-```
+</section>
 
-[Concepts and common errors](values.en.md#dict-values) · [Composition source](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="dict.items Return key/value pairs in insertion order for loop unpacking.">
 
-## dict.items
+<a id="dict-items"></a>
+
+## `dict.items`
 
 Return key/value pairs in insertion order for loop unpacking.
 
@@ -3551,32 +3090,15 @@ Returns: list
 | Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
 | --- | --- | --- | --- |
 
-### Minimal complete example
+Runnable example · [dict-items.lay](../../examples/manual/dict-items.lay)
 
-```lay
-# Ordered value dictionaries, safe updates and pair unpacking.
-page=canvas(size=(100mm,70mm),background="#ffffff")
-d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
-d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
-keys=d.keys()
-values=d.values()
-items=d.items()
-fallback=d.get("missing",{"label":"Default"})
-for i,(name,value) in enumerate(items) {
- if name in d {
-  page.add(rect(size=(18mm,8mm),fill=value["color"]),offset=(8mm,8mm+i*18mm))
-  page.add(text(content=f"{name}: {value['label']}",font_family="DejaVu Sans",font_size=10pt),offset=(30mm,8mm+i*18mm))
- }
-}
-```
+</section>
 
-[Concepts and common errors](values.en.md#dict-items) · [Composition source](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="dict.get Look up a string key; return default when missing, or null by default. key default">
 
-## dict.get
+<a id="dict-get"></a>
+
+## `dict.get`
 
 Look up a string key; return default when missing, or null by default.
 
@@ -3591,32 +3113,15 @@ Required: `key`.
 | `key` | string | Dictionary key | — |
 | `default` | value | Default for a missing key | null |
 
-### Minimal complete example
+Runnable example · [dict-get.lay](../../examples/manual/dict-get.lay)
 
-```lay
-# Ordered value dictionaries, safe updates and pair unpacking.
-page=canvas(size=(100mm,70mm),background="#ffffff")
-d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
-d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
-keys=d.keys()
-values=d.values()
-items=d.items()
-fallback=d.get("missing",{"label":"Default"})
-for i,(name,value) in enumerate(items) {
- if name in d {
-  page.add(rect(size=(18mm,8mm),fill=value["color"]),offset=(8mm,8mm+i*18mm))
-  page.add(text(content=f"{name}: {value['label']}",font_family="DejaVu Sans",font_size=10pt),offset=(30mm,8mm+i*18mm))
- }
-}
-```
+</section>
 
-[Concepts and common errors](values.en.md#dict-get) · [Composition source](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="dict.update Return a merged dictionary; existing keys keep their position and new keys append. The original remains unchanged. other">
 
-## dict.update
+<a id="dict-update"></a>
+
+## `dict.update`
 
 Return a merged dictionary; existing keys keep their position and new keys append. The original remains unchanged.
 
@@ -3630,32 +3135,15 @@ Required: `other`.
 | --- | --- | --- | --- |
 | `other` | dict | Dictionary to merge | — |
 
-### Minimal complete example
+Runnable example · [dict-update.lay](../../examples/manual/dict-update.lay)
 
-```lay
-# Ordered value dictionaries, safe updates and pair unpacking.
-page=canvas(size=(100mm,70mm),background="#ffffff")
-d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
-d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
-keys=d.keys()
-values=d.values()
-items=d.items()
-fallback=d.get("missing",{"label":"Default"})
-for i,(name,value) in enumerate(items) {
- if name in d {
-  page.add(rect(size=(18mm,8mm),fill=value["color"]),offset=(8mm,8mm+i*18mm))
-  page.add(text(content=f"{name}: {value['label']}",font_family="DejaVu Sans",font_size=10pt),offset=(30mm,8mm+i*18mm))
- }
-}
-```
+</section>
 
-[Concepts and common errors](values.en.md#dict-update) · [Composition source](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="cmap.sample Sample a finite normalized position, clamping values outside zero to one. t">
 
-## cmap.sample
+<a id="cmap-sample"></a>
+
+## `cmap.sample`
 
 Sample a finite normalized position, clamping values outside zero to one.
 
@@ -3669,27 +3157,15 @@ Required: `t`.
 | --- | --- | --- | --- |
 | `t` | number | Finite normalized position | — |
 
-### Minimal complete example
+Runnable example · [cmap-sample.lay](../../examples/manual/cmap-sample.lay)
 
-```lay
-# Preset discovery, sampling, colors and immutable reversal.
-page=canvas(size=(100mm,60mm),background="#ffffff")
-cm=cmap("viridis")
-names=cmap_names(category="sequential")
-colors=cm.colors(8)
-reverse=cm.reversed()
-accent=cm.sample(0.5)
-cycle=palette("tab10",8)
-for i,color in enumerate(colors) {
- page.add(rect(size=(10mm,12mm),fill=color),offset=(10mm+i*10mm,8mm))
- page.add(rect(size=(10mm,12mm),fill=reverse.sample(i/7)),offset=(10mm+i*10mm,24mm))
- page.add(rect(size=(10mm,8mm),fill=cycle[i]),offset=(10mm+i*10mm,40mm))
-}
-```
+</section>
 
-[Concepts and common errors](cmaps.en.md#cmap-sample) · [Composition source](../../examples/plot/cmap-presets.lay)
+<section class="api-entry" data-search="cmap.colors Return a palette with native size by default; categorical colors cycle, sequential maps sample evenly and cyclic maps omit the repeated endpoint. n">
 
-## cmap.colors
+<a id="cmap-colors"></a>
+
+## `cmap.colors`
 
 Return a palette with native size by default; categorical colors cycle, sequential maps sample evenly and cyclic maps omit the repeated endpoint.
 
@@ -3701,27 +3177,15 @@ Positional parameters: `n`.
 | --- | --- | --- | --- |
 | `n` | integer \| null | 0–10,000; null uses native size | null |
 
-### Minimal complete example
+Runnable example · [cmap-colors.lay](../../examples/manual/cmap-colors.lay)
 
-```lay
-# Preset discovery, sampling, colors and immutable reversal.
-page=canvas(size=(100mm,60mm),background="#ffffff")
-cm=cmap("viridis")
-names=cmap_names(category="sequential")
-colors=cm.colors(8)
-reverse=cm.reversed()
-accent=cm.sample(0.5)
-cycle=palette("tab10",8)
-for i,color in enumerate(colors) {
- page.add(rect(size=(10mm,12mm),fill=color),offset=(10mm+i*10mm,8mm))
- page.add(rect(size=(10mm,12mm),fill=reverse.sample(i/7)),offset=(10mm+i*10mm,24mm))
- page.add(rect(size=(10mm,8mm),fill=cycle[i]),offset=(10mm+i*10mm,40mm))
-}
-```
+</section>
 
-[Concepts and common errors](cmaps.en.md#cmap-colors) · [Composition source](../../examples/plot/cmap-presets.lay)
+<section class="api-entry" data-search="cmap.reversed Return a reversed colormap using Matplotlib native reversed lookup tables.">
 
-## cmap.reversed
+<a id="cmap-reversed"></a>
+
+## `cmap.reversed`
 
 Return a reversed colormap using Matplotlib native reversed lookup tables.
 
@@ -3730,27 +3194,15 @@ Returns: cmap
 | Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
 | --- | --- | --- | --- |
 
-### Minimal complete example
+Runnable example · [cmap-reversed.lay](../../examples/manual/cmap-reversed.lay)
 
-```lay
-# Preset discovery, sampling, colors and immutable reversal.
-page=canvas(size=(100mm,60mm),background="#ffffff")
-cm=cmap("viridis")
-names=cmap_names(category="sequential")
-colors=cm.colors(8)
-reverse=cm.reversed()
-accent=cm.sample(0.5)
-cycle=palette("tab10",8)
-for i,color in enumerate(colors) {
- page.add(rect(size=(10mm,12mm),fill=color),offset=(10mm+i*10mm,8mm))
- page.add(rect(size=(10mm,12mm),fill=reverse.sample(i/7)),offset=(10mm+i*10mm,24mm))
- page.add(rect(size=(10mm,8mm),fill=cycle[i]),offset=(10mm+i*10mm,40mm))
-}
-```
+</section>
 
-[Concepts and common errors](cmaps.en.md#cmap-reversed) · [Composition source](../../examples/plot/cmap-presets.lay)
+<section class="api-entry" data-search="shadow 阴影 / Alpha-based shadow color opacity blur spread mode target offset">
 
-## shadow
+<a id="shadow"></a>
+
+## `shadow`
 
 阴影 / Alpha-based shadow
 
@@ -3766,18 +3218,15 @@ Returns: shadow
 | `target` | "content" \| "object" | target<br>`content`: content<br>`object`: object | content |
 | `offset` | (length,length) / canvas unit | offset | (1mm,1mm) |
 
-### Minimal complete example
+Runnable example · [shadow.lay](../../examples/manual/shadow.lay)
 
-```lay
-page=canvas(size=(150mm,95mm),background="#202936")
-page.add(rect(size=(35mm,25mm),border_radius=4mm,fill="#3782d6",effects=[shadow(blur=2mm,offset=(2mm,3mm)),glow(color="#59b7ff",blur=1mm,spread=0.5mm)]),offset=(12mm,15mm))
-page.add(ellipse(size=(35mm,25mm),fill="#eb6d9b",effects=[shadow(mode="inner",blur=2mm,offset=(2mm,2mm),opacity=0.8),glow(mode="inner",color="#ffe9f2",blur=1mm)]),offset=(58mm,15mm))
-page.add(text("Mixed effects",font_family="DejaVu Sans",font_size=25pt,color="#f6f6f6",effects=[glow(color="#8d6cff",blur=1mm),shadow(blur=0.5mm,offset=(1mm,1mm))]),offset=(18mm,59mm))
-```
+</section>
 
-[Concepts and common errors](art-effects.en.md#shadow) · [Composition source](../../examples/effects/shadow-glow.lay)
+<section class="api-entry" data-search="glow 发光 / Alpha-based glow color opacity blur spread mode target">
 
-## glow
+<a id="glow"></a>
+
+## `glow`
 
 发光 / Alpha-based glow
 
@@ -3792,18 +3241,15 @@ Returns: glow
 | `mode` | "outer" \| "inner" | mode<br>`outer`: outer<br>`inner`: inner | outer |
 | `target` | "content" \| "object" | target<br>`content`: content<br>`object`: object | content |
 
-### Minimal complete example
+Runnable example · [glow.lay](../../examples/manual/glow.lay)
 
-```lay
-page=canvas(size=(150mm,95mm),background="#202936")
-page.add(rect(size=(35mm,25mm),border_radius=4mm,fill="#3782d6",effects=[shadow(blur=2mm,offset=(2mm,3mm)),glow(color="#59b7ff",blur=1mm,spread=0.5mm)]),offset=(12mm,15mm))
-page.add(ellipse(size=(35mm,25mm),fill="#eb6d9b",effects=[shadow(mode="inner",blur=2mm,offset=(2mm,2mm),opacity=0.8),glow(mode="inner",color="#ffe9f2",blur=1mm)]),offset=(58mm,15mm))
-page.add(text("Mixed effects",font_family="DejaVu Sans",font_size=25pt,color="#f6f6f6",effects=[glow(color="#8d6cff",blur=1mm),shadow(blur=0.5mm,offset=(1mm,1mm))]),offset=(18mm,59mm))
-```
+</section>
 
-[Concepts and common errors](art-effects.en.md#glow) · [Composition source](../../examples/effects/shadow-glow.lay)
+<section class="api-entry" data-search="text_path 沿本地单条开放路径排字 / Typeset on one local open path path start align reverse">
 
-## text_path
+<a id="text_path"></a>
+
+## `text_path`
 
 沿本地单条开放路径排字 / Typeset on one local open path
 
@@ -3820,23 +3266,15 @@ Required: `path`.
 | `align` | "left" \| "center" \| "right" | align<br>`left`: left<br>`center`: center<br>`right`: right | left |
 | `reverse` | boolean | reverse | false |
 
-### Minimal complete example
+Runnable example · [text_path.lay](../../examples/manual/text_path.lay)
 
-```lay
-page=canvas(size=(180mm,150mm),background="#f3f5f9")
-font="DejaVu Sans"
-paint=linear_gradient(stops=[(0,"#ea366d"),(1,"#365de6")],start=(0,0),end=(1,0))
-page.add(text("LayMesh 0.4.0",font_family=font,font_size=30pt,font_weight=700,text_fill=paint,text_stroke_color="#ffffff",text_stroke_width=0.7pt,extrude=text_extrude(depth=1.4mm,angle=45deg,color="#213864"),effects=[shadow(blur=0.8mm,offset=(1mm,2mm))]),offset=(10mm,8mm))
-route=path(commands=[move_to(0mm,12mm),cubic_to(35mm,0mm,95mm,0mm,130mm,12mm)])
-page.add(text("Text follows a curved path",font_family=font,font_size=17pt,path=text_path(route,align="center"),color="#3255b7"),offset=(20mm,32mm))
-page.add(text("ARC LETTERS",font_family=font,font_size=25pt,font_weight=700,warp=text_warp("arc",angle=55deg),text_fill=paint),offset=(30mm,62mm))
-page.add(text("Wave and glow",font_family=font,font_size=23pt,warp=text_warp("wave",amplitude=2mm,wavelength=30mm),color="#213864",effects=[glow(color="#4a8eff",blur=0.7mm,spread=0.2mm)]),offset=(25mm,88mm))
-page.add(text("PERSPECTIVE",font_family=font,font_size=26pt,font_weight=700,warp=text_warp("perspective",corners=[(0mm,2mm),(85mm,0mm),(75mm,12mm),(8mm,9mm)]),text_fill=paint,extrude=text_extrude(depth=1mm,color="#324165")),offset=(35mm,113mm))
-```
+</section>
 
-[Concepts and common errors](art-effects.en.md#text_path) · [Composition source](../../examples/effects/art-text.lay)
+<section class="api-entry" data-search="text_warp 弧形、波浪或四角透视变形 / Arc, wave or perspective warp kind angle amplitude wavelength phase corners">
 
-## text_warp
+<a id="text_warp"></a>
+
+## `text_warp`
 
 弧形、波浪或四角透视变形 / Arc, wave or perspective warp
 
@@ -3853,23 +3291,15 @@ Positional parameters: `kind`.
 | `phase` | angle | phase | 0deg |
 | `corners` | (length,length)[] / canvas unit | corners | — |
 
-### Minimal complete example
+Runnable example · [text_warp.lay](../../examples/manual/text_warp.lay)
 
-```lay
-page=canvas(size=(180mm,150mm),background="#f3f5f9")
-font="DejaVu Sans"
-paint=linear_gradient(stops=[(0,"#ea366d"),(1,"#365de6")],start=(0,0),end=(1,0))
-page.add(text("LayMesh 0.4.0",font_family=font,font_size=30pt,font_weight=700,text_fill=paint,text_stroke_color="#ffffff",text_stroke_width=0.7pt,extrude=text_extrude(depth=1.4mm,angle=45deg,color="#213864"),effects=[shadow(blur=0.8mm,offset=(1mm,2mm))]),offset=(10mm,8mm))
-route=path(commands=[move_to(0mm,12mm),cubic_to(35mm,0mm,95mm,0mm,130mm,12mm)])
-page.add(text("Text follows a curved path",font_family=font,font_size=17pt,path=text_path(route,align="center"),color="#3255b7"),offset=(20mm,32mm))
-page.add(text("ARC LETTERS",font_family=font,font_size=25pt,font_weight=700,warp=text_warp("arc",angle=55deg),text_fill=paint),offset=(30mm,62mm))
-page.add(text("Wave and glow",font_family=font,font_size=23pt,warp=text_warp("wave",amplitude=2mm,wavelength=30mm),color="#213864",effects=[glow(color="#4a8eff",blur=0.7mm,spread=0.2mm)]),offset=(25mm,88mm))
-page.add(text("PERSPECTIVE",font_family=font,font_size=26pt,font_weight=700,warp=text_warp("perspective",corners=[(0mm,2mm),(85mm,0mm),(75mm,12mm),(8mm,9mm)]),text_fill=paint,extrude=text_extrude(depth=1mm,color="#324165")),offset=(35mm,113mm))
-```
+</section>
 
-[Concepts and common errors](art-effects.en.md#text_warp) · [Composition source](../../examples/effects/art-text.lay)
+<section class="api-entry" data-search="text_extrude 二维矢量挤出 / Two-dimensional vector extrusion depth angle color">
 
-## text_extrude
+<a id="text_extrude"></a>
+
+## `text_extrude`
 
 二维矢量挤出 / Two-dimensional vector extrusion
 
@@ -3881,23 +3311,15 @@ Returns: text_extrude
 | `angle` | angle | angle | 45deg |
 | `color` | color | color | #555555 |
 
-### Minimal complete example
+Runnable example · [text_extrude.lay](../../examples/manual/text_extrude.lay)
 
-```lay
-page=canvas(size=(180mm,150mm),background="#f3f5f9")
-font="DejaVu Sans"
-paint=linear_gradient(stops=[(0,"#ea366d"),(1,"#365de6")],start=(0,0),end=(1,0))
-page.add(text("LayMesh 0.4.0",font_family=font,font_size=30pt,font_weight=700,text_fill=paint,text_stroke_color="#ffffff",text_stroke_width=0.7pt,extrude=text_extrude(depth=1.4mm,angle=45deg,color="#213864"),effects=[shadow(blur=0.8mm,offset=(1mm,2mm))]),offset=(10mm,8mm))
-route=path(commands=[move_to(0mm,12mm),cubic_to(35mm,0mm,95mm,0mm,130mm,12mm)])
-page.add(text("Text follows a curved path",font_family=font,font_size=17pt,path=text_path(route,align="center"),color="#3255b7"),offset=(20mm,32mm))
-page.add(text("ARC LETTERS",font_family=font,font_size=25pt,font_weight=700,warp=text_warp("arc",angle=55deg),text_fill=paint),offset=(30mm,62mm))
-page.add(text("Wave and glow",font_family=font,font_size=23pt,warp=text_warp("wave",amplitude=2mm,wavelength=30mm),color="#213864",effects=[glow(color="#4a8eff",blur=0.7mm,spread=0.2mm)]),offset=(25mm,88mm))
-page.add(text("PERSPECTIVE",font_family=font,font_size=26pt,font_weight=700,warp=text_warp("perspective",corners=[(0mm,2mm),(85mm,0mm),(75mm,12mm),(8mm,9mm)]),text_fill=paint,extrude=text_extrude(depth=1mm,color="#324165")),offset=(35mm,113mm))
-```
+</section>
 
-[Concepts and common errors](art-effects.en.md#text_extrude) · [Composition source](../../examples/effects/art-text.lay)
+<section class="api-entry" data-search="arrow Create a reusable filled straight arrow. Connect anchors using start/end in add, and style with fill, border_* and effects. length angle dx dy shaft_width heads head_size start_head_size end_head_size class fill border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## arrow
+<a id="arrow"></a>
+
+## `arrow`
 
 Create a reusable filled straight arrow. Connect anchors using start/end in add, and style with fill, border_* and effects.
 
@@ -3928,18 +3350,15 @@ Returns: Reusable filled arrow material.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [arrow.lay](../../examples/manual/arrow.lay)
 
-```lay
-page=canvas(size=(85mm,70mm),background="#ffffff")
-a=page.add(arrow(length=50mm,shaft_width=(2mm,5mm),fill="#087f8c"),offset=(10mm,10mm))
-page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
-centerline_length = a.centerline.length
-```
+</section>
 
-[Concepts and common errors](arrows.en.md#arrow) · [Composition source](../../examples/gallery/shapes/arrows.lay)
+<section class="api-entry" data-search="arrow.arc Append straight triangular heads along an arc shaft’s endpoint tangents. The total sweep includes heads; connections solve for the complete endpoints. radius start_angle sweep_angle shaft_width heads head_size start_head_size end_head_size class fill border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## arrow.arc
+<a id="arrow-arc"></a>
+
+## `arrow.arc`
 
 Append straight triangular heads along an arc shaft’s endpoint tangents. The total sweep includes heads; connections solve for the complete endpoints.
 
@@ -3969,20 +3388,15 @@ Returns: Reusable filled arrow material.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [arrow-arc.lay](../../examples/manual/arrow-arc.lay)
 
-```lay
-page=canvas(size=(150mm,95mm),background="#ffffff")
-a=page.add(arrow.arc(radius=22mm,start_angle=0deg,sweep_angle=240deg,fill="#087f8c"),offset=(10mm,10mm))
-page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
-# Signed-radius endpoint connections select clockwise / counterclockwise minor arcs.
-page.add(arrow.arc(radius=45mm,fill="#ee784b"),start=(75mm,40mm),end=(135mm,40mm))
-page.add(arrow.arc(radius=-45mm,fill="#5273c5"),start=(75mm,60mm),end=(135mm,60mm))
-```
+</section>
 
-[Concepts and common errors](arrows.en.md#arrow-arc) · [Composition source](../../examples/gallery/shapes/arrows.lay)
+<section class="api-entry" data-search="arrow.bent Create an L-shaped arrow with centerline span and corner radius, optionally connected between anchors. span corner_radius shaft_width heads head_size start_head_size end_head_size class fill border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## arrow.bent
+<a id="arrow-bent"></a>
+
+## `arrow.bent`
 
 Create an L-shaped arrow with centerline span and corner radius, optionally connected between anchors.
 
@@ -4011,17 +3425,15 @@ Returns: Reusable filled arrow material.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [arrow-bent.lay](../../examples/manual/arrow-bent.lay)
 
-```lay
-page=canvas(size=(85mm,70mm),background="#ffffff")
-a=page.add(arrow.bent(span=(40mm,25mm),corner_radius=8mm,fill="#087f8c"),offset=(10mm,10mm))
-page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
-```
+</section>
 
-[Concepts and common errors](arrows.en.md#arrow-bent) · [Composition source](../../examples/gallery/shapes/arrows.lay)
+<section class="api-entry" data-search="arrow.uturn Create a U-turn arrow. Endpoint connections transform its centerline while retaining physical shaft and head dimensions. span corner_radius shaft_width heads head_size start_head_size end_head_size class fill border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## arrow.uturn
+<a id="arrow-uturn"></a>
+
+## `arrow.uturn`
 
 Create a U-turn arrow. Endpoint connections transform its centerline while retaining physical shaft and head dimensions.
 
@@ -4050,17 +3462,15 @@ Returns: Reusable filled arrow material.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [arrow-uturn.lay](../../examples/manual/arrow-uturn.lay)
 
-```lay
-page=canvas(size=(85mm,70mm),background="#ffffff")
-a=page.add(arrow.uturn(span=(35mm,25mm),heads=both,fill="#087f8c"),offset=(10mm,10mm))
-page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
-```
+</section>
 
-[Concepts and common errors](arrows.en.md#arrow-uturn) · [Composition source](../../examples/gallery/shapes/arrows.lay)
+<section class="api-entry" data-search="arrow.chevron Create a single-headed notched arrow whose tail and shaft share one continuous closed silhouette. length angle dx dy notch_depth shaft_width heads head_size start_head_size end_head_size class fill border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## arrow.chevron
+<a id="arrow-chevron"></a>
+
+## `arrow.chevron`
 
 Create a single-headed notched arrow whose tail and shaft share one continuous closed silhouette.
 
@@ -4092,17 +3502,15 @@ Returns: Reusable filled arrow material.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [arrow-chevron.lay](../../examples/manual/arrow-chevron.lay)
 
-```lay
-page=canvas(size=(85mm,70mm),background="#ffffff")
-a=page.add(arrow.chevron(length=50mm,shaft_width=5mm,fill="#087f8c"),offset=(10mm,10mm))
-page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
-```
+</section>
 
-[Concepts and common errors](arrows.en.md#arrow-chevron) · [Composition source](../../examples/gallery/shapes/arrows.lay)
+<section class="api-entry" data-search="arrow.path Preserve a complete custom open path as the shaft and append straight triangular heads along its outward endpoint tangents; supports variable width and independent head sizes. path shaft_width heads head_size start_head_size end_head_size class fill border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## arrow.path
+<a id="arrow-path"></a>
+
+## `arrow.path`
 
 Preserve a complete custom open path as the shaft and append straight triangular heads along its outward endpoint tangents; supports variable width and independent head sizes.
 
@@ -4132,17 +3540,15 @@ Required: `path`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `three_d` | three_d | Object-level 3D appearance | none |
 
-### Minimal complete example
+Runnable example · [arrow-path.lay](../../examples/manual/arrow-path.lay)
 
-```lay
-page=canvas(size=(85mm,70mm),background="#ffffff")
-a=page.add(arrow.path(path=path(commands=[move_to(0,20),cubic_to(15,20,25,0,50,0)]),shaft_width=[(0,2mm),(0.5,5mm),(1,3mm)],fill="#087f8c"),offset=(10mm,10mm))
-page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
-```
+</section>
 
-[Concepts and common errors](arrows.en.md#arrow-path) · [Composition source](../../examples/gallery/shapes/arrows.lay)
+<section class="api-entry" data-search="step Create a presentation step; actions run in parallel, followed by a 1s hold. name duration hold start">
 
-## step
+<a id="step"></a>
+
+## `step`
 
 Create a presentation step; actions run in parallel, followed by a 1s hold.
 
@@ -4155,28 +3561,15 @@ Returns: Presentation step
 | `hold` | time / time | Hold after animation window | 1s |
 | `start` | "click" \| "after-previous" | click: manual trigger; after-previous: start after the previous step hold, or on page entry for the first step.<br>`click`: Start when the user advances.<br>`after-previous`: Start after the previous step hold; the first step starts on page entry. | click |
 
-### Minimal complete example
+Runnable example · [step.lay](../../examples/manual/step.lay)
 
-```lay
-page = canvas(size=(160mm, 90mm), stylesheet="motion.lcss", background="#f4f5f9")
-title = page.add(text("研究结果 · Results", class="title-motion", font_size=24pt), offset=(12mm, 12mm))
-card = page.add(rect(size=(48mm, 30mm), fill="#3978d4", border_color="none"), offset=(12mm, 35mm))
-label = page.add(text("LCSS + Animate.css", font_size=13pt), offset=(74mm, 42mm))
-curve = page.add(line(length=69mm, line_color="#3978d4", line_width=2pt), offset=(74mm, 58mm))
-s1 = page.step(name="标题入场 · Title", hold=1s)
-s1.animate(title, class="animate__animated animate__fadeInUp")
-s2 = page.step(name="三维翻转 · Flip", hold=1s)
-s2.animate(card, class="animate__animated animate__flipInY")
-s2.animate(label, class="animate__animated animate__fadeInRight", delay=200ms)
-s3 = page.step(name="描线 · Draw", hold=1s)
-s3.animate(curve, class="draw-motion")
-s4 = page.step(name="强调 · Emphasis", hold=1s)
-s4.animate(title, class="animate__animated animate__pulse", duration=600ms)
-```
+</section>
 
-[Concepts and common errors](animation.en.md#step) · [Composition source](../../examples/animation/presentation.lay)
+<section class="api-entry" data-search="animate Animate a placed instance in this step. Temporary classes supply CSS values; explicit arguments override them. target class name duration delay easing iterations direction fill vars play_state start">
 
-## animate
+<a id="animate"></a>
+
+## `animate`
 
 Animate a placed instance in this step. Temporary classes supply CSS values; explicit arguments override them.
 
@@ -4201,28 +3594,15 @@ Required: `target`.
 | `play_state` | string | CSS play state | — |
 | `start` | "step" \| "with-previous" \| "after-previous" | step, with-previous, or after-previous. Delay is relative to the selected action boundary.<br>`step`: Use the current step start.<br>`with-previous`: Use the previous action start.<br>`after-previous`: Use the previous action end; the preceding action must have a finite duration. | step |
 
-### Minimal complete example
+Runnable example · [animate.lay](../../examples/manual/animate.lay)
 
-```lay
-page = canvas(size=(160mm, 90mm), stylesheet="motion.lcss", background="#f4f5f9")
-title = page.add(text("研究结果 · Results", class="title-motion", font_size=24pt), offset=(12mm, 12mm))
-card = page.add(rect(size=(48mm, 30mm), fill="#3978d4", border_color="none"), offset=(12mm, 35mm))
-label = page.add(text("LCSS + Animate.css", font_size=13pt), offset=(74mm, 42mm))
-curve = page.add(line(length=69mm, line_color="#3978d4", line_width=2pt), offset=(74mm, 58mm))
-s1 = page.step(name="标题入场 · Title", hold=1s)
-s1.animate(title, class="animate__animated animate__fadeInUp")
-s2 = page.step(name="三维翻转 · Flip", hold=1s)
-s2.animate(card, class="animate__animated animate__flipInY")
-s2.animate(label, class="animate__animated animate__fadeInRight", delay=200ms)
-s3 = page.step(name="描线 · Draw", hold=1s)
-s3.animate(curve, class="draw-motion")
-s4 = page.step(name="强调 · Emphasis", hold=1s)
-s4.animate(title, class="animate__animated animate__pulse", duration=600ms)
-```
+</section>
 
-[Concepts and common errors](animation.en.md#animate) · [Composition source](../../examples/animation/presentation.lay)
+<section class="api-entry" data-search="video Define local video material, place with add, and bind playback using canvas.play or step.play. src size class background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects poster">
 
-## video
+<a id="video"></a>
+
+## `video`
 
 Define local video material, place with add, and bind playback using canvas.play or step.play.
 
@@ -4252,20 +3632,15 @@ Required: `src`.
 | `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
 | `poster` | string | Optional poster image path | — |
 
-### Minimal complete example
+Runnable example · [video.lay](../../examples/manual/video.lay)
 
-```lay
-p=canvas(size=(100mm,65mm),background="#f4f5f7")
-v=p.add(video(src="demo.mp4"),size=(80mm,45mm),offset=(10mm,5mm))
-p.add(text("Video + audio",font_size=4mm),offset=(10mm,55mm))
-p.play(v)
-p.play(audio(src="music.wav"),loop=true,volume=0.2)
-s=p.step(duration=3s,hold=0s,start="after-previous")
-```
+</section>
 
-[Concepts and common errors](media.en.md#video) · [Composition source](../../examples/media/first.lay)
+<section class="api-entry" data-search="audio Define local audio for canvas.play, step.play or document.play. src">
 
-## audio
+<a id="audio"></a>
+
+## `audio`
 
 Define local audio for canvas.play, step.play or document.play.
 
@@ -4279,20 +3654,15 @@ Required: `src`.
 | --- | --- | --- | --- |
 | `src` | string | Local resource path relative to the defining file | — |
 
-### Minimal complete example
+Runnable example · [audio.lay](../../examples/manual/audio.lay)
 
-```lay
-p=canvas(size=(100mm,65mm),background="#f4f5f7")
-v=p.add(video(src="demo.mp4"),size=(80mm,45mm),offset=(10mm,5mm))
-p.add(text("Video + audio",font_size=4mm),offset=(10mm,55mm))
-p.play(v)
-p.play(audio(src="music.wav"),loop=true,volume=0.2)
-s=p.step(duration=3s,hold=0s,start="after-previous")
-```
+</section>
 
-[Concepts and common errors](media.en.md#audio) · [Composition source](../../examples/media/first.lay)
+<section class="api-entry" data-search="canvas.play Bind page, step or document playback using an independent media clock. target trigger delay trim_start trim_end loop volume muted export_start">
 
-## canvas.play
+<a id="canvas-play"></a>
+
+## `canvas.play`
 
 Bind page, step or document playback using an independent media clock.
 
@@ -4314,20 +3684,15 @@ Required: `target`.
 | `muted` | bool | Mute the track while retaining video frames. | — |
 | `export_start` | time / s/ms | Explicit page-local MP4 start time for click-triggered video, in s/ms. | — |
 
-### Minimal complete example
+Runnable example · [canvas-play.lay](../../examples/manual/canvas-play.lay)
 
-```lay
-p=canvas(size=(100mm,65mm),background="#f4f5f7")
-v=p.add(video(src="demo.mp4"),size=(80mm,45mm),offset=(10mm,5mm))
-p.add(text("Video + audio",font_size=4mm),offset=(10mm,55mm))
-p.play(v)
-p.play(audio(src="music.wav"),loop=true,volume=0.2)
-s=p.step(duration=3s,hold=0s,start="after-previous")
-```
+</section>
 
-[Concepts and common errors](media.en.md#play) · [Composition source](../../examples/media/first.lay)
+<section class="api-entry" data-search="step.play Bind page, step or document playback using an independent media clock. target trigger delay trim_start trim_end loop volume muted export_start">
 
-## step.play
+<a id="step-play"></a>
+
+## `step.play`
 
 Bind page, step or document playback using an independent media clock.
 
@@ -4349,20 +3714,15 @@ Required: `target`.
 | `muted` | bool | Mute the track while retaining video frames. | — |
 | `export_start` | time / s/ms | Explicit page-local MP4 start time for click-triggered video, in s/ms. | — |
 
-### Minimal complete example
+Runnable example · [step-play.lay](../../examples/manual/step-play.lay)
 
-```lay
-p = canvas(size=(100mm,65mm),background="#f4f5f7")
-v = p.add(video(src="demo.mp4"),size=(80mm,45mm),offset=(10mm,5mm))
-p.add(text("Step starts video + sound",font_size=4mm),offset=(10mm,55mm))
-s = p.step(duration=3s,hold=0s)
-s.play(v,delay=250ms,trim_start=500ms,trim_end=2500ms)
-s.play(audio(src="music.wav"),delay=250ms,volume=0.2)
-```
+</section>
 
-[Concepts and common errors](media.en.md#play) · [Composition source](../../examples/media/step.lay)
+<section class="api-entry" data-search="document.play Bind page, step or document playback using an independent media clock. target trigger delay trim_start trim_end loop volume muted export_start">
 
-## document.play
+<a id="document-play"></a>
+
+## `document.play`
 
 Bind page, step or document playback using an independent media clock.
 
@@ -4384,18 +3744,15 @@ Required: `target`.
 | `muted` | bool | Mute the track while retaining video frames. | — |
 | `export_start` | time / s/ms | Explicit page-local MP4 start time for click-triggered video, in s/ms. | — |
 
-### Minimal complete example
+Runnable example · [document-play.laydoc](../../examples/manual/document-play.laydoc)
 
-```lay
-d=document(name="Media experiment")
-d.play(audio(src="music.wav"),loop=true,volume=0.15)
-d.add(page(src="first.lay"))
-d.add(page(src="second.lay"))
-```
+</section>
 
-[Concepts and common errors](media.en.md#play) · [Composition source](../../examples/media/deck.laydoc)
+<section class="api-entry" data-search="reflection Create a fading mirrored reflection of the visible subject. distance length opacity fade blur target">
 
-## reflection
+<a id="reflection"></a>
+
+## `reflection`
 
 Create a fading mirrored reflection of the visible subject.
 
@@ -4410,16 +3767,15 @@ Returns: reflection
 | `blur` | length / canvas unit | Gaussian blur standard deviation | 0mm |
 | `target` | "content" \| "object" | Effect target<br>`content`: content<br>`object`: object | content |
 
-### Minimal complete example
+Runnable example · [reflection.lay](../../examples/manual/reflection.lay)
 
-```lay
-p=canvas(size=(70mm,60mm),background="#ffffff")
-p.add(rect(size=(30mm,16mm),fill="#3c91b5",effects=[reflection(distance=2mm,length=0.7,opacity=0.5,fade=1,blur=0.3mm)]),offset=(15mm,10mm))
-```
+</section>
 
-[Concepts and common errors](art-effects.en.md#reflection) · [Composition source](../../examples/manual/three_d.lay)
+<section class="api-entry" data-search="soft_edge Soften the visible silhouette radius target">
 
-## soft_edge
+<a id="soft_edge"></a>
+
+## `soft_edge`
 
 Soften the visible silhouette
 
@@ -4430,16 +3786,15 @@ Returns: soft_edge
 | `radius` | length / canvas unit | Inward softening width | 1mm |
 | `target` | "content" \| "object" | Effect target<br>`content`: content<br>`object`: object | content |
 
-### Minimal complete example
+Runnable example · [soft_edge.lay](../../examples/manual/soft_edge.lay)
 
-```lay
-p=canvas(size=(70mm,60mm),background="#ffffff")
-p.add(ellipse(size=(32mm,25mm),fill="#a665ab",effects=[soft_edge(radius=2mm),shadow(blur=1mm)]),offset=(16mm,12mm))
-```
+</section>
 
-[Concepts and common errors](art-effects.en.md#soft_edge) · [Composition source](../../examples/manual/three_d.lay)
+<section class="api-entry" data-search="three_d Object-level 3D appearance depth rotation bevel_top bevel_bottom projection distance material light_direction light_color intensity ambient">
 
-## three_d
+<a id="three_d"></a>
+
+## `three_d`
 
 Object-level 3D appearance
 
@@ -4459,16 +3814,13 @@ Returns: three_d
 | `intensity` | value | Nonnegative light intensity | 1 |
 | `ambient` | value | Ambient intensity, 0–1 | 0.25 |
 
-### Minimal complete example
+Runnable example · [three_d.lay](../../examples/manual/three_d.lay)
 
-```lay
-p=canvas(size=(70mm,60mm),background="#ffffff")
-p.add(rect(size=(30mm,20mm),fill="#dcad66",three_d=three_d(depth=5mm,rotation=(20deg,-30deg,0deg),bevel_top=(2mm,1mm),bevel_bottom=(1mm,0.5mm),material="metal"),effects=[soft_edge(radius=0.15mm),reflection(distance=1mm,length=0.6)]),offset=(18mm,12mm))
-```
+</section>
 
-[Concepts and common errors](art-effects.en.md#three_d) · [Composition source](../../examples/manual/three_d.lay)
+<a id="css-properties"></a>
 
-## css-properties
+## CSS properties
 
 CSS property support is shared by the compiler, completion, hover and color editing. Unsupported CSS is recovered with one warning per file. Draft shadow longhands follow the rules in [LCSS](lcss.en.md#shadow-overrides).
 
@@ -4565,6 +3917,8 @@ CSS property support is shared by the compiler, completion, hover and color edit
 
 [Anchors and path queries](anchors.en.md)
 
+<section class="api-entry" data-search="instance">
+
 ### instance
 
 Explicit geometry views of a placed instance.
@@ -4587,6 +3941,10 @@ Explicit geometry views of a placed instance.
 | `axes` | `axes` |
 | `centerline` | `geometry_path` |
 
+</section>
+
+<section class="api-entry" data-search="component">
+
 ### component
 
 Layout box of a chart component.
@@ -4603,6 +3961,10 @@ Layout box of a chart component.
 | `bottom_center` | `anchor` |
 | `bottom_right` | `anchor` |
 | `bounds` | `bounds` |
+
+</section>
+
+<section class="api-entry" data-search="bounds">
 
 ### bounds
 
@@ -4622,6 +3984,10 @@ Layout bounds exclude stroke; path.bounds and ink.bounds enclose their geometry 
 | `width` | `length` |
 | `height` | `length` |
 
+</section>
+
+<section class="api-entry" data-search="ink">
+
 ### ink
 
 Fill and stroke region, including caps, dashes and arrowheads.
@@ -4630,6 +3996,10 @@ Fill and stroke region, including caps, dashes and arrowheads.
 | --- | --- |
 | `bounds` | `bounds` |
 | `boundary` | `geometry_path` |
+
+</section>
+
+<section class="api-entry" data-search="geometry_path">
 
 ### geometry_path
 
@@ -4666,6 +4036,10 @@ The nine short names refer to `bounds`. Use geometric queries to get a point on 
 | `between(...)` | `geometry_path` |
 | `in_space(...)` | `geometry_path` |
 
+</section>
+
+<section class="api-entry" data-search="axes">
+
 ### axes
 
 
@@ -4675,6 +4049,10 @@ Index with an axis name, such as `chart.axes["x"]`; numeric indices are not axis
 | Selection | Type |
 | --- | --- |
 | `[i]` | `axis_component` |
+
+</section>
+
+<section class="api-entry" data-search="axis_component">
 
 ### axis_component
 
@@ -4699,6 +4077,10 @@ Complete axis component; min/max denote domain endpoints, while spine selects th
 | `min` | `path_anchor` |
 | `max` | `path_anchor` |
 
+</section>
+
+<section class="api-entry" data-search="paths">
+
 ### paths
 
 
@@ -4708,6 +4090,10 @@ Index original subpaths in source order. Select one before continuous traversal,
 | Selection | Type |
 | --- | --- |
 | `[i]` | `geometry_path` |
+
+</section>
+
+<section class="api-entry" data-search="segments">
 
 ### segments
 
@@ -4719,6 +4105,10 @@ Index original source segments, independently of render subdivision. On a select
 | --- | --- |
 | `[i]` | `geometry_path` |
 
+</section>
+
+<section class="api-entry" data-search="components">
+
 ### components
 
 
@@ -4728,6 +4118,10 @@ Index tick label components in the axis component’s tick order, for example `c
 | Selection | Type |
 | --- | --- |
 | `[i]` | `component` |
+
+</section>
+
+<section class="api-entry" data-search="path_nodes">
 
 ### path_nodes
 
@@ -4739,6 +4133,10 @@ Index the original connecting nodes; Bézier control points belong to `controls`
 | --- | --- |
 | `[i]` | `path_anchor` |
 
+</section>
+
+<section class="api-entry" data-search="control_nodes">
+
 ### control_nodes
 
 
@@ -4749,6 +4147,10 @@ Index the selected segment’s original control points. These are positional anc
 | --- | --- |
 | `[i]` | `anchor` |
 
+</section>
+
+<section class="api-entry" data-search="anchor_collection">
+
 ### anchor_collection
 
 Search candidates; explicit indexing is required even for a single result.
@@ -4756,6 +4158,10 @@ Search candidates; explicit indexing is required even for a single result.
 | Selection | Type |
 | --- | --- |
 | `[i]` | `path_anchor` |
+
+</section>
+
+<section class="api-entry" data-search="anchor">
 
 ### anchor
 
@@ -4767,6 +4173,10 @@ Search candidates; explicit indexing is required even for a single result.
 | --- | --- |
 | `x` | `length` |
 | `y` | `length` |
+
+</section>
+
+<section class="api-entry" data-search="path_anchor">
 
 ### path_anchor
 
@@ -4781,6 +4191,10 @@ Path position with tangent and left normal; corner direction must be selected ex
 | `tangent_angle` | `angle` |
 | `with_side(...)` | `path_anchor` |
 
+</section>
+
+<section class="api-entry" data-search="vector">
+
 ### vector
 
 
@@ -4791,6 +4205,10 @@ Two dimensionless components: `[0]` is the horizontal component and `[1]` the ve
 | --- | --- |
 | `[i]` | `number` |
 
+</section>
+
+<section class="api-entry" data-search="step">
+
 ### step
 
 Presentation step
@@ -4799,7 +4217,11 @@ Presentation step
 | --- | --- |
 | `animate(...)` | `null` |
 
+</section>
+
 ## Value types
+
+<section class="api-entry" data-search="dict">
 
 ### dict
 
@@ -4814,6 +4236,10 @@ Insertion-ordered value dictionary; assignment copies.
 | `update(...)` | `dict` |
 | `[key]` | `value` |
 
+</section>
+
+<section class="api-entry" data-search="cmap">
+
 ### cmap
 
 Immutable named colormap.
@@ -4826,6 +4252,10 @@ Immutable named colormap.
 | `colors(...)` | `list` |
 | `reversed(...)` | `cmap` |
 
+</section>
+
+<section class="api-entry" data-search="document">
+
 ### document
 
 Ordered page orchestration.
@@ -4836,6 +4266,10 @@ Ordered page orchestration.
 | `pages` | `list` |
 | `add(...)` | `page` |
 
+</section>
+
+<section class="api-entry" data-search="page">
+
 ### page
 
 Independent page reference.
@@ -4845,3 +4279,5 @@ Independent page reference.
 | `id` | `string` |
 | `name` | `string` |
 | `src` | `string` |
+
+</section>

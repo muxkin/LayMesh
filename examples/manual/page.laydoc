@@ -1,0 +1,3 @@
+doc = document(name="Two views")
+cover = page(src="../document/pages/cover.lay", id="cover", name="Introduction")
+doc.add(cover)

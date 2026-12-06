@@ -1,0 +1,5 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+scheme = cmap("plasma")
+for i, paint in enumerate(scheme.colors(4)) {
+    page.add(rect(size=(16 mm, 10 mm), fill=paint), offset=(4 mm + i * 16 mm, 8 mm))
+}

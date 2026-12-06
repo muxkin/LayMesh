@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Synchronize GitHub-readable example blocks with their runnable sources and previews."""
+
 import argparse
 import json
 from pathlib import Path
@@ -14,13 +15,17 @@ def main():
     parser.add_argument("files", nargs="*", type=Path)
     args = parser.parse_args()
     media = json.loads((ROOT / "site/media/manifest.json").read_text())["items"]
-    files = args.files or sorted((ROOT / "docs").rglob("*.md")) + list(ROOT.glob("README*.md"))
+    files = args.files or sorted((ROOT / "docs").rglob("*.md")) + list(
+        ROOT.glob("README*.md")
+    )
     stale = []
     count = 0
     for document in files:
         document = document.resolve()
         old = document.read_text(encoding="utf-8")
-        if old.count("<!-- /example -->") + old.count("<!-- /source -->") != len(list(BLOCK.finditer(old))):
+        if old.count("<!-- /example -->") + old.count("<!-- /source -->") != len(
+            list(BLOCK.finditer(old))
+        ):
             raise SystemExit(f"Unmatched example/source marker in {document}")
         new, n = BLOCK.subn(lambda m: github_block(m, document, media), old)
         count += n

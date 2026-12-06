@@ -1,0 +1,4 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+scheme = cmap("viridis")
+paint = scheme.sample(0.5)
+page.add(rect(size=(34 mm, 20 mm), fill=paint), offset=(5 mm, 5 mm))

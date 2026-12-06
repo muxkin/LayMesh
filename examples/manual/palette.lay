@@ -1,0 +1,5 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+series = palette("tab10", 3)
+for i, paint in enumerate(series) {
+    page.add(rect(size=(18 mm, 12 mm), fill=paint), offset=(5 mm + i * 21 mm, 8 mm))
+}

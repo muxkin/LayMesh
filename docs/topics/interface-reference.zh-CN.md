@@ -1,7 +1,8 @@
-# 公开参数与示例
+# 公开接口参考
 
-共享登记表统一提供运行时选项、参数补全、悬停、签名帮助与本参考。下列每项功能都有可运行的最小源码和组合源码，完整范围见[功能清单](feature-map.zh-CN.md)。
+编译器、参数补全和语言服务器悬停共用本页的接口登记表。各函数的示例链接指向可运行程序。
 
+<!-- api-filter -->
 
 ## 预定义字符串变量
 
@@ -129,7 +130,11 @@
 | `wave` | `string` | `"wave"` |
 | `perspective` | `string` | `"perspective"` |
 
-## document
+<section class="api-entry" data-search="document 创建 .laydoc 编排文档；通过 doc.add(page) 确定页面顺序。 name transition">
+
+<a id="document"></a>
+
+## `document`
 
 创建 .laydoc 编排文档；通过 doc.add(page) 确定页面顺序。
 
@@ -140,26 +145,15 @@
 | `name` | string | 文档名称 | "Untitled" |
 | `transition` | transition\|string | 进入页面的转场；页面覆盖文档默认值，none 关闭，省略继承 LCSS | — |
 
-### 最小完整示例
+可运行示例 · [document.laydoc](../../examples/manual/document.laydoc)
 
-```lay
-# Each page remains an ordinary, independently renderable .lay file.
-doc = document(name="LayMesh multi-page report")
-pages = [
-    page(src="./pages/cover.lay", id="cover", name="封面 / Cover"),
-    page(src="./pages/results.lay", id="results", name="结果 / Results"),
-    page(src="./pages/summary.lay", id="summary", name="总结 / Summary"),
-]
+</section>
 
-# Move entries in the list to reorder the document.
-for p in pages {
-    doc.add(p)
-}
-```
+<section class="api-entry" data-search="page 引用独立 .lay 页面；页面独立编译，资源路径相对于原页面。 src id name transition">
 
-[概念与常见错误](documents.zh-CN.md#document) · [组合源码](../../examples/document/report.laydoc)
+<a id="page"></a>
 
-## page
+## `page`
 
 引用独立 .lay 页面；页面独立编译，资源路径相对于原页面。
 
@@ -174,26 +168,15 @@ for p in pages {
 | `name` | string | 显示名称；默认 id | — |
 | `transition` | transition\|string | 进入页面的转场；页面覆盖文档默认值，none 关闭，省略继承 LCSS | — |
 
-### 最小完整示例
+可运行示例 · [page.laydoc](../../examples/manual/page.laydoc)
 
-```lay
-# Each page remains an ordinary, independently renderable .lay file.
-doc = document(name="LayMesh multi-page report")
-pages = [
-    page(src="./pages/cover.lay", id="cover", name="封面 / Cover"),
-    page(src="./pages/results.lay", id="results", name="结果 / Results"),
-    page(src="./pages/summary.lay", id="summary", name="总结 / Summary"),
-]
+</section>
 
-# Move entries in the list to reorder the document.
-for p in pages {
-    doc.add(p)
-}
-```
+<section class="api-entry" data-search="transition 配置 GL Transitions 页间转场，纹理路径相对于声明文件。 name duration easing params textures">
 
-[概念与常见错误](documents.zh-CN.md#page) · [组合源码](../../examples/document/report.laydoc)
+<a id="transition"></a>
 
-## transition
+## `transition`
 
 配置 GL Transitions 页间转场，纹理路径相对于声明文件。
 
@@ -209,24 +192,15 @@ for p in pages {
 | `params` | dict | 效果参数，使用 kebab-case 名称 | {} |
 | `textures` | dict | 额外纹理相对路径 | {} |
 
-### 最小完整示例
+可运行示例 · [transition.laydoc](../../examples/manual/transition.laydoc)
 
-```lay
-doc = document(
-    name="GL Transitions · Page turns",
-    transition=transition(name="InvertedPageCurl", duration=700ms, easing="ease-in-out")
-)
-doc.add(page(src="pages/start.lay", id="start", name="Start"))
-doc.add(page(src="pages/curl.lay", id="curl", name="Page curl"))
-doc.add(page(src="pages/cube.lay", id="cube", name="Cube",
-    transition=transition(name="cube", params={"persp":0.6})))
-doc.add(page(src="pages/mask.lay", id="mask", name="Texture reveal",
-    transition=transition(name="luma", textures={"luma":"assets/mask.png"})))
-```
+</section>
 
-[概念与常见错误](page-transitions.zh-CN.md#transition) · [组合源码](../../examples/animation/transitions/demo.laydoc)
+<section class="api-entry" data-search="document.add 追加页面引用；同一文档中 id 必须唯一。转场通过 document/page 的 transition 参数设置。 page">
 
-## document.add
+<a id="document-add"></a>
+
+## `document.add`
 
 追加页面引用；同一文档中 id 必须唯一。转场通过 document/page 的 transition 参数设置。
 
@@ -240,26 +214,15 @@ doc.add(page(src="pages/mask.lay", id="mask", name="Texture reveal",
 | --- | --- | --- | --- |
 | `page` | page | 独立页面引用 | — |
 
-### 最小完整示例
+可运行示例 · [document-add.laydoc](../../examples/manual/document-add.laydoc)
 
-```lay
-# Each page remains an ordinary, independently renderable .lay file.
-doc = document(name="LayMesh multi-page report")
-pages = [
-    page(src="./pages/cover.lay", id="cover", name="封面 / Cover"),
-    page(src="./pages/results.lay", id="results", name="结果 / Results"),
-    page(src="./pages/summary.lay", id="summary", name="总结 / Summary"),
-]
+</section>
 
-# Move entries in the list to reorder the document.
-for p in pages {
-    doc.add(p)
-}
-```
+<section class="api-entry" data-search="canvas 创建页面并设置页面物理尺寸、背景和默认几何单位。通过 add 放置素材；不带单位的几何长度默认使用 mm，字号和线宽默认使用 pt。 name size unit layout_dpi stylesheet class background font_family math_font math_text_fallback font_size font_weight font_style color line_height">
 
-[概念与常见错误](documents.zh-CN.md#document-add) · [组合源码](../../examples/document/report.laydoc)
+<a id="canvas"></a>
 
-## canvas
+## `canvas`
 
 创建页面并设置页面物理尺寸、背景和默认几何单位。通过 add 放置素材；不带单位的几何长度默认使用 mm，字号和线宽默认使用 pt。
 
@@ -285,17 +248,15 @@ for p in pages {
 | `color` | color | 文字颜色或数据系列基础配色 | — |
 | `line_height` | length / pt | 文字行高；裸值为 pt | 1.2 × font_size |
 
-### 最小完整示例
+可运行示例 · [canvas.lay](../../examples/manual/canvas.lay)
 
-```lay
-# Minimal complete example: canvas
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(text("Physical page",font_size=12pt),offset=(5mm,5mm))
-```
+</section>
 
-[概念与常见错误](concepts.zh-CN.md#canvas) · [组合源码](../../examples/hello.lay)
+<section class="api-entry" data-search="image 从本地文件定义可重复放置的图片素材。尺寸、crop 与 contain/cover/stretch 适配在 add 中确定，路径相对于素材定义文件。 支持 PNG、JPEG、BMP、WebP、GIF、ICO、PNM、TGA、安全 SVG，以及单页无符号 8/16 位灰度/RGB TIFF（可带 Alpha）。GIF 和动态 WebP 取首帧；16 位强度不自动拉伸。 src size class background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## image
+<a id="image"></a>
+
+## `image`
 
 从本地文件定义可重复放置的图片素材。尺寸、crop 与 contain/cover/stretch 适配在 add 中确定，路径相对于素材定义文件。 支持 PNG、JPEG、BMP、WebP、GIF、ICO、PNM、TGA、安全 SVG，以及单页无符号 8/16 位灰度/RGB TIFF（可带 Alpha）。GIF 和动态 WebP 取首帧；16 位强度不自动拉伸。
 
@@ -325,17 +286,15 @@ page.add(text("Physical page",font_size=12pt),offset=(5mm,5mm))
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [image.lay](../../examples/manual/image.lay)
 
-```lay
-# Minimal complete example: image
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(image(src="../assets/photo.png"),size=(55mm,auto),offset=(8mm,8mm))
-```
+</section>
 
-[概念与常见错误](images.zh-CN.md#image) · [组合源码](../../examples/gallery/images/crop.lay)
+<section class="api-entry" data-search="text 创建文字素材，自动识别普通字符串中的行内公式；可设置字体回退、字号、颜色与底框。size 可限定换行宽度，原始字符串关闭自动公式解析。 content spans size class font_family math_font math_text_fallback font_size font_weight font_style color line_height align background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity text_fill text_stroke_color text_stroke_width path warp extrude effects three_d">
 
-## text
+<a id="text"></a>
+
+## `text`
 
 创建文字素材，自动识别普通字符串中的行内公式；可设置字体回退、字号、颜色与底框。size 可限定换行宽度，原始字符串关闭自动公式解析。
 
@@ -381,17 +340,15 @@ page.add(image(src="../assets/photo.png"),size=(55mm,auto),offset=(8mm,8mm))
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [text.lay](../../examples/manual/text.lay)
 
-```lay
-# Minimal complete example: text
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(text("Wrapping preserves physical type size.",size=(45mm,auto),font_size=12pt),offset=(8mm,8mm))
-```
+</section>
 
-[概念与常见错误](fonts.zh-CN.md#text) · [组合源码](../../examples/gallery/typography/font.lay)
+<section class="api-entry" data-search="span 定义 text(spans=[...]) 内的一段文字及局部字体或颜色覆盖。span 本身不是可以独立放置的素材。 content class font_family math_font math_text_fallback font_size font_weight font_style color text_fill text_stroke_color text_stroke_width">
 
-## span
+<a id="span"></a>
+
+## `span`
 
 定义 text(spans=[...]) 内的一段文字及局部字体或颜色覆盖。span 本身不是可以独立放置的素材。
 
@@ -416,17 +373,15 @@ page.add(text("Wrapping preserves physical type size.",size=(45mm,auto),font_siz
 | `text_stroke_color` | color | 字形描边颜色 / Glyph stroke color | none |
 | `text_stroke_width` | length / pt | 字形描边宽度 / Glyph stroke width | 0 |
 
-### 最小完整示例
+可运行示例 · [span.lay](../../examples/manual/span.lay)
 
-```lay
-# Minimal complete example: span
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(text(spans=[span("Red ",color="#e36b70"),span("bold",font_weight=700)],font_size=12pt),offset=(8mm,8mm))
-```
+</section>
 
-[概念与常见错误](fonts.zh-CN.md#span) · [组合源码](../../examples/gallery/typography/inline-formula.lay)
+<section class="api-entry" data-search="formula 用不带美元定界符的 LaTeX 创建公式素材，或作为 text 的行内片段。raw 字符串保留反斜杠，style 控制 inline/display 排版。 source class font_size color math_font math_text_fallback style background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects font_family font_weight font_style three_d">
 
-## formula
+<a id="formula"></a>
+
+## `formula`
 
 用不带美元定界符的 LaTeX 创建公式素材，或作为 text 的行内片段。raw 字符串保留反斜杠，style 控制 inline/display 排版。
 
@@ -463,17 +418,15 @@ page.add(text(spans=[span("Red ",color="#e36b70"),span("bold",font_weight=700)],
 | `font_style` | "normal" \| "italic" | 正体或斜体<br>`normal`: 正常字形<br>`italic`: 斜体字形 | 继承 / inherit |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [formula.lay](../../examples/manual/formula.lay)
 
-```lay
-# Minimal complete example: formula
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(formula(r"E=mc^2",style=display,font_size=16pt,math_font=ratex_katex),offset=(8mm,8mm))
-```
+</section>
 
-[概念与常见错误](formulas.zh-CN.md#formula) · [组合源码](../../examples/gallery/typography/display-formula.lay)
+<section class="api-entry" data-search="rect 创建矩形素材；size 指定物理尺寸，fill 设置内部填充，border_* 设置边框，border_radius 设置圆角。调用 add 后才放置到页面。 size class fill fill_rule background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## rect
+<a id="rect"></a>
+
+## `rect`
 
 创建矩形素材；size 指定物理尺寸，fill 设置内部填充，border_* 设置边框，border_radius 设置圆角。调用 add 后才放置到页面。
 
@@ -502,17 +455,15 @@ page.add(formula(r"E=mc^2",style=display,font_size=16pt,math_font=ratex_katex),o
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [rect.lay](../../examples/manual/rect.lay)
 
-```lay
-# Minimal complete example: rect
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(40mm,25mm),border_radius=7mm,fill="#e6f2f3",border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#rect) · [组合源码](../../examples/basic.lay)
+<section class="api-entry" data-search="ellipse 由 size=(宽,高) 定义椭圆素材。fill 与 border_* 分别控制内部与描边；布局框角点不一定在椭圆上。 size class fill fill_rule border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## ellipse
+<a id="ellipse"></a>
+
+## `ellipse`
 
 由 size=(宽,高) 定义椭圆素材。fill 与 border_* 分别控制内部与描边；布局框角点不一定在椭圆上。
 
@@ -538,17 +489,15 @@ page.add(rect(size=(40mm,25mm),border_radius=7mm,fill="#e6f2f3",border_color="#0
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [ellipse.lay](../../examples/manual/ellipse.lay)
 
-```lay
-# Minimal complete example: ellipse
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(ellipse(size=(45mm,25mm),fill="#e6f2f3",border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#ellipse) · [组合源码](../../examples/basic.lay)
+<section class="api-entry" data-search="line 创建可复用线条素材，可省略几何并在 add 中指定 start/end；也可用 dx/dy 或 length/angle 定义。放置时必须能确定几何，零长度需要显式 angle，支持独立端帽和头部。 length angle dx dy class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity start_head end_head start_cap end_cap effects three_d">
 
-## line
+<a id="line"></a>
+
+## `line`
 
 创建可复用线条素材，可省略几何并在 add 中指定 start/end；也可用 dx/dy 或 length/angle 定义。放置时必须能确定几何，零长度需要显式 angle，支持独立端帽和头部。
 
@@ -577,22 +526,15 @@ page.add(ellipse(size=(45mm,25mm),fill="#e6f2f3",border_color="#087f8c",border_w
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [line.lay](../../examples/manual/line.lay)
 
-```lay
-# Minimal complete example: line
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(line(length=55mm,angle=20deg,start_cap=round,end_head=head(shape=triangle,size=(6mm,5mm)),line_width=2mm),offset=(12mm,15mm))
-# Geometry-free material: its endpoints are supplied when placed.
-wire=line(line_color="#087f8c",end_head=head(shape=open))
-a=page.add(rect(size=(18mm,10mm),fill="#e0f1ef"),offset=(10mm,50mm))
-b=page.add(rect(size=(18mm,10mm),fill="#e0f1ef"),offset=(70mm,55mm))
-page.add(wire,start=a.middle_right,end=b.middle_left,start_offset=(2mm,0mm),end_offset=(-2mm,0mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#line) · [组合源码](../../examples/basic.lay)
+<section class="api-entry" data-search="group 创建带局部坐标的复用容器。先添加子实例再放置整个组；第一次放置封存内容，重复放置重放内部定位关系。 class font_family font_size font_weight font_style color line_height background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects">
 
-## group
+<a id="group"></a>
+
+## `group`
 
 创建带局部坐标的复用容器。先添加子实例再放置整个组；第一次放置封存内容，重复放置重放内部定位关系。
 
@@ -621,21 +563,15 @@ page.add(wire,start=a.middle_right,end=b.middle_left,start_offset=(2mm,0mm),end_
 | `border_opacity` | value | 边框独立透明度 0–1 | 1 |
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 
-### 最小完整示例
+可运行示例 · [group.lay](../../examples/manual/group.lay)
 
-```lay
-# Minimal complete example: group
-page=canvas(size=(100mm,75mm),background="#ffffff")
-g=group()
-a=g.add(rect(size=(35mm,20mm),fill="#e6f2f3"))
-g.add(text("Reused"),target=a.center,anchor=center)
-page.add(g,offset=(8mm,8mm))
-page.add(g,offset=(55mm,38mm),rotation=15deg)
-```
+</section>
 
-[概念与常见错误](groups.zh-CN.md#group) · [组合源码](../../examples/gallery/containers/group-reuse.lay)
+<section class="api-entry" data-search="path 由原始 move_to/line_to/quad_to/cubic_to/arc_to/close 指令定义路径。可含多个子路径；开放子路径支持端帽与头部。 commands class fill fill_rule border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity start_head end_head start_cap end_cap effects three_d">
 
-## path
+<a id="path"></a>
+
+## `path`
 
 由原始 move_to/line_to/quad_to/cubic_to/arc_to/close 指令定义路径。可含多个子路径；开放子路径支持端帽与头部。
 
@@ -665,17 +601,15 @@ page.add(g,offset=(55mm,38mm),rotation=15deg)
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [path.lay](../../examples/manual/path.lay)
 
-```lay
-# Minimal complete example: path
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,20mm),quad_to(20mm,0mm,40mm,20mm),line_to(40mm,35mm),close()],fill="#e6f2f3",border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#path) · [组合源码](../../examples/gallery/shapes/path-commands.lay)
+<section class="api-entry" data-search="polygon 用至少三个 points 定义自动闭合的多边形。节点顺序决定边界遍历方向，fill_rule 控制自交填充。 points class fill fill_rule border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## polygon
+<a id="polygon"></a>
+
+## `polygon`
 
 用至少三个 points 定义自动闭合的多边形。节点顺序决定边界遍历方向，fill_rule 控制自交填充。
 
@@ -701,17 +635,15 @@ page.add(path(commands=[move_to(0mm,20mm),quad_to(20mm,0mm,40mm,20mm),line_to(40
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [polygon.lay](../../examples/manual/polygon.lay)
 
-```lay
-# Minimal complete example: polygon
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(polygon(points=[(0mm,0mm),(40mm,0mm),(30mm,30mm)],fill="#e6f2f3"),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#polygon) · [组合源码](../../examples/gallery/shapes/polygon-polyline.lay)
+<section class="api-entry" data-search="polyline 用至少两个 points 定义开放折线。line_* 控制描边，start_head/end_head 在逻辑端点定位，转角由 line_join 决定。 points class fill fill_rule line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity start_head end_head start_cap end_cap effects three_d">
 
-## polyline
+<a id="polyline"></a>
+
+## `polyline`
 
 用至少两个 points 定义开放折线。line_* 控制描边，start_head/end_head 在逻辑端点定位，转角由 line_join 决定。
 
@@ -741,17 +673,15 @@ page.add(polygon(points=[(0mm,0mm),(40mm,0mm),(30mm,30mm)],fill="#e6f2f3"),offse
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [polyline.lay](../../examples/manual/polyline.lay)
 
-```lay
-# Minimal complete example: polyline
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(polyline(points=[(0mm,20mm),(20mm,0mm),(45mm,20mm)],line_color="#087f8c",line_width=1.5mm,line_join=round),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#polyline) · [组合源码](../../examples/gallery/shapes/polygon-polyline.lay)
+<section class="api-entry" data-search="arc 定义 radius、start、end 指定的开放圆弧。页面角度 0 朝右、90 朝下；可设置端帽和头部，不自动封闭成扇形。 radius start end class fill fill_rule line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity start_head end_head start_cap end_cap effects three_d">
 
-## arc
+<a id="arc"></a>
+
+## `arc`
 
 定义 radius、start、end 指定的开放圆弧。页面角度 0 朝右、90 朝下；可设置端帽和头部，不自动封闭成扇形。
 
@@ -783,17 +713,15 @@ page.add(polyline(points=[(0mm,20mm),(20mm,0mm),(45mm,20mm)],line_color="#087f8c
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [arc.lay](../../examples/manual/arc.lay)
 
-```lay
-# Minimal complete example: arc
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(arc(radius=20mm,start=0deg,end=120deg,line_width=1mm,end_head=head(shape=open)),offset=(15mm,15mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#arc) · [组合源码](../../examples/gallery/shapes/arc-sector.lay)
+<section class="api-entry" data-search="sector 由半径和起止角定义闭合扇形。填充包括圆心与圆弧之间的区域，描边使用 border_*。 radius start end class fill fill_rule border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## sector
+<a id="sector"></a>
+
+## `sector`
 
 由半径和起止角定义闭合扇形。填充包括圆心与圆弧之间的区域，描边使用 border_*。
 
@@ -821,17 +749,15 @@ page.add(arc(radius=20mm,start=0deg,end=120deg,line_width=1mm,end_head=head(shap
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [sector.lay](../../examples/manual/sector.lay)
 
-```lay
-# Minimal complete example: sector
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(sector(radius=20mm,start=0deg,end=120deg,fill="#087f8c"),offset=(15mm,15mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#sector) · [组合源码](../../examples/gallery/shapes/arc-sector.lay)
+<section class="api-entry" data-search="star 由尖数、外半径和内半径定义闭合星形。inner_radius 小于 outer_radius，rotation 决定初始方向。 points outer_radius inner_radius rotation class fill fill_rule border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## star
+<a id="star"></a>
+
+## `star`
 
 由尖数、外半径和内半径定义闭合星形。inner_radius 小于 outer_radius，rotation 决定初始方向。
 
@@ -860,17 +786,15 @@ page.add(sector(radius=20mm,start=0deg,end=120deg,fill="#087f8c"),offset=(15mm,1
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [star.lay](../../examples/manual/star.lay)
 
-```lay
-# Minimal complete example: star
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(star(points=5,outer_radius=20mm,inner_radius=9mm,fill="#e6f2f3",border_color="#087f8c"),offset=(15mm,15mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#star) · [组合源码](../../examples/gallery/shapes/star-ring.lay)
+<section class="api-entry" data-search="ring 定义带透明内孔的圆环。inner_radius 小于 outer_radius，孔不以背景色遮盖，可透出底下的绘制。 outer_radius inner_radius class fill fill_rule border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## ring
+<a id="ring"></a>
+
+## `ring`
 
 定义带透明内孔的圆环。inner_radius 小于 outer_radius，孔不以背景色遮盖，可透出底下的绘制。
 
@@ -897,17 +821,15 @@ page.add(star(points=5,outer_radius=20mm,inner_radius=9mm,fill="#e6f2f3",border_
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [ring.lay](../../examples/manual/ring.lay)
 
-```lay
-# Minimal complete example: ring
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(ring(outer_radius=20mm,inner_radius=13mm,fill="#087f8c"),offset=(15mm,15mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#ring) · [组合源码](../../examples/gallery/shapes/star-ring.lay)
+<section class="api-entry" data-search="box 建立矩形区域配置，供 plot_area 或 crop 使用。box 自身不绘制；单位由使用场景决定，crop 为 0–1 归一化坐标。 offset size">
 
-## box
+<a id="box"></a>
+
+## `box`
 
 建立矩形区域配置，供 plot_area 或 crop 使用。box 自身不绘制；单位由使用场景决定，crop 为 0–1 归一化坐标。
 
@@ -920,17 +842,15 @@ page.add(ring(outer_radius=20mm,inner_radius=13mm,fill="#087f8c"),offset=(15mm,1
 | `offset` | (length, length) / 画布单位 | 相对目标的 (横向, 纵向) 偏移 | (0, 0) |
 | `size` | (length \| auto, length \| auto) / 画布单位 | 二维物理尺寸 (宽,高)；auto 保持比例或自然排版 | — |
 
-### 最小完整示例
+可运行示例 · [box.lay](../../examples/manual/box.lay)
 
-```lay
-# Minimal complete example: box
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(image(src="../assets/photo.png"),size=(60mm,auto),crop=box(offset=(0.25,0),size=(0.75,1)),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](plot-area.zh-CN.md#box) · [组合源码](../../examples/plot/publication.lay)
+<section class="api-entry" data-search="instance.data 在已放置图表中选择原始数据坐标点。轴变换、断轴、实例变换及组重放都重新解析此引用；点必须处于有效可见数据域。 x y x_axis y_axis theta r category value">
 
-## instance.data
+<a id="instance-data"></a>
+
+## `instance.data`
 
 在已放置图表中选择原始数据坐标点。轴变换、断轴、实例变换及组重放都重新解析此引用；点必须处于有效可见数据域。
 
@@ -947,20 +867,15 @@ page.add(image(src="../assets/photo.png"),size=(60mm,auto),crop=box(offset=(0.25
 | `category` | value | 雷达图类别名称 | — |
 | `value` | value | 待处理的标量、字符串或列表元素 | — |
 
-### 最小完整示例
+可运行示例 · [instance-data.lay](../../examples/manual/instance-data.lay)
 
-```lay
-# Minimal complete example: instance.data
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.scatter(x=[1,2,3],y=[1,3,2])
-chart=page.add(p,offset=(7mm,6mm))
-page.add(text("Peak"),target=chart.data(x=2,y=3),anchor=bottom_center,offset=(0mm,-2mm))
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#instance-data) · [组合源码](../../examples/gallery/positioning/chart-parts.lay)
+<section class="api-entry" data-search="instance.axis 按名称选择图表轴的数值起端、物理中点或数值终端。保留旧变换语义；新几何查询可通过 axes[name].spine.path 选轴线。 name anchor">
 
-## instance.axis
+<a id="instance-axis"></a>
+
+## `instance.axis`
 
 按名称选择图表轴的数值起端、物理中点或数值终端。保留旧变换语义；新几何查询可通过 axes[name].spine.path 选轴线。
 
@@ -971,20 +886,15 @@ page.add(text("Peak"),target=chart.data(x=2,y=3),anchor=bottom_center,offset=(0m
 | `name` | string | 画布标题或命名坐标轴的唯一名称 | — |
 | `anchor` | "start" \| "center" \| "end" | 当前实例用于对齐的锚点<br>`start`: 轴线遍历起端<br>`center`: 轴线中点<br>`end`: 轴线遍历末端 | top_left |
 
-### 最小完整示例
+可运行示例 · [instance-axis.lay](../../examples/manual/instance-axis.lay)
 
-```lay
-# Minimal complete example: instance.axis
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.line(x=[0,1,2,3],y=[1,2,4,3])
-chart=page.add(p,offset=(7mm,6mm))
-page.add(ellipse(size=(2mm,2mm),fill="#e36b70"),anchor=center,target=chart.axis(name="x",anchor=center))
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#instance-axis) · [组合源码](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="add 将素材放置到画布或组合中；使用 anchor/target 单点定位，或为 line 与形状箭头指定 start/end 双端点连接。offset 平移整个实例，同一素材可重复放置并独立覆盖样式。 size fit crop anchor target offset rotation opacity class font_family font_size font_weight font_style color line_height background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity offset_space start end start_offset end_offset start_offset_space end_offset_space effects shaft_width heads head_size start_head_size end_head_size three_d">
 
-## add
+<a id="add"></a>
+
+## `add`
 
 将素材放置到画布或组合中；使用 anchor/target 单点定位，或为 line 与形状箭头指定 start/end 双端点连接。offset 平移整个实例，同一素材可重复放置并独立覆盖样式。
 
@@ -1047,19 +957,15 @@ page.add(ellipse(size=(2mm,2mm),fill="#e36b70"),anchor=center,target=chart.axis(
 | `end_head_size` | (length,length) / 画布单位 | 头部的纵向长度与横向宽度；两端参数覆盖 head_size | head_size |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [add.lay](../../examples/manual/add.lay)
 
-```lay
-# Minimal complete example: add
-page=canvas(size=(100mm,75mm),background="#ffffff")
-material=rect(size=(25mm,18mm),fill="#087f8c")
-a=page.add(material,offset=(10mm,10mm))
-page.add(material,anchor=top_left,target=a.bottom_right,offset=(3mm,3mm))
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#add) · [组合源码](../../examples/gallery/positioning/anchors.lay)
+<section class="api-entry" data-search="fuse 融合同容器中两个已放置矢量实例的可见轮廓，原实例退出绘制与引用。间隔连接需要正 bridge_width；images/text/groups 不支持。 points bridge_width junction radius fill fill_rule opacity border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity">
 
-## fuse
+<a id="fuse"></a>
+
+## `fuse`
 
 融合同容器中两个已放置矢量实例的可见轮廓，原实例退出绘制与引用。间隔连接需要正 bridge_width；images/text/groups 不支持。
 
@@ -1084,19 +990,15 @@ page.add(material,anchor=top_left,target=a.bottom_right,offset=(3mm,3mm))
 | `border_miter_limit` | value | 尖角的最大延伸与线宽之比 | 4 |
 | `border_opacity` | value | 边框独立透明度 0–1 | 1 |
 
-### 最小完整示例
+可运行示例 · [fuse.lay](../../examples/manual/fuse.lay)
 
-```lay
-# Minimal complete example: fuse
-page=canvas(size=(100mm,75mm),background="#ffffff")
-a=page.add(rect(size=(25mm,20mm),fill="#087f8c"),offset=(10mm,10mm))
-b=page.add(rect(size=(25mm,20mm),fill="#087f8c"),offset=(30mm,10mm))
-page.fuse(a,b,fill="#087f8c")
-```
+</section>
 
-[概念与常见错误](groups.zh-CN.md#fuse) · [组合源码](../../examples/gallery/shapes/fuse-angled.lay)
+<section class="api-entry" data-search="linear_gradient 创建线性渐变填充，stops 的位置在 0–1；start/end 为素材布局框中的归一化坐标。颜色 alpha 与 stop 透明度相乘。 start end stops">
 
-## linear_gradient
+<a id="linear_gradient"></a>
+
+## `linear_gradient`
 
 创建线性渐变填充，stops 的位置在 0–1；start/end 为素材布局框中的归一化坐标。颜色 alpha 与 stop 透明度相乘。
 
@@ -1110,18 +1012,15 @@ page.fuse(a,b,fill="#087f8c")
 | `end` | value / scalar | 圆弧终止角；线性渐变中为归一化终点 | — |
 | `stops` | (number, color, number?)[] / scalar | 至少两个递增色标：(位置 0–1, 颜色[, 透明度]) | — |
 
-### 最小完整示例
+可运行示例 · [linear_gradient.lay](../../examples/manual/linear_gradient.lay)
 
-```lay
-# Minimal complete example: linear_gradient
-page=canvas(size=(100mm,75mm),background="#ffffff")
-paint=linear_gradient(stops=[(0,"#0072b2"),(1,"#ffffff90")])
-page.add(rect(size=(60mm,30mm),fill=paint),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](fills.zh-CN.md#linear_gradient) · [组合源码](../../examples/gallery/shapes/linear-gradient.lay)
+<section class="api-entry" data-search="radial_gradient 创建径向渐变填充，center 和 radius 相对于布局框。可复用同一填充在不同大小的形状中，最终绘制由实例尺寸决定。 center radius stops">
 
-## radial_gradient
+<a id="radial_gradient"></a>
+
+## `radial_gradient`
 
 创建径向渐变填充，center 和 radius 相对于布局框。可复用同一填充在不同大小的形状中，最终绘制由实例尺寸决定。
 
@@ -1135,18 +1034,15 @@ page.add(rect(size=(60mm,30mm),fill=paint),offset=(10mm,10mm))
 | `radius` | value / scalar | 几何半径；radial_gradient 中为归一化标量 | — |
 | `stops` | (number, color, number?)[] / scalar | 至少两个递增色标：(位置 0–1, 颜色[, 透明度]) | — |
 
-### 最小完整示例
+可运行示例 · [radial_gradient.lay](../../examples/manual/radial_gradient.lay)
 
-```lay
-# Minimal complete example: radial_gradient
-page=canvas(size=(100mm,75mm),background="#ffffff")
-paint=radial_gradient(stops=[(0,"#ffffff"),(1,"#087f8c")])
-page.add(ellipse(size=(60mm,35mm),fill=paint),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](fills.zh-CN.md#radial_gradient) · [组合源码](../../examples/gallery/shapes/radial-gradient.lay)
+<section class="api-entry" data-search="conic_gradient 创建圆锥渐变填充 stops center angle">
 
-## conic_gradient
+<a id="conic_gradient"></a>
+
+## `conic_gradient`
 
 创建圆锥渐变填充
 
@@ -1162,17 +1058,15 @@ page.add(ellipse(size=(60mm,35mm),fill=paint),offset=(10mm,10mm))
 | `center` | value / scalar | 归一化中心，可在布局框外 | [0.5, 0.5] |
 | `angle` | angle / deg | 从正上方顺时针计算起始角度 | 0 |
 
-### 最小完整示例
+可运行示例 · [conic_gradient.lay](../../examples/manual/conic_gradient.lay)
 
-```lay
-page=canvas(size=(100mm,75mm),background="#ffffff")
-paint=conic_gradient(stops=[(0,"#f97316"),(0.5,"#2563eb"),(1,"#f97316")],center=(0.5,0.5),angle=0deg)
-page.add(ellipse(size=(60mm,50mm),fill=paint,border_width=0),offset=(20mm,12mm))
-```
+</section>
 
-[概念与常见错误](fills.zh-CN.md#conic_gradient) · [组合源码](../../examples/manual/gradient-composition.lay)
+<section class="api-entry" data-search="gradient 使用完整 CSS 渐变语法创建填充，支持重复渐变和颜色插值 css">
 
-## gradient
+<a id="gradient"></a>
+
+## `gradient`
 
 使用完整 CSS 渐变语法创建填充，支持重复渐变和颜色插值
 
@@ -1184,17 +1078,15 @@ page.add(ellipse(size=(60mm,50mm),fill=paint,border_width=0),offset=(20mm,12mm))
 | --- | --- | --- | --- |
 | `css` | string | 单个 CSS 渐变函数 | — |
 
-### 最小完整示例
+可运行示例 · [gradient.lay](../../examples/manual/gradient.lay)
 
-```lay
-page=canvas(size=(100mm,75mm),background="#ffffff")
-paint=gradient(css="repeating-linear-gradient(35deg in oklab, #f97316 0mm 4mm, #2563eb 4mm 8mm)")
-page.add(rect(size=(80mm,50mm),fill=paint,border_width=0),offset=(10mm,12mm))
-```
+</section>
 
-[概念与常见错误](fills.zh-CN.md#gradient) · [组合源码](../../examples/manual/gradient-composition.lay)
+<section class="api-entry" data-search="hatch 创建 slash/cross/dots 重复图案填充。spacing 和 line_width 为物理尺寸，图案限制在素材填充区域内。 pattern color background spacing line_width angle">
 
-## hatch
+<a id="hatch"></a>
+
+## `hatch`
 
 创建 slash/cross/dots 重复图案填充。spacing 和 line_width 为物理尺寸，图案限制在素材填充区域内。
 
@@ -1209,17 +1101,15 @@ page.add(rect(size=(80mm,50mm),fill=paint,border_width=0),offset=(10mm,12mm))
 | `line_width` | length / pt | 开放线条宽度；裸值为 pt | — |
 | `angle` | angle | 纹理旋转角度 | 0deg |
 
-### 最小完整示例
+可运行示例 · [hatch.lay](../../examples/manual/hatch.lay)
 
-```lay
-# Minimal complete example: hatch
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(60mm,30mm),fill=hatch(pattern=cross,color="#087f8c",spacing=3mm,line_width=0.5pt)),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](fills.zh-CN.md#hatch) · [组合源码](../../examples/unified.lay)
+<section class="api-entry" data-search="image_fill 将本地图片作为形状内部填充，fit 决定适配方式。与 image 素材不同，填充受形状轮廓限制，可用于圆角矩形。 src fit">
 
-## image_fill
+<a id="image_fill"></a>
+
+## `image_fill`
 
 将本地图片作为形状内部填充，fit 决定适配方式。与 image 素材不同，填充受形状轮廓限制，可用于圆角矩形。
 
@@ -1232,17 +1122,15 @@ page.add(rect(size=(60mm,30mm),fill=hatch(pattern=cross,color="#087f8c",spacing=
 | `src` | string | 相对于定义文件的本地资源路径 | — |
 | `fit` | "contain" \| "cover" \| "stretch" | contain 完整显示，cover 填满裁剪，stretch 拉伸<br>`contain`: 保持比例完整显示，容器可能留空<br>`cover`: 保持比例填满，超出容器的部分裁剪<br>`stretch`: 独立缩放宽高以填满目标尺寸 | contain |
 
-### 最小完整示例
+可运行示例 · [image_fill.lay](../../examples/manual/image_fill.lay)
 
-```lay
-# Minimal complete example: image_fill
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(60mm,35mm),fill=image_fill(src="../assets/photo.png",fit=cover),border_radius=8mm),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](fills.zh-CN.md#image_fill) · [组合源码](../../examples/manual/paint-composition.lay)
+<section class="api-entry" data-search="table 读取 CSV 或列式 JSON 表格，列名须非空且唯一，列长相同；d[&quot;列名&quot;] 选择一列，null 或空 CSV 单元格保留缺失。 src">
 
-## table
+<a id="table"></a>
+
+## `table`
 
 读取 CSV 或列式 JSON 表格，列名须非空且唯一，列长相同；d["列名"] 选择一列，null 或空 CSV 单元格保留缺失。
 
@@ -1256,20 +1144,15 @@ page.add(rect(size=(60mm,35mm),fill=image_fill(src="../assets/photo.png",fit=cov
 | --- | --- | --- | --- |
 | `src` | string | 相对于定义文件的本地资源路径 | — |
 
-### 最小完整示例
+可运行示例 · [table.lay](../../examples/manual/table.lay)
 
-```lay
-# Minimal complete example: table
-page=canvas(size=(100mm,75mm),background="#ffffff")
-d=table(src="../plot/first-plot.csv")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.line(x=d["time"],y=d["signal"])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](data.zh-CN.md#table) · [组合源码](../../examples/plot/first-plot.lay)
+<section class="api-entry" data-search="array 从 JSON 读取非空数值向量或矩阵。矩阵须为矩形，null 表示缺失；内联数组直接使用列表而非 array(values=...)。 src">
 
-## array
+<a id="array"></a>
+
+## `array`
 
 从 JSON 读取非空数值向量或矩阵。矩阵须为矩形，null 表示缺失；内联数组直接使用列表而非 array(values=...)。
 
@@ -1283,20 +1166,15 @@ page.add(p,offset=(7mm,6mm))
 | --- | --- | --- | --- |
 | `src` | string | 相对于定义文件的本地资源路径 | — |
 
-### 最小完整示例
+可运行示例 · [array.lay](../../examples/manual/array.lay)
 
-```lay
-# Minimal complete example: array
-page=canvas(size=(100mm,75mm),background="#ffffff")
-x=array(src="observations.json")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.scatter(x=x,y=[1,2,4,3],marker=circle)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](data.zh-CN.md#array) · [组合源码](../../examples/plot/complete-data.lay)
+<section class="api-entry" data-search="plot 创建固定物理尺寸的原生图表，用图层方法添加数据。x、y 设置坐标轴，plot_area 固定绘图区；通过 add 将整个图表放入页面。 size x y style margins plot_area frame projection theta r angle_unit theta_zero theta_direction r_label_angle inner_radius categories category_labels ranges radar_frame class font_family math_font math_text_fallback font_size font_weight font_style color line_height background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects">
 
-## plot
+<a id="plot"></a>
+
+## `plot`
 
 创建固定物理尺寸的原生图表，用图层方法添加数据。x、y 设置坐标轴，plot_area 固定绘图区；通过 add 将整个图表放入页面。
 
@@ -1348,19 +1226,15 @@ page.add(p,offset=(7mm,6mm))
 | `border_opacity` | value | 边框独立透明度 0–1 | 1 |
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 
-### 最小完整示例
+可运行示例 · [plot.lay](../../examples/manual/plot.lay)
 
-```lay
-# Minimal complete example: plot
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.line(x=[0,1,2,3],y=[1,2,4,3],label="Signal")
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](plot-area.zh-CN.md#plot) · [组合源码](../../examples/plot/publication.lay)
+<section class="api-entry" data-search="axis 配置数据范围、linear/log/symlog 映射、刻度、标签和断轴。数据范围采用原始数值，文字与线宽采用物理单位。 font_family font_size font_weight font_style color line_height notation format exponent exponent_offset label label_offset scale range ticks minor_ticks tick_direction tick_length minor_tick_length tick_labels tick_rotation tick_offset tick_font_size tick_color grid reverse constant breaks break_gap segment_lengths spine class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity tick_text break_mark_size">
 
-## axis
+<a id="axis"></a>
+
+## `axis`
 
 配置数据范围、linear/log/symlog 映射、刻度、标签和断轴。数据范围采用原始数值，文字与线宽采用物理单位。
 
@@ -1424,19 +1298,15 @@ page.add(p,offset=(7mm,6mm))
 | `tick_text` | (string \| text \| formula)[] | 与 ticks 等长的文字或公式标签列表 | — |
 | `break_mark_size` | value | 断轴斜线记号的物理长度 | — |
 
-### 最小完整示例
+可运行示例 · [axis.lay](../../examples/manual/axis.lay)
 
-```lay
-# Minimal complete example: axis
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4),ticks=[0,2,4],label="Time"),y=axis(range=(0,5),grid=major))
-p.line(x=[0,1,2,3],y=[1,2,4,3])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](axes.zh-CN.md#axis) · [组合源码](../../examples/plot/multi-axes-breaks.lay)
+<section class="api-entry" data-search="plot_style 定义可共享的图表、图层与装饰默认样式。显式调用参数优先于此配置；它不是 inline/display 字符串选项。 font_family math_font math_text_fallback font_size font_weight font_style color line_height tick_font_size label_font_size line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity colors grid_color grid_line_width grid_line_dash">
 
-## plot_style
+<a id="plot_style"></a>
+
+## `plot_style`
 
 定义可共享的图表、图层与装饰默认样式。显式调用参数优先于此配置；它不是 inline/display 字符串选项。
 
@@ -1468,20 +1338,15 @@ page.add(p,offset=(7mm,6mm))
 | `grid_line_width` | length / pt | 网格线宽；裸值为 pt | 0.3pt |
 | `grid_line_dash` | value | 网格线虚线长度列表；裸值为 pt | [] |
 
-### 最小完整示例
+可运行示例 · [plot_style.lay](../../examples/manual/plot_style.lay)
 
-```lay
-# Minimal complete example: plot_style
-page=canvas(size=(100mm,75mm),background="#ffffff")
-s=plot_style(font_size=9pt,line_width=1pt)
-p=plot(size=(86mm,62mm),style=s)
-p.line(x=[0,1,2,3],y=[1,2,4,3])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](plot-area.zh-CN.md#plot_style) · [组合源码](../../examples/plot/publication.lay)
+<section class="api-entry" data-search="color_scale 定义数值到颜色的共享映射。连续 norm 需要明确范围，boundary 使用分段边界；各图层和独立色标引用同一配置。 norm vmin vmax center cmap constant boundaries under over">
 
-## color_scale
+<a id="color_scale"></a>
+
+## `color_scale`
 
 定义数值到颜色的共享映射。连续 norm 需要明确范围，boundary 使用分段边界；各图层和独立色标引用同一配置。
 
@@ -1499,20 +1364,15 @@ page.add(p,offset=(7mm,6mm))
 | `under` | value | 低于色标下限的数据颜色 | — |
 | `over` | value | 高于色标上限的数据颜色 | — |
 
-### 最小完整示例
+可运行示例 · [color_scale.lay](../../examples/manual/color_scale.lay)
 
-```lay
-# Minimal complete example: color_scale
-page=canvas(size=(100mm,75mm),background="#ffffff")
-s=color_scale(norm=linear,vmin=0,vmax=5,cmap=["#ffffff90","#087f8c"])
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.scatter(x=[0,1,2,3],y=[1,2,4,3],c=[0,2,4,5],color_scale=s)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](legends.zh-CN.md#color_scale) · [组合源码](../../examples/plot/shared-colors.lay)
+<section class="api-entry" data-search="legend 由已有图层列表创建可独立放置的图例素材。label 决定文字，样例来自图层样式；用 add 在页面或组中定位。 layers style position columns font_size background frame title sample_width gap padding sample_gap class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity">
 
-## legend
+<a id="legend"></a>
+
+## `legend`
 
 由已有图层列表创建可独立放置的图例素材。label 决定文字，样例来自图层样式；用 add 在页面或组中定位。
 
@@ -1545,20 +1405,15 @@ page.add(p,offset=(7mm,6mm))
 | `border_miter_limit` | value | 尖角的最大延伸与线宽之比 | 4 |
 | `border_opacity` | value | 边框独立透明度 0–1 | 1 |
 
-### 最小完整示例
+可运行示例 · [legend.lay](../../examples/manual/legend.lay)
 
-```lay
-# Minimal complete example: legend
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-layer=p.line(x=[0,1,2,3],y=[1,2,4,3],label="Signal")
-page.add(p,offset=(7mm,6mm))
-page.add(legend(layers=[layer]),offset=(10mm,5mm))
-```
+</section>
 
-[概念与常见错误](legends.zh-CN.md#legend) · [组合源码](../../examples/plot/complete-data.lay)
+<section class="api-entry" data-search="colorbar 由 color_scale 创建独立色标素材。length/thickness 是物理尺寸，刻度数值与配色映射一致；用 add 定位。 scale style notation format exponent exponent_offset label label_offset position orientation length thickness gap ticks class background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity">
 
-## colorbar
+<a id="colorbar"></a>
+
+## `colorbar`
 
 由 color_scale 创建独立色标素材。length/thickness 是物理尺寸，刻度数值与配色映射一致；用 add 定位。
 
@@ -1596,18 +1451,15 @@ page.add(legend(layers=[layer]),offset=(10mm,5mm))
 | `border_miter_limit` | value | 尖角的最大延伸与线宽之比 | 4 |
 | `border_opacity` | value | 边框独立透明度 0–1 | 1 |
 
-### 最小完整示例
+可运行示例 · [colorbar.lay](../../examples/manual/colorbar.lay)
 
-```lay
-# Minimal complete example: colorbar
-page=canvas(size=(100mm,75mm),background="#ffffff")
-s=color_scale(vmin=0,vmax=5,cmap="viridis")
-page.add(colorbar(scale=s,length=45mm,label="Value"),offset=(20mm,12mm))
-```
+</section>
 
-[概念与常见错误](legends.zh-CN.md#colorbar) · [组合源码](../../examples/plot/shared-colors.lay)
+<section class="api-entry" data-search="plot.add_axis 给尚未放置图表添加唯一命名的轴。side 决定方向与位置，图层用 x_axis/y_axis 选择此轴；同侧间距需显式 offset。 name side offset axis">
 
-## plot.add_axis
+<a id="plot-add_axis"></a>
+
+## `plot.add_axis`
 
 给尚未放置图表添加唯一命名的轴。side 决定方向与位置，图层用 x_axis/y_axis 选择此轴；同侧间距需显式 offset。
 
@@ -1622,20 +1474,15 @@ page.add(colorbar(scale=s,length=45mm,label="Value"),offset=(20mm,12mm))
 | `offset` | (length, length) / 画布单位 | 相对目标的 (横向, 纵向) 偏移 | (0, 0) |
 | `axis` | value | axis(...) 坐标轴配置 | — |
 
-### 最小完整示例
+可运行示例 · [plot-add_axis.lay](../../examples/manual/plot-add_axis.lay)
 
-```lay
-# Minimal complete example: plot.add_axis
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.add_axis(name="right_y",side=right,axis=axis(range=(0,10),label="Second scale"))
-p.line(x=[0,1,2,3],y=[1,2,4,3],y_axis="right_y")
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](multi-axes.zh-CN.md#plot-add_axis) · [组合源码](../../examples/plot/multi-axes-breaks.lay)
+<section class="api-entry" data-search="plot.line 向图表添加折线图层，依次连接数据点；可同时显示标记。使用 x_axis、y_axis 选择命名坐标轴；极坐标使用 theta、r，雷达图使用 values。 x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity marker marker_size marker_fill marker_border_color marker_border_width fill closed interpolation wrap zero_baseline theta r values theta_edges r_edges thetaerr rerr">
 
-## plot.line
+<a id="plot-line"></a>
+
+## `plot.line`
 
 向图表添加折线图层，依次连接数据点；可同时显示标记。使用 x_axis、y_axis 选择命名坐标轴；极坐标使用 theta、r，雷达图使用 values。
 
@@ -1678,19 +1525,15 @@ page.add(p,offset=(7mm,6mm))
 | `thetaerr` | value | 角方向误差 | — |
 | `rerr` | value | 径向误差 | — |
 
-### 最小完整示例
+可运行示例 · [plot-line.lay](../../examples/manual/plot-line.lay)
 
-```lay
-# Minimal complete example: plot.line
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.line(x=[0,1,2,3],y=[1,2,4,3],marker=circle)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](line-scatter.zh-CN.md#plot-line) · [组合源码](../../examples/plot/line-scatter.lay)
+<section class="api-entry" data-search="plot.scatter 向图表添加散点图层；可设置标记形状、物理尺寸及边框，或使用 c 与 color_scale 按数值映射颜色。 x y x_axis y_axis color opacity label class marker marker_size marker_fill marker_border_color marker_border_width c color_scale theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.scatter
+<a id="plot-scatter"></a>
+
+## `plot.scatter`
 
 向图表添加散点图层；可设置标记形状、物理尺寸及边框，或使用 c 与 color_scale 按数值映射颜色。
 
@@ -1724,19 +1567,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-scatter.lay](../../examples/manual/plot-scatter.lay)
 
-```lay
-# Minimal complete example: plot.scatter
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.scatter(x=[0,1,2,3],y=[1,2,4,3],marker=diamond)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](line-scatter.zh-CN.md#plot-scatter) · [组合源码](../../examples/plot/line-scatter.lay)
+<section class="api-entry" data-search="plot.errorbar 向图表添加误差棒。xerr、yerr 支持对称误差或分别提供上下界误差；cap_size 设置端帽的物理长度。 x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity marker marker_size marker_fill marker_border_color marker_border_width yerr xerr cap_size theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.errorbar
+<a id="plot-errorbar"></a>
+
+## `plot.errorbar`
 
 向图表添加误差棒。xerr、yerr 支持对称误差或分别提供上下界误差；cap_size 设置端帽的物理长度。
 
@@ -1780,19 +1619,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-errorbar.lay](../../examples/manual/plot-errorbar.lay)
 
-```lay
-# Minimal complete example: plot.errorbar
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.errorbar(x=[1,2,3],y=[1,3,2],yerr=[0.2,0.4,0.3])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](uncertainty.zh-CN.md#plot-errorbar) · [组合源码](../../examples/plot/scientific.lay)
+<section class="api-entry" data-search="plot.band 填充带图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity lower upper fill hatch hatch_spacing hatch_width theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.band
+<a id="plot-band"></a>
+
+## `plot.band`
 
 填充带图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -1834,19 +1669,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-band.lay](../../examples/manual/plot-band.lay)
 
-```lay
-# Minimal complete example: plot.band
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.band(x=[0,1,2,3],lower=[0.5,1,2,1],upper=[1.5,3,4,3])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](uncertainty.zh-CN.md#plot-band) · [组合源码](../../examples/plot/scientific.lay)
+<section class="api-entry" data-search="plot.hline 水平参考线图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.hline
+<a id="plot-hline"></a>
+
+## `plot.hline`
 
 水平参考线图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -1882,19 +1713,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-hline.lay](../../examples/manual/plot-hline.lay)
 
-```lay
-# Minimal complete example: plot.hline
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.hline(y=2)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](annotations.zh-CN.md#plot-hline) · [组合源码](../../examples/plot/annotations.lay)
+<section class="api-entry" data-search="plot.vline 垂直参考线图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.vline
+<a id="plot-vline"></a>
+
+## `plot.vline`
 
 垂直参考线图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -1930,19 +1757,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-vline.lay](../../examples/manual/plot-vline.lay)
 
-```lay
-# Minimal complete example: plot.vline
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.vline(x=2)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](annotations.zh-CN.md#plot-vline) · [组合源码](../../examples/manual/reference-lines-composition.lay)
+<section class="api-entry" data-search="plot.bar 柱图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity data_width angle_width fill hatch hatch_spacing hatch_width positions values orientation baseline theta r width_unit theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.bar
+<a id="plot-bar"></a>
+
+## `plot.bar`
 
 柱图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -1988,19 +1811,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-bar.lay](../../examples/manual/plot-bar.lay)
 
-```lay
-# Minimal complete example: plot.bar
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.bar(positions=[1,2,3],values=[1,4,2],data_width=0.6)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](bars.zh-CN.md#plot-bar) · [组合源码](../../examples/plot/statistics.lay)
+<section class="api-entry" data-search="plot.step 阶梯图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity where fill theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.step
+<a id="plot-step"></a>
+
+## `plot.step`
 
 阶梯图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -2038,19 +1857,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-step.lay](../../examples/manual/plot-step.lay)
 
-```lay
-# Minimal complete example: plot.step
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.step(x=[0,1,2,3],y=[1,2,4,3],where=post)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](bars.zh-CN.md#plot-step) · [组合源码](../../examples/plot/statistics.lay)
+<section class="api-entry" data-search="plot.area 面积图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity baseline fill hatch hatch_spacing hatch_width theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.area
+<a id="plot-area"></a>
+
+## `plot.area`
 
 面积图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -2091,19 +1906,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-area.lay](../../examples/manual/plot-area.lay)
 
-```lay
-# Minimal complete example: plot.area
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.area(x=[0,1,2,3],y=[1,2,4,3])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](bars.zh-CN.md#plot-area) · [组合源码](../../examples/plot/polar-data.lay)
+<section class="api-entry" data-search="plot.hist 直方图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity values bins weights orientation fill hatch hatch_spacing hatch_width stat theta r theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.hist
+<a id="plot-hist"></a>
+
+## `plot.hist`
 
 直方图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -2147,19 +1958,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-hist.lay](../../examples/manual/plot-hist.lay)
 
-```lay
-# Minimal complete example: plot.hist
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.hist(values=[0.2,0.8,1.1,1.2,2.4,3.1],bins=[0,1,2,3,4])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](hist-ecdf.zh-CN.md#plot-hist) · [组合源码](../../examples/plot/statistics.lay)
+<section class="api-entry" data-search="plot.boxplot 箱线图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity values position data_width outlier_size fill orientation whisker outliers median_color median_line_width whisker_color whisker_line_width outlier_marker outlier_fill outlier_border_color outlier_border_width theta r theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.boxplot
+<a id="plot-boxplot"></a>
+
+## `plot.boxplot`
 
 箱线图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -2210,19 +2017,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-boxplot.lay](../../examples/manual/plot-boxplot.lay)
 
-```lay
-# Minimal complete example: plot.boxplot
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.boxplot(values=[1,2,2,3,4,4],position=2)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](box-violin.zh-CN.md#plot-boxplot) · [组合源码](../../examples/plot/statistics.lay)
+<section class="api-entry" data-search="plot.violin 小提琴图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity values position data_width bandwidth points fill orientation theta r theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.violin
+<a id="plot-violin"></a>
+
+## `plot.violin`
 
 小提琴图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -2264,19 +2067,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-violin.lay](../../examples/manual/plot-violin.lay)
 
-```lay
-# Minimal complete example: plot.violin
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.violin(values=[1,1.5,2,2.2,3,4],position=2)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](box-violin.zh-CN.md#plot-violin) · [组合源码](../../examples/plot/statistics.lay)
+<section class="api-entry" data-search="plot.ecdf 经验累积分布图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity values complementary theta r theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.ecdf
+<a id="plot-ecdf"></a>
+
+## `plot.ecdf`
 
 经验累积分布图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -2313,19 +2112,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-ecdf.lay](../../examples/manual/plot-ecdf.lay)
 
-```lay
-# Minimal complete example: plot.ecdf
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.ecdf(values=[0.2,0.8,1.1,1.2,2.4,3.1])
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](hist-ecdf.zh-CN.md#plot-ecdf) · [组合源码](../../examples/plot/statistics.lay)
+<section class="api-entry" data-search="plot.heatmap 热图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class z x_edges y_edges cmap vmin vmax color_scale extent origin mode theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.heatmap
+<a id="plot-heatmap"></a>
+
+## `plot.heatmap`
 
 热图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -2362,19 +2157,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-heatmap.lay](../../examples/manual/plot-heatmap.lay)
 
-```lay
-# Minimal complete example: plot.heatmap
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.heatmap(z=[[1,2,3],[2,4,2],[1,3,1]],extent=(0,4,0,5),origin=lower)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](heatmaps.zh-CN.md#plot-heatmap) · [组合源码](../../examples/plot/shared-colors.lay)
+<section class="api-entry" data-search="plot.contour 等高线图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class line_color line_width line_style line_dash line_dash_offset line_cap line_join line_miter_limit line_opacity z levels color_scale cmap vmin vmax extent periodic theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.contour
+<a id="plot-contour"></a>
+
+## `plot.contour`
 
 等高线图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -2418,19 +2209,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-contour.lay](../../examples/manual/plot-contour.lay)
 
-```lay
-# Minimal complete example: plot.contour
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.contour(z=[[1,2,3],[2,4,2],[1,3,1]],levels=[1.5,2.5,3.5],extent=(0,4,0,5))
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](heatmaps.zh-CN.md#plot-contour) · [组合源码](../../examples/plot/shared-colors.lay)
+<section class="api-entry" data-search="plot.contourf 填充等高线图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。 x y x_axis y_axis color opacity label class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity z levels color_scale cmap vmin vmax fill extent periodic theta r values theta_edges r_edges thetaerr rerr wrap interpolation closed">
 
-## plot.contourf
+<a id="plot-contourf"></a>
+
+## `plot.contourf`
 
 填充等高线图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -2475,19 +2262,15 @@ page.add(p,offset=(7mm,6mm))
 | `interpolation` | "polar" \| "chord" | 极坐标线段沿 polar 插值或 chord 直连<br>`polar`: 在极坐标数据中插值，再投影到页面<br>`chord`: 在页面中用直线弦连接投影点 | polar |
 | `closed` | boolean | 连接首尾形成闭合曲线 | false |
 
-### 最小完整示例
+可运行示例 · [plot-contourf.lay](../../examples/manual/plot-contourf.lay)
 
-```lay
-# Minimal complete example: plot.contourf
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.contourf(z=[[1,2,3],[2,4,2],[1,3,1]],levels=[1.5,2.5,3.5],extent=(0,4,0,5))
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](heatmaps.zh-CN.md#plot-contourf) · [组合源码](../../examples/plot/shared-colors.lay)
+<section class="api-entry" data-search="range 生成不包含 stop 的有限整数列表；一个参数为 stop，两个为 start/stop，三个增加 step。step 非零，最多 10,000 项。 start stop step">
 
-## range
+<a id="range"></a>
+
+## `range`
 
 生成不包含 stop 的有限整数列表；一个参数为 stop，两个为 start/stop，三个增加 step。step 非零，最多 10,000 项。
 
@@ -2501,17 +2284,15 @@ page.add(p,offset=(7mm,6mm))
 | `stop` | integer | 不包含的终值 | — |
 | `step` | integer | 步长，非零；默认 1 | 1 |
 
-### 最小完整示例
+可运行示例 · [range.lay](../../examples/manual/range.lay)
 
-```lay
-# Minimal complete example: range
-page=canvas(size=(100mm,75mm),background="#ffffff")
-for i in range(4) { page.add(rect(size=(10mm,10mm),fill="#087f8c"),offset=(10mm+i*16mm,20mm)) }
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#range) · [组合源码](../../examples/functions.lay)
+<section class="api-entry" data-search="len 返回列表、字典、几何集合的项数或字符串长度。 value">
 
-## len
+<a id="len"></a>
+
+## `len`
 
 返回列表、字典、几何集合的项数或字符串长度。
 
@@ -2523,18 +2304,15 @@ for i in range(4) { page.add(rect(size=(10mm,10mm),fill="#087f8c"),offset=(10mm+
 | --- | --- | --- | --- |
 | `value` | value | 待处理的标量、字符串或列表元素 | — |
 
-### 最小完整示例
+可运行示例 · [len.lay](../../examples/manual/len.lay)
 
-```lay
-# Minimal complete example: len
-page=canvas(size=(100mm,75mm),background="#ffffff")
-values=[1,2,3]
-page.add(text("Count: "+str(len(values))),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#len) · [组合源码](../../examples/gallery/scripting/units-builtins.lay)
+<section class="api-entry" data-search="append 返回加入一个新项的列表副本，不原地修改输入列表。需要累积结果时将返回值重新赋给变量。 list value">
 
-## append
+<a id="append"></a>
+
+## `append`
 
 返回加入一个新项的列表副本，不原地修改输入列表。需要累积结果时将返回值重新赋给变量。
 
@@ -2547,18 +2325,15 @@ page.add(text("Count: "+str(len(values))),offset=(10mm,10mm))
 | `list` | value | 输入列表 | — |
 | `value` | value | 待处理的标量、字符串或列表元素 | — |
 
-### 最小完整示例
+可运行示例 · [append.lay](../../examples/manual/append.lay)
 
-```lay
-# Minimal complete example: append
-page=canvas(size=(100mm,75mm),background="#ffffff")
-values=append([1,2],3)
-page.add(text("New count: "+str(len(values))),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#append) · [组合源码](../../examples/gallery/scripting/units-builtins.lay)
+<section class="api-entry" data-search="str 将支持的数值、布尔值或字符串转换为文字，长度包含单位。可拼接为标签，不执行任意格式表达式。 value">
 
-## str
+<a id="str"></a>
+
+## `str`
 
 将支持的数值、布尔值或字符串转换为文字，长度包含单位。可拼接为标签，不执行任意格式表达式。
 
@@ -2570,17 +2345,15 @@ page.add(text("New count: "+str(len(values))),offset=(10mm,10mm))
 | --- | --- | --- | --- |
 | `value` | value | 待处理的标量、字符串或列表元素 | — |
 
-### 最小完整示例
+可运行示例 · [str.lay](../../examples/manual/str.lay)
 
-```lay
-# Minimal complete example: str
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(text("Measured: "+str(20mm)),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#str) · [组合源码](../../examples/gallery/scripting/units-builtins.lay)
+<section class="api-entry" data-search="abs 返回绝对值并保留数值的单位类型。适用于标量或物理长度，不接受素材与列表。 value">
 
-## abs
+<a id="abs"></a>
+
+## `abs`
 
 返回绝对值并保留数值的单位类型。适用于标量或物理长度，不接受素材与列表。
 
@@ -2592,17 +2365,15 @@ page.add(text("Measured: "+str(20mm)),offset=(10mm,10mm))
 | --- | --- | --- | --- |
 | `value` | value | 待处理的标量、字符串或列表元素 | — |
 
-### 最小完整示例
+可运行示例 · [abs.lay](../../examples/manual/abs.lay)
 
-```lay
-# Minimal complete example: abs
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(abs(-30mm),20mm),fill="#087f8c"),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#abs) · [组合源码](../../examples/gallery/scripting/units-builtins.lay)
+<section class="api-entry" data-search="min 返回一个或多个兼容单位数值中的最小值。所有参与值须使用兼容类型，返回值保留单位。 values">
 
-## min
+<a id="min"></a>
+
+## `min`
 
 返回一个或多个兼容单位数值中的最小值。所有参与值须使用兼容类型，返回值保留单位。
 
@@ -2614,17 +2385,15 @@ page.add(rect(size=(abs(-30mm),20mm),fill="#087f8c"),offset=(10mm,10mm))
 | --- | --- | --- | --- |
 | `values` | number[] | 统计计算的观测值或柱高数据 | — |
 
-### 最小完整示例
+可运行示例 · [min.lay](../../examples/manual/min.lay)
 
-```lay
-# Minimal complete example: min
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(min(30mm,45mm),20mm),fill="#087f8c"),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#min) · [组合源码](../../examples/gallery/scripting/units-builtins.lay)
+<section class="api-entry" data-search="max 返回一个或多个兼容单位数值中的最大值。所有参与值须使用兼容类型，返回值保留单位。 values">
 
-## max
+<a id="max"></a>
+
+## `max`
 
 返回一个或多个兼容单位数值中的最大值。所有参与值须使用兼容类型，返回值保留单位。
 
@@ -2636,17 +2405,15 @@ page.add(rect(size=(min(30mm,45mm),20mm),fill="#087f8c"),offset=(10mm,10mm))
 | --- | --- | --- | --- |
 | `values` | number[] | 统计计算的观测值或柱高数据 | — |
 
-### 最小完整示例
+可运行示例 · [max.lay](../../examples/manual/max.lay)
 
-```lay
-# Minimal complete example: max
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(max(30mm,45mm),20mm),fill="#087f8c"),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#max) · [组合源码](../../examples/gallery/scripting/units-builtins.lay)
+<section class="api-entry" data-search="move_to 创建路径指令，在 x/y 开始一条新子路径，不绘制连接到上一子路径的线。只能放入 path(commands=...)。 x y">
 
-## move_to
+<a id="move_to"></a>
+
+## `move_to`
 
 创建路径指令，在 x/y 开始一条新子路径，不绘制连接到上一子路径的线。只能放入 path(commands=...)。
 
@@ -2659,17 +2426,15 @@ page.add(rect(size=(max(30mm,45mm),20mm),fill="#087f8c"),offset=(10mm,10mm))
 | `x` | length / 画布单位 | 终点水平坐标；采用当前几何单位 | — |
 | `y` | length / 画布单位 | 终点竖直坐标；采用当前几何单位 | — |
 
-### 最小完整示例
+可运行示例 · [move_to.lay](../../examples/manual/move_to.lay)
 
-```lay
-# Minimal complete example: move_to
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,10mm),line_to(30mm,10mm)],border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#move_to) · [组合源码](../../examples/gallery/shapes/path-commands.lay)
+<section class="api-entry" data-search="line_to 创建从当前节点到 x/y 的直线段指令。路径必须先有 move_to，节点与原始段身份保留。 x y">
 
-## line_to
+<a id="line_to"></a>
+
+## `line_to`
 
 创建从当前节点到 x/y 的直线段指令。路径必须先有 move_to，节点与原始段身份保留。
 
@@ -2682,17 +2447,15 @@ page.add(path(commands=[move_to(0mm,10mm),line_to(30mm,10mm)],border_color="#087
 | `x` | length / 画布单位 | 终点水平坐标；采用当前几何单位 | — |
 | `y` | length / 画布单位 | 终点竖直坐标；采用当前几何单位 | — |
 
-### 最小完整示例
+可运行示例 · [line_to.lay](../../examples/manual/line_to.lay)
 
-```lay
-# Minimal complete example: line_to
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,10mm),line_to(30mm,10mm)],border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#line_to) · [组合源码](../../examples/gallery/shapes/path-commands.lay)
+<section class="api-entry" data-search="quad_to 创建二次贝塞尔段，cx/cy 是控制点，x/y 是终点。控制点通常不在实际曲线上，t 与弧长比例不同。 cx cy x y">
 
-## quad_to
+<a id="quad_to"></a>
+
+## `quad_to`
 
 创建二次贝塞尔段，cx/cy 是控制点，x/y 是终点。控制点通常不在实际曲线上，t 与弧长比例不同。
 
@@ -2707,17 +2470,15 @@ page.add(path(commands=[move_to(0mm,10mm),line_to(30mm,10mm)],border_color="#087
 | `x` | length / 画布单位 | 终点水平坐标；采用当前几何单位 | — |
 | `y` | length / 画布单位 | 终点竖直坐标；采用当前几何单位 | — |
 
-### 最小完整示例
+可运行示例 · [quad_to.lay](../../examples/manual/quad_to.lay)
 
-```lay
-# Minimal complete example: quad_to
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,20mm),quad_to(15mm,0mm,30mm,20mm)],border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#quad_to) · [组合源码](../../examples/gallery/shapes/path-commands.lay)
+<section class="api-entry" data-search="cubic_to 创建三次贝塞尔段，两个控制点与终点按位置参数给出。查询 controls 时保留原始控制点，不按渲染细分改变索引。 c1x c1y c2x c2y x y">
 
-## cubic_to
+<a id="cubic_to"></a>
+
+## `cubic_to`
 
 创建三次贝塞尔段，两个控制点与终点按位置参数给出。查询 controls 时保留原始控制点，不按渲染细分改变索引。
 
@@ -2734,17 +2495,15 @@ page.add(path(commands=[move_to(0mm,20mm),quad_to(15mm,0mm,30mm,20mm)],border_co
 | `x` | length / 画布单位 | 终点水平坐标；采用当前几何单位 | — |
 | `y` | length / 画布单位 | 终点竖直坐标；采用当前几何单位 | — |
 
-### 最小完整示例
+可运行示例 · [cubic_to.lay](../../examples/manual/cubic_to.lay)
 
-```lay
-# Minimal complete example: cubic_to
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,20mm),cubic_to(10mm,0mm,20mm,35mm,40mm,20mm)],border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#cubic_to) · [组合源码](../../examples/gallery/shapes/path-commands.lay)
+<section class="api-entry" data-search="arc_to 创建椭圆弧路径段，参数包含半径、旋转、large_arc/sweep 布尔标志和终点。一个指令保持一条原始逻辑曲线段。 rx ry rotation large_arc sweep x y">
 
-## arc_to
+<a id="arc_to"></a>
+
+## `arc_to`
 
 创建椭圆弧路径段，参数包含半径、旋转、large_arc/sweep 布尔标志和终点。一个指令保持一条原始逻辑曲线段。
 
@@ -2762,17 +2521,15 @@ page.add(path(commands=[move_to(0mm,20mm),cubic_to(10mm,0mm,20mm,35mm,40mm,20mm)
 | `x` | length / 画布单位 | 终点水平坐标；采用当前几何单位 | — |
 | `y` | length / 画布单位 | 终点竖直坐标；采用当前几何单位 | — |
 
-### 最小完整示例
+可运行示例 · [arc_to.lay](../../examples/manual/arc_to.lay)
 
-```lay
-# Minimal complete example: arc_to
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,20mm),arc_to(20mm,15mm,0deg,false,true,40mm,20mm)],border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#arc_to) · [组合源码](../../examples/gallery/shapes/path-commands.lay)
+<section class="api-entry" data-search="close 创建闭合当前子路径的指令，连接末节点到起点并保留遍历方向。闭合路径首尾可重合，跨接缝区间须显式 wrap=true。">
 
-## close
+<a id="close"></a>
+
+## `close`
 
 创建闭合当前子路径的指令，连接末节点到起点并保留遍历方向。闭合路径首尾可重合，跨接缝区间须显式 wrap=true。
 
@@ -2781,17 +2538,15 @@ page.add(path(commands=[move_to(0mm,20mm),arc_to(20mm,15mm,0deg,false,true,40mm,
 | 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
 | --- | --- | --- | --- |
 
-### 最小完整示例
+可运行示例 · [close.lay](../../examples/manual/close.lay)
 
-```lay
-# Minimal complete example: close
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(path(commands=[move_to(0mm,0mm),line_to(30mm,0mm),line_to(15mm,20mm),close()],border_color="#087f8c",border_width=1mm),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#close) · [组合源码](../../examples/gallery/shapes/evenodd-hole.lay)
+<section class="api-entry" data-search="plot.legend 在尚未放置的图表中添加图例装饰，默认使用带 label 的图层。position 属于图表局部坐标；独立图例使用 legend(layers=...)。 layers style position columns font_size background frame title sample_width gap padding sample_gap class border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity">
 
-## plot.legend
+<a id="plot-legend"></a>
+
+## `plot.legend`
 
 在尚未放置的图表中添加图例装饰，默认使用带 label 的图层。position 属于图表局部坐标；独立图例使用 legend(layers=...)。
 
@@ -2822,20 +2577,15 @@ page.add(path(commands=[move_to(0mm,0mm),line_to(30mm,0mm),line_to(15mm,20mm),cl
 | `border_miter_limit` | value | 尖角的最大延伸与线宽之比 | 4 |
 | `border_opacity` | value | 边框独立透明度 0–1 | 1 |
 
-### 最小完整示例
+可运行示例 · [plot-legend.lay](../../examples/manual/plot-legend.lay)
 
-```lay
-# Minimal complete example: plot.legend
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-p.line(x=[0,1,2,3],y=[1,2,4,3],label="Signal")
-p.legend(position=top_left)
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](legends.zh-CN.md#plot-legend) · [组合源码](../../examples/plot/first-plot.lay)
+<section class="api-entry" data-search="plot.colorbar 为图表图层添加内部色标装饰。传入图层引用确定映射，位置与长度在图表局部确定；共享独立色标使用 colorbar(scale=...)。 scale style notation format exponent exponent_offset label label_offset position orientation length thickness gap ticks class background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity">
 
-## plot.colorbar
+<a id="plot-colorbar"></a>
+
+## `plot.colorbar`
 
 为图表图层添加内部色标装饰。传入图层引用确定映射，位置与长度在图表局部确定；共享独立色标使用 colorbar(scale=...)。
 
@@ -2871,20 +2621,15 @@ page.add(p,offset=(7mm,6mm))
 | `border_miter_limit` | value | 尖角的最大延伸与线宽之比 | 4 |
 | `border_opacity` | value | 边框独立透明度 0–1 | 1 |
 
-### 最小完整示例
+可运行示例 · [plot-colorbar.lay](../../examples/manual/plot-colorbar.lay)
 
-```lay
-# Minimal complete example: plot.colorbar
-page=canvas(size=(100mm,75mm),background="#ffffff")
-p=plot(size=(86mm,62mm),x=axis(range=(0,4)),y=axis(range=(0,5)))
-layer=p.heatmap(z=[[1,2],[3,4]],extent=(0,4,0,5))
-p.colorbar(layer,label="Value")
-page.add(p,offset=(7mm,6mm))
-```
+</section>
 
-[概念与常见错误](legends.zh-CN.md#plot-colorbar) · [组合源码](../../examples/plot/colorbars.lay)
+<section class="api-entry" data-search="ray 创建有起点和非零方向的查询射线。origin 与目标路径必须在同一容器；direction 在路径所选测量空间中解释。 origin direction">
 
-## ray
+<a id="ray"></a>
+
+## `ray`
 
 创建有起点和非零方向的查询射线。origin 与目标路径必须在同一容器；direction 在路径所选测量空间中解释。
 
@@ -2897,22 +2642,15 @@ page.add(p,offset=(7mm,6mm))
 | `origin` | "lower" \| "upper" | 容器中的锚点或坐标<br>`lower`: 第一行在下方<br>`upper`: 第一行在上方 | — |
 | `direction` | (number, number) | 所选测量空间中的非零方向 | — |
 
-### 最小完整示例
+可运行示例 · [ray.lay](../../examples/manual/ray.lay)
 
-```lay
-# Minimal complete example: ray
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-candidates=route.intersections(ray(origin=(0mm,30mm),direction=(1,0)))
-for point in candidates { page.add(dot,anchor=center,target=point) }
-page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#ray) · [组合源码](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.at 按弧长比例或距离选点；先选 segments[i] 才能使用原始参数 t。默认按放置后的路径测量。 fraction distance t">
 
-## path.at
+<a id="path-at"></a>
+
+## `path.at`
 
 按弧长比例或距离选点；先选 segments[i] 才能使用原始参数 t。默认按放置后的路径测量。
 
@@ -2924,21 +2662,15 @@ page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
 | `distance` | length / 画布单位 | 从所选路径起点量出的非负弧长，不得超过路径长度；与 fraction/t 互斥 | — |
 | `t` | number | 曲线段的原始参数，0–1 | — |
 
-### 最小完整示例
+可运行示例 · [path-at.lay](../../examples/manual/path-at.lay)
 
-```lay
-# Minimal complete example: path.at
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-point=route.at(fraction=0.5)
-page.add(dot,anchor=center,target=point)
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#path-at) · [组合源码](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.nearest 返回所有全局最近路径位置，按子路径、源段和参数排序。必须索引；无限多个最近点报错。 to">
 
-## path.nearest
+<a id="path-nearest"></a>
+
+## `path.nearest`
 
 返回所有全局最近路径位置，按子路径、源段和参数排序。必须索引；无限多个最近点报错。
 
@@ -2950,22 +2682,15 @@ page.add(dot,anchor=center,target=point)
 | --- | --- | --- | --- |
 | `to` | anchor \| (length, length) | 同一容器中的参考锚点或坐标 | — |
 
-### 最小完整示例
+可运行示例 · [path-nearest.lay](../../examples/manual/path-nearest.lay)
 
-```lay
-# Minimal complete example: path.nearest
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-candidates=route.nearest(to=curve.bounds.top_left)
-for point in candidates { page.add(dot,anchor=center,target=point) }
-page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#path-nearest) · [组合源码](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.extrema 返回所选空间中的局部坐标极值，不含普通端点或常量区间。 axis">
 
-## path.extrema
+<a id="path-extrema"></a>
+
+## `path.extrema`
 
 返回所选空间中的局部坐标极值，不含普通端点或常量区间。
 
@@ -2975,22 +2700,15 @@ page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
 | --- | --- | --- | --- |
 | `axis` | "x" \| "y" | 查询 x 或 y 极值<br>`x`: 所选空间的横坐标<br>`y`: 所选空间的纵坐标 | "y" |
 
-### 最小完整示例
+可运行示例 · [path-extrema.lay](../../examples/manual/path-extrema.lay)
 
-```lay
-# Minimal complete example: path.extrema
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-candidates=route.extrema(axis=y)
-for point in candidates { page.add(dot,anchor=center,target=point) }
-page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#path-extrema) · [组合源码](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.inflections 返回曲率改变符号且方向平滑的拐点。">
 
-## path.inflections
+<a id="path-inflections"></a>
+
+## `path.inflections`
 
 返回曲率改变符号且方向平滑的拐点。
 
@@ -2999,22 +2717,15 @@ page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
 | 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
 | --- | --- | --- | --- |
 
-### 最小完整示例
+可运行示例 · [path-inflections.lay](../../examples/manual/path-inflections.lay)
 
-```lay
-# Minimal complete example: path.inflections
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-candidates=route.inflections()
-for point in candidates { page.add(dot,anchor=center,target=point) }
-page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#path-inflections) · [组合源码](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.corners 返回方向不平滑的连接节点；方向需 with_side 明确选择。">
 
-## path.corners
+<a id="path-corners"></a>
+
+## `path.corners`
 
 返回方向不平滑的连接节点；方向需 with_side 明确选择。
 
@@ -3023,22 +2734,15 @@ page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
 | 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
 | --- | --- | --- | --- |
 
-### 最小完整示例
+可运行示例 · [path-corners.lay](../../examples/manual/path-corners.lay)
 
-```lay
-# Minimal complete example: path.corners
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-candidates=route.corners()
-for point in candidates { page.add(dot,anchor=center,target=point) }
-page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#path-corners) · [组合源码](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.intersections 返回与射线相交的全部路径位置；自交处保留不同路径位置，连续重合报错。 ray">
 
-## path.intersections
+<a id="path-intersections"></a>
+
+## `path.intersections`
 
 返回与射线相交的全部路径位置；自交处保留不同路径位置，连续重合报错。
 
@@ -3052,22 +2756,15 @@ page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
 | --- | --- | --- | --- |
 | `ray` | ray | 使用 ray(...) 创建的射线 | — |
 
-### 最小完整示例
+可运行示例 · [path-intersections.lay](../../examples/manual/path-intersections.lay)
 
-```lay
-# Minimal complete example: path.intersections
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-candidates=route.intersections(ray(origin=(0mm,30mm),direction=(1,0)))
-for point in candidates { page.add(dot,anchor=center,target=point) }
-page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#path-intersections) · [组合源码](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.between 沿原路径顺序选择两个路径锚点间的连续区间；端点必须来自同一实例和子路径。 start end wrap">
 
-## path.between
+<a id="path-between"></a>
+
+## `path.between`
 
 沿原路径顺序选择两个路径锚点间的连续区间；端点必须来自同一实例和子路径。
 
@@ -3081,21 +2778,15 @@ page.add(text("Candidates: "+str(len(candidates))),offset=(8mm,65mm))
 | `end` | path_anchor | 区间结束路径位置 | — |
 | `wrap` | boolean | 跨闭合接缝时显式设为 true | false |
 
-### 最小完整示例
+可运行示例 · [path-between.lay](../../examples/manual/path-between.lay)
 
-```lay
-# Minimal complete example: path.between
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-point=route.between(route.nodes[1],route.nodes[3]).at(fraction=0.5)
-page.add(dot,anchor=center,target=point)
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#path-between) · [组合源码](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="path.in_space 切换弧长、最近点和特征查询的测量空间；结果仍是当前容器中的锚点。 space">
 
-## path.in_space
+<a id="path-in_space"></a>
+
+## `path.in_space`
 
 切换弧长、最近点和特征查询的测量空间；结果仍是当前容器中的锚点。
 
@@ -3107,21 +2798,15 @@ page.add(dot,anchor=center,target=point)
 | --- | --- | --- | --- |
 | `space` | "local" \| "parent" | local 为原始局部路径，parent 为当前容器<br>`local`: 按原始局部几何测量，结果仍返回容器坐标<br>`parent`: 按放置后的容器坐标几何测量 | — |
 
-### 最小完整示例
+可运行示例 · [path-in_space.lay](../../examples/manual/path-in_space.lay)
 
-```lay
-# Minimal complete example: path.in_space
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-point=route.in_space(local).at(fraction=0.5)
-page.add(dot,anchor=center,target=point)
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#path-in_space) · [组合源码](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="anchor.with_side 选择尖角的 incoming 或 outgoing 方向；正法线为沿遍历方向的左侧。 side">
 
-## anchor.with_side
+<a id="anchor-with_side"></a>
+
+## `anchor.with_side`
 
 选择尖角的 incoming 或 outgoing 方向；正法线为沿遍历方向的左侧。
 
@@ -3133,21 +2818,15 @@ page.add(dot,anchor=center,target=point)
 | --- | --- | --- | --- |
 | `side` | "incoming" \| "outgoing" | 明确指定入射或出射方向<br>`incoming`: 使用路径位置的入射切线<br>`outgoing`: 使用路径位置的出射切线 | — |
 
-### 最小完整示例
+可运行示例 · [anchor-with_side.lay](../../examples/manual/anchor-with_side.lay)
 
-```lay
-# Minimal complete example: anchor.with_side
-page=canvas(size=(100mm,75mm),background="#ffffff")
-curve=page.add(path(commands=[move_to(0mm,0mm),cubic_to(0mm,0mm,0mm,35mm,50mm,35mm),cubic_to(65mm,35mm,70mm,0mm,75mm,0mm),line_to(82mm,12mm)],border_color="#0072b2",border_width=0.7mm),offset=(8mm,15mm))
-route=curve.path.subpaths[0]
-dot=ellipse(size=(2mm,2mm),fill="#e36b70")
-corner=route.corners()[0].with_side(incoming)
-page.add(line(length=8mm,line_color="#e36b70"),anchor=self.path.start,target=corner,rotation=corner.tangent_angle)
-```
+</section>
 
-[概念与常见错误](anchors.zh-CN.md#anchor-with_side) · [组合源码](../../examples/manual/geometry-composition.lay)
+<section class="api-entry" data-search="head 创建可复用的端点头部配置，不能单独放置。size 是沿朝向与横向的物理尺寸。 shape size fill border_color border_width opacity">
 
-## head
+<a id="head"></a>
+
+## `head`
 
 创建可复用的端点头部配置，不能单独放置。size 是沿朝向与横向的物理尺寸。
 
@@ -3162,18 +2841,15 @@ page.add(line(length=8mm,line_color="#e36b70"),anchor=self.path.start,target=cor
 | `border_width` | length / pt | 描边宽度；open 默认继承线宽 | — |
 | `opacity` | value | 头部透明度，0–1 | 1 |
 
-### 最小完整示例
+可运行示例 · [head.lay](../../examples/manual/head.lay)
 
-```lay
-# Minimal complete example: head
-page=canvas(size=(100mm,75mm),background="#ffffff")
-h=head(shape=diamond,size=(6mm,5mm),fill="#e36b70")
-page.add(line(length=50mm,end_head=h,line_width=1.5mm),offset=(12mm,25mm))
-```
+</section>
 
-[概念与常见错误](shapes.zh-CN.md#head) · [组合源码](../../examples/basic.lay)
+<section class="api-entry" data-search="rgb 创建 RGB 颜色；支持 alpha=0–1。 r g b alpha">
 
-## rgb
+<a id="rgb"></a>
+
+## `rgb`
 
 创建 RGB 颜色；支持 alpha=0–1。
 
@@ -3190,17 +2866,15 @@ page.add(line(length=50mm,end_head=h,line_width=1.5mm),offset=(12mm,25mm))
 | `b` | number | sRGB b 通道，0–255；允许小数，透明度单独指定 | — |
 | `alpha` | number | 颜色透明度，0–1 | 1 |
 
-### 最小完整示例
+可运行示例 · [rgb.lay](../../examples/manual/rgb.lay)
 
-```lay
-# Minimal complete example: rgb
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(60mm,30mm),fill=rgb(255,80,40,alpha=0.6)),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](fills.zh-CN.md#rgb) · [组合源码](../../examples/gallery/shapes/colors-alpha.lay)
+<section class="api-entry" data-search="hsv 创建 HSV 颜色；支持 alpha=0–1。 h s v alpha">
 
-## hsv
+<a id="hsv"></a>
+
+## `hsv`
 
 创建 HSV 颜色；支持 alpha=0–1。
 
@@ -3217,17 +2891,15 @@ page.add(rect(size=(60mm,30mm),fill=rgb(255,80,40,alpha=0.6)),offset=(10mm,10mm)
 | `v` | number | 明度，0–1；面板显示为百分数 | — |
 | `alpha` | number | 颜色透明度，0–1 | 1 |
 
-### 最小完整示例
+可运行示例 · [hsv.lay](../../examples/manual/hsv.lay)
 
-```lay
-# Minimal complete example: hsv
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(60mm,30mm),fill=hsv(200deg,0.7,0.8,alpha=0.6)),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](fills.zh-CN.md#hsv) · [组合源码](../../examples/gallery/shapes/colors-alpha.lay)
+<section class="api-entry" data-search="oklch 创建 OKLCH 颜色；支持 alpha=0–1。 l c h alpha">
 
-## oklch
+<a id="oklch"></a>
+
+## `oklch`
 
 创建 OKLCH 颜色；支持 alpha=0–1。
 
@@ -3244,17 +2916,15 @@ page.add(rect(size=(60mm,30mm),fill=hsv(200deg,0.7,0.8,alpha=0.6)),offset=(10mm,
 | `h` | angle / deg | 色相；支持 deg/rad，裸值按度；按 360° 周期归一化 | — |
 | `alpha` | number | 颜色透明度，0–1 | 1 |
 
-### 最小完整示例
+可运行示例 · [oklch.lay](../../examples/manual/oklch.lay)
 
-```lay
-# Minimal complete example: oklch
-page=canvas(size=(100mm,75mm),background="#ffffff")
-page.add(rect(size=(60mm,30mm),fill=oklch(0.7,0.15,200deg,alpha=0.6)),offset=(10mm,10mm))
-```
+</section>
 
-[概念与常见错误](fills.zh-CN.md#oklch) · [组合源码](../../examples/gallery/shapes/colors-alpha.lay)
+<section class="api-entry" data-search="dict 创建空字典，或从 JSON 文件加载有序嵌套字典；不放宽 table 的列校验。 src">
 
-## dict
+<a id="dict"></a>
+
+## `dict`
 
 创建空字典，或从 JSON 文件加载有序嵌套字典；不放宽 table 的列校验。
 
@@ -3264,32 +2934,15 @@ page.add(rect(size=(60mm,30mm),fill=oklch(0.7,0.15,200deg,alpha=0.6)),offset=(10
 | --- | --- | --- | --- |
 | `src` | string | JSON 对象文件路径 | — |
 
-### 最小完整示例
+可运行示例 · [dict.lay](../../examples/manual/dict.lay)
 
-```lay
-# Ordered value dictionaries, safe updates and pair unpacking.
-page=canvas(size=(100mm,70mm),background="#ffffff")
-d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
-d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
-keys=d.keys()
-values=d.values()
-items=d.items()
-fallback=d.get("missing",{"label":"Default"})
-for i,(name,value) in enumerate(items) {
- if name in d {
-  page.add(rect(size=(18mm,8mm),fill=value["color"]),offset=(8mm,8mm+i*18mm))
-  page.add(text(content=f"{name}: {value['label']}",font_family="DejaVu Sans",font_size=10pt),offset=(30mm,8mm+i*18mm))
- }
-}
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#dict) · [组合源码](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="enumerate 生成索引和值的列表，支持循环解包；start 默认 0，最多 10,000 项。 seq start">
 
-## enumerate
+<a id="enumerate"></a>
+
+## `enumerate`
 
 生成索引和值的列表，支持循环解包；start 默认 0，最多 10,000 项。
 
@@ -3304,37 +2957,15 @@ for i,(name,value) in enumerate(items) {
 | `seq` | iterable | 列表、字典或几何集合 | — |
 | `start` | integer | 起始编号 | 0 |
 
-### 最小完整示例
+可运行示例 · [enumerate.lay](../../examples/manual/enumerate.lay)
 
-```lay
-# Insertion order controls the layout; assigning a dictionary copies its values.
-page=canvas(size=(150mm,90mm),background="#ffffff")
-labels=dict()
-labels["B"]="Baseline"
-labels["A"]="Annealed"
-copy=labels
-copy["B"]="Changed copy"
-labels=labels.update({"C":"Cold worked"})
-keys=labels.keys()
-values=labels.values()
-items=labels.items()
-default=labels.get("missing","No data")
-colors=["#0072b2","#d55e00","#009e73"]
-for i,(key,value) in enumerate(items) {
- card=group()
- card.add(rect(size=(42mm,55mm),fill=colors[i]))
- card.add(text(content=key,font_family="DejaVu Sans",font_size=20pt,color="#ffffff"),offset=(5mm,7mm))
- card.add(text(content=value,font_family="DejaVu Sans",font_size=8pt,color="#ffffff"),offset=(5mm,35mm))
- page.add(card,offset=(5mm+i*48mm,10mm))
-}
-for i,(key,value) in enumerate(zip(keys,values)) {
- page.add(text(content=f"{i+1}. {key} = {value}",font_family="DejaVu Sans",font_size=8pt),offset=(5mm+i*48mm,72mm))
-}
-```
+</section>
 
-[概念与常见错误](control-flow.zh-CN.md#enumerate) · [组合源码](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="zip 将位置参数中的可迭代集合逐项组合，在最短输入结束时停止；零参数返回空列表。 sequences">
 
-## zip
+<a id="zip"></a>
+
+## `zip`
 
 将位置参数中的可迭代集合逐项组合，在最短输入结束时停止；零参数返回空列表。
 
@@ -3346,37 +2977,15 @@ for i,(key,value) in enumerate(zip(keys,values)) {
 | --- | --- | --- | --- |
 | `sequences` | iterable... | 多个列表、字典或几何集合 | — |
 
-### 最小完整示例
+可运行示例 · [zip.lay](../../examples/manual/zip.lay)
 
-```lay
-# Insertion order controls the layout; assigning a dictionary copies its values.
-page=canvas(size=(150mm,90mm),background="#ffffff")
-labels=dict()
-labels["B"]="Baseline"
-labels["A"]="Annealed"
-copy=labels
-copy["B"]="Changed copy"
-labels=labels.update({"C":"Cold worked"})
-keys=labels.keys()
-values=labels.values()
-items=labels.items()
-default=labels.get("missing","No data")
-colors=["#0072b2","#d55e00","#009e73"]
-for i,(key,value) in enumerate(items) {
- card=group()
- card.add(rect(size=(42mm,55mm),fill=colors[i]))
- card.add(text(content=key,font_family="DejaVu Sans",font_size=20pt,color="#ffffff"),offset=(5mm,7mm))
- card.add(text(content=value,font_family="DejaVu Sans",font_size=8pt,color="#ffffff"),offset=(5mm,35mm))
- page.add(card,offset=(5mm+i*48mm,10mm))
-}
-for i,(key,value) in enumerate(zip(keys,values)) {
- page.add(text(content=f"{i+1}. {key} = {value}",font_family="DejaVu Sans",font_size=8pt),offset=(5mm+i*48mm,72mm))
-}
-```
+</section>
 
-[概念与常见错误](control-flow.zh-CN.md#zip) · [组合源码](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="cmap 获取 Matplotlib 3.11.2 命名配色对象；不可变，可取色、获取颜色列表和反向。 name">
 
-## cmap
+<a id="cmap"></a>
+
+## `cmap`
 
 获取 Matplotlib 3.11.2 命名配色对象；不可变，可取色、获取颜色列表和反向。
 
@@ -3388,27 +2997,15 @@ for i,(key,value) in enumerate(zip(keys,values)) {
 | --- | --- | --- | --- |
 | `name` | string | 预设名称，支持 _r 和原生别名 | viridis |
 
-### 最小完整示例
+可运行示例 · [cmap.lay](../../examples/manual/cmap.lay)
 
-```lay
-# Preset discovery, sampling, colors and immutable reversal.
-page=canvas(size=(100mm,60mm),background="#ffffff")
-cm=cmap("viridis")
-names=cmap_names(category="sequential")
-colors=cm.colors(8)
-reverse=cm.reversed()
-accent=cm.sample(0.5)
-cycle=palette("tab10",8)
-for i,color in enumerate(colors) {
- page.add(rect(size=(10mm,12mm),fill=color),offset=(10mm+i*10mm,8mm))
- page.add(rect(size=(10mm,12mm),fill=reverse.sample(i/7)),offset=(10mm+i*10mm,24mm))
- page.add(rect(size=(10mm,8mm),fill=cycle[i]),offset=(10mm+i*10mm,40mm))
-}
-```
+</section>
 
-[概念与常见错误](cmaps.zh-CN.md#cmap) · [组合源码](../../examples/plot/cmap-presets.lay)
+<section class="api-entry" data-search="cmap_names 查询独立配色预设，可按类别过滤并包含反向名称；不重复列出别名。 category reversed">
 
-## cmap_names
+<a id="cmap_names"></a>
+
+## `cmap_names`
 
 查询独立配色预设，可按类别过滤并包含反向名称；不重复列出别名。
 
@@ -3421,27 +3018,15 @@ for i,color in enumerate(colors) {
 | `category` | string \| null | sequential/diverging/cyclic/qualitative/misc；null 为全部 | null |
 | `reversed` | boolean | 是否同时列出 _r 名称 | false |
 
-### 最小完整示例
+可运行示例 · [cmap_names.lay](../../examples/manual/cmap_names.lay)
 
-```lay
-# Preset discovery, sampling, colors and immutable reversal.
-page=canvas(size=(100mm,60mm),background="#ffffff")
-cm=cmap("viridis")
-names=cmap_names(category="sequential")
-colors=cm.colors(8)
-reverse=cm.reversed()
-accent=cm.sample(0.5)
-cycle=palette("tab10",8)
-for i,color in enumerate(colors) {
- page.add(rect(size=(10mm,12mm),fill=color),offset=(10mm+i*10mm,8mm))
- page.add(rect(size=(10mm,12mm),fill=reverse.sample(i/7)),offset=(10mm+i*10mm,24mm))
- page.add(rect(size=(10mm,8mm),fill=cycle[i]),offset=(10mm+i*10mm,40mm))
-}
-```
+</section>
 
-[概念与常见错误](cmaps.zh-CN.md#cmap_names) · [组合源码](../../examples/plot/cmap-presets.lay)
+<section class="api-entry" data-search="palette 生成配色列表；分类颜色按顺序轮换，连续均匀采样，循环配色不重复端点。 name n">
 
-## palette
+<a id="palette"></a>
+
+## `palette`
 
 生成配色列表；分类颜色按顺序轮换，连续均匀采样，循环配色不重复端点。
 
@@ -3454,27 +3039,15 @@ for i,color in enumerate(colors) {
 | `name` | string | 预设名称 | tab10 |
 | `n` | integer \| null | 0–10,000；null 使用原生颜色数量 | null |
 
-### 最小完整示例
+可运行示例 · [palette.lay](../../examples/manual/palette.lay)
 
-```lay
-# Preset discovery, sampling, colors and immutable reversal.
-page=canvas(size=(100mm,60mm),background="#ffffff")
-cm=cmap("viridis")
-names=cmap_names(category="sequential")
-colors=cm.colors(8)
-reverse=cm.reversed()
-accent=cm.sample(0.5)
-cycle=palette("tab10",8)
-for i,color in enumerate(colors) {
- page.add(rect(size=(10mm,12mm),fill=color),offset=(10mm+i*10mm,8mm))
- page.add(rect(size=(10mm,12mm),fill=reverse.sample(i/7)),offset=(10mm+i*10mm,24mm))
- page.add(rect(size=(10mm,8mm),fill=cycle[i]),offset=(10mm+i*10mm,40mm))
-}
-```
+</section>
 
-[概念与常见错误](cmaps.zh-CN.md#palette) · [组合源码](../../examples/plot/cmap-presets.lay)
+<section class="api-entry" data-search="dict.keys 返回按插入顺序排列的键列表。">
 
-## dict.keys
+<a id="dict-keys"></a>
+
+## `dict.keys`
 
 返回按插入顺序排列的键列表。
 
@@ -3483,32 +3056,15 @@ for i,color in enumerate(colors) {
 | 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
 | --- | --- | --- | --- |
 
-### 最小完整示例
+可运行示例 · [dict-keys.lay](../../examples/manual/dict-keys.lay)
 
-```lay
-# Ordered value dictionaries, safe updates and pair unpacking.
-page=canvas(size=(100mm,70mm),background="#ffffff")
-d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
-d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
-keys=d.keys()
-values=d.values()
-items=d.items()
-fallback=d.get("missing",{"label":"Default"})
-for i,(name,value) in enumerate(items) {
- if name in d {
-  page.add(rect(size=(18mm,8mm),fill=value["color"]),offset=(8mm,8mm+i*18mm))
-  page.add(text(content=f"{name}: {value['label']}",font_family="DejaVu Sans",font_size=10pt),offset=(30mm,8mm+i*18mm))
- }
-}
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#dict-keys) · [组合源码](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="dict.values 返回按插入顺序排列的值列表；保留单位和对象类型。">
 
-## dict.values
+<a id="dict-values"></a>
+
+## `dict.values`
 
 返回按插入顺序排列的值列表；保留单位和对象类型。
 
@@ -3517,32 +3073,15 @@ for i,(name,value) in enumerate(items) {
 | 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
 | --- | --- | --- | --- |
 
-### 最小完整示例
+可运行示例 · [dict-values.lay](../../examples/manual/dict-values.lay)
 
-```lay
-# Ordered value dictionaries, safe updates and pair unpacking.
-page=canvas(size=(100mm,70mm),background="#ffffff")
-d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
-d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
-keys=d.keys()
-values=d.values()
-items=d.items()
-fallback=d.get("missing",{"label":"Default"})
-for i,(name,value) in enumerate(items) {
- if name in d {
-  page.add(rect(size=(18mm,8mm),fill=value["color"]),offset=(8mm,8mm+i*18mm))
-  page.add(text(content=f"{name}: {value['label']}",font_family="DejaVu Sans",font_size=10pt),offset=(30mm,8mm+i*18mm))
- }
-}
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#dict-values) · [组合源码](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="dict.items 返回按插入顺序排列的键值对列表，可用于循环解包。">
 
-## dict.items
+<a id="dict-items"></a>
+
+## `dict.items`
 
 返回按插入顺序排列的键值对列表，可用于循环解包。
 
@@ -3551,32 +3090,15 @@ for i,(name,value) in enumerate(items) {
 | 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
 | --- | --- | --- | --- |
 
-### 最小完整示例
+可运行示例 · [dict-items.lay](../../examples/manual/dict-items.lay)
 
-```lay
-# Ordered value dictionaries, safe updates and pair unpacking.
-page=canvas(size=(100mm,70mm),background="#ffffff")
-d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
-d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
-keys=d.keys()
-values=d.values()
-items=d.items()
-fallback=d.get("missing",{"label":"Default"})
-for i,(name,value) in enumerate(items) {
- if name in d {
-  page.add(rect(size=(18mm,8mm),fill=value["color"]),offset=(8mm,8mm+i*18mm))
-  page.add(text(content=f"{name}: {value['label']}",font_family="DejaVu Sans",font_size=10pt),offset=(30mm,8mm+i*18mm))
- }
-}
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#dict-items) · [组合源码](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="dict.get 按字符串键取值；缺失时返回 default，默认 null。 key default">
 
-## dict.get
+<a id="dict-get"></a>
+
+## `dict.get`
 
 按字符串键取值；缺失时返回 default，默认 null。
 
@@ -3591,32 +3113,15 @@ for i,(name,value) in enumerate(items) {
 | `key` | string | 字典键 | — |
 | `default` | value | 缺失键的默认值 | null |
 
-### 最小完整示例
+可运行示例 · [dict-get.lay](../../examples/manual/dict-get.lay)
 
-```lay
-# Ordered value dictionaries, safe updates and pair unpacking.
-page=canvas(size=(100mm,70mm),background="#ffffff")
-d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
-d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
-keys=d.keys()
-values=d.values()
-items=d.items()
-fallback=d.get("missing",{"label":"Default"})
-for i,(name,value) in enumerate(items) {
- if name in d {
-  page.add(rect(size=(18mm,8mm),fill=value["color"]),offset=(8mm,8mm+i*18mm))
-  page.add(text(content=f"{name}: {value['label']}",font_family="DejaVu Sans",font_size=10pt),offset=(30mm,8mm+i*18mm))
- }
-}
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#dict-get) · [组合源码](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="dict.update 返回合并后的新字典；覆盖键保留位置，新键追加到末尾；原字典不变。 other">
 
-## dict.update
+<a id="dict-update"></a>
+
+## `dict.update`
 
 返回合并后的新字典；覆盖键保留位置，新键追加到末尾；原字典不变。
 
@@ -3630,32 +3135,15 @@ for i,(name,value) in enumerate(items) {
 | --- | --- | --- | --- |
 | `other` | dict | 需要合并的字典 | — |
 
-### 最小完整示例
+可运行示例 · [dict-update.lay](../../examples/manual/dict-update.lay)
 
-```lay
-# Ordered value dictionaries, safe updates and pair unpacking.
-page=canvas(size=(100mm,70mm),background="#ffffff")
-d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
-d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
-keys=d.keys()
-values=d.values()
-items=d.items()
-fallback=d.get("missing",{"label":"Default"})
-for i,(name,value) in enumerate(items) {
- if name in d {
-  page.add(rect(size=(18mm,8mm),fill=value["color"]),offset=(8mm,8mm+i*18mm))
-  page.add(text(content=f"{name}: {value['label']}",font_family="DejaVu Sans",font_size=10pt),offset=(30mm,8mm+i*18mm))
- }
-}
-```
+</section>
 
-[概念与常见错误](values.zh-CN.md#dict-update) · [组合源码](../../examples/gallery/scripting/dictionaries.lay)
+<section class="api-entry" data-search="cmap.sample 按有限归一化位置取色；范围外钳制到 0–1。 t">
 
-## cmap.sample
+<a id="cmap-sample"></a>
+
+## `cmap.sample`
 
 按有限归一化位置取色；范围外钳制到 0–1。
 
@@ -3669,27 +3157,15 @@ for i,(name,value) in enumerate(items) {
 | --- | --- | --- | --- |
 | `t` | number | 有限归一化位置 | — |
 
-### 最小完整示例
+可运行示例 · [cmap-sample.lay](../../examples/manual/cmap-sample.lay)
 
-```lay
-# Preset discovery, sampling, colors and immutable reversal.
-page=canvas(size=(100mm,60mm),background="#ffffff")
-cm=cmap("viridis")
-names=cmap_names(category="sequential")
-colors=cm.colors(8)
-reverse=cm.reversed()
-accent=cm.sample(0.5)
-cycle=palette("tab10",8)
-for i,color in enumerate(colors) {
- page.add(rect(size=(10mm,12mm),fill=color),offset=(10mm+i*10mm,8mm))
- page.add(rect(size=(10mm,12mm),fill=reverse.sample(i/7)),offset=(10mm+i*10mm,24mm))
- page.add(rect(size=(10mm,8mm),fill=cycle[i]),offset=(10mm+i*10mm,40mm))
-}
-```
+</section>
 
-[概念与常见错误](cmaps.zh-CN.md#cmap-sample) · [组合源码](../../examples/plot/cmap-presets.lay)
+<section class="api-entry" data-search="cmap.colors 生成颜色列表；n 默认原生数量，分类轮换、连续均匀采样、循环不重复端点。 n">
 
-## cmap.colors
+<a id="cmap-colors"></a>
+
+## `cmap.colors`
 
 生成颜色列表；n 默认原生数量，分类轮换、连续均匀采样、循环不重复端点。
 
@@ -3701,27 +3177,15 @@ for i,color in enumerate(colors) {
 | --- | --- | --- | --- |
 | `n` | integer \| null | 0–10,000；null 使用原生数量 | null |
 
-### 最小完整示例
+可运行示例 · [cmap-colors.lay](../../examples/manual/cmap-colors.lay)
 
-```lay
-# Preset discovery, sampling, colors and immutable reversal.
-page=canvas(size=(100mm,60mm),background="#ffffff")
-cm=cmap("viridis")
-names=cmap_names(category="sequential")
-colors=cm.colors(8)
-reverse=cm.reversed()
-accent=cm.sample(0.5)
-cycle=palette("tab10",8)
-for i,color in enumerate(colors) {
- page.add(rect(size=(10mm,12mm),fill=color),offset=(10mm+i*10mm,8mm))
- page.add(rect(size=(10mm,12mm),fill=reverse.sample(i/7)),offset=(10mm+i*10mm,24mm))
- page.add(rect(size=(10mm,8mm),fill=cycle[i]),offset=(10mm+i*10mm,40mm))
-}
-```
+</section>
 
-[概念与常见错误](cmaps.zh-CN.md#cmap-colors) · [组合源码](../../examples/plot/cmap-presets.lay)
+<section class="api-entry" data-search="cmap.reversed 返回反向配色对象，使用 Matplotlib 原生反向颜色表。">
 
-## cmap.reversed
+<a id="cmap-reversed"></a>
+
+## `cmap.reversed`
 
 返回反向配色对象，使用 Matplotlib 原生反向颜色表。
 
@@ -3730,27 +3194,15 @@ for i,color in enumerate(colors) {
 | 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
 | --- | --- | --- | --- |
 
-### 最小完整示例
+可运行示例 · [cmap-reversed.lay](../../examples/manual/cmap-reversed.lay)
 
-```lay
-# Preset discovery, sampling, colors and immutable reversal.
-page=canvas(size=(100mm,60mm),background="#ffffff")
-cm=cmap("viridis")
-names=cmap_names(category="sequential")
-colors=cm.colors(8)
-reverse=cm.reversed()
-accent=cm.sample(0.5)
-cycle=palette("tab10",8)
-for i,color in enumerate(colors) {
- page.add(rect(size=(10mm,12mm),fill=color),offset=(10mm+i*10mm,8mm))
- page.add(rect(size=(10mm,12mm),fill=reverse.sample(i/7)),offset=(10mm+i*10mm,24mm))
- page.add(rect(size=(10mm,8mm),fill=cycle[i]),offset=(10mm+i*10mm,40mm))
-}
-```
+</section>
 
-[概念与常见错误](cmaps.zh-CN.md#cmap-reversed) · [组合源码](../../examples/plot/cmap-presets.lay)
+<section class="api-entry" data-search="shadow 阴影 / Alpha-based shadow color opacity blur spread mode target offset">
 
-## shadow
+<a id="shadow"></a>
+
+## `shadow`
 
 阴影 / Alpha-based shadow
 
@@ -3766,18 +3218,15 @@ for i,color in enumerate(colors) {
 | `target` | "content" \| "object" | target<br>`content`: content<br>`object`: object | content |
 | `offset` | (length,length) / 画布单位 | offset | (1mm,1mm) |
 
-### 最小完整示例
+可运行示例 · [shadow.lay](../../examples/manual/shadow.lay)
 
-```lay
-page=canvas(size=(150mm,95mm),background="#202936")
-page.add(rect(size=(35mm,25mm),border_radius=4mm,fill="#3782d6",effects=[shadow(blur=2mm,offset=(2mm,3mm)),glow(color="#59b7ff",blur=1mm,spread=0.5mm)]),offset=(12mm,15mm))
-page.add(ellipse(size=(35mm,25mm),fill="#eb6d9b",effects=[shadow(mode="inner",blur=2mm,offset=(2mm,2mm),opacity=0.8),glow(mode="inner",color="#ffe9f2",blur=1mm)]),offset=(58mm,15mm))
-page.add(text("Mixed effects",font_family="DejaVu Sans",font_size=25pt,color="#f6f6f6",effects=[glow(color="#8d6cff",blur=1mm),shadow(blur=0.5mm,offset=(1mm,1mm))]),offset=(18mm,59mm))
-```
+</section>
 
-[概念与常见错误](art-effects.zh-CN.md#shadow) · [组合源码](../../examples/effects/shadow-glow.lay)
+<section class="api-entry" data-search="glow 发光 / Alpha-based glow color opacity blur spread mode target">
 
-## glow
+<a id="glow"></a>
+
+## `glow`
 
 发光 / Alpha-based glow
 
@@ -3792,18 +3241,15 @@ page.add(text("Mixed effects",font_family="DejaVu Sans",font_size=25pt,color="#f
 | `mode` | "outer" \| "inner" | mode<br>`outer`: outer<br>`inner`: inner | outer |
 | `target` | "content" \| "object" | target<br>`content`: content<br>`object`: object | content |
 
-### 最小完整示例
+可运行示例 · [glow.lay](../../examples/manual/glow.lay)
 
-```lay
-page=canvas(size=(150mm,95mm),background="#202936")
-page.add(rect(size=(35mm,25mm),border_radius=4mm,fill="#3782d6",effects=[shadow(blur=2mm,offset=(2mm,3mm)),glow(color="#59b7ff",blur=1mm,spread=0.5mm)]),offset=(12mm,15mm))
-page.add(ellipse(size=(35mm,25mm),fill="#eb6d9b",effects=[shadow(mode="inner",blur=2mm,offset=(2mm,2mm),opacity=0.8),glow(mode="inner",color="#ffe9f2",blur=1mm)]),offset=(58mm,15mm))
-page.add(text("Mixed effects",font_family="DejaVu Sans",font_size=25pt,color="#f6f6f6",effects=[glow(color="#8d6cff",blur=1mm),shadow(blur=0.5mm,offset=(1mm,1mm))]),offset=(18mm,59mm))
-```
+</section>
 
-[概念与常见错误](art-effects.zh-CN.md#glow) · [组合源码](../../examples/effects/shadow-glow.lay)
+<section class="api-entry" data-search="text_path 沿本地单条开放路径排字 / Typeset on one local open path path start align reverse">
 
-## text_path
+<a id="text_path"></a>
+
+## `text_path`
 
 沿本地单条开放路径排字 / Typeset on one local open path
 
@@ -3820,23 +3266,15 @@ page.add(text("Mixed effects",font_family="DejaVu Sans",font_size=25pt,color="#f
 | `align` | "left" \| "center" \| "right" | align<br>`left`: left<br>`center`: center<br>`right`: right | left |
 | `reverse` | boolean | reverse | false |
 
-### 最小完整示例
+可运行示例 · [text_path.lay](../../examples/manual/text_path.lay)
 
-```lay
-page=canvas(size=(180mm,150mm),background="#f3f5f9")
-font="DejaVu Sans"
-paint=linear_gradient(stops=[(0,"#ea366d"),(1,"#365de6")],start=(0,0),end=(1,0))
-page.add(text("LayMesh 0.4.0",font_family=font,font_size=30pt,font_weight=700,text_fill=paint,text_stroke_color="#ffffff",text_stroke_width=0.7pt,extrude=text_extrude(depth=1.4mm,angle=45deg,color="#213864"),effects=[shadow(blur=0.8mm,offset=(1mm,2mm))]),offset=(10mm,8mm))
-route=path(commands=[move_to(0mm,12mm),cubic_to(35mm,0mm,95mm,0mm,130mm,12mm)])
-page.add(text("Text follows a curved path",font_family=font,font_size=17pt,path=text_path(route,align="center"),color="#3255b7"),offset=(20mm,32mm))
-page.add(text("ARC LETTERS",font_family=font,font_size=25pt,font_weight=700,warp=text_warp("arc",angle=55deg),text_fill=paint),offset=(30mm,62mm))
-page.add(text("Wave and glow",font_family=font,font_size=23pt,warp=text_warp("wave",amplitude=2mm,wavelength=30mm),color="#213864",effects=[glow(color="#4a8eff",blur=0.7mm,spread=0.2mm)]),offset=(25mm,88mm))
-page.add(text("PERSPECTIVE",font_family=font,font_size=26pt,font_weight=700,warp=text_warp("perspective",corners=[(0mm,2mm),(85mm,0mm),(75mm,12mm),(8mm,9mm)]),text_fill=paint,extrude=text_extrude(depth=1mm,color="#324165")),offset=(35mm,113mm))
-```
+</section>
 
-[概念与常见错误](art-effects.zh-CN.md#text_path) · [组合源码](../../examples/effects/art-text.lay)
+<section class="api-entry" data-search="text_warp 弧形、波浪或四角透视变形 / Arc, wave or perspective warp kind angle amplitude wavelength phase corners">
 
-## text_warp
+<a id="text_warp"></a>
+
+## `text_warp`
 
 弧形、波浪或四角透视变形 / Arc, wave or perspective warp
 
@@ -3853,23 +3291,15 @@ page.add(text("PERSPECTIVE",font_family=font,font_size=26pt,font_weight=700,warp
 | `phase` | angle | phase | 0deg |
 | `corners` | (length,length)[] / 画布单位 | corners | — |
 
-### 最小完整示例
+可运行示例 · [text_warp.lay](../../examples/manual/text_warp.lay)
 
-```lay
-page=canvas(size=(180mm,150mm),background="#f3f5f9")
-font="DejaVu Sans"
-paint=linear_gradient(stops=[(0,"#ea366d"),(1,"#365de6")],start=(0,0),end=(1,0))
-page.add(text("LayMesh 0.4.0",font_family=font,font_size=30pt,font_weight=700,text_fill=paint,text_stroke_color="#ffffff",text_stroke_width=0.7pt,extrude=text_extrude(depth=1.4mm,angle=45deg,color="#213864"),effects=[shadow(blur=0.8mm,offset=(1mm,2mm))]),offset=(10mm,8mm))
-route=path(commands=[move_to(0mm,12mm),cubic_to(35mm,0mm,95mm,0mm,130mm,12mm)])
-page.add(text("Text follows a curved path",font_family=font,font_size=17pt,path=text_path(route,align="center"),color="#3255b7"),offset=(20mm,32mm))
-page.add(text("ARC LETTERS",font_family=font,font_size=25pt,font_weight=700,warp=text_warp("arc",angle=55deg),text_fill=paint),offset=(30mm,62mm))
-page.add(text("Wave and glow",font_family=font,font_size=23pt,warp=text_warp("wave",amplitude=2mm,wavelength=30mm),color="#213864",effects=[glow(color="#4a8eff",blur=0.7mm,spread=0.2mm)]),offset=(25mm,88mm))
-page.add(text("PERSPECTIVE",font_family=font,font_size=26pt,font_weight=700,warp=text_warp("perspective",corners=[(0mm,2mm),(85mm,0mm),(75mm,12mm),(8mm,9mm)]),text_fill=paint,extrude=text_extrude(depth=1mm,color="#324165")),offset=(35mm,113mm))
-```
+</section>
 
-[概念与常见错误](art-effects.zh-CN.md#text_warp) · [组合源码](../../examples/effects/art-text.lay)
+<section class="api-entry" data-search="text_extrude 二维矢量挤出 / Two-dimensional vector extrusion depth angle color">
 
-## text_extrude
+<a id="text_extrude"></a>
+
+## `text_extrude`
 
 二维矢量挤出 / Two-dimensional vector extrusion
 
@@ -3881,23 +3311,15 @@ page.add(text("PERSPECTIVE",font_family=font,font_size=26pt,font_weight=700,warp
 | `angle` | angle | angle | 45deg |
 | `color` | color | color | #555555 |
 
-### 最小完整示例
+可运行示例 · [text_extrude.lay](../../examples/manual/text_extrude.lay)
 
-```lay
-page=canvas(size=(180mm,150mm),background="#f3f5f9")
-font="DejaVu Sans"
-paint=linear_gradient(stops=[(0,"#ea366d"),(1,"#365de6")],start=(0,0),end=(1,0))
-page.add(text("LayMesh 0.4.0",font_family=font,font_size=30pt,font_weight=700,text_fill=paint,text_stroke_color="#ffffff",text_stroke_width=0.7pt,extrude=text_extrude(depth=1.4mm,angle=45deg,color="#213864"),effects=[shadow(blur=0.8mm,offset=(1mm,2mm))]),offset=(10mm,8mm))
-route=path(commands=[move_to(0mm,12mm),cubic_to(35mm,0mm,95mm,0mm,130mm,12mm)])
-page.add(text("Text follows a curved path",font_family=font,font_size=17pt,path=text_path(route,align="center"),color="#3255b7"),offset=(20mm,32mm))
-page.add(text("ARC LETTERS",font_family=font,font_size=25pt,font_weight=700,warp=text_warp("arc",angle=55deg),text_fill=paint),offset=(30mm,62mm))
-page.add(text("Wave and glow",font_family=font,font_size=23pt,warp=text_warp("wave",amplitude=2mm,wavelength=30mm),color="#213864",effects=[glow(color="#4a8eff",blur=0.7mm,spread=0.2mm)]),offset=(25mm,88mm))
-page.add(text("PERSPECTIVE",font_family=font,font_size=26pt,font_weight=700,warp=text_warp("perspective",corners=[(0mm,2mm),(85mm,0mm),(75mm,12mm),(8mm,9mm)]),text_fill=paint,extrude=text_extrude(depth=1mm,color="#324165")),offset=(35mm,113mm))
-```
+</section>
 
-[概念与常见错误](art-effects.zh-CN.md#text_extrude) · [组合源码](../../examples/effects/art-text.lay)
+<section class="api-entry" data-search="arrow 创建可复用的直箭头形状；可在 add 中通过 start/end 连接锚点，使用 fill、border_* 与 effects。 length angle dx dy shaft_width heads head_size start_head_size end_head_size class fill border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## arrow
+<a id="arrow"></a>
+
+## `arrow`
 
 创建可复用的直箭头形状；可在 add 中通过 start/end 连接锚点，使用 fill、border_* 与 effects。
 
@@ -3928,18 +3350,15 @@ page.add(text("PERSPECTIVE",font_family=font,font_size=26pt,font_weight=700,warp
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [arrow.lay](../../examples/manual/arrow.lay)
 
-```lay
-page=canvas(size=(85mm,70mm),background="#ffffff")
-a=page.add(arrow(length=50mm,shaft_width=(2mm,5mm),fill="#087f8c"),offset=(10mm,10mm))
-page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
-centerline_length = a.centerline.length
-```
+</section>
 
-[概念与常见错误](arrows.zh-CN.md#arrow) · [组合源码](../../examples/gallery/shapes/arrows.lay)
+<section class="api-entry" data-search="arrow.arc 创建弧形箭身并沿末端切线接出直边三角头；总扫角包含头部，连接时将头部计入端点求解。 radius start_angle sweep_angle shaft_width heads head_size start_head_size end_head_size class fill border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## arrow.arc
+<a id="arrow-arc"></a>
+
+## `arrow.arc`
 
 创建弧形箭身并沿末端切线接出直边三角头；总扫角包含头部，连接时将头部计入端点求解。
 
@@ -3969,20 +3388,15 @@ centerline_length = a.centerline.length
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [arrow-arc.lay](../../examples/manual/arrow-arc.lay)
 
-```lay
-page=canvas(size=(150mm,95mm),background="#ffffff")
-a=page.add(arrow.arc(radius=22mm,start_angle=0deg,sweep_angle=240deg,fill="#087f8c"),offset=(10mm,10mm))
-page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
-# Signed-radius endpoint connections select clockwise / counterclockwise minor arcs.
-page.add(arrow.arc(radius=45mm,fill="#ee784b"),start=(75mm,40mm),end=(135mm,40mm))
-page.add(arrow.arc(radius=-45mm,fill="#5273c5"),start=(75mm,60mm),end=(135mm,60mm))
-```
+</section>
 
-[概念与常见错误](arrows.zh-CN.md#arrow-arc) · [组合源码](../../examples/gallery/shapes/arrows.lay)
+<section class="api-entry" data-search="arrow.bent 创建 L 形折弯箭头；可设置中心线跨度与圆角，并连接两个锚点。 span corner_radius shaft_width heads head_size start_head_size end_head_size class fill border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## arrow.bent
+<a id="arrow-bent"></a>
+
+## `arrow.bent`
 
 创建 L 形折弯箭头；可设置中心线跨度与圆角，并连接两个锚点。
 
@@ -4011,17 +3425,15 @@ page.add(arrow.arc(radius=-45mm,fill="#5273c5"),start=(75mm,60mm),end=(135mm,60m
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [arrow-bent.lay](../../examples/manual/arrow-bent.lay)
 
-```lay
-page=canvas(size=(85mm,70mm),background="#ffffff")
-a=page.add(arrow.bent(span=(40mm,25mm),corner_radius=8mm,fill="#087f8c"),offset=(10mm,10mm))
-page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
-```
+</section>
 
-[概念与常见错误](arrows.zh-CN.md#arrow-bent) · [组合源码](../../examples/gallery/shapes/arrows.lay)
+<section class="api-entry" data-search="arrow.uturn 创建 U 形回转箭头；双端连接调整中心线，保留箭身与头部物理尺寸。 span corner_radius shaft_width heads head_size start_head_size end_head_size class fill border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## arrow.uturn
+<a id="arrow-uturn"></a>
+
+## `arrow.uturn`
 
 创建 U 形回转箭头；双端连接调整中心线，保留箭身与头部物理尺寸。
 
@@ -4050,17 +3462,15 @@ page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerlin
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [arrow-uturn.lay](../../examples/manual/arrow-uturn.lay)
 
-```lay
-page=canvas(size=(85mm,70mm),background="#ffffff")
-a=page.add(arrow.uturn(span=(35mm,25mm),heads=both,fill="#087f8c"),offset=(10mm,10mm))
-page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
-```
+</section>
 
-[概念与常见错误](arrows.zh-CN.md#arrow-uturn) · [组合源码](../../examples/gallery/shapes/arrows.lay)
+<section class="api-entry" data-search="arrow.chevron 创建单头燕尾箭头；尾部凹口与箭身组成同一个闭合轮廓。 length angle dx dy notch_depth shaft_width heads head_size start_head_size end_head_size class fill border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## arrow.chevron
+<a id="arrow-chevron"></a>
+
+## `arrow.chevron`
 
 创建单头燕尾箭头；尾部凹口与箭身组成同一个闭合轮廓。
 
@@ -4092,17 +3502,15 @@ page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerlin
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [arrow-chevron.lay](../../examples/manual/arrow-chevron.lay)
 
-```lay
-page=canvas(size=(85mm,70mm),background="#ffffff")
-a=page.add(arrow.chevron(length=50mm,shaft_width=5mm,fill="#087f8c"),offset=(10mm,10mm))
-page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
-```
+</section>
 
-[概念与常见错误](arrows.zh-CN.md#arrow-chevron) · [组合源码](../../examples/gallery/shapes/arrows.lay)
+<section class="api-entry" data-search="arrow.path 保留完整自由开放路径作为箭身，在两端沿切线向外接出直边三角头；支持变宽与独立头部尺寸。 path shaft_width heads head_size start_head_size end_head_size class fill border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects three_d">
 
-## arrow.path
+<a id="arrow-path"></a>
+
+## `arrow.path`
 
 保留完整自由开放路径作为箭身，在两端沿切线向外接出直边三角头；支持变宽与独立头部尺寸。
 
@@ -4132,17 +3540,15 @@ page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerlin
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `three_d` | three_d | 对象级三维外观 | none |
 
-### 最小完整示例
+可运行示例 · [arrow-path.lay](../../examples/manual/arrow-path.lay)
 
-```lay
-page=canvas(size=(85mm,70mm),background="#ffffff")
-a=page.add(arrow.path(path=path(commands=[move_to(0,20),cubic_to(15,20,25,0,50,0)]),shaft_width=[(0,2mm),(0.5,5mm),(1,3mm)],fill="#087f8c"),offset=(10mm,10mm))
-page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerline.end)
-```
+</section>
 
-[概念与常见错误](arrows.zh-CN.md#arrow-path) · [组合源码](../../examples/gallery/shapes/arrows.lay)
+<section class="api-entry" data-search="step 创建演示步骤；同一步动作并行执行，hold 默认为 1s。 name duration hold start">
 
-## step
+<a id="step"></a>
+
+## `step`
 
 创建演示步骤；同一步动作并行执行，hold 默认为 1s。
 
@@ -4155,28 +3561,15 @@ page.add(ellipse(size=(1mm,1mm),fill="#ee784b"),anchor=center,target=a.centerlin
 | `hold` | time / time | 动作结束后的停留时长 | 1s |
 | `start` | "click" \| "after-previous" | click：点击开始；after-previous：前一步停留结束后自动开始，第一步则随页面开始。<br>`click`: 等待用户推进后开始。<br>`after-previous`: 前一步 hold 结束后开始；第一步随页面进入开始。 | click |
 
-### 最小完整示例
+可运行示例 · [step.lay](../../examples/manual/step.lay)
 
-```lay
-page = canvas(size=(160mm, 90mm), stylesheet="motion.lcss", background="#f4f5f9")
-title = page.add(text("研究结果 · Results", class="title-motion", font_size=24pt), offset=(12mm, 12mm))
-card = page.add(rect(size=(48mm, 30mm), fill="#3978d4", border_color="none"), offset=(12mm, 35mm))
-label = page.add(text("LCSS + Animate.css", font_size=13pt), offset=(74mm, 42mm))
-curve = page.add(line(length=69mm, line_color="#3978d4", line_width=2pt), offset=(74mm, 58mm))
-s1 = page.step(name="标题入场 · Title", hold=1s)
-s1.animate(title, class="animate__animated animate__fadeInUp")
-s2 = page.step(name="三维翻转 · Flip", hold=1s)
-s2.animate(card, class="animate__animated animate__flipInY")
-s2.animate(label, class="animate__animated animate__fadeInRight", delay=200ms)
-s3 = page.step(name="描线 · Draw", hold=1s)
-s3.animate(curve, class="draw-motion")
-s4 = page.step(name="强调 · Emphasis", hold=1s)
-s4.animate(title, class="animate__animated animate__pulse", duration=600ms)
-```
+</section>
 
-[概念与常见错误](animation.zh-CN.md#step) · [组合源码](../../examples/animation/presentation.lay)
+<section class="api-entry" data-search="animate 在步骤中为 add() 返回的实例安排动画；class 是临时 CSS 类，显式参数覆盖 CSS 计算值。 target class name duration delay easing iterations direction fill vars play_state start">
 
-## animate
+<a id="animate"></a>
+
+## `animate`
 
 在步骤中为 add() 返回的实例安排动画；class 是临时 CSS 类，显式参数覆盖 CSS 计算值。
 
@@ -4201,28 +3594,15 @@ s4.animate(title, class="animate__animated animate__pulse", duration=600ms)
 | `play_state` | string | running/paused | — |
 | `start` | "step" \| "with-previous" \| "after-previous" | step：与步骤一起开始；with-previous：与前一动作同时开始；after-previous：前一动作结束后开始。delay 相对该起点计算。<br>`step`: 以当前步骤起点为基准。<br>`with-previous`: 以前一动作起点为基准。<br>`after-previous`: 以前一动作结束为基准；前一动作必须具有有限时长。 | step |
 
-### 最小完整示例
+可运行示例 · [animate.lay](../../examples/manual/animate.lay)
 
-```lay
-page = canvas(size=(160mm, 90mm), stylesheet="motion.lcss", background="#f4f5f9")
-title = page.add(text("研究结果 · Results", class="title-motion", font_size=24pt), offset=(12mm, 12mm))
-card = page.add(rect(size=(48mm, 30mm), fill="#3978d4", border_color="none"), offset=(12mm, 35mm))
-label = page.add(text("LCSS + Animate.css", font_size=13pt), offset=(74mm, 42mm))
-curve = page.add(line(length=69mm, line_color="#3978d4", line_width=2pt), offset=(74mm, 58mm))
-s1 = page.step(name="标题入场 · Title", hold=1s)
-s1.animate(title, class="animate__animated animate__fadeInUp")
-s2 = page.step(name="三维翻转 · Flip", hold=1s)
-s2.animate(card, class="animate__animated animate__flipInY")
-s2.animate(label, class="animate__animated animate__fadeInRight", delay=200ms)
-s3 = page.step(name="描线 · Draw", hold=1s)
-s3.animate(curve, class="draw-motion")
-s4 = page.step(name="强调 · Emphasis", hold=1s)
-s4.animate(title, class="animate__animated animate__pulse", duration=600ms)
-```
+</section>
 
-[概念与常见错误](animation.zh-CN.md#animate) · [组合源码](../../examples/animation/presentation.lay)
+<section class="api-entry" data-search="video 定义本地视频素材，通过 add 放置，通过 canvas.play 或 step.play 设置播放。 src size class background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity effects poster">
 
-## video
+<a id="video"></a>
+
+## `video`
 
 定义本地视频素材，通过 add 放置，通过 canvas.play 或 step.play 设置播放。
 
@@ -4252,20 +3632,15 @@ s4.animate(title, class="animate__animated animate__pulse", duration=600ms)
 | `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
 | `poster` | string | 可选封面图片路径 | — |
 
-### 最小完整示例
+可运行示例 · [video.lay](../../examples/manual/video.lay)
 
-```lay
-p=canvas(size=(100mm,65mm),background="#f4f5f7")
-v=p.add(video(src="demo.mp4"),size=(80mm,45mm),offset=(10mm,5mm))
-p.add(text("Video + audio",font_size=4mm),offset=(10mm,55mm))
-p.play(v)
-p.play(audio(src="music.wav"),loop=true,volume=0.2)
-s=p.step(duration=3s,hold=0s,start="after-previous")
-```
+</section>
 
-[概念与常见错误](media.zh-CN.md#video) · [组合源码](../../examples/media/first.lay)
+<section class="api-entry" data-search="audio 定义本地音频素材，使用 canvas.play、step.play 或 document.play 播放。 src">
 
-## audio
+<a id="audio"></a>
+
+## `audio`
 
 定义本地音频素材，使用 canvas.play、step.play 或 document.play 播放。
 
@@ -4279,20 +3654,15 @@ s=p.step(duration=3s,hold=0s,start="after-previous")
 | --- | --- | --- | --- |
 | `src` | string | 相对于定义文件的本地资源路径 | — |
 
-### 最小完整示例
+可运行示例 · [audio.lay](../../examples/manual/audio.lay)
 
-```lay
-p=canvas(size=(100mm,65mm),background="#f4f5f7")
-v=p.add(video(src="demo.mp4"),size=(80mm,45mm),offset=(10mm,5mm))
-p.add(text("Video + audio",font_size=4mm),offset=(10mm,55mm))
-p.play(v)
-p.play(audio(src="music.wav"),loop=true,volume=0.2)
-s=p.step(duration=3s,hold=0s,start="after-previous")
-```
+</section>
 
-[概念与常见错误](media.zh-CN.md#audio) · [组合源码](../../examples/media/first.lay)
+<section class="api-entry" data-search="canvas.play 设置媒体的页面、步骤或文档播放规则，并保留独立媒体时钟。 target trigger delay trim_start trim_end loop volume muted export_start">
 
-## canvas.play
+<a id="canvas-play"></a>
+
+## `canvas.play`
 
 设置媒体的页面、步骤或文档播放规则，并保留独立媒体时钟。
 
@@ -4314,20 +3684,15 @@ s=p.step(duration=3s,hold=0s,start="after-previous")
 | `muted` | bool | 静音播放，仍保留视频画面。 | — |
 | `export_start` | time / s/ms | 点击视频的 MP4 导出开始时间，使用页面绝对时间 s/ms。 | — |
 
-### 最小完整示例
+可运行示例 · [canvas-play.lay](../../examples/manual/canvas-play.lay)
 
-```lay
-p=canvas(size=(100mm,65mm),background="#f4f5f7")
-v=p.add(video(src="demo.mp4"),size=(80mm,45mm),offset=(10mm,5mm))
-p.add(text("Video + audio",font_size=4mm),offset=(10mm,55mm))
-p.play(v)
-p.play(audio(src="music.wav"),loop=true,volume=0.2)
-s=p.step(duration=3s,hold=0s,start="after-previous")
-```
+</section>
 
-[概念与常见错误](media.zh-CN.md#play) · [组合源码](../../examples/media/first.lay)
+<section class="api-entry" data-search="step.play 设置媒体的页面、步骤或文档播放规则，并保留独立媒体时钟。 target trigger delay trim_start trim_end loop volume muted export_start">
 
-## step.play
+<a id="step-play"></a>
+
+## `step.play`
 
 设置媒体的页面、步骤或文档播放规则，并保留独立媒体时钟。
 
@@ -4349,20 +3714,15 @@ s=p.step(duration=3s,hold=0s,start="after-previous")
 | `muted` | bool | 静音播放，仍保留视频画面。 | — |
 | `export_start` | time / s/ms | 点击视频的 MP4 导出开始时间，使用页面绝对时间 s/ms。 | — |
 
-### 最小完整示例
+可运行示例 · [step-play.lay](../../examples/manual/step-play.lay)
 
-```lay
-p = canvas(size=(100mm,65mm),background="#f4f5f7")
-v = p.add(video(src="demo.mp4"),size=(80mm,45mm),offset=(10mm,5mm))
-p.add(text("Step starts video + sound",font_size=4mm),offset=(10mm,55mm))
-s = p.step(duration=3s,hold=0s)
-s.play(v,delay=250ms,trim_start=500ms,trim_end=2500ms)
-s.play(audio(src="music.wav"),delay=250ms,volume=0.2)
-```
+</section>
 
-[概念与常见错误](media.zh-CN.md#play) · [组合源码](../../examples/media/step.lay)
+<section class="api-entry" data-search="document.play 设置媒体的页面、步骤或文档播放规则，并保留独立媒体时钟。 target trigger delay trim_start trim_end loop volume muted export_start">
 
-## document.play
+<a id="document-play"></a>
+
+## `document.play`
 
 设置媒体的页面、步骤或文档播放规则，并保留独立媒体时钟。
 
@@ -4384,18 +3744,15 @@ s.play(audio(src="music.wav"),delay=250ms,volume=0.2)
 | `muted` | bool | 静音播放，仍保留视频画面。 | — |
 | `export_start` | time / s/ms | 点击视频的 MP4 导出开始时间，使用页面绝对时间 s/ms。 | — |
 
-### 最小完整示例
+可运行示例 · [document-play.laydoc](../../examples/manual/document-play.laydoc)
 
-```lay
-d=document(name="Media experiment")
-d.play(audio(src="music.wav"),loop=true,volume=0.15)
-d.add(page(src="first.lay"))
-d.add(page(src="second.lay"))
-```
+</section>
 
-[概念与常见错误](media.zh-CN.md#play) · [组合源码](../../examples/media/deck.laydoc)
+<section class="api-entry" data-search="reflection 根据可见主体生成可调间距、长度、渐隐及模糊的倒影。 distance length opacity fade blur target">
 
-## reflection
+<a id="reflection"></a>
+
+## `reflection`
 
 根据可见主体生成可调间距、长度、渐隐及模糊的倒影。
 
@@ -4410,16 +3767,15 @@ d.add(page(src="second.lay"))
 | `blur` | length / 画布单位 | 高斯模糊标准差 | 0mm |
 | `target` | "content" \| "object" | 作用对象<br>`content`: content<br>`object`: object | content |
 
-### 最小完整示例
+可运行示例 · [reflection.lay](../../examples/manual/reflection.lay)
 
-```lay
-p=canvas(size=(70mm,60mm),background="#ffffff")
-p.add(rect(size=(30mm,16mm),fill="#3c91b5",effects=[reflection(distance=2mm,length=0.7,opacity=0.5,fade=1,blur=0.3mm)]),offset=(15mm,10mm))
-```
+</section>
 
-[概念与常见错误](art-effects.zh-CN.md#reflection) · [组合源码](../../examples/manual/three_d.lay)
+<section class="api-entry" data-search="soft_edge 柔化可见轮廓 radius target">
 
-## soft_edge
+<a id="soft_edge"></a>
+
+## `soft_edge`
 
 柔化可见轮廓
 
@@ -4430,16 +3786,15 @@ p.add(rect(size=(30mm,16mm),fill="#3c91b5",effects=[reflection(distance=2mm,leng
 | `radius` | length / 画布单位 | 向内柔化的宽度 | 1mm |
 | `target` | "content" \| "object" | 作用对象<br>`content`: content<br>`object`: object | content |
 
-### 最小完整示例
+可运行示例 · [soft_edge.lay](../../examples/manual/soft_edge.lay)
 
-```lay
-p=canvas(size=(70mm,60mm),background="#ffffff")
-p.add(ellipse(size=(32mm,25mm),fill="#a665ab",effects=[soft_edge(radius=2mm),shadow(blur=1mm)]),offset=(16mm,12mm))
-```
+</section>
 
-[概念与常见错误](art-effects.zh-CN.md#soft_edge) · [组合源码](../../examples/manual/three_d.lay)
+<section class="api-entry" data-search="three_d 对象级三维外观 depth rotation bevel_top bevel_bottom projection distance material light_direction light_color intensity ambient">
 
-## three_d
+<a id="three_d"></a>
+
+## `three_d`
 
 对象级三维外观
 
@@ -4459,16 +3814,13 @@ p.add(ellipse(size=(32mm,25mm),fill="#a665ab",effects=[soft_edge(radius=2mm),sha
 | `intensity` | value | 非负灯光强度 | 1 |
 | `ambient` | value | 环境光强度，0–1 | 0.25 |
 
-### 最小完整示例
+可运行示例 · [three_d.lay](../../examples/manual/three_d.lay)
 
-```lay
-p=canvas(size=(70mm,60mm),background="#ffffff")
-p.add(rect(size=(30mm,20mm),fill="#dcad66",three_d=three_d(depth=5mm,rotation=(20deg,-30deg,0deg),bevel_top=(2mm,1mm),bevel_bottom=(1mm,0.5mm),material="metal"),effects=[soft_edge(radius=0.15mm),reflection(distance=1mm,length=0.6)]),offset=(18mm,12mm))
-```
+</section>
 
-[概念与常见错误](art-effects.zh-CN.md#three_d) · [组合源码](../../examples/manual/three_d.lay)
+<a id="css-properties"></a>
 
-## css-properties
+## CSS 属性
 
 CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持的 CSS 会恢复解析，每文件集中提示一次。草案阴影分项规则见 [LCSS](lcss.zh-CN.md#shadow-overrides)。
 
@@ -4565,6 +3917,8 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 
 [锚点与路径查询](anchors.zh-CN.md)
 
+<section class="api-entry" data-search="instance">
+
 ### instance
 
 已放置实例的明确几何视图。
@@ -4587,6 +3941,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `axes` | `axes` |
 | `centerline` | `geometry_path` |
 
+</section>
+
+<section class="api-entry" data-search="component">
+
 ### component
 
 图表部件的布局框。
@@ -4603,6 +3961,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `bottom_center` | `anchor` |
 | `bottom_right` | `anchor` |
 | `bounds` | `bounds` |
+
+</section>
+
+<section class="api-entry" data-search="bounds">
 
 ### bounds
 
@@ -4622,6 +3984,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `width` | `length` |
 | `height` | `length` |
 
+</section>
+
+<section class="api-entry" data-search="ink">
+
 ### ink
 
 填充与描边区域，包含端帽、虚线和箭头头部。
@@ -4630,6 +3996,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | --- | --- |
 | `bounds` | `bounds` |
 | `boundary` | `geometry_path` |
+
+</section>
+
+<section class="api-entry" data-search="geometry_path">
 
 ### geometry_path
 
@@ -4666,6 +4036,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `between(...)` | `geometry_path` |
 | `in_space(...)` | `geometry_path` |
 
+</section>
+
+<section class="api-entry" data-search="axes">
+
 ### axes
 
 
@@ -4675,6 +4049,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | 选取 | 类型 |
 | --- | --- |
 | `[i]` | `axis_component` |
+
+</section>
+
+<section class="api-entry" data-search="axis_component">
 
 ### axis_component
 
@@ -4699,6 +4077,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `min` | `path_anchor` |
 | `max` | `path_anchor` |
 
+</section>
+
+<section class="api-entry" data-search="paths">
+
 ### paths
 
 
@@ -4708,6 +4090,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | 选取 | 类型 |
 | --- | --- |
 | `[i]` | `geometry_path` |
+
+</section>
+
+<section class="api-entry" data-search="segments">
 
 ### segments
 
@@ -4719,6 +4105,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | --- | --- |
 | `[i]` | `geometry_path` |
 
+</section>
+
+<section class="api-entry" data-search="components">
+
 ### components
 
 
@@ -4728,6 +4118,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | 选取 | 类型 |
 | --- | --- |
 | `[i]` | `component` |
+
+</section>
+
+<section class="api-entry" data-search="path_nodes">
 
 ### path_nodes
 
@@ -4739,6 +4133,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | --- | --- |
 | `[i]` | `path_anchor` |
 
+</section>
+
+<section class="api-entry" data-search="control_nodes">
+
 ### control_nodes
 
 
@@ -4749,6 +4147,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | --- | --- |
 | `[i]` | `anchor` |
 
+</section>
+
+<section class="api-entry" data-search="anchor_collection">
+
 ### anchor_collection
 
 搜索候选集合；即使只有一个结果也必须显式索引。
@@ -4756,6 +4158,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | 选取 | 类型 |
 | --- | --- |
 | `[i]` | `path_anchor` |
+
+</section>
+
+<section class="api-entry" data-search="anchor">
 
 ### anchor
 
@@ -4767,6 +4173,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | --- | --- |
 | `x` | `length` |
 | `y` | `length` |
+
+</section>
+
+<section class="api-entry" data-search="path_anchor">
 
 ### path_anchor
 
@@ -4781,6 +4191,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `tangent_angle` | `angle` |
 | `with_side(...)` | `path_anchor` |
 
+</section>
+
+<section class="api-entry" data-search="vector">
+
 ### vector
 
 
@@ -4791,6 +4205,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | --- | --- |
 | `[i]` | `number` |
 
+</section>
+
+<section class="api-entry" data-search="step">
+
 ### step
 
 演示步骤
@@ -4799,7 +4217,11 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | --- | --- |
 | `animate(...)` | `null` |
 
+</section>
+
 ## 值类型
+
+<section class="api-entry" data-search="dict">
 
 ### dict
 
@@ -4814,6 +4236,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `update(...)` | `dict` |
 | `[key]` | `value` |
 
+</section>
+
+<section class="api-entry" data-search="cmap">
+
 ### cmap
 
 不可变命名配色。
@@ -4826,6 +4252,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `colors(...)` | `list` |
 | `reversed(...)` | `cmap` |
 
+</section>
+
+<section class="api-entry" data-search="document">
+
 ### document
 
 有序页面编排。
@@ -4836,6 +4266,10 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `pages` | `list` |
 | `add(...)` | `page` |
 
+</section>
+
+<section class="api-entry" data-search="page">
+
 ### page
 
 独立页面引用。
@@ -4845,3 +4279,5 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `id` | `string` |
 | `name` | `string` |
 | `src` | `string` |
+
+</section>

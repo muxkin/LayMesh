@@ -1,0 +1,3 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+depth = text_extrude(depth=1 mm, angle=45 deg, color="#52748f")
+page.add(text("Depth", font_size=22 pt, extrude=depth), offset=(8 mm, 6 mm))

@@ -15,11 +15,11 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from urllib.parse import unquote
 
-from doc_examples import BLOCK, SINGLE
-from doc_urls import DATA as REDIRECT_DATA, check_urls, published_urls, verify_url, write_redirects
 import page_fonts
+from doc_examples import BLOCK, SINGLE
+from doc_urls import DATA as REDIRECT_DATA
+from doc_urls import check_urls, published_urls, verify_url, write_redirects
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markdown_it import MarkdownIt
 from site_support import ROOT, dependencies, examples
@@ -95,27 +95,33 @@ def paired(key, stem, titles, **extra):
 
 def discover():
     paired("home", ["README.md", "README.en.md"], ["首页", "Home"], kind="home")
+    topics = {topic["key"]: topic for topic in NAV["topics"]}
     for area in NAV["areas"]:
-        paired(
-            area["key"], "docs/sections/" + area["key"], area["title"], area=area["key"]
-        )
+        for i, lang in enumerate(("zh-CN", "en")):
+            stem = "docs/sections/" + area["key"]
+            register(
+                dict(
+                    key=area["key"],
+                    lang=lang,
+                    title=area["title"][i],
+                    output=output_name(stem + "." + lang + ".md", i == 1),
+                    area=area["key"],
+                    kind="section",
+                    summary=area["intro"][i],
+                )
+            )
         for group in area["groups"]:
             for key in group["pages"]:
-                topic = next((t for t in NAV["topics"] if t["key"] == key), None)
-                if topic:
-                    paired(
-                        key,
-                        "docs/topics/" + key,
-                        topic["title"],
-                        area=area["key"],
-                        group=group["key"],
-                    )
-    paired(
-        "site",
-        ["site/README.md", "site/README.en.md"],
-        ["文档构建", "Building documentation"],
-        area="reference",
-    )
+                topic = topics[key]
+                stem = topic.get("sources") or topic.get("stem", "docs/topics/" + key)
+                paired(
+                    key,
+                    stem,
+                    topic["title"],
+                    area=area["key"],
+                    group=group["key"],
+                    summary=topic["summary"],
+                )
     for doc in sorted((ROOT / "docs").rglob("*.md")):
         source = doc.relative_to(ROOT).as_posix()
         if source in BY_SOURCE:
@@ -151,25 +157,12 @@ def discover():
                     title=e["title"][i],
                     output=("en/" if i else "") + "examples/" + e["id"] + ".html",
                     example=e["source"],
+                    listed=e["listed"],
+                    group="gallery",
                     kind="example",
                     area="examples",
                 )
             )
-    for area in NAV["areas"]:
-        if area["key"] == "examples":
-            for group in area["groups"]:
-                category = {
-                    "layout-examples": "layout",
-                    "plot-examples": "plots",
-                    "notebook-examples": "notebook",
-                    "applications": "applications",
-                }[group["key"]]
-                group["pages"] = [
-                    "example-" + e["id"] for e in EXAMPLES if e["category"] == category
-                ]
-                for key in group["pages"]:
-                    for lang in ["zh-CN", "en"]:
-                        BY_KEY[(key, lang)]["group"] = group["key"]
     for page in list(PAGES):
         if "source" not in page:
             continue
@@ -226,10 +219,17 @@ def discover():
         key = "source-" + file
         if (ROOT / file).is_file() and (key, "zh-CN") not in BY_KEY:
             for lang in ("zh-CN", "en"):
-                register(dict(key=key, file=file, lang=lang, title=Path(file).name,
-                              output=("en/" if lang == "en" else "") + output,
-                              kind="source", area="reference"))
-
+                register(
+                    dict(
+                        key=key,
+                        file=file,
+                        lang=lang,
+                        title=Path(file).name,
+                        output=("en/" if lang == "en" else "") + output,
+                        kind="source",
+                        area="reference",
+                    )
+                )
 
 
 def code(text, language="lay", name="", line=0):
@@ -340,17 +340,33 @@ def example_module(page, source):
 
 
 def gallery(page):
-    return (
-        '<div class="example-grid gallery-grid">'
-        + "".join(
-            f'<a class="example-card" data-category="{e["category"]}" href="{relative(page, BY_KEY[("example-" + e["id"], page["lang"])]["output"])}">{picture(page, e["source"], e["title"][page["lang"] == "en"])}<strong>{html.escape(e["title"][page["lang"] == "en"])}</strong></a>'
-            for e in EXAMPLES
-        )
-        + "</div>"
+    i = int(page["lang"] == "en")
+    curated = [e for e in EXAMPLES if e["listed"]]
+    filters = {"all": ["全部", "All"][i]}
+    for group in dict.fromkeys(e["group"] for e in curated):
+        filters[group] = BY_KEY["gallery-" + group, page["lang"]]["title"]
+    buttons = "".join(
+        f'<button type="button" data-filter="{key}" aria-pressed="{str(key == "all").lower()}">{html.escape(label)}</button>'
+        for key, label in filters.items()
     )
+    cards = []
+    for e in curated:
+        url = relative(page, BY_KEY["example-" + e["id"], page["lang"]]["output"])
+        cards.append(
+            f'<a class="example-card" data-category="{e["group"]}" href="{url}">'
+            + picture(page, e["source"], e["title"][i])
+            + f"<strong>{html.escape(e['title'][i])}</strong></a>"
+        )
+    return f'<div class="gallery-filters">{buttons}</div><div class="example-grid gallery-grid">{"".join(cards)}</div>'
 
 
 def rewrite(page, url):
+    prefix = "https://muxkin.github.io/LayMesh/"
+    if url.startswith(prefix):
+        target = url.removeprefix(prefix)
+        if not target or target.endswith("/"):
+            target += "index.html"
+        return relative(page, target)
     if not url or re.match(r"(?:#|[a-z]+:|//)", url, re.I):
         return url
     parts = url.split("#", 1)
@@ -361,6 +377,8 @@ def rewrite(page, url):
         )
     )
     dest = BY_SOURCE.get(target, {}).get("output")
+    if target in EX and page.get("area") == "examples":
+        return relative(page, target)
     if target in EX:
         dest = BY_KEY[("example-" + EX[target]["id"], page["lang"])]["output"]
     if not dest and ("source-" + target, page["lang"]) in BY_KEY:
@@ -551,9 +569,14 @@ def markdown(page, text):
             result = code(path.read_text(), path.suffix[1:], path.name)
         elif kind == "example" and "static" in m["mods"]:
             example = EX[source]
-            dest = relative(page, BY_KEY[("example-" + example["id"], page["lang"])]["output"])
+            dest = relative(
+                page, BY_KEY[("example-" + example["id"], page["lang"])]["output"]
+            )
             label = "Open in workspace" if page["lang"] == "en" else "在工作区中打开"
-            result = picture(page, source, example["title"][page["lang"] == "en"]) + f'<p><a href="{dest}">{label} →</a></p>'
+            result = (
+                picture(page, source, example["title"][page["lang"] == "en"])
+                + f'<p><a href="{dest}">{label} →</a></p>'
+            )
         elif kind == "example":
             result = example_module(page, source)
         else:
@@ -561,6 +584,12 @@ def markdown(page, text):
         placeholders[key] = result
         return "\n\n" + key + "\n\n"
 
+    if "<!-- api-filter -->" in text:
+        label = "Filter API entries" if page["lang"] == "en" else "筛选接口条目"
+        text = text.replace(
+            "<!-- api-filter -->",
+            f'<div class="api-filter-bar"><label>{label} <input type="search" id="api-filter"></label><output aria-live="polite"></output></div>',
+        )
     text = BLOCK.sub(embed, text)
     text = SINGLE.sub(embed, text)
     text = re.sub(r"<!-- (overview|gallery):([^ ]+) -->", embed, text)
@@ -625,7 +654,7 @@ def overview(page, key):
             + html.escape(ctx["translated"](g["title"]))
             + "</h2><div>"
             + "".join(
-                f'<a href="{ctx["href"](k)}">{html.escape(ctx["title"](k))} →</a>'
+                f'<a href="{ctx["href"](k)}">{html.escape(ctx["title"](k))}<small>{html.escape(ctx["translated"](BY_KEY[k, page["lang"]]["summary"]))}</small></a>'
                 for k in g["pages"]
                 if ctx["known"](k)
             )
@@ -638,6 +667,23 @@ def overview(page, key):
 
 def body(page):
     kind = page.get("kind")
+    if kind == "section":
+        content = (
+            "<h1>"
+            + html.escape(page["title"])
+            + "</h1><p>"
+            + html.escape(page["summary"])
+            + "</p>"
+        )
+        content += overview(page, page["area"])
+        if page["area"] == "catalogs":
+            label = (
+                "Gradient comparison gallery"
+                if page["lang"] == "en"
+                else "渐变对照画廊"
+            )
+            content += f'<p><a href="{relative(page, "gradient-gallery.html")}">{label}</a></p>'
+        return content + (gallery(page) if page["area"] == "examples" else "")
     if kind == "example":
         return (
             "<h1>"
@@ -686,7 +732,9 @@ def check():
     count = 0
     for p in OUT.rglob("*.html"):
         text = p.read_text()
-        if 'class="example-module"' in text:
+        modules = text.count('<section class="example-module"')
+        assert modules <= 4, f"Workspace limit exceeded on {p}: {modules}"
+        if modules:
             head = text.split("</head>", 1)[0]
             for name, version in STYLESHEET_VERSIONS.items():
                 assert (
@@ -828,6 +876,7 @@ def check():
                 OUT / (prefix + "docs/topics/" + topic + suffix + ".html")
             ).read_text()
             assert text.count('class="style-library-catalog"') == 1
+            assert text.count('<section class="example-module"') == 1
             assert (
                 text.count(f'data-entry="examples/libraries/catalog-{lib["name"]}.lay"')
                 == 1
@@ -840,6 +889,71 @@ def check():
             assert embedded and json.loads(embedded[1]) == lib, (
                 "Stale catalog inventory"
             )
+    topics = {t["key"]: t for t in NAV["topics"]}
+    for i, lang in enumerate(("zh-CN", "en")):
+        prefix = "en/" if i else ""
+        suffix = "" if i else ".zh-CN"
+        listed = {e["id"] for e in EXAMPLES if e["listed"]}
+        unlisted = {e["id"] for e in EXAMPLES if not e["listed"]}
+        for gallery_page in (
+            f"{prefix}docs/sections/examples{suffix}.html",
+            f"{prefix}docs/gallery/index.html",
+        ):
+            content = (OUT / gallery_page).read_text()
+            cards = re.findall(
+                r'<a class="example-card"[^>]+href="[^"]*examples/([^"/]+)\.html"',
+                content,
+            )
+            assert len(cards) == len(listed) and set(cards) == listed, (
+                f"Incorrect curated cards in {gallery_page}"
+            )
+            sidebar = content.split('id="site-nav"', 1)[1].split("</aside>", 1)[0]
+            assert not re.search(
+                r'href="[^"]*(?:^|/)examples/[^"/]+\.html"', sidebar
+            ), "Sidebar must list categories"
+        search_text = (OUT / f"site/search.{lang}.js").read_text()
+        search = json.loads(
+            search_text.removeprefix("window.LAYMESH_SEARCH=").removesuffix(";\n")
+        )
+        urls = {row["url"] for row in search}
+        assert not any(f"{prefix}examples/{name}.html" in urls for name in unlisted), (
+            "Unlisted example in search"
+        )
+        entries = []
+        for area in NAV["areas"]:
+            for group in area["groups"]:
+                for key in group["pages"]:
+                    topic = topics[key]
+                    source = topic.get(
+                        "sources",
+                        [
+                            topic.get("stem", "docs/topics/" + key) + "." + lng + ".md"
+                            for lng in ("zh-CN", "en")
+                        ],
+                    )[i]
+                    path = OUT / output_name(source, bool(i))
+                    assert path.is_file(), f"Missing navigation page {path}"
+                    body = path.read_text()
+                    actual = re.findall(
+                        r'<section class="example-module"[^>]+data-entry="([^"]+)"',
+                        body,
+                    )
+                    if area["key"] in ("plotting", "layout", "recipes"):
+                        assert actual, f"No live workspace in {source}"
+                    entries.extend(
+                        m["path"]
+                        for m in BLOCK.finditer((ROOT / source).read_text())
+                        if m["kind"] == "example"
+                        and "static" not in m["mods"]
+                        and m["path"] in actual
+                    )
+        assert len(entries) >= 90 and len(set(entries)) >= 70, (
+            f"Insufficient live example coverage for {lang}"
+        )
+        print(
+            f"{lang}: {len(entries)} live example blocks, {len(set(entries))} distinct entries, {len(listed)} curated examples"
+        )
+
     live = OUT / "site/live"
     manifest = json.loads((live / "manifest.json").read_text())
     page_fonts.validate(live, manifest)
@@ -922,17 +1036,6 @@ def main():
     (OUT / "gradient-gallery.html").write_text(
         '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=docs/benchmarks/gradients-2026-10-19/gallery.html"><title>LayMesh 渐变对照画廊</title><a href="docs/benchmarks/gradients-2026-10-19/gallery.html">打开渐变对照画廊</a></html>'
     )
-    for folder in ["object-effects-2026-10-19", "animation-resources-2026-10-19"]:
-        source_dir = ROOT / "docs/benchmarks" / folder
-        for source in source_dir.rglob("*"):
-            if (
-                source.is_file()
-                and source.suffix in (".html", ".json", ".png", ".csv")
-                and not source.name.endswith(".zip.html")
-            ):
-                target = OUT / source.relative_to(ROOT)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(source, target)
     for page in PAGES:
         page["body"] = body(page)
         page["sections"] = [
@@ -951,10 +1054,17 @@ def main():
                 r'<h([23]) id="([^"]+)">(.*?)</h\1>', page["body"], re.S
             )
         ]
+    # Only carry article fragments across translations when the target really has that ID.
+    for page in PAGES:
+        other_language = "en" if page["lang"] == "zh-CN" else "zh-CN"
+        other = BY_KEY.get((page["key"], other_language), {})
+        ids = set(re.findall(r'<a id="([^"]+)"', page["body"]))
+        other_ids = set(re.findall(r'<a id="([^"]+)"', other.get("body", "")))
+        page["paired_fragments"] = sorted(ids & other_ids)
     for lang in ["zh-CN", "en"]:
         search = []
         for page in PAGES:
-            if page["lang"] != lang:
+            if page["lang"] != lang or page.get("listed") is False:
                 continue
             prose = re.sub(r"<script\b[^>]*>[\s\S]*?</script>", "", page["body"])
             headings = " ".join(section["title"] for section in page["sections"])
@@ -970,7 +1080,11 @@ def main():
                     title=page["title"],
                     group=page.get("area", ""),
                     url=page["output"],
-                    terms=headings
+                    terms=page["key"]
+                    + " "
+                    + page["key"].replace("-", "_")
+                    + " "
+                    + headings
                     + " "
                     + identifiers
                     + " "

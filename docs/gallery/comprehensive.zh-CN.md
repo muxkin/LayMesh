@@ -1,193 +1,137 @@
 # 综合应用
 
-这些示例把多项功能放在同一页面。要逐项学习，请从[分类画廊](README.zh-CN.md)进入。以下代码是原文件节选，完整运行以源码为准。
+从组件、照片和数据出发，组合双栏图版、局部放大图、示意图和组会幻灯片。
 
-## 第一张图
+点击「在线编辑」可修改示例。在本地保留源文件与依赖的相对路径，运行 `laymesh render 源文件 -o figure.pdf` 即可导出。 导出多页文档中的一页时，加上 `--page 1`。
+
+<a id="hello"></a>
+
+### 第一张图
 
 用矩形、文字和锚点创建简单页面。
 
-```lay
-page = canvas(size=(160 mm, 100 mm), background="#ffffff")
+![第一张图](../../site/media/hello-960.webp)
 
-card = rect(size=(60 mm, 30 mm),
-            fill="#e7f4fa", border_color="#28618a", border_width=0.4 mm)
-left = page.add(card, target=page.top_left, offset=(12 mm, 15 mm))
-page.add(card, target=left.top_right, offset=(8 mm, 0 mm))
+[源码](../../examples/hello.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/hello.html)
 
-title = text(content="Hello LayMesh", font_size=14 pt, color="#203864")
-page.add(title, anchor=center, target=left.center)
-```
+<a id="basic"></a>
 
-![第一张图的实际渲染结果](../../site/media/hello-1920.webp)
-
-源码：[examples/hello.lay](../../examples/hello.lay)。
-
-复现命令：`laymesh validate examples/hello.lay`；`laymesh render examples/hello.lay -o hello.png --dpi 150`。
-
-实测：160 × 100 mm，3 个顶层实例；预览 160 × 100 mm，945 × 591 px。
-
-## 素材拼版
+### 素材拼版
 
 一份素材定义在两个位置以不同宽度和裁剪参数复用。
 
-```lay
-page = canvas(name="LayMesh basic", size=(180 mm, 120 mm), layout_dpi=96, background="#ffffff")
+![素材拼版](../../site/media/basic-960.webp)
 
-photo = image(src="assets/photo.png")
-left = page.add(photo,size=(76 mm, auto), target=page.top_left, offset=(10 mm, 25 mm))
-right = page.add(photo,size=(55 mm, auto), crop=box(offset=(0.5, 0), size=(0.5, 1)), target=left.top_right, offset=(9 mm, 0 mm))
+[源码](../../examples/basic.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/basic.html)
 
-label = text(content="One image, two placements", font_family="DejaVu Sans", font_size=12 pt)
-page.add(label, target=page.top_left, offset=(10 mm, 8 mm))
-```
+<a id="functions"></a>
 
-![素材拼版的实际渲染结果](../../site/media/basic-1920.webp)
-
-源码：[examples/basic.lay](../../examples/basic.lay)。
-
-复现命令：`laymesh validate examples/basic.lay`；`laymesh render examples/basic.lay -o basic.png --dpi 150`。
-
-实测：180 × 120 mm，7 个顶层实例；预览 180 × 120 mm，1063 × 709 px。
-
-## 函数与控制流
+### 函数与控制流
 
 用列表、单位、自定义函数和循环计算文字结果。
 
-```lay
-function twice(value) { return value * 2 }
-values = [2, 4]
-values = append(values, 6)
-count = 0
-for value in values { count = count + value }
-for index in range(3) { count = count + index }
-while count < 18 { count = count + 1 }
-status = "pending"
-if count == 18 { status = "ready" } else { status = "error" }
-```
+![函数与控制流](../../site/media/functions-960.webp)
 
-![函数与控制流的实际渲染结果](../../site/media/functions-1920.webp)
+[源码](../../examples/functions.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/functions.html)
 
-源码：[examples/functions.lay](../../examples/functions.lay)。
+<a id="scripted"></a>
 
-复现命令：`laymesh validate examples/functions.lay`；`laymesh render examples/functions.lay -o functions.png --dpi 150`。
-
-实测：120 × 55 mm，3 个顶层实例；预览 120 × 55 mm，709 × 325 px。
-
-## 组件卡片
+### 组件卡片
 
 导入本地组件，在循环中放置三张卡片。
 
-```lay
-import { card } from "./components/card.lay"
+![组件卡片](../../site/media/scripted-960.webp)
 
-page = canvas(name="LayMesh components", size=(180 mm, 90 mm), background="#ffffff")
-spacing = 58 mm
-for index in range(3) {
-  label = "Card " + str(index + 1)
-  tile = card(label)
-  placed = page.add(tile,size=(42 mm, auto), target=page.top_left,
-                    offset=(8 mm + index * spacing, 12 mm), opacity=0.95)
-}
-```
+[源码](../../examples/scripted.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/scripted.html)
 
-![组件卡片的实际渲染结果](../../site/media/scripted-1920.webp)
+<a id="vector"></a>
 
-源码：[examples/scripted.lay](../../examples/scripted.lay)。
-
-复现命令：`laymesh validate examples/scripted.lay`；`laymesh render examples/scripted.lay -o scripted.png --dpi 150`。
-
-实测：180 × 90 mm，3 个顶层实例；预览 180 × 90 mm，1063 × 531 px。
-
-## 矢量绘制
+### 矢量绘制
 
 集中展示路径、渐变、镂空、虚线和轮廓融合。
 
-```lay
-warm = linear_gradient(start=(0, 0), end=(1, 1),
-                       stops=[(0, "#fff0ce"), (0.55, "#ff8a60"), (1, "#ad3462")])
-cool = radial_gradient(center=(0.35, 0.3), radius=0.8,
-                       stops=[(0, "#cbfff5"), (1, "#087f8c")])
+![矢量绘制](../../site/media/vector-960.webp)
 
-wave = path(commands=[move_to(0 mm, 23 mm), cubic_to(14 mm, -5 mm, 31 mm, -5 mm, 45 mm, 23 mm),
-                      cubic_to(31 mm, 40 mm, 14 mm, 40 mm, 0 mm, 23 mm), close()],
-            fill=warm, border_color="#743152", border_width=0.5 mm)
-page.add(wave, target=page.top_left, offset=(10 mm, 31 mm))
-```
+[源码](../../examples/vector.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/vector.html)
 
-![矢量绘制的实际渲染结果](../../site/media/vector-1920.webp)
+<a id="outlines"></a>
 
-源码：[examples/vector.lay](../../examples/vector.lay)。
-
-复现命令：`laymesh validate examples/vector.lay`；`laymesh render examples/vector.lay -o vector.png --dpi 150`。
-
-实测：180 × 120 mm，9 个顶层实例；预览 180 × 120 mm，1063 × 709 px。
-
-## 复合边框
+### 复合边框
 
 单线、双线、三线以及虚线边框可重复使用。
 
-```lay
+![复合边框](../../site/media/outlines-960.webp)
 
+[源码](../../examples/outlines.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/outlines.html)
 
+<a id="typography"></a>
 
-
-card = rect(size=(42 mm, 22 mm), border_radius=3 mm, fill="#e7f6f6", border_color="#087f8c", border_width=1.8 mm, border_style="solid")
-page.add(card, target=page.top_left, offset=(10 mm, 30 mm))
-page.add(rect(size=(42 mm, 22 mm), border_radius=3 mm, fill="#e7f6f6", border_color="#087f8c", border_width=1.8 mm, border_style=double),
-         target=page.top_left, offset=(69 mm, 30 mm))
-page.add(rect(size=(42 mm, 22 mm), border_radius=3 mm, fill="#e7f6f6", border_color="#087f8c", border_width=1.8 mm, border_style=triple),
-         target=page.top_left, offset=(128 mm, 30 mm))
-```
-
-![复合边框的实际渲染结果](../../site/media/outlines-1920.webp)
-
-源码：[examples/outlines.lay](../../examples/outlines.lay)。
-
-复现命令：`laymesh validate examples/outlines.lay`；`laymesh render examples/outlines.lay -o outlines.png --dpi 150`。
-
-实测：180 × 110 mm，13 个顶层实例；预览 180 × 110 mm，1063 × 650 px。
-
-## 文字与公式
+### 文字与公式
 
 混合字体、彩色文字段、换行与公式排版。
 
-```lay
-header = text(size=(148 mm, auto),
-  spans=[
-    span("文字排版", font_family="Noto Sans CJK SC", color="#203864", font_size=18 pt),
-    span("  /  Typography", font_family="DejaVu Sans", color="#526f96", font_size=12 pt)
-  ],
-  font_size=12 pt)
-page.add(header, target=page.top_left, offset=(7 mm, 6 mm))
-```
+![文字与公式](../../site/media/typography-960.webp)
 
-![文字与公式的实际渲染结果](../../site/media/typography-1920.webp)
+[源码](../../examples/typography.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/typography.html)
 
-源码：[examples/typography.lay](../../examples/typography.lay)。
+<a id="showcase"></a>
 
-复现命令：`laymesh validate examples/typography.lay`；`laymesh render examples/typography.lay -o typography.png --dpi 150`。
-
-实测：160 × 100 mm，8 个顶层实例；预览 160 × 100 mm，945 × 591 px。
-
-## 完整排版图版
+### 完整排版图版
 
 将图像、矢量、文字、组和组件组合在 16 cm 宽的单页版面。
 
-```lay
-import { photo, icon } from "./components/materials.lay"
-import { card } from "./components/card.lay"
+![完整排版图版](../../site/media/showcase-960.webp)
 
-scale = 160 / 297
-page = canvas(name="LayMesh layout atlas", size=(16 cm, 420 mm * scale), background="#ffffff")
-artboard = group()
-artboard.add(rect(size=(297 mm, 420 mm), fill="#ffffff"), target=artboard.top_left)
-font_name = "DejaVu Sans"
-```
+[源码](../../examples/showcase.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/showcase.html)
 
-![完整排版图版的实际渲染结果](../../site/media/showcase-1920.webp)
+<a id="recipe-multipanel"></a>
 
-源码：[examples/showcase.lay](../../examples/showcase.lay)。
+### 双栏四面板图
 
-复现命令：`laymesh validate examples/showcase.lay`；`laymesh render examples/showcase.lay -o showcase.png --dpi 150`。
+将 CSV 中四组时间序列放在同样大小的数据矩形内，按绘图区锚点对齐。
 
-实测：160 × 226.262626… mm，1 个顶层组；预览 160 × 226.262626… mm，945 × 1336 px。
+![双栏四面板图](../../site/media/recipes-multipanel-figure-960.webp)
+
+[源码](../../examples/recipes/multipanel/figure.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/recipes-multipanel-figure.html)
+
+<a id="recipe-microscopy"></a>
+
+### 显微图与局部放大
+
+在一幅合成显微图上标出取景区，分别由源图像素间距计算全图与放大图的矢量标尺。
+
+![显微图与局部放大](../../site/media/recipes-microscopy-figure-960.webp)
+
+[源码](../../examples/recipes/microscopy/figure.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/recipes-microscopy-figure.html)
+
+<a id="recipe-schematic"></a>
+
+### 扩散通量示意图
+
+让箭头跟随两个浓度区的相对位置，用矢量公式说明通量的方向。
+
+![扩散通量示意图](../../site/media/recipes-schematic-figure-960.webp)
+
+[源码](../../examples/recipes/schematic/figure.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/recipes-schematic-figure.html)
+
+<a id="recipe-python-data"></a>
+
+### 重复测量的均值与标准差
+
+用 pandas 和 NumPy 汇总每个时间点的三个示例值，保存可独立渲染的图版及数组。
+
+![重复测量的均值与标准差](../../site/media/recipes-python-data-figure-960.webp)
+
+[源码](../../examples/recipes/python-data/figure.lay) · [在线编辑](https://muxkin.github.io/LayMesh/examples/recipes-python-data-figure.html)
+
+<a id="recipe-deck"></a>
+
+### 组会双页报告
+
+用 .laydoc 组织研究问题和示例浓度曲线，两页保持相同的 16:9 比例。
+
+![组会双页报告](../../site/media/recipes-deck-briefing-960.webp)
+
+[源码](../../examples/recipes/deck/briefing.laydoc) · [在线编辑](https://muxkin.github.io/LayMesh/examples/recipes-deck-briefing.html)
+
+[画廊目录](README.zh-CN.md)

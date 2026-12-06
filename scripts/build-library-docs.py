@@ -4,12 +4,17 @@ import argparse,json,subprocess,hashlib
 from pathlib import Path
 from site_support import engine_files, fingerprint
 ROOT=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');p.add_argument('--data',type=Path);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--check',action='store_true');p.add_argument('--data',type=Path)
+p.add_argument('--catalog-binary',type=Path,help='Use a prebuilt css_catalog from the same source tree')
+a=p.parse_args()
+catalog=[str(a.catalog_binary.resolve())] if a.catalog_binary else [
+ 'cargo','run','--release','--locked','-p','laymesh-language','--example','css_catalog','--'
+]
 path=ROOT/'site/style-libraries.json'
 if a.check:
  data=json.loads(path.read_text())
 else:
- data=json.loads(a.data.read_text()) if a.data else json.loads(subprocess.check_output(['cargo','run','--release','--locked','-p','laymesh-language','--example','css_catalog','--','--verify'],cwd=ROOT,text=True))
+ data=json.loads(a.data.read_text()) if a.data else json.loads(subprocess.check_output([*catalog,'--verify'],cwd=ROOT,text=True))
  # Page transitions have a two-page shader catalog and compatibility suite.
  # The single-object appearance browser cannot preview them meaningfully.
  data['libraries']=[lib for lib in data['libraries'] if lib['name']!='gl-transitions']
@@ -27,7 +32,7 @@ else:
 assert data['verified']
 assert data['generator']==fingerprint(['scripts/build-library-docs.py','crates/laymesh-language/examples/css_catalog.rs']), 'Catalog generator changed; regenerate verified recipes'
 assert data['engine']==fingerprint(engine_files()), 'Engine changed; regenerate verified library recipes'
-inventory=json.loads(subprocess.check_output(['cargo','run','--release','--locked','-p','laymesh-language','--example','css_catalog','--','--inventory'],cwd=ROOT,text=True))
+inventory=json.loads(subprocess.check_output([*catalog,'--inventory'],cwd=ROOT,text=True))
 expected={l['name']:{(e['kind'],e['name']) for e in l['entries']} for l in inventory['libraries']}
 manifest=json.loads((ROOT/'crates/laymesh-core/assets/styles/manifest.json').read_text())
 transitions=next(lib for lib in manifest if lib['name']=='gl-transitions')
@@ -59,7 +64,10 @@ for lib,pinned in zip(data['libraries'],manifest):
  else:source.write_text(default['sample'])
  for language in ['zh-CN','en']:
   topic={'bootstrap':'style-bootstrap','open-props':'style-open-props','animate':'style-animate-library','effects':'art-effects'}[lib['name']]
-  assert f'<!-- style-catalog:{lib["name"]} -->' in (ROOT/'docs/topics'/f'{topic}.{language}.md').read_text()
+  body=(ROOT/'docs/topics'/f'{topic}.{language}.md').read_text()
+  assert body.count('<!-- style-catalog:')==1 and body.count(f'<!-- style-catalog:{lib["name"]} -->')==1, f'Expected one catalog on {topic}.{language}'
+  overview=(ROOT/'docs/topics'/f'style-libraries.{language}.md').read_text()
+  assert '<!-- style-catalog:' not in overview, f'Catalog belongs on its dedicated page: {topic}'
 # Index uses the compiler parser: rebuilding verifies the full inventory, including
 # unsupported rows. CI checks the pinned source hashes and every usable recipe link.
 print(f'{"Checked" if a.check else "Generated"} {len(seen)} library entries; {usable} individually verified recipes')

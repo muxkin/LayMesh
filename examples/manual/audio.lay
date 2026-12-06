@@ -1,0 +1,4 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+sound = audio(src="../media/music.wav")
+page.add(text("Audio track"), offset=(5 mm, 6 mm))
+page.play(sound, volume=0.3)

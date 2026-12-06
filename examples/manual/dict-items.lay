@@ -1,0 +1,5 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+samples = {"A": 7, "B": 12}
+for i, (name, count) in enumerate(samples.items()) {
+    page.add(text(f"{name} = {count}"), offset=(5 mm, 5 mm + i * 8 mm))
+}

@@ -1,0 +1,4 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+for name, value in zip(["A", "B"], [7, 12]) {
+    page.add(text(f"{name}: {value}"), offset=(5 mm, value * 2 mm))
+}

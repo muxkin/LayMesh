@@ -1,0 +1,5 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+samples = {"A": 7, "B": 12}
+keys = samples.keys()
+caption = f"First group: {keys[0]}"
+page.add(text(caption, font_size=12 pt), offset=(5 mm, 6 mm))

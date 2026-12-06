@@ -1,0 +1,4 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+samples = {"A": 7, "B": 12}
+caption = samples.get("caption", "Untitled sample")
+page.add(text(caption, font_size=12 pt), offset=(5 mm, 6 mm))

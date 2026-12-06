@@ -1,0 +1,4 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+for i, name in enumerate(["Initial", "Final"]) {
+    page.add(text(f"{i+1}. {name}"), offset=(5 mm, 5 mm + i * 10 mm))
+}

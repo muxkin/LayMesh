@@ -1,0 +1,3 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+halo = glow(color="#439ad0", blur=1 mm, spread=0.5 mm)
+page.add(ellipse(size=(22 mm, 22 mm), fill="#003857", effects=[halo]), offset=(6 mm, 6 mm))

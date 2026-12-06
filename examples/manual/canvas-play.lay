@@ -1,0 +1,3 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+clip = page.add(video(src="../media/demo.mp4"), size=(48 mm, 27 mm), offset=(5 mm, 5 mm))
+page.play(clip, trim_start=250 ms, trim_end=2 s)

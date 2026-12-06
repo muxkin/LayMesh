@@ -1,0 +1,3 @@
+doc = document(name="Page turn", transition=transition(name="cube", duration=700 ms))
+doc.add(page(src="../document/pages/cover.lay"))
+doc.add(page(src="../document/pages/results.lay"))

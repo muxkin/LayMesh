@@ -31,7 +31,8 @@ $$('.source-files [role=tab]').forEach(tab=>{
 });
 document.addEventListener('laymesh:select-source',e=>selectSource(e.target.closest('.example-module'),e.target.closest('.example-module').querySelector('.source-files [role=tab]')));
 const langLink=$('.lang-switch');const languageBase=langLink?.getAttribute('href');
-function hashState(){let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}const panel=document.getElementById(id);if(panel?.matches('[data-source-alias],[role=tabpanel]')){const module=panel.closest('.example-module');selectSource(module,panel.matches('[data-source-alias]')?module.querySelector('.source-files [role=tab]'):document.getElementById(panel.getAttribute('aria-labelledby')),false);module.scrollIntoView();}if(langLink)langLink.href=languageBase+(/^example-|^L\d+$/.test(id)?'#'+encodeURIComponent(id):'');}
+const pairedFragments = new Set(JSON.parse(langLink?.dataset.fragments || '[]'));
+function hashState(){let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}const panel=document.getElementById(id);if(panel?.matches('[data-source-alias],[role=tabpanel]')){const module=panel.closest('.example-module');selectSource(module,panel.matches('[data-source-alias]')?module.querySelector('.source-files [role=tab]'):document.getElementById(panel.getAttribute('aria-labelledby')),false);module.scrollIntoView();}if(langLink)langLink.href=languageBase+((/^example-|^L\d+$/.test(id)||pairedFragments.has(id))?'#'+encodeURIComponent(id):'');}
 addEventListener('hashchange',hashState);hashState();
 $$('.wrap-code').forEach(button=>button.addEventListener('click',()=>{const wrapped=button.closest('.code-block').classList.toggle('wrap');button.setAttribute('aria-pressed',String(wrapped));}));
 $$('.copy-code').forEach(button=>button.addEventListener('click',async()=>{const block=button.closest('.code-block');const code=block.getSource?.()??block.querySelector('.code-raw').value;try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(code);else{const field=document.createElement('textarea');field.value=code;field.style.cssText='position:fixed;opacity:0';document.body.append(field);field.select();if(!document.execCommand('copy'))throw new Error('Copy failed');field.remove();button.focus();}button.textContent=en?'Copied':'已复制';}catch{button.textContent=en?'Copy failed':'复制失败';}setTimeout(()=>button.textContent=en?'Copy':'复制',1500);}));
@@ -57,3 +58,20 @@ $$('.startup-play').forEach(button=>button.addEventListener('click',()=>{
 }));
 if(document.querySelector('.example-module[data-entry]'))import(new URL('./live/editor.js',import.meta.url));
 document.addEventListener('laymesh:lightbox',e=>{const img=e.detail.image;lastImage=img;const ratio=Number(img.dataset.aspectRatio)||(Number(img.getAttribute('width'))||img.naturalWidth)/(Number(img.getAttribute('height'))||img.naturalHeight)||1;fitWidth=Math.min(stage.clientWidth-40,(stage.clientHeight-40)*ratio);zoomTo(1);});
+
+const apiFilter = document.getElementById('api-filter');
+if (apiFilter) {
+ const entries = [...document.querySelectorAll('.api-entry')];
+ const rows = [...document.querySelectorAll('article table tbody tr')].filter(row => !row.closest('.api-entry'));
+ const count = apiFilter.closest('.api-filter-bar').querySelector('output');
+ const items = [...entries, ...rows].map(element => [element, (element.textContent + ' ' + (element.dataset.search || '')).toLocaleLowerCase()]);
+ apiFilter.addEventListener('input', () => {
+   const query = apiFilter.value.trim().toLocaleLowerCase();
+   let matches = 0;
+   for (const [element, text] of items) {
+     element.hidden = !text.includes(query);
+     if (!element.hidden) matches++;
+   }
+   count.textContent = query ? String(matches) : '';
+ });
+}

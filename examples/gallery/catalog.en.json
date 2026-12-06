@@ -56,7 +56,8 @@
     "groups": {
       "锚点与依赖": "Anchors and dependencies",
       "实例变换": "Placement transforms",
-      "几何定位": "Geometry queries"
+      "几何定位": "Geometry queries",
+      "连接与标注": "Connections and annotations"
     },
     "items": {
       "anchors": [
@@ -136,7 +137,8 @@
       "路径与填充": "Paths and fills",
       "描边与组合": "Strokes and composition",
       "线与端点": "Lines and endpoints",
-      "填充与颜色": "Fills and colors"
+      "填充与颜色": "Fills and colors",
+      "形状箭头": "Filled arrows"
     },
     "items": {
       "rect": [

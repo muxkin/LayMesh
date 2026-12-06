@@ -1,0 +1,3 @@
+doc = document(name="Two views")
+doc.add(page(src="../document/pages/cover.lay"))
+doc.add(page(src="../document/pages/results.lay"))

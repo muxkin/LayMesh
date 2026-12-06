@@ -1,0 +1,5 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff")
+scheme = cmap("plasma")
+reverse = scheme.reversed()
+paint = reverse.sample(0.8)
+page.add(rect(size=(34 mm, 20 mm), fill=paint), offset=(5 mm, 5 mm))

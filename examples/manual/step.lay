@@ -1,0 +1,4 @@
+page = canvas(size=(85 mm, 45 mm), background="#ffffff", stylesheet="../animation/motion.lcss")
+item = page.add(text("Arrival"), offset=(5 mm, 6 mm))
+cue = page.step(name="Arrival", hold=1 s)
+cue.animate(item, class="animate__animated animate__fadeInUp")

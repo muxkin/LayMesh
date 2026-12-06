@@ -1,16 +1,18 @@
 """Publish and verify fragment-preserving redirects for released documentation."""
-from functools import lru_cache
+
 import html
 import json
-from pathlib import Path
 import posixpath
 import re
+from functools import lru_cache
 from urllib.parse import unquote
 
 from site_support import ROOT
 
 OUT = ROOT / "site/dist"
-DATA = re.compile(r'<script type="application/json" id="redirect-data">(.*?)</script>', re.S)
+DATA = re.compile(
+    r'<script type="application/json" id="redirect-data">(.*?)</script>', re.S
+)
 
 
 def published_urls():
@@ -39,13 +41,22 @@ def write_redirects(pages):
             return link + ("#" + target["fragment"] if target.get("fragment") else "")
 
         default = destination(rule)
-        mapping = {key: destination(value if isinstance(value, dict) else {"to": rule["to"], "fragment": value})
-                   for key, value in rule.get("fragments", {}).items()}
-        data = json.dumps({"default": default, "fragments": mapping}, ensure_ascii=False).replace("<", "\\u003c")
+        mapping = {
+            key: destination(
+                value
+                if isinstance(value, dict)
+                else {"to": rule["to"], "fragment": value}
+            )
+            for key, value in rule.get("fragments", {}).items()
+        }
+        data = json.dumps(
+            {"default": default, "fragments": mapping}, ensure_ascii=False
+        ).replace("<", "\\u003c")
         href = html.escape(default, quote=True)
         label = "Open the current guide" if lang == "en" else "打开新版文档"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(f'''<!doctype html><html lang="{lang}"><meta charset="utf-8">
+        path.write_text(
+            f'''<!doctype html><html lang="{lang}"><meta charset="utf-8">
 <link rel="canonical" href="{href}"><title>{label} · LayMesh</title>
 <script type="application/json" id="redirect-data">{data}</script>
 <script>
@@ -57,14 +68,19 @@ const target = Object.hasOwn(route.fragments, fragment) ? route.fragments[fragme
 location.replace(target);
 </script>
 <meta http-equiv="refresh" content="0;url={href}">
-<a href="{href}">{label}</a></html>''', encoding="utf-8")
+<a href="{href}">{label}</a></html>''',
+            encoding="utf-8",
+        )
 
 
 @lru_cache(maxsize=None)
 def destinations(path):
     content = path.read_text(encoding="utf-8")
     match = DATA.search(content)
-    return (set(re.findall(r'\bid="([^"]+)"', content)), json.loads(match[1]) if match else None)
+    return (
+        set(re.findall(r'\bid="([^"]+)"', content)),
+        json.loads(match[1]) if match else None,
+    )
 
 
 def verify_url(url):
@@ -84,7 +100,11 @@ def verify_url(url):
             return
         target = route["fragments"].get(unquote(fragment))
         if target is None:
-            target = route["default"].split("#")[0] + "#" + fragment if fragment else route["default"]
+            target = (
+                route["default"].split("#")[0] + "#" + fragment
+                if fragment
+                else route["default"]
+            )
         dest, _, fragment = target.partition("#")
         filename = posixpath.normpath(posixpath.join(posixpath.dirname(filename), dest))
 
@@ -98,4 +118,6 @@ def check_urls():
         urls.update(output + "#" + key for key in rule.get("fragments", {}))
     for url in sorted(urls):
         verify_url(url)
-    print(f"Verified {len(published_urls())} frozen URLs and all configured redirect targets")
+    print(
+        f"Verified {len(published_urls())} frozen URLs and all configured redirect targets"
+    )

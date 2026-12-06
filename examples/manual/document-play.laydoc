@@ -1,0 +1,4 @@
+doc = document(name="Two views")
+doc.play(audio(src="../media/music.wav"), loop=true, volume=0.15)
+doc.add(page(src="../document/pages/cover.lay"))
+doc.add(page(src="../document/pages/results.lay"))
