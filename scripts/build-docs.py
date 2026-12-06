@@ -17,6 +17,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import unquote
 
+from doc_examples import BLOCK, SINGLE
 import page_fonts
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markdown_it import MarkdownIt
@@ -531,22 +532,29 @@ def markdown(page, text):
 
     def embed(m):
         key = f"LAYMESHBLOCK{len(placeholders)}"
-        placeholders[key] = (
-            example_module(page, m[2])
-            if m[1] == "example"
-            else code((ROOT / m[2]).read_text(), Path(m[2]).suffix[1:], Path(m[2]).name)
-            if m[1] == "source"
-            else gallery(page)
-            if m[2] == "examples"
-            else overview(page, m[2])
-        )
+        kind, source = m[1], m[2]
+        if kind == "source":
+            path = ROOT / source
+            result = code(path.read_text(), path.suffix[1:], path.name)
+        elif kind == "example" and "static" in m["mods"]:
+            example = EX[source]
+            dest = relative(page, BY_KEY[("example-" + example["id"], page["lang"])]["output"])
+            label = "Open in workspace" if page["lang"] == "en" else "在工作区中打开"
+            result = picture(page, source, example["title"][page["lang"] == "en"]) + f'<p><a href="{dest}">{label} →</a></p>'
+        elif kind == "example":
+            result = example_module(page, source)
+        else:
+            result = gallery(page) if source == "examples" else overview(page, source)
+        placeholders[key] = result
         return "\n\n" + key + "\n\n"
 
-    text = re.sub(r"<!-- (example|source|overview):([^ ]+) -->", embed, text)
+    text = BLOCK.sub(embed, text)
+    text = SINGLE.sub(embed, text)
+    text = re.sub(r"<!-- (overview|gallery):([^ ]+) -->", embed, text)
     md = MarkdownIt("commonmark", {"html": True, "linkify": False}).enable("table")
 
     def fence(tokens, i, options, env):
-        return code(tokens[i].content, tokens[i].info)
+        return code(tokens[i].content, (tokens[i].info.split() or ["text"])[0])
 
     md.renderer.rules["fence"] = fence
     rendered = md.render(text)
