@@ -1,0 +1,1777 @@
+{
+  "docs/topics/transforms": {
+    "to": "anchors",
+    "fragment": "transforms"
+  },
+  "docs/topics/modules": {
+    "to": "groups",
+    "fragment": "modules"
+  },
+  "docs/topics/resources": {
+    "to": "images",
+    "fragment": "resources"
+  },
+  "docs/topics/gradients": {
+    "to": "fills",
+    "fragment": "gradients"
+  },
+  "docs/topics/labels": {
+    "to": "axes",
+    "fragment": "labels"
+  },
+  "docs/topics/uncertainty": {
+    "to": "line-scatter",
+    "fragment": "uncertainty"
+  },
+  "docs/topics/cmaps": {
+    "to": "heatmaps",
+    "fragment": "cmaps"
+  },
+  "docs/topics/box-violin": {
+    "to": "hist-ecdf",
+    "fragment": "box-violin"
+  },
+  "docs/topics/polar-layers": {
+    "to": "polar-projection",
+    "fragment": "polar-layers"
+  },
+  "docs/topics/radar": {
+    "to": "polar-projection",
+    "fragment": "radar"
+  },
+  "docs/topics/style-start": {
+    "to": "lcss",
+    "fragment": "quickstart"
+  },
+  "docs/topics/style-compatibility": {
+    "to": "style-properties",
+    "fragment": "style-compatibility"
+  },
+  "docs/topics/style-third-party": {
+    "to": "style-libraries",
+    "fragment": "style-third-party"
+  },
+  "docs/topics/animation-start": {
+    "to": "animation",
+    "fragment": "animation-start"
+  },
+  "docs/topics/animation-timing": {
+    "to": "animation-keyframes",
+    "fragment": "animation-timing"
+  },
+  "docs/topics/presenter": {
+    "to": "animation-presentation",
+    "fragment": "presenter"
+  },
+  "docs/topics/cli-reference": {
+    "to": "cli",
+    "fragment": "reference"
+  },
+  "docs/topics/web-export": {
+    "to": "export",
+    "fragment": "web-export"
+  },
+  "docs/topics/python-data": {
+    "to": "python-reference",
+    "fragment": "python-data"
+  },
+  "docs/topics/save-source": {
+    "to": "python-reference",
+    "fragment": "save-source"
+  },
+  "docs/topics/node-reference": {
+    "to": "node",
+    "fragment": "node-reference"
+  },
+  "docs/topics/values": {
+    "to": "language-reference",
+    "fragment": "values"
+  },
+  "docs/topics/control-flow": {
+    "to": "language-reference",
+    "fragment": "control-flow"
+  },
+  "docs/topics/animation-extensions": {
+    "to": "animation-internals",
+    "fragment": "animation-extensions"
+  },
+  "docs/api-reference": {
+    "to": "interface-reference"
+  },
+  "docs/topics/feature-map": {
+    "to": "interface-reference"
+  },
+  "docs/user-guide": {
+    "to": "start",
+    "fragments": {
+      "1-安装与运行": {
+        "to": "install"
+      },
+      "2-第一张图": {
+        "to": "first-layout"
+      },
+      "3-尺寸位置与叠放": {
+        "to": "units"
+      },
+      "4-素材组与组件": {
+        "to": "groups"
+      },
+      "5-文字排版": {
+        "to": "fonts"
+      },
+      "6-公式与-pdf-复制": {
+        "to": "formulas"
+      },
+      "7-图形边框与脚本": {
+        "to": "shapes"
+      },
+      "first-data-plot": {
+        "to": "first-plot"
+      },
+      "8-原生科研绘图": {
+        "to": "first-plot"
+      },
+      "第一张数据图": {
+        "to": "first-plot"
+      },
+      "9-常见问题": {
+        "to": "diagnostics"
+      },
+      "1-install-and-run": {
+        "to": "install"
+      },
+      "2-your-first-figure": {
+        "to": "first-layout"
+      },
+      "3-size-position-and-stacking": {
+        "to": "units"
+      },
+      "4-assets-groups-and-components": {
+        "to": "groups"
+      },
+      "5-text-layout": {
+        "to": "fonts"
+      },
+      "6-formulas-and-copying-from-pdf": {
+        "to": "formulas"
+      },
+      "7-drawing-outlines-and-scripting": {
+        "to": "shapes"
+      },
+      "8-native-scientific-plots": {
+        "to": "first-plot"
+      },
+      "your-first-data-plot": {
+        "to": "first-plot"
+      },
+      "9-troubleshooting": {
+        "to": "diagnostics"
+      }
+    }
+  },
+  "docs/plotting": {
+    "to": "plot-reference",
+    "fragments": {
+      "选择绘图路线": {
+        "to": "python-reference",
+        "fragment": "python-data"
+      },
+      "最小示例": {
+        "to": "line-scatter"
+      },
+      "图表坐标轴与样式": {
+        "to": "plot-area"
+      },
+      "固定绘图区与数据标注": {
+        "to": "annotations"
+      },
+      "科研样式与精确排版": {
+        "to": "plot-area"
+      },
+      "数据图层": {
+        "to": "plot-reference"
+      },
+      "标记与组合图例": {
+        "to": "line-scatter"
+      },
+      "科学标签与计数法": {
+        "to": "axes",
+        "fragment": "labels"
+      },
+      "热图与色标": {
+        "to": "heatmaps"
+      },
+      "色标方向尺寸与定位": {
+        "to": "legends"
+      },
+      "csvjson-与缺失值": {
+        "to": "data"
+      },
+      "notebook-只传数据": {
+        "to": "python-reference",
+        "fragment": "python-data"
+      },
+      "实现与验证": {
+        "to": "architecture"
+      },
+      "choose-a-plotting-workflow": {
+        "to": "python-reference",
+        "fragment": "python-data"
+      },
+      "minimal-example": {
+        "to": "line-scatter"
+      },
+      "objects-and-sizing": {
+        "to": "plot-area"
+      },
+      "fixed-data-area-and-annotations": {
+        "to": "annotations"
+      },
+      "scientific-styling-and-precise-placement": {
+        "to": "plot-area"
+      },
+      "layers": {
+        "to": "plot-reference"
+      },
+      "markers-and-combined-legend-samples": {
+        "to": "line-scatter"
+      },
+      "scientific-labels-and-notation": {
+        "to": "axes",
+        "fragment": "labels"
+      },
+      "heatmaps": {
+        "to": "heatmaps"
+      },
+      "colorbar-direction-size-and-placement": {
+        "to": "legends"
+      },
+      "files-and-missing-values": {
+        "to": "data"
+      },
+      "python-and-notebook": {
+        "to": "python-reference",
+        "fragment": "python-data"
+      },
+      "implementation-and-verification": {
+        "to": "architecture"
+      }
+    }
+  },
+  "docs/polar-plots": {
+    "to": "polar-projection",
+    "fragments": {
+      "最小示例与物理定位": {
+        "to": "polar-projection"
+      },
+      "图层与网格": {
+        "to": "polar-projection",
+        "fragment": "polar-layers"
+      },
+      "雷达图": {
+        "to": "polar-projection",
+        "fragment": "radar"
+      },
+      "警告开关与检查": {
+        "to": "diagnostics"
+      },
+      "coordinates-and-placement": {
+        "to": "polar-projection"
+      },
+      "layers-and-fields": {
+        "to": "polar-projection",
+        "fragment": "polar-layers"
+      },
+      "radar-charts": {
+        "to": "polar-projection",
+        "fragment": "radar"
+      },
+      "warning-controls-and-inspection": {
+        "to": "diagnostics"
+      }
+    }
+  },
+  "docs/cartesian-plots": {
+    "to": "plot-reference",
+    "fragments": {
+      "命名轴与锚点": {
+        "to": "multi-axes"
+      },
+      "每条轴独立断开": {
+        "to": "multi-axes"
+      },
+      "基础图层与描述统计": {
+        "to": "bars"
+      },
+      "共享颜色非均匀热图和等高线": {
+        "to": "heatmaps"
+      },
+      "独立图例与色标": {
+        "to": "legends"
+      },
+      "python-数据与验证": {
+        "to": "python-reference",
+        "fragment": "python-data"
+      },
+      "对数统计图与箱线样式": {
+        "to": "hist-ecdf",
+        "fragment": "box-violin"
+      },
+      "named-axes-and-anchors": {
+        "to": "multi-axes"
+      },
+      "independent-breaks": {
+        "to": "multi-axes"
+      },
+      "layers-and-descriptive-statistics": {
+        "to": "bars"
+      },
+      "shared-colors-heatmap-edges-and-contours": {
+        "to": "heatmaps"
+      },
+      "independent-legends-and-colorbars": {
+        "to": "legends"
+      },
+      "python-and-validation": {
+        "to": "python-reference",
+        "fragment": "python-data"
+      },
+      "log-statistics-and-boxplot-styles": {
+        "to": "hist-ecdf",
+        "fragment": "box-violin"
+      }
+    }
+  },
+  "docs/python-jupyter": {
+    "to": "python-reference",
+    "fragments": {
+      "原生数组与-dataframe-绘图": {
+        "to": "python-reference",
+        "fragment": "python-data"
+      },
+      "保存并脱离-python-重渲染": {
+        "to": "python-reference",
+        "fragment": "python-data"
+      },
+      "notebook-工作流": {
+        "to": "matplotlib"
+      },
+      "native-data": {
+        "to": "python-reference",
+        "fragment": "python-data"
+      },
+      "matplotlib-figure-导入": {
+        "to": "matplotlib"
+      },
+      "警告控制": {
+        "to": "diagnostics"
+      },
+      "native-array-and-dataframe-plots": {
+        "to": "python-reference",
+        "fragment": "python-data"
+      },
+      "save-and-rerender-without-python": {
+        "to": "python-reference",
+        "fragment": "python-data"
+      },
+      "notebook-workflow": {
+        "to": "matplotlib"
+      },
+      "matplotlib-figure-import": {
+        "to": "matplotlib"
+      },
+      "warning-controls": {
+        "to": "diagnostics"
+      }
+    }
+  },
+  "docs/examples-and-results": {
+    "to": "gallery-index"
+  },
+  "docs/verification.html": {
+    "to": "architecture"
+  },
+  "en/docs/verification.html": {
+    "to": "architecture"
+  },
+  "docs/benchmarks/animation-playback-2026-10-16.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/animation-resources-2026-10-19/README.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/animation-resources-2026-10-19/backend-aa.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/animation-resources-2026-10-19/followup.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/animation-resources-2026-10-19/followup.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/animation-resources-2026-10-19/results.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/cartesian-plots.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/first-edit-2026-10-16.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/first-edit-2026-10-16/checks/harness-notes.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/first-edit-2026-10-16/index.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/full-resolution-preview.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/native-plots.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/object-effects-2026-10-19/README.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/object-effects-2026-10-19/release-0.8.0/README.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/object-effects-2026-10-19/zoom-quality/README.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/page-transitions.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/pdf-export-0.6.4.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/polar-plots.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/presentation-navigation-2026-10-16.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/presenter-manual-v006.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/presenter-mirror.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/presenter-playback.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/presenter-screens-v005.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/property-preview-2026-10-15.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/property-preview-2026-10-15/comparison.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/property-preview-2026-10-15/measurements.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/release-0.6.4.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/release-0.6.5.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/resource-lifecycle-2026-10-16.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/resource-lifecycle-2026-10-16/measurements.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/resource-lifecycle-2026-10-16/navigation-measurements.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/semantic-preview-2026-10-15.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/semantic-preview-2026-10-15/measurements.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "docs/benchmarks/web-export-0.6.3.zh-CN.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/docs/benchmarks/cartesian-plots.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/docs/benchmarks/native-plots.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/docs/benchmarks/polar-plots.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/animation-playback-2026-10-16/artifacts.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/animation-playback-2026-10-16/environment.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/animation-playback-2026-10-16/measure-status.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/animation-playback-2026-10-16/preparation-oracle.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/animation-playback-2026-10-16/roundtrip.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/animation-playback-2026-10-16/summary.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/animation-resources-2026-10-19/per-page.csv.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/cartesian-plots.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/default-plot-baseline.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/native-plots.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/browser-cpu.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/browser-webgl.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/exports.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/gallery-file.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/exports.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/lifecycle.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/native-composition-chromium.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/native-composition-firefox.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/object-cpu.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/object-hardware.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/offline.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/performance.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/summary.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/visible.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/zoom.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/source-sha256.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/vscode.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/web-export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/workspace.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/artifacts.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/editable.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/exports.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/lifecycle.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/parity.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/source-sha256.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/summary.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/verification.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/visible.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/vscode.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/web-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/page-transitions/auto-playback.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/page-transitions/compatibility.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/page-transitions/font-dictionary-performance.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/page-transitions/font-regressions.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/page-transitions/glsl-reference.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/page-transitions/laydoc-overrides.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/page-transitions/navigation.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/page-transitions/site-preview.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/page-transitions/vscode-laydoc.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/page-transitions/workspace-interactions.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/polar-plots.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/browsers.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/existing-playback.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/external.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/pages.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/size.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/thumbnail-cache.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v004/browsers.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v004/export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v004/external.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v004/http.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v004/lifecycle.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v004/natural.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v004/pages.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v004/performance.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v004/screens.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v004/size.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v004/thumbnail-cache.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v004/vscode.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v005/edge-startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v005/export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v005/external.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v005/lifecycle.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v005/natural.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v005/presenter-results.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v005/served-web.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v005/size.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v005/startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v005/topology.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v006/edge-startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v006/export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v006/external.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v006/http-startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v006/natural.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v006/presenter-results.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v006/size.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/v006/startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/presenter-playback/vscode.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/property-preview-2026-10-15/final-verification.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/acceptance.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/browsers.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/edge-startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/http-startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/jupyter-installed.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/lifecycle.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/linux-vsix.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/local-artifacts.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/natural.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/acceptance-ci.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/baseline.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/candidate-packages.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/chromium.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/failure-cleanup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/firefox.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/full-six-page-parity.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/full-worker.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/jupyter-installed.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/jupyter-source.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/pdf-structure.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/presentation.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/presenter-controls.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/publication-state.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/six-page-parity.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/static-formats.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/tag-packages.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/v008-ci-runtime.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/v008.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/vector-parity.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/pdf-export/webkit.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/reviewed-export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/reviewed-natural.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/reviewed-packages.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.4/thumbnails.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.5/assertion-coverage.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.5/browser-completion.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.5/final-html-cold.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.5/final-html-roundtrip.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.5/incremental-preview.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.5/jupyter-installed.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.5/jupyter-source.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.5/laydoc-transitions.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.5/local-verification.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.5/presenter-regression.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.5/thumbnail-cache.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/release-0.6.5/vscode-regression.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/semantic-preview-2026-10-15/all-attempt-reuse.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/semantic-preview-2026-10-15/artifacts.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/semantic-preview-2026-10-15/environment.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/semantic-preview-2026-10-15/native-protocol-delivery.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/semantic-preview-2026-10-15/summary.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/web-export-0.6.3/browsers.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/web-export-0.6.3/export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/web-export-0.6.3/files.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/web-export-0.6.3/fonts.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/web-export-0.6.3/laydoc.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/web-export-0.6.3/licenses.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/web-export-0.6.3/pruned-transitions.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/web-export-0.6.3/renderer.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/web-export-0.6.3/size-comparison.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "en/source/docs/benchmarks/web-export-0.6.3/vector-exports.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/animation-playback-2026-10-16/artifacts.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/animation-playback-2026-10-16/environment.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/animation-playback-2026-10-16/measure-status.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/animation-playback-2026-10-16/preparation-oracle.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/animation-playback-2026-10-16/roundtrip.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/animation-playback-2026-10-16/summary.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/animation-resources-2026-10-19/per-page.csv.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/cartesian-plots.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/default-plot-baseline.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/native-plots.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/browser-cpu.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/browser-webgl.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/exports.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/gallery-file.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/exports.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/lifecycle.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/native-composition-chromium.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/native-composition-firefox.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/object-cpu.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/object-hardware.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/offline.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/performance.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/summary.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/visible.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/release-0.8.0/zoom.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/source-sha256.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/vscode.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/web-export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/workspace.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/artifacts.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/editable.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/exports.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/lifecycle.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/parity.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/source-sha256.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/summary.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/verification.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/visible.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/vscode.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/object-effects-2026-10-19/zoom-quality/web-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/page-transitions/auto-playback.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/page-transitions/compatibility.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/page-transitions/font-dictionary-performance.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/page-transitions/font-regressions.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/page-transitions/glsl-reference.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/page-transitions/laydoc-overrides.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/page-transitions/navigation.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/page-transitions/site-preview.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/page-transitions/vscode-laydoc.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/page-transitions/workspace-interactions.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/polar-plots.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/browsers.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/existing-playback.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/external.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/pages.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/size.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/thumbnail-cache.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v004/browsers.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v004/export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v004/external.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v004/http.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v004/lifecycle.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v004/natural.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v004/pages.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v004/performance.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v004/screens.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v004/size.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v004/thumbnail-cache.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v004/vscode.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v005/edge-startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v005/export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v005/external.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v005/lifecycle.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v005/natural.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v005/presenter-results.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v005/served-web.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v005/size.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v005/startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v005/topology.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v006/edge-startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v006/export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v006/external.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v006/http-startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v006/natural.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v006/presenter-results.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v006/size.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/v006/startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/presenter-playback/vscode.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/property-preview-2026-10-15/final-verification.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/acceptance.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/browsers.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/edge-startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/http-startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/jupyter-installed.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/lifecycle.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/linux-vsix.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/local-artifacts.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/natural.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/acceptance-ci.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/baseline.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/candidate-packages.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/chromium.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/failure-cleanup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/firefox.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/full-six-page-parity.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/full-worker.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/jupyter-installed.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/jupyter-source.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/pdf-structure.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/presentation.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/presenter-controls.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/publication-state.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/six-page-parity.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/static-formats.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/tag-packages.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/v008-ci-runtime.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/v008.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/vector-parity.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/pdf-export/webkit.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/reviewed-export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/reviewed-natural.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/reviewed-packages.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/startup.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.4/thumbnails.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.5/assertion-coverage.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.5/browser-completion.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.5/final-html-cold.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.5/final-html-roundtrip.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.5/incremental-preview.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.5/jupyter-installed.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.5/jupyter-source.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.5/laydoc-transitions.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.5/local-verification.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.5/presenter-regression.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.5/thumbnail-cache.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/release-0.6.5/vscode-regression.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/semantic-preview-2026-10-15/all-attempt-reuse.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/semantic-preview-2026-10-15/artifacts.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/semantic-preview-2026-10-15/environment.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/semantic-preview-2026-10-15/native-protocol-delivery.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/semantic-preview-2026-10-15/summary.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/web-export-0.6.3/browsers.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/web-export-0.6.3/export-budget.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/web-export-0.6.3/files.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/web-export-0.6.3/fonts.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/web-export-0.6.3/laydoc.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/web-export-0.6.3/licenses.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/web-export-0.6.3/pruned-transitions.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/web-export-0.6.3/renderer.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/web-export-0.6.3/size-comparison.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  },
+  "source/docs/benchmarks/web-export-0.6.3/vector-exports.json.html": {
+    "to": "architecture",
+    "fragment": "benchmark-archive"
+  }
+}

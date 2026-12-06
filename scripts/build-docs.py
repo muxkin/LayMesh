@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from doc_examples import BLOCK, SINGLE
+from doc_urls import DATA as REDIRECT_DATA, check_urls, published_urls, verify_url, write_redirects
 import page_fonts
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markdown_it import MarkdownIt
@@ -217,6 +218,18 @@ def discover():
                                 area="reference",
                             )
                         )
+    # Source views linked from the original manual keep their own URLs.
+    for output in published_urls():
+        if not output.startswith("source/"):
+            continue
+        file = output.removeprefix("source/").removesuffix(".html")
+        key = "source-" + file
+        if (ROOT / file).is_file() and (key, "zh-CN") not in BY_KEY:
+            for lang in ("zh-CN", "en"):
+                register(dict(key=key, file=file, lang=lang, title=Path(file).name,
+                              output=("en/" if lang == "en" else "") + output,
+                              kind="source", area="reference"))
+
 
 
 def code(text, language="lay", name="", line=0):
@@ -753,7 +766,7 @@ def check():
             assert text == (ROOT / p.relative_to(OUT)).read_text(), (
                 f"Stale standalone validation report: {p}"
             )
-        else:
+        elif not REDIRECT_DATA.search(text):
             assert 'class="lang-switch"' in text, p
         # Inline scripts may construct markup with template expressions; validate
         # actual HTML attributes, including script src, rather than JS string data.
@@ -774,9 +787,7 @@ def check():
             link, fragment = href.split("#", 1)
             target = (p.parent / link).resolve() if link else p
             if fragment and target.suffix == ".html":
-                assert f'id="{unquote(fragment)}"' in target.read_text(), (
-                    f"Broken fragment: {p.relative_to(OUT)} → {href}"
-                )
+                verify_url(target.relative_to(OUT).as_posix() + "#" + fragment)
         count += 1
     for en in (False, True):
         interface = (
@@ -842,6 +853,7 @@ def check():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.validate_runtime(live)
+    check_urls()
 
 
 def main():
@@ -981,6 +993,7 @@ def main():
                 has_preview='class="example-module"' in page["body"],
             )
         )
+    write_redirects(BY_KEY)
     spec = importlib.util.spec_from_file_location(
         "build_live", ROOT / "scripts/build-docs-live.py"
     )
