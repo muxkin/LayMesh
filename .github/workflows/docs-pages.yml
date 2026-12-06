@@ -30,13 +30,17 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype-dev libbrotli-dev libbz2-dev libexpat1-dev libpng-dev zlib1g-dev
       - run: cargo install wasm-bindgen-cli --version 0.2.129 --locked
       - run: python scripts/build-api-reference.py --check
+      - run: python scripts/build-gallery-docs.py --check
+      - run: python scripts/build-docs-index.py --check
+      - run: python scripts/sync-doc-examples.py --check
+      - run: python scripts/sync-skill-api.py --check
       - run: python scripts/build-style-animation-docs.py --check
       - run: python scripts/build-library-docs.py --check
       - run: node scripts/build-dashboard-data.mjs --check
-      - run: python scripts/build-topic-walkthroughs.py --check
-      - run: python scripts/check-feature-docs.py
+      - run: python scripts/check-docs.py
       - run: python scripts/build-docs.py
       - run: python scripts/build-docs.py --check
+      - run: python scripts/check-doc-urls.py
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
       - uses: actions/upload-pages-artifact@v4

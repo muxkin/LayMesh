@@ -50,13 +50,15 @@ jobs:
       - name: Validate media PPTX with Microsoft Open XML
         if: runner.os == 'Linux'
         run: dotnet run --project scripts/openxml-validator -- target/media-acceptance/pptx/deck.pptx
-      - run: python scripts/check-gallery-docs.py
       - run: python scripts/build-api-reference.py --check
+      - run: python scripts/build-gallery-docs.py --check
+      - run: python scripts/build-docs-index.py --check
+      - run: python scripts/sync-doc-examples.py --check
+      - run: python scripts/sync-skill-api.py --check
       - run: python scripts/build-style-animation-docs.py --check
       - run: python scripts/build-library-docs.py --check
       - run: node scripts/build-dashboard-data.mjs --check
-      - run: python scripts/build-topic-walkthroughs.py --check
-      - run: python scripts/check-feature-docs.py
+      - run: python scripts/check-docs.py --validate-examples --binary target/release/laymesh
       - run: python scripts/build-editors.py
       - run: python scripts/package-editor.py --output release/dist/laymesh.vsix
       - run: python scripts/check-editor.py release/dist/laymesh.vsix
@@ -77,13 +79,17 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y pkg-config libfontconfig1-dev libfreetype-dev libbrotli-dev libbz2-dev libexpat1-dev libpng-dev zlib1g-dev poppler-utils
       - run: cargo install wasm-bindgen-cli --version 0.2.129 --locked
       - run: python scripts/build-api-reference.py --check
+      - run: python scripts/build-gallery-docs.py --check
+      - run: python scripts/build-docs-index.py --check
+      - run: python scripts/sync-doc-examples.py --check
+      - run: python scripts/sync-skill-api.py --check
       - run: python scripts/build-style-animation-docs.py --check
       - run: python scripts/build-library-docs.py --check
       - run: node scripts/build-dashboard-data.mjs --check
-      - run: python scripts/build-topic-walkthroughs.py --check
-      - run: python scripts/check-feature-docs.py
+      - run: python scripts/check-docs.py
       - run: python scripts/build-docs.py
       - run: python scripts/build-docs.py --check
+      - run: python scripts/check-doc-urls.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -125,6 +131,9 @@ jobs:
           LAYMESH_TEST_BINARY=target/release/laymesh node scripts/test-object-effects.cjs http://127.0.0.1:8769/ "$RUNNER_TEMP/browser-results/object-effects"
           node scripts/test-native-presentation.cjs http://127.0.0.1:8769 "$RUNNER_TEMP/browser-results/native-composition"
           node scripts/test-animation-cache-quality.cjs http://127.0.0.1:8769/ "$RUNNER_TEMP/browser-results/animation-cache-quality"
+          node scripts/test-docs-site.cjs http://127.0.0.1:8769/
+          node scripts/test-docs-manual.cjs http://127.0.0.1:8769/ "$RUNNER_TEMP/browser-results/docs-manual"
+          node scripts/test-library-catalog.cjs http://127.0.0.1:8769/ "$RUNNER_TEMP/browser-results/library-catalog"
           node scripts/test-effects-catalog.cjs http://127.0.0.1:8769/ "$RUNNER_TEMP/browser-results/effects-catalog"
           node scripts/test-gradient-gallery.cjs http://127.0.0.1:8769/gradient-gallery.html
           DEBUG=pw:browser node scripts/test-web-export.cjs "$RUNNER_TEMP/browser-results/web-export"
@@ -158,6 +167,7 @@ jobs:
           node scripts/test-css-browser.cjs http://127.0.0.1:8769/ "$RUNNER_TEMP/browser-results/styles"
           node scripts/test-css-library-presentation.cjs http://127.0.0.1:8769/ "$RUNNER_TEMP/browser-results/style-presentation"
           node scripts/test-presentation-controls.cjs http://127.0.0.1:8769/ "$RUNNER_TEMP/browser-results/controls"
+          node scripts/test-presentation-ui.cjs http://127.0.0.1:8769/ "$RUNNER_TEMP/browser-results/presentation-ui"
           node scripts/test-preview-presentation.cjs http://127.0.0.1:8769/ "$RUNNER_TEMP/browser-results/preview"
           node scripts/test-presentation-clipping.cjs http://127.0.0.1:8769/ "$RUNNER_TEMP/browser-results/clipping.json"
           node scripts/test-presentation-streaming.cjs http://127.0.0.1:8769/ "$RUNNER_TEMP/browser-results/streaming"

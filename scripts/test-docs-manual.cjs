@@ -1,5 +1,5 @@
 // Real documentation interactions: one shared WASM preview for all 97 effects.
-const fs=require('fs'),path=require('path'),assert=require('assert/strict'),crypto=require('crypto');
+const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const [base,out]=process.argv.slice(2);
 if(!base||!out)throw Error('Usage: test-docs-manual.cjs SITE_URL OUTPUT_DIRECTORY');
@@ -31,18 +31,34 @@ async function ready(page,previous){
  },previous,{timeout:90000});
 }
 async function capture(page,presentation=false){
- const data=await page.evaluate(presentation=>new Promise((resolve,reject)=>{
-  const worker=presentation?manualQA.presentationWorker:manualQA.worker,id='manual-capture-'+performance.now();
-  const timer=setTimeout(()=>reject(Error('Capture timeout')),15000);
-  const listener=({data})=>{if(data.id!==id)return;worker.removeEventListener('message',listener);clearTimeout(timer);if(data.error)reject(Error(JSON.stringify(data.error)));else resolve(Array.from(data.rgba));};
-  worker.addEventListener('message',listener);worker.postMessage({type:'capture',id});
- }),presentation);
- return crypto.createHash('sha256').update(Buffer.from(data)).digest('hex');
+ return page.evaluate(async ({presentation,hashModule})=>{
+  const {sha256}=await import(hashModule);
+  const worker=presentation?manualQA.presentationWorker:manualQA.worker;
+  return new Promise((resolve,reject)=>{
+   const id='manual-capture-'+performance.now();
+   const timer=setTimeout(()=>reject(Error('Capture timeout')),15000);
+   const listener=({data})=>{
+    if(data.id!==id)return;
+    worker.removeEventListener('message',listener);
+    clearTimeout(timer);
+    if(data.error)reject(Error(JSON.stringify(data.error)));
+    else resolve(sha256(data.rgba));
+   };
+   worker.addEventListener('message',listener);
+   worker.postMessage({type:'capture',id});
+  });
+ },{presentation,hashModule:url('site/live/web-sha256.mjs')});
+}
+async function seek(page,time){
+ await page.locator('[aria-label="Animation time"]').evaluate((input,time)=>{
+  input.value=String(time);
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+ },time);
 }
 async function navigate(page,relative){
  await page.goto(url(relative));
  const toc=page.locator('.toc-toggle');
- if(await toc.getAttribute('aria-expanded')==='true')await toc.click();
+ if(await toc.count() && await toc.getAttribute('aria-expanded')==='true')await toc.click();
 }
 async function anchorProject(page){
  await navigate(page,'docs/topics/lcss.zh-CN.html#example-manual-style-project-source');
@@ -91,8 +107,7 @@ async function combinedProjects(page){
   await page.locator('[data-action="animation-replay"]').click();
   const generation=await page.locator('.example-module').getAttribute('data-generation');
   await page.waitForFunction(generation=>manualQA.frames.some(f=>String(f.generation)===generation&&f.running&&f.time>0),generation,{timeout:30000});
-  await page.locator('[aria-label="Animation time"]').fill(String(time));
-  await page.locator('[aria-label="Animation time"]').dispatchEvent('input');await frame(page,time);
+  await seek(page,time);await frame(page,time);
   assert.notEqual(await capture(page),original,id+' animated pixels');
   await page.locator('.preview-options-menu > summary').click();
   await page.screenshot({path:path.join(out,id+'-motion.png')});
@@ -198,8 +213,7 @@ async function combinedProjects(page){
   if(await page.locator('.preview-options-menu').getAttribute('open')===null)await page.locator('.preview-options-menu > summary').click();
   await page.locator('.preview-motion-menu > summary').click();
   await page.locator('[data-action="animation-play"]').click();
-  await page.locator('[aria-label="Animation time"]').fill('0.4');
-  await page.locator('[aria-label="Animation time"]').dispatchEvent('input');
+  await seek(page,.4);
   await frame(page,.4);
   assert.notEqual(await capture(page),original);
   await page.locator('.effect-static').click();
@@ -218,7 +232,7 @@ async function combinedProjects(page){
   await navigate(page,'en/docs/topics/animation-catalog.html');
   assert.match(await page.title(),/97/);assert.equal(await page.locator('.effect-select option').count(),97);
   checks.push('English catalog exposes the same complete effects');
-  await navigate(page,'docs/topics/style-start.zh-CN.html');
+  await navigate(page,'docs/topics/lcss.zh-CN.html#quickstart');
   await page.locator('.example-module').scrollIntoViewIfNeeded();await ready(page);
   assert.equal(await page.locator('[data-source-mode],.summary-panel').count(),0);
   const theme=page.locator('.source-files [role=tab]').filter({hasText:'style-theme.lcss'});
@@ -231,7 +245,7 @@ async function combinedProjects(page){
   await page.keyboard.press('Escape');await source.blur();
   await page.screenshot({path:path.join(out,'style-theme-editor.png')});
   checks.push('Project theme is editable and shadow override recompiles successfully');
-  await navigate(page,'docs/topics/animation-start.zh-CN.html');
+  await navigate(page,'docs/topics/animation.zh-CN.html#animation-start');
   await page.locator('.example-module').scrollIntoViewIfNeeded();await ready(page);
   await page.locator('[data-action="present"]').click();
   await page.waitForFunction(()=>{const p=document.querySelector('.presentation');if(p?.dataset.error)throw Error(p.dataset.error);return p?.dataset.painted==='true';},null,{timeout:90000});
@@ -246,18 +260,17 @@ async function combinedProjects(page){
   await page.keyboard.press('Escape');
   await page.locator('.presentation').waitFor({state:'detached'});
   checks.push('First-animation manual waits for input, plays, advances, returns to its start and exits');
-  for(const topic of ['install','first-layout','style-libraries']){
-   await navigate(page,'docs/sections/start.zh-CN.html');
-   await page.locator(`article a[href$="${topic}.zh-CN.html"]`).first().click();
-   await page.waitForURL('**/'+topic+'.zh-CN.html');
-   assert(await page.locator('article h1').isVisible());
+  for(const [area, topics] of Object.entries({
+   start:['install','first-layout'], style:['style-libraries','style-cascade','style-properties','style-shadows']
+  })){
+   for(const topic of topics){
+    await navigate(page,`docs/sections/${area}.zh-CN.html`);
+    await page.locator(`article a[href$="${topic}.zh-CN.html"]`).first().click();
+    await page.waitForURL('**/'+topic+'.zh-CN.html');
+    assert(await page.locator('article h1').isVisible());
+   }
   }
-  for(const topic of ['style-cascade','style-properties','style-shadows','style-compatibility']){
-   await page.locator(`article a[href$="${topic}.zh-CN.html"]`).first().click();
-   await page.waitForURL('**/'+topic+'.zh-CN.html');
-   assert(await page.locator('article h1').isVisible());
-  }
-  checks.push('Learning route opens installation, first layout and every style chapter through actual links');
+  checks.push('Start and style directories open the canonical installation, layout and style chapters');
   await anchorProject(page);await combinedProjects(page);
   assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(out,'checks.json'),JSON.stringify({checks,consoleErrors:errors,browser:'Chromium/Playwright',viewports:['1440x1000','390x844']},null,2));

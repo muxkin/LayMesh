@@ -1,5 +1,5 @@
 // Exercise every usable pinned recipe in WASM, then the real shared catalog UI.
-const fs=require('fs'),path=require('path'),assert=require('assert/strict'),crypto=require('crypto');
+const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const [base,output]=process.argv.slice(2);if(!base||!output)throw Error('Usage: test-library-catalog.cjs SITE_URL OUTPUT_DIRECTORY [--recipes-only]');
 const root=path.resolve(__dirname,'..'),catalog=JSON.parse(fs.readFileSync(path.join(root,'site/style-libraries.json'),'utf8'));
@@ -11,7 +11,24 @@ function instrument(){
  };
 }
 async function ready(page,old){await page.waitForFunction(old=>{const m=document.querySelector('.style-library-catalog .example-module')||document.querySelector('.example-module');if(m?.dataset.liveState==='error')throw Error(m.querySelector('.live-diagnostics').textContent);return m?.dataset.liveState==='success'&&m.dataset.painted==='true'&&(!old||m.dataset.generation!==old);},old,{timeout:90000});}
-async function pixels(page){const bytes=await page.evaluate(()=>new Promise((resolve,reject)=>{const w=libraryQA.worker,id='library-capture-'+performance.now(),timer=setTimeout(()=>reject(Error('Capture timeout')),20000);const handler=({data})=>{if(data.id!==id)return;w.removeEventListener('message',handler);clearTimeout(timer);data.error?reject(Error(JSON.stringify(data.error))):resolve(Array.from(data.rgba));};w.addEventListener('message',handler);w.postMessage({type:'capture',id});}));return crypto.createHash('sha256').update(Buffer.from(bytes)).digest('hex');}
+async function pixels(page){
+ return page.evaluate(async hashModule=>{
+  const {sha256}=await import(hashModule),worker=libraryQA.worker;
+  return new Promise((resolve,reject)=>{
+   const id='library-capture-'+performance.now();
+   const timer=setTimeout(()=>reject(Error('Capture timeout')),20000);
+   const handler=({data})=>{
+    if(data.id!==id)return;
+    worker.removeEventListener('message',handler);
+    clearTimeout(timer);
+    if(data.error)reject(Error(JSON.stringify(data.error)));
+    else resolve(sha256(data.rgba));
+   };
+   worker.addEventListener('message',handler);
+   worker.postMessage({type:'capture',id});
+  });
+ },new URL('site/live/web-sha256.mjs',base).href);
+}
 async function select(page,name){const current=await page.locator('.style-library-catalog .example-module').getAttribute('data-generation');const entry=await page.evaluate(name=>JSON.parse(document.querySelector('.library-data').textContent).entries.find(e=>e.name===name&&e.sample)?.id,name);assert(entry,name);await page.locator('.library-items').selectOption(entry);await ready(page,current);assert.equal(await page.locator('.example-module').count(),1);}
 (async()=>{const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--no-proxy-server']});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'no-preference'});page.on('pageerror',e=>errors.push(String(e)));await page.addInitScript(instrument);page.setDefaultTimeout(60000);
@@ -38,14 +55,14 @@ async function select(page,name){const current=await page.locator('.style-librar
  }
  if(!process.argv.includes('--recipes-only')){
  for(const lib of catalog.libraries){
-  const topic={bootstrap:'style-bootstrap', 'open-props':'style-open-props',animate:'style-animate-library'}[lib.name];
+  const topic={bootstrap:'style-bootstrap', 'open-props':'style-open-props',animate:'style-animate-library',effects:'art-effects'}[lib.name];
   for(const locale of ['zh-CN','en']){
    await page.goto(new URL((locale==='en'?'en/docs/topics/'+topic+'.html':'docs/topics/'+topic+'.zh-CN.html'),base).href);
    const toc=page.locator('.toc-toggle');if(await toc.getAttribute('aria-expanded')==='true')await toc.click();
    await page.locator('.style-library-catalog').scrollIntoViewIfNeeded();await ready(page);
    const data=await page.locator('.library-data').textContent();assert.equal(JSON.parse(data).entries.length,lib.entries.length);assert.equal(await page.locator('.style-library-catalog .example-module').count(),1);
    const source=page.locator('.style-library-catalog .source-panel .cm-content').first();
-   for(const name of {bootstrap:['shadow','rounded-pill','text-success'], 'open-props':['--red-6','--gradient-7','--shadow-3','--radius-4','--animation-fade-in'],animate:['animate__bounce','animate__fadeInUp','animate__slow','animate__repeat-2']}[lib.name])await select(page,name);
+   for(const name of {bootstrap:['shadow','rounded-pill','text-success'], 'open-props':['--red-6','--gradient-7','--shadow-3','--radius-4','--animation-fade-in'],effects:['fx-bevel-button','fx-edge-shadow'],animate:['animate__bounce','animate__fadeInUp','animate__slow','animate__repeat-2']}[lib.name])await select(page,name);
    if(lib.name==='bootstrap'){
     await select(page,'shadow');const before=await pixels(page),old=await page.locator('.style-library-catalog .example-module').getAttribute('data-generation');
     await page.locator('.library-tuning summary').click();await page.locator('.library-property').selectOption('box-shadow-blur');await page.locator('.library-value').fill('2mm');await page.locator('.library-dpi').fill('144');await page.locator('.library-apply').click();await ready(page,old);assert.notEqual(await pixels(page),before);assert((await source.innerText()).includes('box-shadow-blur: 2mm !important'));
@@ -56,13 +73,16 @@ async function select(page,name){const current=await page.locator('.style-librar
     await select(page,'animate__fadeInUp');const original=await pixels(page);await page.locator('.library-play').click();
     await page.waitForFunction(()=>libraryQA.frames.some(f=>f.time>0&&f.time<1));
     await page.locator('.preview-options-menu summary').first().click();await page.locator('.preview-motion-menu summary').click();
-    await page.locator('[aria-label="Animation time"]').fill('0.4');await page.locator('[aria-label="Animation time"]').dispatchEvent('input');
+    await page.locator('[aria-label="Animation time"]').evaluate(input=>{
+     input.value='0.4';
+     input.dispatchEvent(new Event('input',{bubbles:true}));
+    });
     await page.waitForFunction(()=>libraryQA.frames.at(-1)?.time===.4);assert.notEqual(await pixels(page),original);
     await page.locator('.library-static').click();await page.waitForFunction(()=>libraryQA.frames.at(-1)?.time===null);assert.equal(await pixels(page),original);
     await page.locator('.preview-options-menu summary').first().click();
    }
    await page.locator('.library-search').fill('shadow');assert((await page.locator('.library-items option').allTextContents()).every(s=>s.includes('shadow')||lib.entries.some(e=>e.name===s.split(' · ')[0]&&JSON.stringify(e).includes('shadow'))));await page.locator('.library-search').fill('');
-   const unsupported=lib.entries.find(e=>e.status==='unsupported');if(unsupported){await page.locator('.library-status').selectOption('unsupported');await page.locator('.library-items').selectOption(unsupported.id);assert(await page.locator('.style-library-catalog .example-module').isHidden());await page.locator('.library-status').selectOption('');await select(page,{bootstrap:'bg-primary','open-props':'--gradient-7',animate:'animate__fadeInUp'}[lib.name]);}
+   const unsupported=lib.entries.find(e=>e.status==='unsupported');if(unsupported){await page.locator('.library-status').selectOption('unsupported');await page.locator('.library-items').selectOption(unsupported.id);assert(await page.locator('.style-library-catalog .example-module').isHidden());await page.locator('.library-status').selectOption('');await select(page,{bootstrap:'bg-primary','open-props':'--gradient-7',animate:'animate__fadeInUp',effects:'fx-bevel-button'}[lib.name]);}
    await page.locator('.library-filter').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,`${lib.name}-${locale}.png`)});
    await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.setViewportSize({width:1440,height:1000});
    checks.push({library:lib.name,locale,UI:'selection, source, controls, exact static restore, unsupported reasons and mobile fit'});

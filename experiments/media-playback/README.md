@@ -68,7 +68,7 @@ python scripts/test-media-vscode.py --controls --file examples/media/manual.lay 
 node scripts/test-media-host.cjs
 python scripts/test-animation-export.py --binary target/debug/laymesh
 python scripts/build-api-reference.py
-python scripts/check-feature-docs.py
+python scripts/check-docs.py --validate-examples --binary target/debug/laymesh
 python scripts/build-docs-media.py --binary target/debug/laymesh --jobs 4
 python scripts/build-docs-media.py --check
 python scripts/build-docs.py
