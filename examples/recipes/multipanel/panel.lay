@@ -1,0 +1,20 @@
+# Return a new mutable plot for each cell. All four data rectangles match.
+export function response(x, y, colour) {
+  style = plot_style(font_family="DejaVu Sans", font_size=8 pt,
+                     tick_font_size=7 pt, label_font_size=8 pt)
+  panel = plot(size=(80 mm, 56 mm),
+               plot_area=box(offset=(14 mm, 6 mm), size=(62 mm, 35 mm)),
+               x=axis(label="Time (min)", range=(0, 20), ticks=[0, 5, 10, 15, 20]),
+               y=axis(label="Fraction", range=(0, 1), ticks=[0, 0.5, 1]),
+               style=style)
+  panel.line(x=x, y=y, color=colour, line_width=1 pt)
+  panel.scatter(x=x, y=y, color=colour, marker_size=3 pt)
+  return panel
+}
+
+# Place a panel label relative to the data origin, including after reflow.
+export function label(page, chart, content) {
+  return page.add(text(content, font_family="DejaVu Sans", font_size=9 pt,
+                font_weight="bold", color="#162d42"),
+           target=chart.plot_top_left, offset=(0 mm, -6 mm))
+}

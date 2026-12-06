@@ -1,0 +1,24 @@
+import { response, label } from "./panel.lay"
+
+# Four illustrative time series, prepared at a double-column width.
+page = canvas(name="Fraction versus holding time", size=(178 mm, 122 mm), background="#ffffff")
+data = table(src="fraction.csv")
+t = data["minute"]
+blue = "#0072B2"
+orange = "#B74D00"
+
+# Gaps are measured between data rectangles on the finished page.
+dx = 25 mm
+dy = 23 mm
+a = page.add(response(t, data["A"], blue), anchor=plot_top_left, offset=(18 mm, 11 mm))
+b = page.add(response(t, data["B"], orange), anchor=plot_top_left,
+             target=a.plot_top_right, offset=(dx, 0 mm))
+c = page.add(response(t, data["C"], blue), anchor=plot_top_left,
+             target=a.plot_bottom_left, offset=(0 mm, dy))
+d = page.add(response(t, data["D"], orange), anchor=plot_top_left,
+             target=c.plot_top_right, offset=(dx, 0 mm))
+
+placed_label = label(page, a, "(a)  Condition A")
+placed_label = label(page, b, "(b)  Condition B")
+placed_label = label(page, c, "(c)  Condition C")
+placed_label = label(page, d, "(d)  Condition D")

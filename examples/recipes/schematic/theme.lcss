@@ -1,0 +1,7 @@
+canvas {
+  font-family: "DejaVu Sans", "Noto Sans CJK SC";
+  color: #19334a;
+}
+.state { fill: #e2f1f7; border-color: #266586; border-width: 0.7pt; }
+.sink { fill: #fbede4; border-color: #a44c22; border-width: 0.7pt; }
+.caption { font-size: 8pt; }

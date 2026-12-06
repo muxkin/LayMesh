@@ -1,0 +1,9 @@
+page = canvas(name="Question", size=(160 mm, 90 mm), background="#17364a",
+              font_family="DejaVu Sans")
+stripe = page.add(rect(size=(1.4 mm, 46 mm), fill="#72d8bd"), offset=(12 mm, 20 mm))
+heading = page.add(text("How wide is the interface?", font_size=19 pt, color="#ffffff"),
+                   target=stripe.top_right, offset=(6 mm, 7 mm))
+page.add(text("Reading a concentration profile", font_size=12 pt, color="#bde8e4"),
+         target=heading.bottom_left, offset=(0 mm, 3 mm))
+page.add(text("Illustrative data  /  Group meeting", font_size=8 pt, color="#ffffff"),
+         target=stripe.bottom_left, offset=(0 mm, 8 mm))

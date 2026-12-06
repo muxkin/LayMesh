@@ -1,0 +1,80 @@
+# 显微图拼版与局部放大
+
+在同一张图上配对展示完整视场和局部细节。左图白框与右图使用同一组裁剪参数，标尺按各自覆盖的原图像素数计算。
+
+<!-- example:examples/recipes/microscopy/figure.lay -->
+
+```lay
+# Synthetic image. The teaching calibration is 0.25 µm per source pixel.
+page = canvas(name="Field and detail", size=(170 mm, 73 mm), background="#ffffff",
+              font_family="DejaVu Sans", font_size=9 pt)
+photo = image(src="phantom.webp")
+source_px = 480
+um_per_px = 0.25
+field_w = 84 mm
+detail_w = 63 mm
+fraction = 0.5
+roi_x = 0.25
+roi_y = 0.25
+
+field = page.add(photo, size=(field_w, auto), offset=(5 mm, 10 mm))
+page.add(text("(a)  Synthetic field"), target=field.top_left, offset=(0 mm, -7 mm))
+# Both axes use the same crop fraction so the aspect ratio stays 3:2.
+roi = page.add(rect(size=(field_w*fraction, field_w*2/3*fraction), fill="none",
+                    border_color="#ffffff", border_width=0.7 pt),
+               target=field.top_left, offset=(field_w*roi_x, field_w*2/3*roi_y))
+detail = page.add(image(src="phantom.webp",
+                        effects=[shadow(offset=(0.8 mm, 1.0 mm), blur=1 mm, opacity=0.3)]),
+                  crop=box(offset=(roi_x, roi_y), size=(fraction, fraction)),
+                  size=(detail_w, auto), target=field.middle_right,
+                  anchor=middle_left, offset=(12 mm, 0 mm))
+page.add(text("(b)  Detail"), target=detail.top_left, offset=(0 mm, -7 mm))
+
+function scale_bar(frame, width, pixels, microns, caption) {
+  length = width * microns / (pixels * um_per_px)
+  strip = page.add(rect(size=(length + 3 mm, 7 mm), fill="#222222"),
+                   anchor=bottom_left, target=frame.bottom_left, offset=(2 mm, -2 mm))
+  bar = page.add(rect(size=(length, 0.65 mm), fill="#ffffff"),
+                 anchor=bottom_left, target=strip.bottom_left, offset=(1.5 mm, -1 mm))
+  return page.add(text(caption, font_size=7 pt, color="#ffffff"),
+           anchor=bottom_left, target=bar.top_left, offset=(0 mm, -0.6 mm))
+}
+field_bar = scale_bar(field, field_w, source_px, 20, "20 µm")
+detail_bar = scale_bar(detail, detail_w, source_px*fraction, 10, "10 µm")
+```
+
+![figure.lay 渲染结果](../../site/media/recipes-microscopy-figure-960.webp)
+
+源码 · [figure.lay](../../examples/recipes/microscopy/figure.lay) · 依赖 · [phantom.webp](../../examples/recipes/microscopy/phantom.webp)
+
+<!-- /example -->
+
+## 从源图像素校准标尺
+
+本例使用可复现的合成晶粒图，大小为 480 × 320 px，教学设定为 0.25 µm/px。实际显微图需要使用仪器元数据或同一倍率的校准结果。替换原图时，一起更新像素宽度、长宽比和像素间距。
+
+最终标尺的排版宽度 = 照片的排版宽度 × 标尺代表的实际长度 ÷ 视场的实际宽度。可从本例的两个尺度核对：
+
+| 视图 | 视场宽度 | 图片排版宽度 | 标尺实际长度 | 标尺排版宽度 |
+| --- | --- | --- | --- | --- |
+| 完整视场 | 480 × 0.25 = 120 µm | 84 mm | 20 µm | 14 mm |
+| 局部放大 | 240 × 0.25 = 60 µm | 63 mm | 10 µm | 10.5 mm |
+
+## 定位白框与局部图
+
+`roi_x` 和 `roi_y` 给出裁剪起点在原图中的归一化坐标。本例从 (0.25, 0.25) 起，水平和垂直各取一半，得到中心的 240 × 160 px。白框将这组比例乘以左图的排版尺寸。局部图用同一组比例调用 `crop`，保持 3:2 宽高比。
+
+移动起点时确保「起点 + 裁剪比例」在两个方向上都不超过 1。若重新采样了原始图像，先重新计算每个像素的物理长度。仅调整导出 DPI 会改变输出像素总数，印刷标尺的毫米长度保持固定。
+
+## 矢量叠加和导出
+
+标尺线是毫米尺寸的矩形，文字和取景框也由 LayMesh 单独绘制。浅色阴影只应用于右侧细节图。读者可以辨认标注层，并从源文件取回未加标记的照片。
+
+从仓库根目录导出 PDF，再放大检查取景区中的晶界是否和右图对应。合成图的[生成脚本](../../examples/recipes/microscopy/phantom.py)固定随机种子，可以重新生成同一个素材。
+
+```sh
+laymesh validate examples/recipes/microscopy/figure.lay
+laymesh render examples/recipes/microscopy/figure.lay -o micrograph.pdf
+```
+
+[图像裁剪](images.zh-CN.md) · [图像接口](interface-reference.zh-CN.md#image)

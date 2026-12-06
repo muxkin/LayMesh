@@ -1,0 +1,24 @@
+# One-dimensional diffusion between two reservoirs at fixed concentrations.
+page = canvas(name="Diffusive flux", size=(152 mm, 66 mm), background="#ffffff",
+              stylesheet="theme.lcss")
+width = 43 mm
+height = 19 mm
+gap = 43 mm
+
+high = page.add(rect(size=(width, height), class="state"), offset=(11 mm, 13 mm))
+low = page.add(rect(size=(width, height), class="sink"),
+               target=high.top_right, offset=(gap, 0 mm))
+page.add(text("High concentration", font_size=10 pt), anchor=center, target=high.center)
+page.add(text("Low concentration", font_size=10 pt), anchor=center, target=low.center)
+
+# A single material takes its endpoints from the placed rectangles.
+flux = line(line_color="#264c60", line_width=1 pt,
+            end_head=head(shape=triangle, size=(3 mm, 2 mm)))
+connector = page.add(flux, start=high.middle_right, end=low.middle_left,
+                     start_offset=(2 mm, 0 mm), end_offset=(-2 mm, 0 mm))
+page.add(text("Net flux", class="caption"), anchor=bottom_center,
+         target=connector.center, offset=(0 mm, -2 mm))
+equation = page.add(formula(source=r"J_x=-D\frac{\partial c}{\partial x}", font_size=16 pt),
+                    anchor=center, target=page.center, offset=(0 mm, 12 mm))
+page.add(text("Coordinate x increases from left to right.", class="caption"),
+         anchor=top_center, target=equation.bottom_center, offset=(0 mm, 2 mm))

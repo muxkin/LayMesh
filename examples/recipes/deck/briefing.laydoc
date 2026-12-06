@@ -1,0 +1,4 @@
+# Keep page IDs fixed when changing their order in the talk.
+deck = document(name="Reading a diffusion profile")
+deck.add(page(src="question.lay", id="question", name="Question"))
+deck.add(page(src="profile.lay", id="profile", name="Concentration profile"))
