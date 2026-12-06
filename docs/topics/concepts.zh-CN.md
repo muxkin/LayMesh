@@ -53,6 +53,12 @@ page.add(title, anchor=center, target=left.center)
 
 [完整参数与规则](../language-reference.zh-CN.md)
 
+## 修改尺寸时观察两个锚点
+
+在卡片示例中，把 `card` 的宽度从 60 mm 改成 70 mm，重新运行。左卡左边缘仍距页面左边 12 mm，右卡的起点随 `left.top_right` 向右移动 10 mm；两张卡片之间保持 8 mm 间距。标题以自身中心对齐 `left.center`，因此只右移 5 mm。页面的 160 × 100 mm 物理尺寸保持原值。
+
+要让标题跟随另一张卡片，可以保存第二次 `page.add(card, ...)` 返回的实例，并将标题的 `target` 改为该实例的 `.center`。两张卡片共用同一素材定义，每个返回值都指向一次具体放置。
+
 ## 限制与相关主题
 
 [安装与验证](install.zh-CN.md)

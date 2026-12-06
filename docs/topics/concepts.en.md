@@ -53,6 +53,12 @@ Material definitions are reusable; add creates placed instances. A canvas is a p
 
 [Complete parameters and rules](../language-reference.en.md)
 
+## Watch two anchors respond to a width change
+
+In the card example, change the width of `card` from 60 mm to 70 mm and run it. The left edge stays 12 mm from the page edge. The right card follows `left.top_right` by 10 mm and keeps its 8 mm gap. The title is centered on `left.center`, so it moves only 5 mm. The page still measures 160 × 100 mm.
+
+To attach the title to the other card, save the instance returned by the second `page.add(card, ...)` and use its `.center` as the title's `target`. Both cards share one material definition. Each returned instance identifies a particular placement.
+
 ## Limits and related topics
 
 [Installation and validation](install.en.md)

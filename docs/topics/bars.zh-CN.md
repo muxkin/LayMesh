@@ -77,6 +77,12 @@ page.add(legend(layers=[bar,hist,ecdf,box,violin],columns=5,gap=3 mm,background=
 
 [完整参数与规则](plot-reference.zh-CN.md)
 
+## 正负值与堆叠的读法
+
+组合示例左图用位置 1、2、3、4 表示 A 至 D。将 A 的基底高度 2 与叠加层高度 1 对照，可以看到第二层从纵坐标 2 延伸到 3。B 只有值为 −1 的底层，因此跨到零线以下。省略 B 的叠加层时，同时从第二组的 `positions`、`values` 与 `baseline` 中移除对应项，余下的三组数按位置一一配对。
+
+需要并列对照时，可以将每个类别的中心记作 `x`，把两根柱放在 `x − 0.2` 和 `x + 0.2`，各用 `data_width=0.35`。横轴主刻度仍放在 `x`。这样两柱之间留出 0.05 个数据单位；调整绘图区的物理宽度时，柱间距和柱宽都会随横轴比例改变。
+
 ## 限制与相关主题
 
 [折线与散点](line-scatter.zh-CN.md) · [误差棒与填充带](line-scatter.zh-CN.md#uncertainty) · [热图与等高线](heatmaps.zh-CN.md) · [多轴与断轴](multi-axes.zh-CN.md)

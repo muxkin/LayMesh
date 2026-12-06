@@ -41,4 +41,10 @@ Every class, variable and keyframe retains upstream declarations and support sta
 
 Catalog recipes give `rect` a low-specificity color and border so corners, opacity and motion are visible. Class declarations and variable consumers still cascade normally.
 
+## Tune a shadow and extract the rule
+
+Search for `shadow`, select the class and inspect its preview. Expand the tuning controls, set `box-shadow-blur` to `2mm` and apply it. The source shows the override. Compare the direction and color of the original shadow before using the same declaration on a panel. This lets you see the effect of changing one shadow field independently.
+
+Keep the canvas `layout_dpi` fixed while choosing a value in physical units. Then vary layout DPI and observe how the library's CSS pixel dimensions and your millimeter override respond to the change.
+
 <!-- style-catalog:bootstrap -->

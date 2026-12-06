@@ -81,6 +81,12 @@ Data coordinates, data-rectangle anchors and physical offsets can be combined di
 
 [Editable source](../../examples/plot/annotations.lay) · [SVG](../../examples/plot/annotations.svg) · [PDF](../../examples/plot/annotations.pdf). The example fixes an **88 × 55 mm** data area with its top-left at **(26, 20) mm** on the page. The peak arrow, threshold label and title are separate placements.
 
+## Keep a peak label attached to a measurement
+
+The small example targets `chart.data(x=2,y=3)`. The bottom center of the label meets that position and then moves up by 2 mm in page coordinates. Changing the axis range remaps the data position while preserving the physical gap.
+
+When replacing observations, take the annotation's x and y values from the same measurement row as the plotted point. Changing the scatter array alone does not search for a new maximum. If the panel includes a second y axis, select the axis used by the measurement layer and check that the point falls inside its visible domain.
+
 ## Limits and related topics
 
 [Data input and missing values](data.en.md) · [Plot area and physical size](plot-area.en.md) · [Axes and ticks](axes.en.md) · [Labels and scientific notation](axes.en.md#labels) · [Legends and shared colorbars](legends.en.md)

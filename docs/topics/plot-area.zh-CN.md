@@ -89,6 +89,12 @@ plot_area 与 margins 互斥。内容不会自动扩大页面；放不下的图�
 
 [坐标轴与刻度](axes.zh-CN.md)、[图例与共享色标](legends.zh-CN.md)和[数据标注](annotations.zh-CN.md)分别说明各自的装饰与定位规则。
 
+## 从导出的图中复核对齐
+
+读取 `laymesh inspect examples/plot/publication.lay --json` 的 `plots` 数组。每项的 `plot_area` 是该图框局部坐标里的数据矩形；要检查它在整页中的位置，还需要考虑同项的 `page_transform`。本例可先逐一对照矩形宽高 64 mm 与 45 mm，再检查两框左上角在页面中的纵坐标是否同为 26 mm。只比较外框宽高无法发现纵轴标题造成的左右错位。
+
+复制一组面板时，把两图的 `plot_area` 引用到同一个尺寸定义，并让章节标签跟随图的 `plot_top_left`。改变第二幅图的刻度文字后重新检查：字号和文字宽度可以变化，而两幅图对应的数据区宽度仍由该定义控制。
+
 ## 限制与相关主题
 
 [数据输入与缺失值](data.zh-CN.md) · [坐标轴与刻度](axes.zh-CN.md) · [标签与科学计数法](axes.zh-CN.md#labels) · [图例与共享色标](legends.zh-CN.md) · [数据锚点与标注](annotations.zh-CN.md)

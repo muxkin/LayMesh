@@ -77,6 +77,12 @@ Bar positions, width and baseline use data units. Group bars with explicit posit
 
 [Complete parameters and rules](plot-reference.en.md)
 
+## Read a signed stack
+
+In the left panel of the composition, positions 1 through 4 stand for A through D. A has base height 2 and an additional layer of height 1. Its upper layer therefore spans y = 2 to 3. B has a single value of −1 and extends below the zero line. To omit B from the upper layer, omit its entry from all three lists in that layer: `positions`, `values` and `baseline`. The remaining entries stay paired by position.
+
+For two bars side by side, place their centers at `x − 0.2` and `x + 0.2` around each category tick `x`. With `data_width=0.35`, the bars leave a gap of 0.05 data units. Resizing the data rectangle changes the physical width of both the bars and the gap through the horizontal axis mapping.
+
 ## Limits and related topics
 
 [Lines and scatter](line-scatter.en.md) · [Error bars and bands](line-scatter.en.md#uncertainty) · [Heatmaps and contours](heatmaps.en.md) · [Multiple axes and breaks](multi-axes.en.md)

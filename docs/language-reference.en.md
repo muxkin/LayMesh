@@ -158,7 +158,7 @@ The language supports assignment and reassignment, `if / else if / else`, `for .
 
 ![Actual imported-component render](../site/media/gallery-containers-module-import-1920.webp)
 
-<!-- example:examples/scripted.lay -->
+<!-- example:examples/scripted.lay static -->
 
 ```lay
 import { card } from "./components/card.lay"

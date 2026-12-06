@@ -81,6 +81,12 @@ page.add(text(content="Fixed data area, editable annotations", font_family="Deja
 
 [可编辑源码](../../examples/plot/annotations.lay) · [SVG](../../examples/plot/annotations.svg) · [PDF](../../examples/plot/annotations.pdf)。示例绘图区为 **88 × 55 mm**，左上角固定在页面 **(26, 20) mm**；峰值箭头、阈值文字和标题分别放置。
 
+## 将峰值标签与测量点一起移动
+
+最小示例中的标签使用 `chart.data(x=2,y=3)` 作为目标。它的底边中心对齐该位置，随后沿页面竖直方向上移 2 mm。坐标范围改变时，数据位置按新轴域重新映射，而这段间距仍为 2 mm。
+
+替换观测数组时，把标注的 x、y 值也从同一行测量记录读取。单独修改散点数组不会寻找新的最大值。若图中还显示另一纵轴，可从本页的命名轴和数据锚点写法查选定轴，并在定位前检查该点处于可见数据域。
+
 ## 限制与相关主题
 
 [数据输入与缺失值](data.zh-CN.md) · [绘图区与物理尺寸](plot-area.zh-CN.md) · [坐标轴与刻度](axes.zh-CN.md) · [标签与科学计数法](axes.zh-CN.md#labels) · [图例与共享色标](legends.zh-CN.md)

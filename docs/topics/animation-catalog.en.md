@@ -18,6 +18,12 @@ animate__fast/faster/slow/slower change duration; animate__delay-1s through dela
 
 Descriptions identify the motion family. Exact movement, origin, easing and duration follow the pinned upstream definition. Two- and three-dimensional effects act on LayMesh instances within the [compatibility boundary](animation-export.en.md).
 
+## Compare an entrance and an emphasis effect
+
+Select `animate__fadeInUp` and play it once. Watch the starting displacement and the object's final layout position. Switch to `animate__pulse` with the same canvas and object dimensions and watch the object scale and return to its original size. Each selection reuses the same preview, which makes the initial and final states easy to compare.
+
+To use an effect in a project, copy the effect and base classes from its source, then schedule the trigger in a step. Give the steps equal durations to compare motion paths. Keep the stylesheet durations when the goal is to preserve the authored timing.
+
 <!-- effects:start -->
 ## Emphasis
 

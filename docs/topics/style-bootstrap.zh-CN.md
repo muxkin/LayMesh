@@ -41,4 +41,10 @@ page.add(text("Bootstrap: classes",class="text-primary"),anchor=top_center,targe
 
 目录案例用低具体程度的 `rect` 底色与边框，让圆角、透明度和动画可见；类声明与变量属性照常级联。
 
+## 调整阴影并提取项目样式
+
+在目录中搜索 `shadow`，选择对应的类，先查看当前预览，再展开调参区。将 `box-shadow-blur` 设为 `2mm` 并应用，源码会显示这次覆盖。留意原来的阴影方向与颜色，再把同一声明用于实际面板。这个例子可以把“换整套阴影”与“只改一个字段”在图上区分开来。
+
+若最终图版采用物理尺寸，可先保持画布的 `layout_dpi` 固定，只改变一个样式值。再试调布局 DPI，观察库中以 px 声明的尺寸与自己用 mm 声明的覆盖项分别如何换算。
+
 <!-- style-catalog:bootstrap -->

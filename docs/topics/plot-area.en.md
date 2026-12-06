@@ -89,6 +89,12 @@ Both data areas in this example measure **64 × 45 mm**. Source explicitly place
 
 See [axes and ticks](axes.en.md), [legends and shared colorbars](legends.en.md), and [annotations](annotations.en.md) for their respective rules.
 
+## Verify alignment in the rendered figure
+
+Read the `plots` array from `laymesh inspect examples/plot/publication.lay --json`. Each `plot_area` gives the local data rectangle inside its own plot frame. Use the corresponding `page_transform` to locate that rectangle on the page. In this example, first check the two 64 × 45 mm rectangles and then check that both top edges land at page y = 26 mm. Comparing outer frame sizes alone misses shifts caused by different axis labels.
+
+When adapting a pair of panels, have both plots use one data-rectangle definition and attach the panel letters to each placed plot's `plot_top_left`. Change the tick text on one panel and inspect again. The labels can occupy different widths while the prescribed data rectangles retain their common width.
+
 ## Limits and related topics
 
 [Data input and missing values](data.en.md) · [Axes and ticks](axes.en.md) · [Labels and scientific notation](axes.en.md#labels) · [Legends and shared colorbars](legends.en.md) · [Data anchors and annotations](annotations.en.md)

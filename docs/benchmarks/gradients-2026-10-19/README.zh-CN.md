@@ -2,7 +2,7 @@
 
 本次补齐统一渐变／色标／背景层模型、CSS 与 DSL 接口、原生和 CanvasKit 绘制、显示列表 v2、增量更新与局部导出兜底。原始 Open Props 30 组配方在默认 OKLab 和显式 sRGB 下均直接使用，一组一个 LayMesh 对象；未改写库 CSS。旧 `video/OpenProps-选题验证/v001/` 保留。本报告记录 0.7.1 工作区上的实现阶段验证；功能随后纳入 0.7.2，发行验收见 [0.7.2 更新说明](https://github.com/muxkin/LayMesh/releases/tag/v0.7.2)。原始构建哈希和测量记录保留，不改写历史测试版本。
 
-[交互对照画廊](gallery.html) · [全部像素指标](verification.json) · [可编辑 30 组示例](../../../examples/libraries/open-props-gradients.lay) · [组合与艺术文字示例](../../../examples/manual/gradient-composition.lay) · [中文手册](../../topics/gradients.zh-CN.md) · [English guide](../../topics/gradients.en.md)
+[交互对照画廊](gallery.html) · [全部像素指标](verification.json) · [可编辑 30 组示例](../../../examples/libraries/open-props-gradients.lay) · [组合与艺术文字示例](../../../examples/manual/gradient-composition.lay) · [中文手册](../../topics/fills.zh-CN.md#gradients) · [English guide](../../topics/fills.en.md#gradients)
 
 ![原始 30 组配方](open-props.png)
 
