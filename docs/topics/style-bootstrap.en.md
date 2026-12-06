@@ -10,6 +10,16 @@ Bootstrap is an [open-source web UI framework](https://getbootstrap.com/docs/5.3
 
 <!-- source:examples/libraries/bootstrap.lay -->
 
+```lay
+page=canvas(size=(100mm,65mm),stylesheet="@laymesh/bootstrap.css",background="#f6f7fb")
+card=page.add(rect(size=(40mm,25mm),class="bg-primary rounded shadow"),anchor=center,target=page.center)
+page.add(text("Bootstrap: classes",class="text-primary"),anchor=top_center,target=card.bottom_center,offset=(0mm,8mm))
+```
+
+Source · [bootstrap.lay](../../examples/libraries/bootstrap.lay)
+
+<!-- /source -->
+
 `bg-primary` paints the background, `rounded` rounds corners and `shadow` adds a shadow. Background and text color classes target different parts of an object.
 
 ## Learn by function

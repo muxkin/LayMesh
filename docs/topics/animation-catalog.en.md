@@ -1,6 +1,8 @@
 # All 97 Animate.css effects
 
-[Animation manual](animation.en.md) · [First animation](animation-start.en.md)
+Switch among 97 effects in a shared preview and find classes by effect family.
+
+[Animation manual](animation.en.md) · [First animation](animation.en.md#animation-start)
 
 ## Choose and play an effect
 

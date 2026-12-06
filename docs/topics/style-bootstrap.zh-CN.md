@@ -10,6 +10,16 @@ Bootstrap 是[开源网页界面框架](https://getbootstrap.com/docs/5.3/)，�
 
 <!-- source:examples/libraries/bootstrap.lay -->
 
+```lay
+page=canvas(size=(100mm,65mm),stylesheet="@laymesh/bootstrap.css",background="#f6f7fb")
+card=page.add(rect(size=(40mm,25mm),class="bg-primary rounded shadow"),anchor=center,target=page.center)
+page.add(text("Bootstrap: classes",class="text-primary"),anchor=top_center,target=card.bottom_center,offset=(0mm,8mm))
+```
+
+源码 · [bootstrap.lay](../../examples/libraries/bootstrap.lay)
+
+<!-- /source -->
+
 `bg-primary` 设置背景，`rounded` 设置圆角，`shadow` 添加阴影。颜色类作用于背景或文字，要选择相应对象。
 
 ## 按功能逐步学习

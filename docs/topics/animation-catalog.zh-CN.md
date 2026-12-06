@@ -1,6 +1,8 @@
 # 97 个 Animate.css 效果
 
-[动画手册](animation.zh-CN.md) · [第一段动画](animation-start.zh-CN.md)
+在同一预览中切换 97 种动画，并按效果组查找类名。
+
+[动画手册](animation.zh-CN.md) · [第一段动画](animation.zh-CN.md#animation-start)
 
 ## 选择效果并实际播放
 
