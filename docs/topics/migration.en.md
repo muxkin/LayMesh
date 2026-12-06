@@ -23,3 +23,27 @@ Bare geometry now defaults to mm; bare typography and line widths default to pt.
 Rust/WASM replace the Node compilation/rendering entry points. Python `render`/`render_file`, CLI commands and font fallback order retain their calling conventions; embedded DSL follows the new semantics. Historical benchmarks retain their original version and measurement context.
 
 `arrow()` now creates a filled shape; use dedicated entries such as `arrow.arc()` for other templates. Migration rewrites only identifiable legacy calls with line-only arguments (`line_*`, `start_head/end_head`, or `start_cap/end_cap`) whose remaining arguments also belong to `line()`. It does not replace the function name globally. Old calls containing only shared geometry (`dx/dy` or `length/angle`) are ambiguous: change them manually to `line(...,end_head=head())` when a line arrow was intended. User-defined bindings retain the existing shadowing rules. See [shape arrows](arrows.en.md).
+
+<!-- example:examples/unified.lay -->
+
+```lay
+page = canvas(size=(150, 110), unit= mm, stylesheet="language/paper.lcss", background="#ffffff")
+# BEGIN DEMO
+score = 0.975
+page.add(text(f"Energy: $E=mc^2$ · fit $R^2={score:.3f}$", class="title"), offset=(8, 5))
+p = plot(size=(134, 72), plot_area=box(offset=(20, 8), size=(100, 48)),
+         x=axis(label="$t$ (s)", range=(0, 4)), y=axis(label="$E$ (eV)", range=(0, 5)))
+p.line(x=[0, 1, 2, 3, 4], y=[1, 2.2, 3.8, 2.6, 3.2], label="Experiment",
+       color="#0072b2", line_width=1, marker= circle)
+p.legend(position= top_left)
+chart = page.add(p, offset=(8, 20))
+page.add(text(r"Raw: $E=mc^2$", class="annotation"), offset=(8, 93))
+page.add(rect(size=(30, 8), fill=hatch(pattern= cross, color="#245447", spacing=2)), offset=(100, 94))
+# END DEMO
+```
+
+![unified.lay preview](../../site/media/unified-960.webp)
+
+Source · [unified.lay](../../examples/unified.lay) · Dependencies · [paper.lcss](../../examples/language/paper.lcss)
+
+<!-- /example -->
