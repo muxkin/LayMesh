@@ -134,7 +134,7 @@ def main():
     parser.add_argument("--worker")
     parser.add_argument("--native-worker")
     parser.add_argument("--repeats", type=int, default=3)
-    parser.add_argument("--output", type=Path, default=ROOT / "docs/benchmarks/native-plots.json")
+    parser.add_argument("--output", type=Path, default=ROOT / "target/benchmarks/native-plots.json")
     args = parser.parse_args()
     if args.native_worker:
         native_worker(args.native_worker); return

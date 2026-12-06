@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
 for key in ['html','original','binary','extension','fixture','output']:p.add_argument('--'+key,required=True,type=Path)
 p.add_argument('--phase',choices=['validation','timing'],required=True)
-p.add_argument('--baseline',type=Path,default=ROOT/'docs/benchmarks/semantic-preview-2026-10-15')
+p.add_argument('--baseline',type=Path,default=ROOT/'target/benchmarks/semantic-preview-2026-10-15')
 a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);logs=out/'logs';logs.mkdir(exist_ok=True);rows=[]
 def run(name,command):
  row={'name':name,'command':list(map(str,command)),'started':time.time(),'state':'running'};rows.append(row)
