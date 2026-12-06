@@ -102,7 +102,7 @@ page.add(card("B"), target=first.top_right, offset=(13 mm, 0 mm))
 
 | 参数 | 用途 | 默认或要求 |
 | --- | --- | --- |
-| `import` | 导入本地组件 | 路径相对导入文件 |
+| `from ... import ...` | 导入本地组件（推荐） | 路径相对导入文件；支持 `as` 别名与括号多行，兼容 `import { ... } from ...` |
 | `function` | 定义可复用函数 | 组件模块不创建入口画布 |
 
 ### 常见用法

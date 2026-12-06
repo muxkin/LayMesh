@@ -102,7 +102,7 @@ Imports are read-only; cycles and missing exports error. Modules do not create o
 
 | Parameter | Purpose | Default or requirement |
 | --- | --- | --- |
-| `import` | Import local components | Path relative to importing file |
+| `from ... import ...` | Import local components (recommended) | Path relative to importing file; supports `as` aliases and parenthesized multi-line lists; JS-style `import { ... } from ...` remains supported |
 | `function` | Define reusable functions | Components do not create an entry canvas |
 
 ### Common usage
