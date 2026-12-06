@@ -1,84 +1,92 @@
 # LayMesh
 
-[Gradient comparison gallery](https://muxkin.github.io/LayMesh/gradient-gallery.html): 30 original recipes, actual exports and explained reference differences.
+**Draw publication-grade scientific figures with readable code and physical dimensions.** Compose native data plots, microscopy/photo panels, vector shapes, typography, LaTeX math, and audio/video in one editable project, then export to vector PDF/SVG, high-DPI rasters, editable PPTX, offline HTML decks, or video.
 
-**Create scientific figures and precise physical layouts from readable code.** Combine native plots, images, vector shapes, text and formulas in an editable project, then export static figures or multipage presentations.
-
-[Documentation](https://muxkin.github.io/LayMesh/en/) · [Video tutorial (Bilibili)](https://www.bilibili.com/video/BV1gpHn6eE4V) · [中文](README.md) · [Examples](docs/sections/examples.en.md)
+[Online Docs](https://muxkin.github.io/LayMesh/en/) · [Quickstart](docs/topics/install.en.md) · [Language reference](docs/language-reference.en.md) · [中文](README.md)
 
 ![LayMesh showcase](site/media/showcase-1920.webp)
 
-[Showcase source](examples/showcase.lay) · [Getting started](docs/sections/start.en.md)
+[View showcase source](examples/showcase.lay)
 
-## Install and preview your first figure
+<a id="quick-start"></a>
 
-Install the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=Hyacine.laymesh-language) or a [platform VSIX](https://github.com/muxkin/LayMesh/releases/latest). Platform packages include the native engine without Python, Rust or npm. For Remote SSH, choose the remote host's platform.
+## 1-Minute Quickstart
 
-Save this as figure.lay in a working folder and run **LayMesh: Open Preview**:
+Install the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=Hyacine.laymesh-language) (or download a platform VSIX from [Releases](https://github.com/muxkin/LayMesh/releases/latest); each package bundles the native Rust engine with no Python/Rust/npm required). Save the following as `figure.lay` and run **LayMesh: Open Preview**:
 
-~~~lay
-page = canvas(size=(120mm,90mm), background="#ffffff")
-p = plot(size=(110mm,80mm),
-         x=axis(label="Time (s)"), y=axis(label="Signal"))
-p.line(x=[0,1,2,3], y=[1,3,2,4], label="Experiment")
-p.legend(position="top_left")
-page.add(p, offset=(5mm,5mm))
-~~~
+```lay
+canvas(size=(120 mm, 90 mm), background="#ffffff")
 
-The current source build also supports `add(p, offset=(5mm,5mm))` and a standalone `canvas(...)` declaration. If you omit the declaration, the first `add(...)` creates a transparent 160 × 90 mm canvas with a layout DPI of 300.
+p = plot(
+    size=(110 mm, 80 mm),
+    frame=box,
+    x=axis(label="Time (s)", range=(0, 3)),
+    y=axis(label="Signal (a.u.)", range=(0, 5)),
+)
+p.line(x=[0, 1, 2, 3], y=[1, 3, 2, 4], marker=circle, color="#0072B2", label="Experiment")
+p.legend(position=top_left)
+add(p, offset=(5 mm, 5 mm))
+```
 
-Geometry defaults to mm, typography and strokes to pt. Explicit lengths accept mm/cm/in/inch/pt/px. Layout px uses canvas.layout_dpi; export DPI independently controls raster density. See [Units](docs/topics/units.en.md).
+You can also omit `canvas(...)` and call `add(...)` directly (auto-creating a transparent `160 × 90 mm`, 300 DPI canvas), or name it via `page = canvas(...)` + `page.add(...)`. Bare geometry values default to `mm`; font sizes and stroke widths default to `pt`. Export DPI is independent of `layout_dpi`.
 
-## CLI, Python and Notebook
+## CLI, Python & Jupyter
 
-Requires Python 3.10+. Platform wheels include the engine and formula fonts:
+Requires Python 3.10+; platform wheels bundle the native Rust engine and math fonts:
 
-~~~sh
+```sh
 python -m pip install laymesh
-python -m laymesh --version
 laymesh validate figure.lay
 laymesh render figure.lay -o figure.pdf
-laymesh render figure.lay -o figure.png
-~~~
+laymesh render figure.lay -o figure.png --dpi 300
+```
 
-~~~python
+```python
 from laymesh import render_file
-result = render_file("figure.lay", output="figure.pdf")
-~~~
 
-In Notebook, load %load_ext laymesh.ipython, then use %laymesh figure.lay or %%laymesh. NumPy/pandas bindings, Matplotlib Figure import and portable source/resource saving are supported. [Installation](docs/topics/install.en.md) · [Python API](docs/topics/python-reference.en.md) · [Notebook](docs/topics/notebook.en.md)
+render_file("figure.lay", output="figure.pdf")
+```
 
-## Learn and look up
+In Jupyter Notebook, run `%load_ext laymesh.ipython` to use `%laymesh` and `%%laymesh` with direct NumPy/pandas data binding and Matplotlib Figure import.
 
-| Task | Complete guide |
+<a id="what-you-can-make"></a>
+<a id="image-cropping"></a>
+<a id="anchors"></a>
+<a id="paths-and-fusion"></a>
+<a id="formulas-and-notebook-output"></a>
+<a id="native-scientific-plots"></a>
+<a id="current-scope"></a>
+
+## Documentation map
+
+| Section | Guides |
 | --- | --- |
-| Physical placement, anchors, groups and reuse | [First layout](docs/topics/first-layout.en.md) · [Layout and assets](docs/sections/layout.en.md) |
-| Lines, scatter, errors, statistics, heatmaps and polar plots | [First plot](docs/topics/first-plot.en.md) · [Scientific plotting](docs/sections/plotting.en.md) |
-| Themes, libraries, typography, gradients and shadows | [Style and animation libraries](docs/topics/style-libraries.en.md) · [Style manual](docs/topics/lcss.en.md) · [Style gallery](docs/gallery/styles.en.md) |
-| 97 effects, keyframes, timing and presentation | [Animation manual](docs/topics/animation.en.md) · [Effect catalog](docs/topics/animation-catalog.en.md) · [Complete projects](docs/topics/style-animation-examples.en.md) |
-| Video, page audio and continuous background music | [Video and audio](docs/topics/media.en.md) · [Runnable examples](examples/media/README.md) |
-| Sequence pages and export a complete PDF | [Documents](docs/topics/documents.en.md) |
-| Text, formulas and artistic effects | [Fonts](docs/topics/fonts.en.md) · [Formulas](docs/topics/formulas.en.md) · [Artistic text](docs/topics/art-effects.en.md) |
-| SVG/PDF, raster, editable PPTX and MP4/GIF | [Static exports](docs/topics/export.en.md) · [Animation exports](docs/topics/animation-export.en.md) |
+| First steps | [Installation](docs/topics/install.en.md) · [First layout](docs/topics/first-layout.en.md) · [First plot](docs/topics/first-plot.en.md) |
+| Layout and plots | [Placement and anchors](docs/topics/anchors.en.md) · [Plotting overview](docs/topics/plot-reference.en.md) · [Align data rectangles](docs/topics/plot-area.en.md) |
+| Figure recipes | [Multipanel figures](docs/topics/recipe-multipanel.en.md) · [Microscopy plates](docs/topics/recipe-microscopy.en.md) · [Schematics](docs/topics/recipe-schematic.en.md) · [Python data](docs/topics/recipe-python-data.en.md) · [Presentations](docs/topics/recipe-deck.en.md) |
+| Gallery | [All categories](docs/gallery/README.en.md) · [Scientific plots](docs/gallery/plots.en.md) · [Complete projects](docs/gallery/comprehensive.en.md) |
+| Interactive catalogs | [Style libraries](docs/topics/style-libraries.en.md) · [97 animations](docs/topics/animation-catalog.en.md) · [Object effects](docs/topics/art-effects.en.md) · [Gradient comparison gallery](https://muxkin.github.io/LayMesh/gradient-gallery.html) |
+| Reference | [Language](docs/language-reference.en.md) · [API and parameters](docs/topics/interface-reference.en.md) · [Export](docs/topics/export.en.md) · [Documentation index](docs/README.en.md) |
 
-.lay describes one page; .laydoc sequences multiple pages. Panels use explicit placement. PDF retains vector subjects with local raster blur effects. VS Code export asks for format/path only, defaults raster to 1200 DPI and TIFF to LZW, and puts other options in settings. Video export requires FFmpeg.
+## Coding agent skill
 
-Themes hold repeated appearance; .lay holds size, placement and data. Explicit parameters override styles. Current-source manuals include new offline libraries and diagnostics requiring a build with those changes. [Release notes](https://github.com/muxkin/LayMesh/releases) describe published packages.
+The [LayMesh skill](.agents/skills/laymesh/SKILL.md) includes complete figure templates, a diagnostic reference and an offline API lookup tool. For another project, copy the complete `.agents/skills/laymesh/` directory into that project's `.agents/skills/` for Codex, `.claude/skills/` for Claude Code, or `.cursor/skills/` for Cursor. Run the lookup from the copied directory:
 
-## Documentation and development
+```sh
+python scripts/lookup_api.py plot.bar
+```
 
-[Getting started](docs/sections/start.en.md) · [Language reference](docs/language-reference.en.md) · [API](docs/api-reference.en.md) · [Architecture](docs/architecture.en.md) · [Examples and recorded results](docs/examples-and-results.en.md)
+## Building from Source
 
-Source development requires **Rust 1.93.1**; build and release scripts require Python 3.11+. From the repository root:
+Requires **Rust 1.93.1** and Python 3.11+:
 
 ```sh
 cargo build --release --locked -p laymesh-cli
 python -m pip install -e './python'
-python -m laymesh render examples/basic.lay -o basic.pdf
 cargo test --workspace --locked
 python -m unittest discover -s python/tests -v
 ```
 
-For direct native use, invoke `target/release/laymesh` (`laymesh.exe` on Windows). The [release procedure](release/README.en.md) covers wheel builds, audits, isolated installation checks and PyPI Trusted Publishing. Build the [documentation site](site/README.en.md) with `python scripts/build-docs.py`; the GitHub Pages workflow publishes it.
+Docs verification and static site build: `python scripts/check-docs.py` and `python scripts/build-docs.py` (see [site/README.en.md](site/README.en.md)).
 
-LayMesh is [MIT licensed](LICENSE). Native dependencies, formula fonts and colormap data retain their own licenses; see [third-party notices](release/THIRD_PARTY_NOTICES.md).
+LayMesh is released under the [MIT License](LICENSE). Third-party dependency, font, and palette licenses are listed in [THIRD_PARTY_NOTICES.md](release/THIRD_PARTY_NOTICES.md).

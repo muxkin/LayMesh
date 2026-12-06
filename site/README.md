@@ -12,13 +12,14 @@ rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.129 --locked
 python scripts/build-docs.py
 python scripts/build-docs.py --check
+python scripts/check-doc-urls.py
 ```
 
 输出在 `site/dist/`。页面及资源使用相对链接，支持 `/LayMesh/` 项目子路径。部署构建由 Python 生成文档，读取随仓库维护的高清图片。
 
 ## 更新内容与图片
 
-[导航清单](navigation.json)定义一级领域、二级主题组和三级主题页。[示例清单](../scripts/site_support.py)复用双语画廊清单，关联完整源码与依赖。主题正文位于 `docs/topics/`，概览位于 `docs/sections/`。
+[导航清单](navigation.json)定义一级领域、二级主题组和三级主题页。[示例清单](../scripts/site_support.py)复用双语画廊清单，关联完整源码与依赖。主题正文位于 `docs/topics/`，构建器按导航中的标题与摘要生成 `docs/sections/` 概览页。
 
 ```sh
 cargo build --release --locked -p laymesh-cli
@@ -28,6 +29,7 @@ python scripts/build-docs-media.py
 python scripts/build-gallery.py --check
 python scripts/build-docs.py
 python scripts/build-docs.py --check
+python scripts/check-doc-urls.py
 ```
 
 `python scripts/build-docs-media.py` 从 .lay 重新渲染 3840 像素宽图片，并生成 960、1920、3840 宽的无损 WebP。Notebook 示例使用已保存的 `.lay` 和素材；如需更新原始 Python 配方生成的素材，先运行 `python scripts/build-notebook-gallery.py --write`。原始位图的细节受其源分辨率限制。
@@ -42,12 +44,16 @@ python scripts/build-docs.py --check
 
 ```sh
 python scripts/build-api-reference.py --check
-python scripts/build-topic-walkthroughs.py --check
+python scripts/build-docs-index.py --check
+python scripts/sync-doc-examples.py --check
+python scripts/sync-skill-api.py --check
 python scripts/build-style-animation-docs.py --check
-python scripts/check-feature-docs.py
-python scripts/check-gallery-docs.py
+python scripts/check-docs.py --validate-examples --binary target/release/laymesh
+python scripts/build-gallery-docs.py --check
+python scripts/build-library-docs.py --check
 python scripts/build-docs-media.py --check
 python scripts/build-docs.py --check
+python scripts/check-doc-urls.py
 node scripts/test-docs-manual.cjs SITE_URL OUTPUT_DIRECTORY
 ```
 
@@ -85,7 +91,8 @@ node scripts/test-docs-manual.cjs SITE_URL OUTPUT_DIRECTORY
 - Pull request：仅构建检查。
 - 手动运行：在 Actions 中选择 `docs-pages`，选择 `main` 后运行。
 
-工作流使用 Rust 1.93.1 与 Python 3.13，依次执行 `python scripts/build-docs.py`、`python scripts/build-docs.py --check`，然后上传 `site/dist/`。发布使用官方 Pages Actions 和 `github-pages` 环境；正在执行的部署不会被新部署取消。
+工作流使用 Rust 1.93.1 与 Python 3.13，依次执行 `python scripts/build-docs.py`、`python scripts/build-docs.py --check
+python scripts/check-doc-urls.py`，然后上传 `site/dist/`。发布使用官方 Pages Actions 和 `github-pages` 环境；正在执行的部署不会被新部署取消。
 
 在 **Actions → docs-pages** 查看构建与部署步骤，在 **Settings → Pages** 查看最终站点地址。项目站点以仓库名作为子路径，例如 `/LayMesh/`。本地检查通过不等于线上部署已经完成，首次启用后仍需核对运行结果。
 

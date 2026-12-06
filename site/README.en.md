@@ -12,13 +12,14 @@ rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.129 --locked
 python scripts/build-docs.py
 python scripts/build-docs.py --check
+python scripts/check-doc-urls.py
 ```
 
 Output lives in `site/dist/`. Relative page and asset links support a project prefix such as `/LayMesh/`. The Python build consumes checked-in high-resolution media; the published static site needs no Python runtime.
 
 ## Update content and media
 
-The [navigation manifest](navigation.json) defines areas, groups and topics. The [example registry](../scripts/site_support.py) reuses the bilingual gallery catalogs and connects complete source and dependencies. Topic Markdown lives in `docs/topics/`; overviews live in `docs/sections/`.
+The [navigation manifest](navigation.json) defines areas, groups and topics. The [example registry](../scripts/site_support.py) reuses the bilingual gallery catalogs and connects complete source and dependencies. Topic Markdown lives in `docs/topics/`; section URLs under `docs/sections/` are built from navigation titles and summaries.
 
 ```sh
 cargo build --release --locked -p laymesh-cli
@@ -28,6 +29,7 @@ python scripts/build-docs-media.py
 python scripts/build-gallery.py --check
 python scripts/build-docs.py
 python scripts/build-docs.py --check
+python scripts/check-doc-urls.py
 ```
 
 `python scripts/build-docs-media.py` rerenders .lay sources at 3840 pixels wide and produces lossless WebP at widths of 960, 1920 and 3840. Notebook examples use saved `.lay` source and assets; to regenerate assets from their Python recipes, first run `python scripts/build-notebook-gallery.py --write`. Original bitmaps remain limited by their source resolution.
@@ -42,12 +44,16 @@ Style and animation entry pages link to independently maintained chapters. api.j
 
 ```sh
 python scripts/build-api-reference.py --check
-python scripts/build-topic-walkthroughs.py --check
+python scripts/build-docs-index.py --check
+python scripts/sync-doc-examples.py --check
+python scripts/sync-skill-api.py --check
 python scripts/build-style-animation-docs.py --check
-python scripts/check-feature-docs.py
-python scripts/check-gallery-docs.py
+python scripts/check-docs.py --validate-examples --binary target/release/laymesh
+python scripts/build-gallery-docs.py --check
+python scripts/build-library-docs.py --check
 python scripts/build-docs-media.py --check
 python scripts/build-docs.py --check
+python scripts/check-doc-urls.py
 node scripts/test-docs-manual.cjs SITE_URL OUTPUT_DIRECTORY
 ```
 
@@ -85,7 +91,8 @@ In **Settings → Pages → Build and deployment → Source**, select **GitHub A
 - Pull request: build and check only.
 - Manual run: choose `docs-pages` in Actions and select `main`.
 
-The workflow uses Rust 1.93.1 and Python 3.13, runs `python scripts/build-docs.py` and `python scripts/build-docs.py --check`, then uploads `site/dist/`. Official Pages Actions deploy through the `github-pages` environment without cancelling an in-progress deployment.
+The workflow uses Rust 1.93.1 and Python 3.13, runs `python scripts/build-docs.py` and `python scripts/build-docs.py --check
+python scripts/check-doc-urls.py`, then uploads `site/dist/`. Official Pages Actions deploy through the `github-pages` environment without cancelling an in-progress deployment.
 
 Check **Actions → docs-pages** for build and deployment results, and **Settings → Pages** for the final URL. Project sites use the repository name as a prefix, such as `/LayMesh/`. Local verification does not establish that a live deployment has succeeded; verify the first workflow run after enabling Pages.
 

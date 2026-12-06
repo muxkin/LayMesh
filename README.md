@@ -1,84 +1,88 @@
 # LayMesh
 
-[渐变对照画廊](https://muxkin.github.io/LayMesh/gradient-gallery.html)：30 组原始配方与跨端输出，附参考差异说明。
+**用可读代码绘制科研图，按物理尺寸组织版面。** 一个可编辑项目即可组合原生数据图表、显微/实验照片、矢量图形、文字、LaTeX 公式与音视频，导出出版级矢量 PDF/SVG、高分辨率位图、可编辑 PPTX、离线 HTML 放映包或动画视频。
 
-**用可读代码绘制科研图，按物理尺寸组织版面。** 一个可编辑项目可以组合原生图表、图片、矢量图形、文字和公式，生成静态图件或多页演示。
-
-[在线文档](https://muxkin.github.io/LayMesh/) · [视频教程（Bilibili）](https://www.bilibili.com/video/BV1gpHn6eE4V) · [English](README.en.md) · [示例库](docs/sections/examples.zh-CN.md)
+[在线文档](https://muxkin.github.io/LayMesh/) · [快速上手](docs/topics/install.zh-CN.md) · [语言参考](docs/language-reference.zh-CN.md) · [视频教程（Bilibili）](https://www.bilibili.com/video/BV1gpHn6eE4V) · [English](README.en.md)
 
 ![LayMesh 综合展示](site/media/showcase-1920.webp)
 
-[展示图源码](examples/showcase.lay) · [开始使用](docs/sections/start.zh-CN.md)
+[查看展示图源码](examples/showcase.lay)
 
-## 安装与第一次预览
+<a id="三分钟上手"></a>
+<a id="english-quick-start"></a>
 
-推荐安装 [VS Code 扩展](https://marketplace.visualstudio.com/items?itemName=Hyacine.laymesh-language)，或下载[匹配平台的 VSIX](https://github.com/muxkin/LayMesh/releases/latest)。平台包内置原生引擎，无需另外安装 Python、Rust 或 npm；Remote SSH 选择远程宿主平台的包。
+## 1 分钟体验
 
-打开工作文件夹，把下面保存为 figure.lay，执行 **LayMesh：打开预览**：
+安装 [VS Code 扩展](https://marketplace.visualstudio.com/items?itemName=Hyacine.laymesh-language)（或从 [Releases](https://github.com/muxkin/LayMesh/releases/latest) 下载平台 VSIX，内置原生 Rust 引擎，无需 Python/Rust/npm），保存以下内容为 `figure.lay` 并运行 **LayMesh：打开预览**：
 
-~~~lay
-page = canvas(size=(120mm,90mm), background="#ffffff")
-p = plot(size=(110mm,80mm),
-         x=axis(label="Time (s)"), y=axis(label="Signal"))
-p.line(x=[0,1,2,3], y=[1,3,2,4], label="Experiment")
-p.legend(position="top_left")
-page.add(p, offset=(5mm,5mm))
-~~~
+```lay
+canvas(size=(120 mm, 90 mm), background="#ffffff")
 
-当前源码构建也支持直接写 `add(p, offset=(5mm,5mm))`。画布可以用独立的 `canvas(...)` 声明。省略画布声明时，第一次 `add(...)` 会创建 160 × 90 mm 的透明画布，布局 DPI 为 300。
+p = plot(
+    size=(110 mm, 80 mm),
+    frame=box,
+    x=axis(label="Time (s)", range=(0, 3)),
+    y=axis(label="Signal (a.u.)", range=(0, 5)),
+)
+p.line(x=[0, 1, 2, 3], y=[1, 3, 2, 4], marker=circle, color="#0072B2", label="Experiment")
+p.legend(position=top_left)
+add(p, offset=(5 mm, 5 mm))
+```
 
-尺寸和位置默认 mm，字号和线宽默认 pt。显式单位包括 mm/cm/in/inch/pt/px；布局 px 使用 canvas.layout_dpi，导出 DPI 独立控制栅格密度。详见[单位与尺寸](docs/topics/units.zh-CN.md)。
+也可以完全省略 `canvas(...)` 直接写 `add(...)`（自动创建 `160 × 90 mm`、300 DPI 透明画布），或用 `page = canvas(...)` + `page.add(...)`。几何尺寸默认 `mm`，字号和线宽默认 `pt`；导出 DPI 与布局 `layout_dpi` 相互独立。
 
-## CLI、Python 与 Notebook
+## CLI、Python 与 Jupyter
 
-需要 Python 3.10+，平台 wheel 内置引擎和公式字体：
+要求 Python 3.10+，平台 wheel 已内置原生 Rust 引擎和公式字体：
 
-~~~sh
+```sh
 python -m pip install laymesh
-python -m laymesh --version
 laymesh validate figure.lay
 laymesh render figure.lay -o figure.pdf
-laymesh render figure.lay -o figure.png
-~~~
+laymesh render figure.lay -o figure.png --dpi 300
+```
 
-~~~python
+```python
 from laymesh import render_file
-result = render_file("figure.lay", output="figure.pdf")
-~~~
 
-Notebook 先运行 %load_ext laymesh.ipython，再使用 %laymesh figure.lay 或 %%laymesh 编写版面。支持 NumPy/pandas 数据绑定、Matplotlib Figure 导入以及保存可独立复现的源码和资源。[安装与平台要求](docs/topics/install.zh-CN.md) · [Python API](docs/topics/python-reference.zh-CN.md) · [Notebook](docs/topics/notebook.zh-CN.md)
+render_file("figure.lay", output="figure.pdf")
+```
 
-## 学习与查询
+在 Jupyter Notebook 中运行 `%load_ext laymesh.ipython`，即可使用 `%laymesh` / `%%laymesh`，直接绑定 NumPy/pandas 数据或导入 Matplotlib Figure。
 
-| 任务 | 完整说明 |
+<a id="可以做什么"></a>
+<a id="第一版的边界"></a>
+
+## 文档导航
+
+| 分类 | 入口 |
 | --- | --- |
-| 尺寸、锚点、分组、复用 | [第一张版面](docs/topics/first-layout.zh-CN.md) · [布局与素材](docs/sections/layout.zh-CN.md) |
-| 折线、散点、误差、统计、热图、极坐标 | [第一张数据图](docs/topics/first-plot.zh-CN.md) · [科研绘图](docs/sections/plotting.zh-CN.md) |
-| 主题、样式库、字体、渐变和阴影 | [样式与动画库：导入、逐项案例、第三方 CSS](docs/topics/style-libraries.zh-CN.md) · [样式完整手册](docs/topics/lcss.zh-CN.md) · [样式图库](docs/gallery/styles.zh-CN.md) |
-| 97 个动画、关键帧、步骤与放映 | [动画完整手册](docs/topics/animation.zh-CN.md) · [效果目录](docs/topics/animation-catalog.zh-CN.md) · [综合案例](docs/topics/style-animation-examples.zh-CN.md) |
-| 视频、页面音轨和跨页背景音乐 | [视频与音频](docs/topics/media.zh-CN.md) · [可运行示例](examples/media/README.md) |
-| 编排独立页面和导出整本 PDF | [多页文档](docs/topics/documents.zh-CN.md) |
-| 文字、公式、艺术字与效果 | [字体](docs/topics/fonts.zh-CN.md) · [公式](docs/topics/formulas.zh-CN.md) · [艺术字](docs/topics/art-effects.zh-CN.md) |
-| SVG/PDF、图片、可编辑 PPTX、MP4/GIF | [静态导出](docs/topics/export.zh-CN.md) · [动画导出](docs/topics/animation-export.zh-CN.md) |
+| 开始使用 | [安装](docs/topics/install.zh-CN.md) · [第一张版面](docs/topics/first-layout.zh-CN.md) · [第一张数据图](docs/topics/first-plot.zh-CN.md) |
+| 版面与绘图 | [放置与锚点](docs/topics/anchors.zh-CN.md) · [绘图总览](docs/topics/plot-reference.zh-CN.md) · [对齐绘图区](docs/topics/plot-area.zh-CN.md) |
+| 图版配方 | [双栏多面板](docs/topics/recipe-multipanel.zh-CN.md) · [显微拼图](docs/topics/recipe-microscopy.zh-CN.md) · [机理图](docs/topics/recipe-schematic.zh-CN.md) · [Python 数据](docs/topics/recipe-python-data.zh-CN.md) · [多页报告](docs/topics/recipe-deck.zh-CN.md) |
+| 示例画廊 | [全部分类](docs/gallery/README.zh-CN.md) · [科研绘图](docs/gallery/plots.zh-CN.md) · [完整项目](docs/gallery/comprehensive.zh-CN.md) |
+| 交互目录 | [样式库](docs/topics/style-libraries.zh-CN.md) · [97 种动画](docs/topics/animation-catalog.zh-CN.md) · [对象效果](docs/topics/art-effects.zh-CN.md) · [渐变对照画廊](https://muxkin.github.io/LayMesh/gradient-gallery.html) |
+| 参考 | [语言语法](docs/language-reference.zh-CN.md) · [接口与参数](docs/topics/interface-reference.zh-CN.md) · [导出](docs/topics/export.zh-CN.md) · [文档总目录](docs/README.zh-CN.md) |
 
-.lay 描述独立页面，.laydoc 编排多页；多面板显式定位。PDF 保留主体矢量，模糊效果局部栅格化。VS Code 导出只选择格式与路径，图片默认 1200 DPI、TIFF 默认 LZW，其余参数在设置中调整。视频导出需要 FFmpeg。
+## 编程 Agent Skill
 
-主题保存重复外观，.lay 保存尺寸、定位和数据；显式参数优先于样式。当前源码手册包含最新离线样式库及诊断改动，使用这些功能需包含相应改动的引擎构建；已发布包以[发布说明](https://github.com/muxkin/LayMesh/releases)为准。
+[LayMesh Skill](.agents/skills/laymesh/SKILL.md) 提供完整图版模板、诊断参考和离线接口查询。用于其他项目时，将整个 `.agents/skills/laymesh/` 目录复制到目标项目的技能目录。Codex 使用 `.agents/skills/`，Claude Code 使用 `.claude/skills/`，Cursor 使用 `.cursor/skills/`。在复制后的 `laymesh/` 目录中查询接口：
 
-## 文档与开发
+```sh
+python scripts/lookup_api.py plot.bar
+```
 
-[入门](docs/sections/start.zh-CN.md) · [语言参考](docs/language-reference.zh-CN.md) · [API](docs/api-reference.zh-CN.md) · [架构](docs/architecture.zh-CN.md) · [示例与历史执行结果](docs/examples-and-results.zh-CN.md)
+## 从源码构建
 
-源码开发需要 **Rust 1.93.1**；构建与发布脚本需要 Python 3.11+。在仓库根目录运行：
+需要 **Rust 1.93.1** 与 Python 3.11+：
 
 ```sh
 cargo build --release --locked -p laymesh-cli
 python -m pip install -e './python'
-python -m laymesh render examples/basic.lay -o basic.pdf
 cargo test --workspace --locked
 python -m unittest discover -s python/tests -v
 ```
 
-无需 Python 时，可直接调用 `target/release/laymesh`（Windows 为 `laymesh.exe`）。[发布流程](release/README.zh-CN.md)包含 wheel 构建、包审计、隔离安装验证及 PyPI Trusted Publishing 配置。[文档站构建](site/README.md)使用 `python scripts/build-docs.py`，由 GitHub Pages 工作流发布。
+文档站与健康检查：`python scripts/check-docs.py` · `python scripts/build-docs.py`（详见 [site/README.md](site/README.md)）。
 
-LayMesh 使用 [MIT 许可证](LICENSE)。原生依赖、公式字体和配色数据保留各自许可，详见[第三方声明](release/THIRD_PARTY_NOTICES.md)。
+LayMesh 采用 [MIT 许可证](LICENSE)；原生依赖、字体和配色许可见 [第三方声明](release/THIRD_PARTY_NOTICES.md)。
