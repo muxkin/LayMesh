@@ -1,10 +1,28 @@
 # Installation and validation
 
+<!-- example:examples/hello.lay -->
+
+```lay
+page = canvas(size=(160 mm, 100 mm), background="#ffffff")
+
+card = rect(size=(60 mm, 30 mm),
+            fill="#e7f4fa", border_color="#28618a", border_width=0.4 mm)
+left = page.add(card, target=page.top_left, offset=(12 mm, 15 mm))
+page.add(card, target=left.top_right, offset=(8 mm, 0 mm))
+
+title = text(content="Hello LayMesh", font_size=14 pt, color="#203864")
+page.add(title, anchor=center, target=left.center)
+```
+
+![hello.lay preview](../../site/media/hello-960.webp)
+
+Source · [hello.lay](../../examples/hello.lay)
+
+<!-- /example -->
+
 ## VS Code installation (recommended)
 
 Install the [extension](https://marketplace.visualstudio.com/items?itemName=Hyacine.laymesh-language) or a [platform VSIX](https://github.com/muxkin/LayMesh/releases/latest). Open a working folder and .lay file, then run LayMesh: Open Preview. The native engine is bundled; Remote SSH packages match the remote host. No Python, Rust or npm is required.
-
-Current-source documentation includes recent changes; release notes describe published packages.
 
 ## Install a platform wheel
 
@@ -15,7 +33,7 @@ python -m pip install laymesh
 python -m laymesh --version
 ```
 
-Alternatively, follow the [release procedure](../../release/README.en.md) to build a wheel, then install that exact `.whl` file with `python -m pip install /path/to/laymesh-<version>-<tags>.whl`. Use the wheel matching your OS, architecture and Linux glibc version. Repository examples are available separately in the [gallery](../sections/examples.en.md); they are not installed by pip.
+Alternatively, follow the [release procedure](../../release/README.en.md) to build a wheel, then install that exact `.whl` file with `python -m pip install /path/to/laymesh-<version>-<tags>.whl`. Use the wheel matching your OS, architecture and Linux glibc version. Repository examples are available separately in the [gallery](../gallery/README.en.md); they are not installed by pip.
 
 A single installation provides the CLI, native plots, Python API, Jupyter magics, NumPy/pandas data bindings and Matplotlib Figure import. NumPy, pandas, Matplotlib and IPython are default dependencies.
 

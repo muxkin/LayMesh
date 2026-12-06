@@ -2,6 +2,27 @@
 
 网页和 VS Code 通过共享语言分析层理解 `.lay` 与 `.lcss`。分析不执行用户代码，也不加载字体、公式或渲染引擎。
 
+<!-- example:examples/plot/first-plot.lay -->
+
+```lay
+page = canvas(size=(120 mm, 90 mm), background="#ffffff")
+d = table(src="first-plot.csv")
+s = plot_style(font_family="DejaVu Sans", font_size=8 pt)
+p = plot(size=(110 mm, 80 mm), plot_area=box(offset=(20 mm, 10 mm), size=(80 mm, 55 mm)),
+         x=axis(label="Time (s)", range=(0, 4)),
+         y=axis(label="Signal", range=(0, 5)), style=s)
+p.line(x=d["time"], y=d["signal"], marker= circle, color="#0072B2", label="Experiment")
+p.errorbar(x=d["time"], y=d["signal"], yerr=d["error"], color="#0072B2")
+p.legend(position= top_left)
+chart = page.add(p, offset=(5 mm, 5 mm))
+```
+
+![first-plot.lay 渲染结果](../../site/media/plot-first-plot-960.webp)
+
+源码 · [first-plot.lay](../../examples/plot/first-plot.lay) · 依赖 · [first-plot.csv](../../examples/plot/first-plot.csv)
+
+<!-- /example -->
+
 ## 网页工作区
 
 教程默认显示完整源码，可直接编辑。`Ctrl+Space` 请求函数、方法、参数、预定义变量、单位、类名和部件选择器补全；悬停参数查看含义、单位及默认值；`Ctrl+Shift+Space` 查看调用签名，`F12` 跳转到定义。旧参数诊断提供改名修复。`.lcss` 与模块、CSV、JSON 在文件标签间切换，共同影响预览。
@@ -15,7 +36,6 @@
 输入时保留候选列表及所选项详情，无论候选是一条还是多条。完整调用提示只在按 `Ctrl+Shift+Space` 时显示；悬停函数或参数名也可查看说明，普通输入或移动光标不会自动弹出完整调用提示。调用提示依次显示方法用途与返回结果、高亮当前参数的签名，以及该参数的含义、类型、单位、默认值和示例。长签名可点击展开。候选详情和悬停说明正确显示 Markdown；小屏把候选说明放到列表下方。
 
 通过[库作者文档注释](library-docs.zh-CN.md)，可为自己的函数、参数及导出变量提供同样的帮助。
-
 
 ## CSS 依赖与内置库定义
 
@@ -111,17 +131,11 @@ VS Code 和网页在静态颜色旁显示可编辑色块。支持 HEX、RGB、HS
 
 VS Code 的“LayMesh: 编辑颜色”命令继续打开原有多色空间面板：点击应用写回一次，取消或关闭保持源码。网页的关闭提交行为不改变 VS Code 的交互。
 
-## workflow
-
-本流程的完整源码与可执行验证文件列在[功能覆盖清单](feature-map.zh-CN.md)。组合使用时请遵循本页的输入条件与限制。
-
 ## 参数值提示与流畅本地预览
 
 `anchor=` 补全九点名称和 `self.`；旧 start/end 用于线端点，plot_* 用于图表。具名与位置参数中的选项默认插入无引号变量，引号内补全保留字符串。悬停 `round` 只显示 `round: string = "round"`；悬停 `start_cap` 解释 butt/round/square 及继承 line_cap 的默认行为。用户变量仍可作为表达式候选。
 
 网页在输入事件中完成必要的本地颜色计算，只按动画帧合并整套界面的 DOM 提交。隐藏颜色空间按需计算，透明度修改复用已有颜色结果；RGB 和 HSV 滑条使用分段 sRGB 渐变，OKLCH 渐变保留色域映射精度。拖动期间控件身份与焦点保持稳定，渐变无需等待停顿。关闭时经 Rust 校验和格式化执行一次可撤销替换，非法输入与并发文档编辑均不会覆盖源码。
-
-
 
 ## CSS 依赖与内置库定义
 

@@ -2,6 +2,27 @@
 
 The website and VS Code share a language-analysis layer for `.lay` and `.lcss`. Analysis executes no user code and loads no fonts, formula engine or renderer.
 
+<!-- example:examples/plot/first-plot.lay -->
+
+```lay
+page = canvas(size=(120 mm, 90 mm), background="#ffffff")
+d = table(src="first-plot.csv")
+s = plot_style(font_family="DejaVu Sans", font_size=8 pt)
+p = plot(size=(110 mm, 80 mm), plot_area=box(offset=(20 mm, 10 mm), size=(80 mm, 55 mm)),
+         x=axis(label="Time (s)", range=(0, 4)),
+         y=axis(label="Signal", range=(0, 5)), style=s)
+p.line(x=d["time"], y=d["signal"], marker= circle, color="#0072B2", label="Experiment")
+p.errorbar(x=d["time"], y=d["signal"], yerr=d["error"], color="#0072B2")
+p.legend(position= top_left)
+chart = page.add(p, offset=(5 mm, 5 mm))
+```
+
+![first-plot.lay preview](../../site/media/plot-first-plot-960.webp)
+
+Source · [first-plot.lay](../../examples/plot/first-plot.lay) · Dependencies · [first-plot.csv](../../examples/plot/first-plot.csv)
+
+<!-- /example -->
+
 ## Website workspace
 
 Tutorials display full source immediately, ready to edit. `Ctrl+Space` requests function, method, parameter, predefined variable, unit, class and part completion. Hover over parameters for meanings, units and defaults. `Ctrl+Shift+Space` displays a call signature; `F12` goes to a definition. Renamed-parameter diagnostics offer quick fixes. `.lcss`, modules, CSV and JSON have file tabs and jointly affect preview.
@@ -15,7 +36,6 @@ Use **Tab to accept the selected completion** and **Enter to insert a newline**.
 The candidate list and selected item's details stay available while typing, whether there are many matches or one. Full call help appears only on `Ctrl+Shift+Space`; hovering over a function or parameter also shows documentation. Ordinary typing and cursor movement do not open full call help. Call help shows the method purpose and return value, a signature with the current parameter highlighted, and that parameter's meaning, type, units, default and example. Long signatures expand on click. Candidate details and hover help render Markdown; on small screens candidate documentation appears below the list.
 
 [Library documentation comments](library-docs.en.md) supply the same help for your functions, parameters and exported variables.
-
 
 ## CSS dependencies and bundled definitions
 
@@ -111,17 +131,11 @@ Click outside or press Esc to commit the last input and close. Moving the source
 
 VS Code's “LayMesh: Edit Color” command keeps its existing panel: Apply writes once; Cancel or Close keeps source unchanged. The web close-to-commit behavior does not change VS Code interaction.
 
-## workflow
-
-Complete sources and executable verification fixtures for this workflow are listed in the [feature coverage map](feature-map.en.md). Follow this page’s input conditions and limits when composing features.
-
 ## Parameter values and smooth local preview
 
 Completion after `anchor=` suggests nine bounds names and `self.`; legacy start/end apply to line endpoints and plot_* names to charts. Named and positional option values insert bare variables; completion inside quotes preserves the string. Hover `round` shows only `round: string = "round"`. Hover `start_cap` explains butt/round/square and the inherited line_cap default. User variables remain expression candidates.
 
 The web computes necessary colors locally during input events and coalesces complete DOM commits by animation frame. Hidden spaces are evaluated on demand and alpha changes reuse chromatic results. RGB and HSV tracks use piecewise sRGB gradients; OKLCH tracks retain gamut-mapping precision. Inputs keep their identity and focus during dragging, and gradients do not wait for a pause. Closing validates/formats through Rust and makes one undoable replacement; invalid drafts and concurrent document edits cannot overwrite source.
-
-
 
 ## CSS dependencies and bundled definitions
 

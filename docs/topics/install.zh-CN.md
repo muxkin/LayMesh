@@ -1,10 +1,28 @@
 # 安装与验证
 
+<!-- example:examples/hello.lay -->
+
+```lay
+page = canvas(size=(160 mm, 100 mm), background="#ffffff")
+
+card = rect(size=(60 mm, 30 mm),
+            fill="#e7f4fa", border_color="#28618a", border_width=0.4 mm)
+left = page.add(card, target=page.top_left, offset=(12 mm, 15 mm))
+page.add(card, target=left.top_right, offset=(8 mm, 0 mm))
+
+title = text(content="Hello LayMesh", font_size=14 pt, color="#203864")
+page.add(title, anchor=center, target=left.center)
+```
+
+![hello.lay 渲染结果](../../site/media/hello-960.webp)
+
+源码 · [hello.lay](../../examples/hello.lay)
+
+<!-- /example -->
+
 ## VS Code 安装（推荐）
 
 安装 [LayMesh 扩展](https://marketplace.visualstudio.com/items?itemName=Hyacine.laymesh-language)或[平台 VSIX](https://github.com/muxkin/LayMesh/releases/latest)，打开工作文件夹和 .lay 文件，执行“LayMesh：打开预览”。平台包内置原生引擎；Remote SSH 选择远程宿主平台。无需额外安装 Python、Rust 或 npm。
-
-当前源码文档包含最新改动；发行包功能以对应发布说明为准。
 
 ## 安装平台 wheel
 
@@ -15,7 +33,7 @@ python -m pip install laymesh
 python -m laymesh --version
 ```
 
-也可按[发布流程](../../release/README.zh-CN.md)构建 wheel，再使用 `python -m pip install /path/to/laymesh-<version>-<tags>.whl` 安装生成的具体文件。请选择匹配操作系统、架构及 Linux glibc 版本的包。[画廊](../sections/examples.zh-CN.md)中的仓库示例需要另行获取，pip 不安装示例目录。
+也可按[发布流程](../../release/README.zh-CN.md)构建 wheel，再使用 `python -m pip install /path/to/laymesh-<version>-<tags>.whl` 安装生成的具体文件。请选择匹配操作系统、架构及 Linux glibc 版本的包。[画廊](../gallery/README.zh-CN.md)中的仓库示例需要另行获取，pip 不安装示例目录。
 
 一次安装包含 CLI、原生图表、Python API、Jupyter Magic、NumPy/pandas 数据绑定和 Matplotlib Figure 导入。NumPy、pandas、Matplotlib 与 IPython 都是默认依赖。
 
