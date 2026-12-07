@@ -7,23 +7,21 @@ ROOT=Path(__file__).resolve().parents[1]
 def build(output=None,skip_wasm=False):
  subprocess.run([sys.executable,str(ROOT/'scripts/vendor-workspace-ui.py')],cwd=ROOT,check=True)
  subprocess.run([sys.executable,str(ROOT/'scripts/vendor-pdf-export.py')],cwd=ROOT,check=True)
- for folder in ['fflate','canvaskit','gl-transitions','headless-tree']:
+ for folder in ['fflate','gl-transitions','headless-tree']:
   vendor=ROOT/'vendor'/folder;meta=json.loads((vendor/'manifest.json').read_text())
   for name,digest in meta['files'].items():assert hashlib.sha256((vendor/name).read_bytes()).hexdigest()==digest,f'Modified vendored asset: {folder}/{name}'
  output=Path(output or ROOT/'target/web-export/runtime.zip');work=output.parent;work.mkdir(parents=True,exist_ok=True)
- for package in ['laymesh-wasm','laymesh-playback','laymesh-web-export','laymesh-tiff-export']:
-  profile='web-export' if package in ('laymesh-web-export','laymesh-tiff-export') else 'release'
+ for package in ['laymesh-wasm','laymesh-playback','laymesh-web-export']:
+  profile='web-export' if package == 'laymesh-web-export' else 'release'
   if not skip_wasm: subprocess.run(['cargo','build','--profile',profile,'--locked','--target','wasm32-unknown-unknown','-p',package,'--no-default-features'],cwd=ROOT,check=True)
   dest=work/package;dest.mkdir(exist_ok=True)
   subprocess.run(['wasm-bindgen','--target','web','--out-dir',str(dest),str(ROOT/f'target/wasm32-unknown-unknown/{profile}/{package.replace("-","_")}.wasm')],cwd=ROOT,check=True)
  entries={}
- for folder,package in [('wasm','laymesh-playback'),('compiler','laymesh-wasm'),('exporter-full','laymesh-web-export'),('exporter','laymesh-tiff-export')]:
+ for folder,package in [('wasm','laymesh-playback'),('compiler','laymesh-wasm'),('exporter-full','laymesh-web-export')]:
   dest=work/package
   entries[f'runtime/{folder}/laymesh.wasm']=(dest/(package.replace('-','_')+'_bg.wasm')).read_bytes()
-  s=(dest/(package.replace('-','_')+'.js')).read_text();s=re.sub(r'(?:laymesh_wasm|laymesh_playback|laymesh_web_export|laymesh_tiff_export)_bg\.wasm','laymesh.wasm',s)
+  s=(dest/(package.replace('-','_')+'.js')).read_text();s=re.sub(r'(?:laymesh_wasm|laymesh_playback|laymesh_web_export)_bg\.wasm','laymesh.wasm',s)
   entries[f'runtime/{folder}/laymesh_wasm.js']=s.encode()
- entries['runtime/skia/canvaskit.wasm']=(ROOT/'vendor/canvaskit/canvaskit.wasm').read_bytes()
- entries['runtime/skia/canvaskit.mjs']=(ROOT/'vendor/canvaskit/canvaskit.js').read_bytes()+b'\nexport default CanvasKitInit;\n'
  for p in (ROOT/'site/live').glob('*.mjs'):entries['runtime/'+p.name]=p.read_bytes()
  entries['runtime/web-player.css']=(ROOT/'site/live/workspace-ui.css').read_bytes()+b'\n'+(ROOT/'site/live/web-player.css').read_bytes()
  entries['runtime/presentation.css']=(ROOT/'site/live/presentation.css').read_bytes()
@@ -50,7 +48,7 @@ def build(output=None,skip_wasm=False):
      target=posixpath.normpath(posixpath.join(posixpath.dirname(name),relative)) if relative.startswith('.') else 'runtime/vendor/'+relative+'/index.js'
      visit(target)
   for name in roots:visit(name)
-  selected.update(['runtime/web-player.css','runtime/presentation.css','runtime/bootstrap.js','runtime/wasm/laymesh.wasm','runtime/exporter/laymesh.wasm','runtime/skia/canvaskit.wasm'])
+  selected.update(['runtime/web-player.css','runtime/presentation.css','runtime/bootstrap.js','runtime/wasm/laymesh.wasm'])
   if editable:selected.update(['runtime/compiler/laymesh.wasm','runtime/exporter-full/laymesh.wasm'])
   if media:selected.add('runtime/exporter-full/laymesh.wasm')
   return sorted(selected)

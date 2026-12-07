@@ -15,7 +15,6 @@ The native executable and WebAssembly module contain the following locked Rust d
 | autocfg | 1.5.1 | Apache-2.0 OR MIT |
 | base64 | 0.22.1 | MIT OR Apache-2.0 |
 | base64 | 0.23.1 | MIT OR Apache-2.0 |
-| bindgen | 0.72.1 | BSD-3-Clause |
 | bit-set | 0.8.0 | Apache-2.0 OR MIT |
 | bit-vec | 0.8.0 | Apache-2.0 OR MIT |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 |
@@ -26,16 +25,15 @@ The native executable and WebAssembly module contain the following locked Rust d
 | bumpalo | 3.20.3 | MIT OR Apache-2.0 |
 | bytecount | 0.6.9 | Apache-2.0/MIT |
 | bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
+| bytemuck_derive | 1.12.1 | Zlib OR Apache-2.0 OR MIT |
 | byteorder-lite | 0.1.0 | Unlicense OR MIT |
 | bytes | 1.12.1 | MIT |
 | cbc | 0.1.2 | MIT OR Apache-2.0 |
 | cc | 1.6.0 | MIT OR Apache-2.0 |
-| cexpr | 0.6.0 | Apache-2.0/MIT |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 |
 | cfg_aliases | 0.2.2 | MIT |
 | chacha20 | 0.10.2 | MIT OR Apache-2.0 |
 | cipher | 0.4.4 | MIT OR Apache-2.0 |
-| clang-sys | 1.9.1 | Apache-2.0 |
 | color | 0.3.3 | Apache-2.0 OR MIT |
 | color_quant | 1.1.0 | MIT |
 | const-oid | 0.10.2 | Apache-2.0 OR MIT |
@@ -45,6 +43,9 @@ The native executable and WebAssembly module contain the following locked Rust d
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 |
 | cpufeatures | 0.3.1 | MIT OR Apache-2.0 |
 | crc32fast | 1.5.2 | MIT OR Apache-2.0 |
+| crossbeam-channel | 0.5.17 | MIT OR Apache-2.0 |
+| crossbeam-deque | 0.8.8 | MIT OR Apache-2.0 |
+| crossbeam-epoch | 0.9.21 | MIT OR Apache-2.0 |
 | crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 |
 | crunchy | 0.2.4 | MIT |
 | crypto-common | 0.1.7 | MIT OR Apache-2.0 |
@@ -68,16 +69,20 @@ The native executable and WebAssembly module contain the following locked Rust d
 | either | 1.19.0 | MIT OR Apache-2.0 |
 | encoding_rs | 0.8.42 | (Apache-2.0 OR MIT) AND BSD-3-Clause |
 | equivalent | 1.0.2 | Apache-2.0 OR MIT |
-| errno | 0.3.14 | MIT OR Apache-2.0 |
+| etagere | 0.3.1 | MIT OR Apache-2.0 |
 | euclid | 0.22.14 | MIT OR Apache-2.0 |
 | fancy-regex | 0.14.0 | MIT |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT |
 | fax | 0.2.7 | MIT |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 |
-| filetime | 0.2.29 | MIT/Apache-2.0 |
+| fearless_simd | 1.3.0 | Apache-2.0 OR MIT |
+| fearless_simd_macros | 0.1.0 | Apache-2.0 OR MIT |
 | find-msvc-tools | 0.1.14 | MIT OR Apache-2.0 |
 | flate2 | 1.1.10 | MIT OR Apache-2.0 |
 | float-cmp | 0.9.0 | MIT |
+| foldhash | 0.2.0 | Zlib |
+| font-types | 0.11.3 | MIT OR Apache-2.0 |
+| font-types | 0.12.7 | MIT OR Apache-2.0 |
 | fontconfig-parser | 0.5.8 | MIT |
 | fontdb | 0.23.0 | MIT |
 | form_urlencoded | 1.2.2 | MIT OR Apache-2.0 |
@@ -93,10 +98,11 @@ The native executable and WebAssembly module contain the following locked Rust d
 | getrandom | 0.3.4 | MIT OR Apache-2.0 |
 | getrandom | 0.4.3 | MIT OR Apache-2.0 |
 | gif | 0.14.2 | MIT OR Apache-2.0 |
+| glifo | 0.6.0 | Apache-2.0 OR MIT |
 | glob | 0.3.4 | MIT OR Apache-2.0 |
+| guillotiere | 0.7.0 | MIT/Apache-2.0 |
 | half | 2.7.1 | MIT OR Apache-2.0 |
 | hashbrown | 0.17.1 | MIT OR Apache-2.0 |
-| heck | 0.5.0 | MIT OR Apache-2.0 |
 | http | 1.5.0 | MIT OR Apache-2.0 |
 | http-body | 1.1.0 | MIT |
 | http-body-util | 0.1.5 | MIT |
@@ -126,20 +132,19 @@ The native executable and WebAssembly module contain the following locked Rust d
 | indexmap | 2.14.2 | Apache-2.0 OR MIT |
 | inout | 0.1.4 | MIT OR Apache-2.0 |
 | ipnet | 2.12.2 | MIT OR Apache-2.0 |
-| itertools | 0.13.0 | MIT OR Apache-2.0 |
 | itertools | 0.14.0 | MIT OR Apache-2.0 |
 | itoa | 1.0.18 | MIT OR Apache-2.0 |
 | jobserver | 0.1.35 | MIT OR Apache-2.0 |
 | jpeg-encoder | 0.7.1 | (MIT OR Apache-2.0) AND IJG |
 | js-sys | 0.3.106 | MIT OR Apache-2.0 |
+| krilla | 0.8.2 | MIT OR Apache-2.0 |
 | kurbo | 0.11.3 | Apache-2.0 OR MIT |
 | kurbo | 0.13.1 | Apache-2.0 OR MIT |
 | lazy_static | 1.5.1 | MIT OR Apache-2.0 |
 | libc | 0.2.190 | MIT OR Apache-2.0 |
-| libloading | 0.8.9 | ISC |
 | libm | 0.2.16 | MIT |
 | libwebp-sys | 0.9.6 | MIT AND BSD-3-Clause |
-| linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
+| linebender_resource_handle | 0.1.1 | Apache-2.0 OR MIT |
 | litemap | 0.8.3 | Unicode-3.0 |
 | log | 0.4.34 | MIT OR Apache-2.0 |
 | lopdf | 0.39.0 | MIT |
@@ -149,21 +154,22 @@ The native executable and WebAssembly module contain the following locked Rust d
 | memmap2 | 0.9.11 | MIT OR Apache-2.0 |
 | mime | 0.3.17 | MIT OR Apache-2.0 |
 | mime_guess | 2.0.5 | MIT |
-| minimal-lexical | 0.2.1 | MIT/Apache-2.0 |
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | mio | 1.2.4 | MIT |
 | moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
 | multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT |
 | nix | 0.31.3 | MIT |
-| nom | 7.1.3 | MIT |
 | nom | 8.0.0 | MIT |
 | nom_locate | 5.0.0 | MIT |
 | num-traits | 0.2.19 | MIT OR Apache-2.0 |
 | objc2 | 0.6.5 | MIT |
 | objc2-encode | 4.1.0 | MIT |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 |
+| ordered-channel | 1.2.0 | MIT OR Apache-2.0 |
 | pdf-writer | 0.12.1 | MIT OR Apache-2.0 |
+| pdf-writer | 0.15.0 | MIT OR Apache-2.0 |
+| peniko | 0.6.1 | Apache-2.0 OR MIT |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 |
 | phf | 0.11.3 | MIT |
 | phf | 0.14.0 | MIT |
@@ -175,12 +181,10 @@ The native executable and WebAssembly module contain the following locked Rust d
 | phf_shared | 0.14.0 | MIT |
 | pico-args | 0.5.0 | MIT |
 | pin-project-lite | 0.2.17 | Apache-2.0 OR MIT |
-| pkg-config | 0.3.34 | MIT OR Apache-2.0 |
 | png | 0.18.1 | MIT OR Apache-2.0 |
 | polycool | 0.4.0 | MIT OR Apache-2.0 |
 | potential_utf | 0.1.6 | Unicode-3.0 |
 | ppv-lite86 | 0.2.21 | MIT OR Apache-2.0 |
-| prettyplease | 0.2.37 | MIT OR Apache-2.0 |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
 | pxfm | 0.1.30 | BSD-3-Clause OR Apache-2.0 |
 | quick-error | 2.0.1 | MIT/Apache-2.0 |
@@ -205,6 +209,10 @@ The native executable and WebAssembly module contain the following locked Rust d
 | ratex-lexer | 0.1.14 | MIT |
 | ratex-parser | 0.1.14 | MIT |
 | ratex-types | 0.1.14 | MIT |
+| rayon | 1.12.0 | MIT OR Apache-2.0 |
+| rayon-core | 1.13.0 | MIT OR Apache-2.0 |
+| read-fonts | 0.39.2 | MIT OR Apache-2.0 |
+| read-fonts | 0.47.0 | MIT OR Apache-2.0 |
 | regex | 1.13.1 | MIT OR Apache-2.0 |
 | regex-automata | 0.4.18 | MIT OR Apache-2.0 |
 | regex-lite | 0.1.9 | MIT OR Apache-2.0 |
@@ -220,7 +228,6 @@ The native executable and WebAssembly module contain the following locked Rust d
 | rust-embed-utils | 8.12.0 | MIT |
 | rustc-hash | 1.1.0 | Apache-2.0/MIT |
 | rustc-hash | 2.1.3 | Apache-2.0 OR MIT |
-| rustix | 1.1.5 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | rustls | 0.23.45 | Apache-2.0 OR ISC OR MIT |
 | rustls-pki-types | 1.15.1 | MIT OR Apache-2.0 |
 | rustls-webpki | 0.103.15 | ISC |
@@ -233,18 +240,16 @@ The native executable and WebAssembly module contain the following locked Rust d
 | serde_core | 1.0.229 | MIT OR Apache-2.0 |
 | serde_derive | 1.0.229 | MIT OR Apache-2.0 |
 | serde_json | 1.0.151 | MIT OR Apache-2.0 |
-| serde_spanned | 1.1.2 | MIT OR Apache-2.0 |
 | serde_urlencoded | 0.7.1 | MIT/Apache-2.0 |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 |
 | sha2 | 0.11.0 | MIT OR Apache-2.0 |
-| shlex | 1.3.0 | MIT OR Apache-2.0 |
 | shlex | 2.0.1 | MIT OR Apache-2.0 |
 | simd-adler32 | 0.3.10 | MIT |
 | simdutf8 | 0.1.5 | MIT OR Apache-2.0 |
 | simplecss | 0.2.2 | Apache-2.0 OR MIT |
 | siphasher | 1.0.4 | MIT OR Apache-2.0 |
-| skia-bindings | 0.153.3 | MIT |
-| skia-safe | 0.153.3 | MIT |
+| skrifa | 0.42.1 | MIT OR Apache-2.0 |
+| skrifa | 0.50.0 | MIT OR Apache-2.0 |
 | slab | 0.4.12 | MIT |
 | slotmap | 1.1.1 | Zlib |
 | smallvec | 1.16.2 | MIT OR Apache-2.0 |
@@ -252,6 +257,7 @@ The native executable and WebAssembly module contain the following locked Rust d
 | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 |
 | strict-num | 0.1.1 | MIT |
 | stringprep | 0.1.5 | MIT/Apache-2.0 |
+| subsetter | 0.2.6 | MIT OR Apache-2.0 |
 | subtle | 2.6.1 | BSD-3-Clause |
 | svg2pdf | 0.13.0 | MIT OR Apache-2.0 |
 | svgtypes | 0.15.3 | Apache-2.0 OR MIT |
@@ -261,11 +267,11 @@ The native executable and WebAssembly module contain the following locked Rust d
 | sync_wrapper | 1.0.2 | Apache-2.0 |
 | synstructure | 0.14.0 | MIT |
 | sys-locale | 0.3.2 | MIT OR Apache-2.0 |
-| tar | 0.4.46 | MIT OR Apache-2.0 |
 | thiserror | 1.0.69 | MIT OR Apache-2.0 |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 |
 | thiserror-impl | 1.0.69 | MIT OR Apache-2.0 |
 | thiserror-impl | 2.0.21 | MIT OR Apache-2.0 |
+| thread_local | 1.1.10 | MIT OR Apache-2.0 |
 | tiff | 0.11.3 | MIT |
 | tiny-skia | 0.12.0 | BSD-3-Clause |
 | tiny-skia-path | 0.11.4 | BSD-3-Clause |
@@ -274,10 +280,6 @@ The native executable and WebAssembly module contain the following locked Rust d
 | tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT |
 | tokio | 1.53.2 | MIT |
 | tokio-rustls | 0.26.6 | MIT OR Apache-2.0 |
-| toml | 1.1.8+spec-1.1.0 | MIT OR Apache-2.0 |
-| toml_datetime | 1.1.2+spec-1.1.0 | MIT OR Apache-2.0 |
-| toml_parser | 1.1.5+spec-1.1.0 | MIT OR Apache-2.0 |
-| toml_writer | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |
 | tower | 0.5.3 | MIT |
 | tower-http | 0.6.11 | MIT |
 | tower-layer | 0.3.3 | MIT |
@@ -303,6 +305,8 @@ The native executable and WebAssembly module contain the following locked Rust d
 | usvg | 0.45.1 | Apache-2.0 OR MIT |
 | usvg | 0.47.0 | Apache-2.0 OR MIT |
 | utf8_iter | 1.0.4 | Apache-2.0 OR MIT |
+| vello_common | 0.5.0 | Apache-2.0 OR MIT |
+| vello_cpu | 0.5.0 | Apache-2.0 OR MIT |
 | version_check | 0.9.5 | MIT/Apache-2.0 |
 | walkdir | 2.5.0 | Unlicense/MIT |
 | want | 0.3.2 | MIT |
@@ -331,11 +335,11 @@ The native executable and WebAssembly module contain the following locked Rust d
 | windows_x86_64_gnu | 0.52.6 | MIT OR Apache-2.0 |
 | windows_x86_64_gnullvm | 0.52.6 | MIT OR Apache-2.0 |
 | windows_x86_64_msvc | 0.52.6 | MIT OR Apache-2.0 |
-| winnow | 1.0.4 | MIT |
 | wit-bindgen | 0.57.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
+| write-fonts | 0.48.1 | MIT OR Apache-2.0 |
 | writeable | 0.6.4 | Unicode-3.0 |
-| xattr | 1.6.1 | MIT OR Apache-2.0 |
 | xmlwriter | 0.1.0 | MIT |
+| xmp-writer | 0.3.3 | MIT OR Apache-2.0 |
 | yoke | 0.8.3 | Unicode-3.0 |
 | yoke-derive | 0.8.4 | Unicode-3.0 |
 | zerocopy | 0.8.59 | BSD-2-Clause OR Apache-2.0 OR MIT |
@@ -352,16 +356,6 @@ The native executable and WebAssembly module contain the following locked Rust d
 | zopfli | 0.8.3 | Apache-2.0 |
 | zune-core | 0.5.3 | MIT OR Apache-2.0 OR Zlib |
 | zune-jpeg | 0.5.15 | MIT OR Apache-2.0 OR Zlib |
-| Linux static brotlicommon | 1.1.0-2+b7 | See distribution copyright |
-| Linux static brotlidec | 1.1.0-2+b7 | See distribution copyright |
-| Linux static bz2 | 1.0.8-6 | See distribution copyright |
-| Linux static expat | 2.7.1-2 | See distribution copyright |
-| Linux static fontconfig | 2.15.0-2.3 | See distribution copyright |
-| Linux static freetype | 2.13.3+dfsg-1 | See distribution copyright |
-| Linux static png16 | 1.6.48-1+deb13u3 | See distribution copyright |
-| Linux static z | 1:1.3.dfsg+really1.3.1-1+b1 | See distribution copyright |
-| Skia | m153-0.101.2 | BSD-3-Clause |
-| CanvasKit standard | 0.42.0 | BSD-3-Clause |
 | Matplotlib colormap data | 3.11.2 | Matplotlib license |
 | bootstrap CSS | 5.3.8 | MIT |
 | open-props CSS | 1.7.23 | MIT |

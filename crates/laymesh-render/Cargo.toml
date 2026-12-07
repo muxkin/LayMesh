@@ -6,6 +6,7 @@ license.workspace = true
 [features]
 default = ["native"]
 vello-cpu = ["dep:vello_cpu"]
+png = ["dep:png"]
 native = [
     "vello-cpu",
     "vello_cpu/multithreading",
@@ -18,7 +19,7 @@ native = [
     "dep:webp",
     "dep:zip",
 ]
-portable-export = ["dep:png", "dep:tiff", "dep:zip"]
+portable-export = ["png", "dep:tiff", "dep:zip"]
 [dependencies]
 laymesh-core = { path = "../laymesh-core", default-features = false }
 serde_json.workspace = true

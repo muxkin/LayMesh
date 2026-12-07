@@ -311,7 +311,7 @@ export async function mountWebPlayer({
           (exporter
             ? fullExporter
               ? "exporter-full"
-              : "exporter"
+              : "wasm"
             : renderer
               ? "wasm"
               : "compiler") +
@@ -323,12 +323,8 @@ export async function mountWebPlayer({
         ? [
             ...(exporter ? ["fflate.mjs", "web-archive.mjs", "web-export-raster.mjs"] : []),
             "display-update.mjs",
-            "skia/canvaskit.mjs",
-            "skia-cpu-surface.mjs",
             "presentation-transitions-data.mjs",
             "presentation-transitions.mjs",
-            "shadow-mask.mjs",
-            "presentation-canvas.mjs",
             "skia-renderer.mjs",
             "presentation-resources.mjs",
             "presentation-visual-state.mjs",
@@ -347,12 +343,7 @@ export async function mountWebPlayer({
       binding +
       "\nconst init=__wbg_init;\n" +
       parts
-        .map((p) =>
-          stripImports(decoder.decode(bytes("runtime/" + p))).replace(
-            /^export default CanvasKitInit;\s*/m,
-            "",
-          ),
-        )
+        .map((p) => stripImports(decoder.decode(bytes("runtime/" + p))))
         .join("\n");
     // Chromium refuses module workers at opaque file:// origins, including
     // import-free blobs. A classic worker with inlined bindings works offline.
@@ -377,7 +368,6 @@ export async function mountWebPlayer({
     const init = {
       type: "init",
       wasmBytes: bytes("runtime/wasm/laymesh.wasm"),
-      skiaBytes: bytes("runtime/skia/canvaskit.wasm"),
       preserveDrawingBuffer: true,
     };
     if (typeof OffscreenCanvas !== "undefined" && typeof Worker !== "undefined") {
@@ -774,7 +764,6 @@ export async function mountWebPlayer({
     const init = {
       type: "init",
       wasmBytes: bytes("runtime/wasm/laymesh.wasm"),
-      skiaBytes: bytes("runtime/skia/canvaskit.wasm"),
     };
     const notify = (data) => {
       if (generation !== p.generation) return;
@@ -889,7 +878,7 @@ export async function mountWebPlayer({
       }else go(snapshot.index, true).then(()=>restore()).catch(fail);
     },
   });
-  const rendererRuntime=async()=>({wasmBytes:bytes("runtime/wasm/laymesh.wasm").slice().buffer,skiaBytes:bytes("runtime/skia/canvaskit.wasm").slice().buffer});
+  const rendererRuntime=async()=>({wasmBytes:bytes("runtime/wasm/laymesh.wasm").slice().buffer});
   const presenter=new PresenterView(presentation,{runtime:rendererRuntime,title:()=>manifest.name||document.title,css:async()=>decoder.decode(bytes("runtime/presentation.css"))});
   el("presenter").onclick=()=>{el("preview-more").open=false;presentation.invalidate();startPresentation(presentation,{mode:"presenter"});};
   el("from-start").onclick=()=>{el("preview-more").open=false;presentation.open({fullscreen:false,startPageId:null});};

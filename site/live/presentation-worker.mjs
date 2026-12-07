@@ -1,5 +1,5 @@
-import init,{rendering_memory_stats,prepare_display_list,register_render_resource,retain_render_resources,raster_surface3d,surface_texture_region,refine_surface3d,surface_material_texture} from './wasm/laymesh_wasm.js';
-import {initializeSkia,setSurfaceRasterizer} from './skia-renderer.mjs';
+import init,{rendering_memory_stats,prepare_display_list,register_render_resource,retain_render_resources,VelloSurface,encode_png_bytes,node_local_bounds,raster_surface3d,surface_texture_region,refine_surface3d,surface_material_texture} from './wasm/laymesh_wasm.js';
+import {initializeSkia,setSurfaceRasterizer,setVelloRuntime} from './skia-renderer.mjs';
 import {PresentationRenderer} from './presentation-renderer.mjs';
 import {applyDisplayUpdate} from './display-update.mjs';
 import {nextVisualChange} from './presentation-visual-state.mjs';
@@ -34,7 +34,7 @@ export async function createPresentationRuntime(data,notify=()=>{}){
   // this same promise below; observe it now to avoid an unhandled rejection.
   frameDelivery.catch(()=>{});
  }};
- const [wasm,ck]=await Promise.all([wasmRuntime??=init({module_or_path:data.wasmBytes||data.wasmURL}).catch(error=>{wasmRuntime=null;throw error;}),(data.skiaInstance||initializeSkia(data.skiaBytes||data.skiaURL))]);memory=wasm.memory;setSurfaceRasterizer(raster_surface3d,surface_texture_region,refine_surface3d,surface_material_texture);renderer=new PresentationRenderer(ck,data.canvas,{software:data.software,preserveDrawingBuffer:data.preserveDrawingBuffer,onPresent,onContextChange:ready=>notify({type:'context',ready})});resourceOwners.add(resources);
+ const [wasm,ck]=await Promise.all([wasmRuntime??=init({module_or_path:data.wasmBytes||data.wasmURL}).catch(error=>{wasmRuntime=null;throw error;}),(data.skiaInstance||initializeSkia())]);memory=wasm.memory;setVelloRuntime({VelloSurface,register_render_resource,encode_png_bytes,node_local_bounds});setSurfaceRasterizer(raster_surface3d,surface_texture_region,refine_surface3d,surface_material_texture);renderer=new PresentationRenderer(ck,data.canvas,{software:data.software,preserveDrawingBuffer:data.preserveDrawingBuffer,onPresent,onContextChange:ready=>notify({type:'context',ready})});resourceOwners.add(resources);
 const prune=()=>{for(const id of [...jobs.keys()])if(!renderer.pages.has(id)){jobs.get(id).job.free();jobs.delete(id);}resources.clear();for(const p of jobs.values())for(const id of Object.keys(p.list.resources))resources.add(id);retainSharedResources();};
  return async data=>{const queueWaitMs=data.sentAt?Math.max(0,performance.timeOrigin+performance.now()-data.sentAt):0;let result={};if(data.type==='target'){latest=data.serial;backgroundPaused=true;renderer.skia.interruptPreparationWait();renderer.skia.transitions.cancel();return {};}
   if(data.type==='background'){if(data.serial===latest){backgroundPaused=data.paused;if(data.delayMs!==undefined)backgroundDelay=Math.max(0,data.delayMs);if(backgroundPaused||backgroundDelay===0)renderer.skia.interruptPreparationWait();if(data.hidden!==undefined)hidden=!!data.hidden;if(hidden&&!presenting&&!renderer.skia.activePreparation)renderer.skia.ensureSurface(1,1);}return {};}

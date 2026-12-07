@@ -1,5 +1,5 @@
-import init, { encode_tiff } from "./exporter/laymesh_wasm.js";
-import { initializeSkia, SkiaRenderer } from "./skia-renderer.mjs";
+import init, { encode_tiff, VelloSurface, register_render_resource, encode_png_bytes, node_local_bounds } from "./wasm/laymesh_wasm.js";
+import { initializeSkia, SkiaRenderer, setVelloRuntime } from "./skia-renderer.mjs";
 import { vectorSVG, imageDataURL } from "./web-vector-export.mjs";
 import { imageDensity } from "./web-image-density.mjs";
 import { exportDensity, rasterExportTiles } from "./web-export-raster.mjs";
@@ -28,8 +28,9 @@ self.onmessage = async ({ data }) => {
         throw Error("导出超过 100,000,000 像素；请在导出设置中减小 DPI");
       return [width, height];
     };
-    if (data.format === "tif") await init({ module_or_path: data.wasm });
-    exportSkia ||= await initializeSkia(data.skia);
+    await init({ module_or_path: data.wasm });
+    setVelloRuntime({ VelloSurface, register_render_resource, encode_png_bytes, node_local_bounds });
+    exportSkia ||= await initializeSkia();
     const ck = exportSkia,
       output = [],
       warnings = [],
@@ -39,28 +40,7 @@ self.onmessage = async ({ data }) => {
       rasterOnly: true,
     });
     const encode = async (pixels, w, h, format = "png") => {
-      const image = ck.MakeImage(
-        {
-          width: w,
-          height: h,
-          colorType: ck.ColorType.RGBA_8888,
-          alphaType: ck.AlphaType.Unpremul,
-          colorSpace: ck.ColorSpace.SRGB,
-        },
-        pixels,
-        w * 4,
-      );
-      if (!image) throw Error("无法创建导出图片");
-      try {
-        const bytes = image.encodeToBytes(
-          format === "jpg" ? ck.ImageFormat.JPEG : ck.ImageFormat.PNG,
-          data.options.quality ?? 90,
-        );
-        if (!bytes) throw Error("图片编码失败");
-        return bytes.slice();
-      } finally {
-        image.delete();
-      }
+      return await renderer.encodeImage(pixels, w, h, format, data.options.quality ?? 90);
     };
     const raster = async (
       list,
@@ -114,7 +94,7 @@ self.onmessage = async ({ data }) => {
             if (mime === "image/png" || mime === "image/jpeg")
               return imageDataURL(b, mime);
             const image = renderer.images.get(id),
-              png = image?.encodeToBytes(ck.ImageFormat.PNG);
+              png = image?.encodeToBytes?.();
             if (!png) throw Error(`无法导出图片：${id}`);
             return imageDataURL(png);
           },

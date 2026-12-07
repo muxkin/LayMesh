@@ -1,4 +1,4 @@
-//! Immutable layout and small per-frame updates shared by Skia and CanvasKit.
+//! Immutable layout and small per-frame updates shared across native and WASM Vello backends.
 use crate::{
     animation::{affine_matrix, back_facing, reveal, trim_paths},
     display_list::*,
@@ -10,22 +10,22 @@ use laymesh_core::{
     Result,
     animation::values::{multiply, translate},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NodeFrame {
     pub matrix: [f64; 9],
     pub opacity: f64,
     /// Only geometry-changing extensions replace commands, never CSS transforms.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content: Option<DrawNode>,
     /// Presentation renderers clip retained content without copying its paths.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reveal: Option<RevealFrame>,
 }
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct RevealFrame {
     pub clip: [f64; 4],
     pub transform: [f64; 6],

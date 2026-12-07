@@ -28,7 +28,7 @@ def build(output,skip_wasm=False):
  output.mkdir(parents=True,exist_ok=True)
  for name in ['presentation-screens','presenter-audience']:
   for suffix in ['.js','.mjs']:(output/(name+suffix)).unlink(missing_ok=True)
- skia_assets.stage(output)
+ if (output/'skia').exists():shutil.rmtree(output/'skia')
  shutil.copy2(ROOT/'site/live/presentation.css',output/'presentation.css')
  if output==ROOT/'site/dist/site/live':
   shutil.copy2(ROOT/'tests/skia/benchmark.html',ROOT/'site/dist/skia-benchmark.html')

@@ -12,8 +12,12 @@ use crate::{
 };
 use kurbo::{Affine, Rect};
 use laymesh_core::Result;
-use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
-use vello_cpu::{Pixmap, RenderContext, RenderSettings, Resources};
+use std::{cell::RefCell, collections::BTreeMap};
+#[cfg(feature = "native")]
+use std::sync::Arc;
+use vello_cpu::{Pixmap, RenderContext, Resources};
+#[cfg(feature = "native")]
+use vello_cpu::RenderSettings;
 
 pub const MAX_PIXELS: u64 = 100_000_000;
 
@@ -125,6 +129,42 @@ impl PreparedRaster {
 
     pub fn render_retained_region(&mut self, r: Rect, w: u32, h: u32) -> Result<RasterFrame> {
         self.render_region(r, w, h)
+    }
+
+    pub fn render_effects_only(
+        &self,
+        r: Rect,
+        w: u32,
+        h: u32,
+        inner: bool,
+    ) -> Result<RasterFrame> {
+        validate(r, w, h)?;
+        let Some(node) = self.list.nodes.first() else {
+            return Ok(RasterFrame {
+                width: w,
+                height: h,
+                rgba: vec![0u8; w as usize * h as usize * 4],
+            });
+        };
+        let w16 = u16::try_from(w).map_err(|_| error("Effect surface width exceeds u16 limit"))?;
+        let h16 = u16::try_from(h).map_err(|_| error("Effect surface height exceeds u16 limit"))?;
+        let base_xf = Affine::scale_non_uniform(w as f64 / r.width(), h as f64 / r.height())
+            * Affine::translate((-r.x0, -r.y0));
+        let mut ctx = RenderContext::new_with(w16, h16, render_settings_for(w16, h16));
+        let mut painter = VelloPainter::with_images(&self.list, self.images.clone());
+        let states = BTreeMap::new();
+        for e in node.effects.iter().filter(|e| e.inner == inner) {
+            painter.effect(&mut ctx, node, "0", base_xf, &states, e)?;
+        }
+        ctx.flush();
+        let mut pixmap = Pixmap::new(w16, h16);
+        let mut res = Resources::new();
+        ctx.render(&mut pixmap, &mut res);
+        Ok(RasterFrame {
+            width: w,
+            height: h,
+            rgba: pixmap_to_unpremul_rgba(&pixmap),
+        })
     }
 
     pub fn render_states(
@@ -243,6 +283,23 @@ pub fn render_rgba(list: &DisplayList, dpi: f64) -> Result<RasterFrame> {
 
 pub fn render_region(list: &DisplayList, r: Rect, w: u32, h: u32) -> Result<RasterFrame> {
     PreparedRaster::new(list.clone())?.render_region(r, w, h)
+}
+
+#[cfg(feature = "png")]
+pub fn encode_png_rgba(w: u32, h: u32, rgba: &[u8]) -> Result<Vec<u8>> {
+    if w == 0 || h == 0 || rgba.len() != w as usize * h as usize * 4 {
+        return Err(error("Invalid RGBA dimensions for PNG encoding"));
+    }
+    let mut out = Vec::new();
+    let mut enc = png::Encoder::new(&mut out, w, h);
+    enc.set_color(png::ColorType::Rgba);
+    enc.set_depth(png::BitDepth::Eight);
+    let mut writer = enc.write_header().map_err(|e| error(e.to_string()))?;
+    writer
+        .write_image_data(rgba)
+        .map_err(|e| error(e.to_string()))?;
+    drop(writer);
+    Ok(out)
 }
 
 #[cfg(feature = "native")]

@@ -405,16 +405,30 @@ impl<'a> VelloPainter<'a> {
             ctx.push_opacity_layer(opacity.clamp(0.0, 1.0) as f32);
         }
 
+        let reveal = frame.and_then(|f| f.reveal.as_ref());
+        let content_xf = if let Some(rev) = reveal {
+            let clip_rect = Rect::new(rev.clip[0], rev.clip[1], rev.clip[2], rev.clip[3]);
+            ctx.set_transform(xf);
+            ctx.set_fill_rule(Fill::NonZero);
+            ctx.push_clip_layer(&clip_rect.to_path(0.1));
+            xf * Affine::new(rev.transform)
+        } else {
+            xf
+        };
+
         for e in node.effects.iter().filter(|e| !e.inner) {
-            self.effect(ctx, node, id, xf, states, e)?;
+            self.effect(ctx, node, id, content_xf, states, e)?;
         }
         if node.hint["effectsOnly"] != true {
-            self.content(ctx, node, id, xf, states)?;
+            self.content(ctx, node, id, content_xf, states)?;
         }
         for e in node.effects.iter().filter(|e| e.inner) {
-            self.effect(ctx, node, id, xf, states, e)?;
+            self.effect(ctx, node, id, content_xf, states, e)?;
         }
 
+        if reveal.is_some() {
+            ctx.pop_layer();
+        }
         if needs_opacity {
             ctx.pop_layer();
         }

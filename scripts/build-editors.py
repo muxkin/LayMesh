@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage native Rust services and the offline CanvasKit renderer."""
+"""Stage native Rust services and the offline Vello WASM renderer."""
 import argparse,json,re,shutil,subprocess,sys
 import skia_assets
 from pathlib import Path
@@ -19,11 +19,9 @@ def build(binary=None,extension_dir=None):
    if item.is_file() and item.suffix.lower() not in ('.vsix','.pyc'):shutil.copy2(item,extension/item.name)
   shutil.copytree(source/'syntaxes',extension/'syntaxes',dirs_exist_ok=True)
   shutil.copytree(source/'icons',extension/'icons',dirs_exist_ok=True)
- skia_assets.stage(extension/'dist')
+ if (extension/'dist/skia').exists():shutil.rmtree(extension/'dist/skia')
  shutil.copy2(ROOT/'site/live/display-update.mjs',extension/'dist/display-update.mjs')
  shutil.copy2(ROOT/'site/live/skia-renderer.mjs',extension/'dist/skia-renderer.mjs')
- shutil.copy2(ROOT/'site/live/shadow-mask.mjs',extension/'dist/shadow-mask.mjs')
- shutil.copy2(ROOT/'site/live/skia-cpu-surface.mjs',extension/'dist/skia-cpu-surface.mjs')
  (extension/'dist').mkdir(exist_ok=True);(extension/'bin').mkdir(exist_ok=True)
  # Function spellings come from the same registry as language services.
  grammar=extension/'syntaxes/laymesh.tmLanguage.json';syntax=json.loads(grammar.read_text())
@@ -54,12 +52,12 @@ def build(binary=None,extension_dir=None):
  # bindings with the renderer worker; no Node bundler or runtime is needed.
  worker_source=(source/'src/preview-worker.mjs').read_text()
  worker_source=re.sub(r'^import .*?;\n', '', worker_source, flags=re.M)
- shared='\n'.join(re.sub(r'^import .*?;\n', '', (ROOT/'site/live'/name).read_text(), flags=re.M) for name in ['display-update.mjs','presentation-transitions-data.mjs','presentation-transitions.mjs','shadow-mask.mjs','skia-cpu-surface.mjs','presentation-canvas.mjs','skia-renderer.mjs'])
- worker_source=(ROOT/'vendor/canvaskit/canvaskit.js').read_text()+'\n'+shared+'\nconst init=__wbg_init;\n'+worker_source
+ shared='\n'.join(re.sub(r'^import .*?;\n', '', (ROOT/'site/live'/name).read_text(), flags=re.M) for name in ['display-update.mjs','presentation-transitions-data.mjs','presentation-transitions.mjs','skia-renderer.mjs'])
+ worker_source=shared+'\nconst init=__wbg_init;\n'+worker_source
  (extension/'dist/preview-worker.mjs').write_text((extension/'dist/wasm/laymesh_wasm.js').read_text()+'\n'+worker_source)
  # The shared presentation runtime also runs as a self-contained blob worker.
  presentation='\n'.join(re.sub(r'^import .*?;\n','',(ROOT/'site/live'/name).read_text(),flags=re.M) for name in ['presentation-resources.mjs','presentation-visual-state.mjs','presentation-renderer.mjs','presentation-worker.mjs'])
- (extension/'dist/presentation-worker.mjs').write_text((extension/'dist/wasm/laymesh_wasm.js').read_text()+'\n'+(ROOT/'vendor/canvaskit/canvaskit.js').read_text()+'\n'+shared+'\nconst init=__wbg_init;\n'+presentation)
+ (extension/'dist/presentation-worker.mjs').write_text((extension/'dist/wasm/laymesh_wasm.js').read_text()+'\n'+shared+'\nconst init=__wbg_init;\n'+presentation)
  # A platform package contains exactly one engine, even when reusing a staging directory.
  stale=extension/'bin'/('laymesh' if binary.name=='laymesh.exe' else 'laymesh.exe')
  if stale.exists():stale.unlink()
@@ -72,6 +70,6 @@ def build(binary=None,extension_dir=None):
   from package_licenses import package
   package(ROOT,extension/'licenses')
  if (ROOT/'release/THIRD_PARTY_NOTICES.md').is_file():shutil.copy2(ROOT/'release/THIRD_PARTY_NOTICES.md',extension/'THIRD_PARTY_NOTICES.md')
- print(f'Built offline CanvasKit preview + native Rust services at {extension} (no npm packages)')
+ print(f'Built offline Vello WASM preview + native Rust services at {extension} (no npm packages)')
 if __name__=='__main__':
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--binary',type=Path);p.add_argument('--extension-dir',type=Path,help='Stage a platform package separately from the local extension');a=p.parse_args();build(a.binary,a.extension_dir)

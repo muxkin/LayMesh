@@ -1,8 +1,8 @@
 import {SkiaRenderer} from './skia-renderer.mjs';
 import {layerPlan} from './presentation-resources.mjs';
-const pageFields=['nativeComposition','list','images','imageBytes','commandCache','prepared','geometryCache','contentCache','entries','owned','animatedNames','pictureBytes','generation','sceneRuns','staticTextures','staticTextureBytes','layerTextures','layerTextureBytes','pageBounds','opaqueRect','revealContents'];
+const pageFields=['velloSurface','nativeComposition','list','images','imageBytes','commandCache','prepared','geometryCache','contentCache','entries','owned','animatedNames','pictureBytes','generation','sceneRuns','staticTextures','staticTextureBytes','layerTextures','layerTextureBytes','pageBounds','opaqueRect','revealContents'];
 const viewport=(list,w,h)=>{const scale=Math.min(w/list.width,h/list.height),dx=(w/scale-list.width)/2,dy=(h/scale-list.height)/2;return [-dx,-dy,list.width+dx,list.height+dy];};
-const blank=()=>({nativeComposition:false,list:null,images:new Map(),imageBytes:new Map(),commandCache:new Map(),prepared:new WeakMap(),geometryCache:new WeakMap(),contentCache:new WeakMap(),entries:new Set(),owned:[],animatedNames:new Set(),pictureBytes:0,generation:0,sceneRuns:[],staticTextures:new Map(),staticTextureBytes:0,layerTextures:new Map(),layerTextureBytes:0,pageBounds:null,opaqueRect:null,revealContents:new WeakMap()});
+const blank=()=>({velloSurface:null,nativeComposition:false,list:null,images:new Map(),imageBytes:new Map(),commandCache:new Map(),prepared:new WeakMap(),geometryCache:new WeakMap(),contentCache:new WeakMap(),entries:new Set(),owned:[],animatedNames:new Set(),pictureBytes:0,generation:0,sceneRuns:[],staticTextures:new Map(),staticTextureBytes:0,layerTextures:new Map(),layerTextureBytes:0,pageBounds:null,opaqueRect:null,revealContents:new WeakMap()});
 const sizes=new WeakMap();
 function retainedBytes(value){
  if(value===null||value===undefined)return 0;if(typeof value==='string')return value.length*2;if(typeof value!=='object')return 8;
@@ -78,11 +78,7 @@ export class PresentationRenderer {
  }
  async prepareTransition(id,width,height,reduced,cpu=false,offscreen=false){
   const page=this.use(id),s=this.skia;if(reduced||!s.list.pageTransition)return {};
-  const start=performance.now();s.cacheViewportPixels=width*height;s.ensureSurface(offscreen?1:width,offscreen?1:height);
-  // Compile with a one-pixel texture, not a retained full-page snapshot.
-  const surface=s.surface.makeSurface({width:1,height:1,colorType:s.ck.ColorType.RGBA_8888,alphaType:s.ck.AlphaType.Premul,colorSpace:s.ck.ColorSpace.SRGB});
-  if(!surface)return {};
-  let image;try{surface.getCanvas().clear(s.ck.TRANSPARENT);image=surface.makeImageSnapshot();s.transitions.warm(s.list.pageTransition,image);await s.completeResources();}finally{image?.delete();surface.dispose();}
+  const start=performance.now();s.transitions.warm(s.list.pageTransition);
   return {transitionPrepareMs:performance.now()-start};
  }
  async prepare(id,width,height,sample,priority=false,view=null,cancelled=()=>false,cpu=false,pause=()=>0,offscreen=false){

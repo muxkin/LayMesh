@@ -15,7 +15,7 @@ with zipfile.ZipFile(a.vsix) as z:
  if a.binary:assert z.read(engines[0])==a.binary.read_bytes()
  if not engines[0].endswith('.exe'):assert (z.getinfo(engines[0]).external_attr>>16)&0o111
  if z.read(engines[0])[:4]==b'\x7fELF':check_linux_runtime(z.read(engines[0]))
- scripts=[n for n in names if Path(n).suffix in ('.js','.mjs','.cjs')];assert sorted(scripts)==sorted(['extension/dist/animation-player.mjs','extension/dist/preview-player.mjs','extension/dist/playback-stats.mjs','extension/dist/renderer-resources.mjs','extension/dist/client.cjs','extension/dist/color-math.mjs','extension/dist/color-panel.mjs','extension/dist/color-webview.mjs','extension/dist/preview-host.cjs','extension/dist/presentation-host.cjs','extension/dist/page-previews.mjs','extension/dist/page-thumbnails.mjs','extension/dist/media-runtime.mjs','extension/dist/media-controls.mjs',*[f'extension/dist/{p.name}' for p in (ROOT/'site/live').glob('present*.mjs')],'extension/dist/preview-geometry.mjs','extension/dist/preview-math.mjs','extension/dist/preview-webview.mjs','extension/dist/preview-worker.mjs','extension/dist/wasm/laymesh_wasm.js','extension/dist/skia-renderer.mjs','extension/dist/shadow-mask.mjs','extension/dist/skia-cpu-surface.mjs','extension/dist/display-update.mjs','extension/dist/skia/canvaskit.mjs','extension/dist/skia/'+json.loads(z.read('extension/dist/skia/manifest.json'))['module']]),scripts
+ scripts=[n for n in names if Path(n).suffix in ('.js','.mjs','.cjs')];assert sorted(scripts)==sorted(['extension/dist/animation-player.mjs','extension/dist/preview-player.mjs','extension/dist/playback-stats.mjs','extension/dist/renderer-resources.mjs','extension/dist/client.cjs','extension/dist/color-math.mjs','extension/dist/color-panel.mjs','extension/dist/color-webview.mjs','extension/dist/preview-host.cjs','extension/dist/presentation-host.cjs','extension/dist/page-previews.mjs','extension/dist/page-thumbnails.mjs','extension/dist/media-runtime.mjs','extension/dist/media-controls.mjs',*[f'extension/dist/{p.name}' for p in (ROOT/'site/live').glob('present*.mjs')],'extension/dist/preview-geometry.mjs','extension/dist/preview-math.mjs','extension/dist/preview-webview.mjs','extension/dist/preview-worker.mjs','extension/dist/wasm/laymesh_wasm.js','extension/dist/skia-renderer.mjs','extension/dist/shadow-mask.mjs','extension/dist/skia-cpu-surface.mjs','extension/dist/display-update.mjs']),scripts
  assert 'extension/dist/preview.css' in names
  assert 'extension/dist/presentation.css' in names
  presentation=z.read('extension/dist/presentation-worker.mjs').decode()
@@ -23,8 +23,7 @@ with zipfile.ZipFile(a.vsix) as z:
  assert 'createPresentationRuntime' in presentation and not re.search(r'(?m)^import\s',presentation)
  assert 'extension/dist/wasm/manifest.json' in names
  wasm_manifest=json.loads(z.read('extension/dist/wasm/manifest.json'));assert 'extension/dist/wasm/'+wasm_manifest['wasm'] in names
- skia_manifest=json.loads(z.read('extension/dist/skia/manifest.json'));assert skia_manifest['version']=='0.42.0';assert 'extension/dist/skia/'+skia_manifest['wasm'] in names
- assert 'extension/dist/skia/LICENSE' in names
+ assert not any('/skia/' in n or 'canvaskit' in n.lower() for n in names), 'CanvasKit must not be bundled'
  assert "protocol:3" in z.read('extension/dist/preview-host.cjs').decode()
  worker=z.read('extension/dist/preview-worker.mjs').decode()
  assert "prepare_display_list" in worker and "__wbg_init" in worker

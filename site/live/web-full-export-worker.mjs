@@ -7,12 +7,16 @@ import init, {
   encode_pixels,
   clear_resources,
   register_resource,
+  register_render_resource,
+  VelloSurface,
+  encode_png_bytes,
+  node_local_bounds,
   PptxJob,
   PptxDocumentJob,
   VectorJob,
   PdfJob,
 } from "./exporter-full/laymesh_wasm.js";
-import { initializeSkia, SkiaRenderer, setSurfaceRasterizer } from "./skia-renderer.mjs";
+import { initializeSkia, SkiaRenderer, setSurfaceRasterizer, setVelloRuntime } from "./skia-renderer.mjs";
 import { exportHaloMM, exportTilePixels } from "./web-export-raster.mjs";
 let exportSkia;
 let pendingPage,sequence=0;
@@ -26,6 +30,7 @@ self.onmessage = async ({ data }) => {
   let renderer, pdfJob, pptxDocument;
   try {
     await init({ module_or_path: data.wasm });
+    setVelloRuntime({ VelloSurface, register_render_resource, encode_png_bytes, node_local_bounds });
     setSurfaceRasterizer(raster_surface3d,surface_texture_region,refine_surface3d,surface_material_texture);
     const options = JSON.stringify(data.options),
       output = [],
@@ -42,7 +47,7 @@ self.onmessage = async ({ data }) => {
     ) => {
       if (width * height > 100000000)
         throw Error("导出超过 100,000,000 像素；请在导出设置中减小 DPI");
-      exportSkia ||= await initializeSkia(data.skia);
+      exportSkia ||= await initializeSkia();
       // A dedicated software surface avoids screen-size/GPU texture limits.
       renderer ||= new SkiaRenderer(exportSkia, new OffscreenCanvas(1, 1), {
         software: true,
@@ -68,9 +73,7 @@ self.onmessage = async ({ data }) => {
         false,
         effectsOnly,
       );
-      const snapshot=renderer.surface.makeImageSnapshot();
-      let pixels;
-      try{pixels=snapshot.readPixels(0,0,{width,height,colorType:exportSkia.ColorType.RGBA_8888,alphaType:exportSkia.AlphaType.Unpremul,colorSpace:exportSkia.ColorSpace.SRGB});}finally{snapshot.delete();}
+      const pixels = renderer.readPixels();
       if (!pixels) throw Error("无法读取导出画面，请减小 DPI 后重试");
       return pixels;
     };

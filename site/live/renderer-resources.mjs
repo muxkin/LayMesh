@@ -6,13 +6,11 @@ async function readBytes(url,label){
  return response.arrayBuffer();
 }
 export async function loadRendererRuntime(base){
- const [wasmBytes,skiaBytes]=await Promise.all(['wasm','skia'].map(async folder=>{
-  const response=await fetch(new URL(folder+'/manifest.json',base));
-  if(!response.ok)throw Error(`${folder} manifest loading failed (${response.status})`);
-  const manifest=await response.json();
-  return readBytes(new URL(folder+'/'+manifest.wasm,base),folder+' WASM');
- }));
- return {wasmBytes,skiaBytes};
+ const response=await fetch(new URL('wasm/manifest.json',base));
+ if(!response.ok)throw Error(`wasm manifest loading failed (${response.status})`);
+ const manifest=await response.json();
+ const wasmBytes=await readBytes(new URL('wasm/'+manifest.wasm,base),'wasm WASM');
+ return {wasmBytes,skiaBytes:null};
 }
 export async function loadDrawingResources(versions,known){
  const resources=new Map();

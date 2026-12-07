@@ -778,3 +778,102 @@ pub fn surface_material_texture(
     laymesh_render::surface3d::material_texture(texture, coverage, width, height, material_alpha)
         .map_err(js_error)
 }
+
+/// Pure-Rust Vello CPU raster surface shared identically with native CLI exports.
+#[wasm_bindgen]
+pub struct VelloSurface {
+    raster: laymesh_render::raster::PreparedRaster,
+}
+
+#[wasm_bindgen]
+impl VelloSurface {
+    #[wasm_bindgen(constructor)]
+    pub fn new(json: &str) -> Result<VelloSurface, JsValue> {
+        let mut list: laymesh_render::DisplayList =
+            serde_json::from_str(json).map_err(js_error)?;
+        if !laymesh_render::display_list::supported_version(list.schema_version) {
+            return Err(js_error("Unsupported display list version"));
+        }
+        resolve_resources(&mut list.resources)?;
+        let raster = laymesh_render::raster::PreparedRaster::new(list).map_err(js_error)?;
+        Ok(Self { raster })
+    }
+
+    pub fn update(&mut self, json: &str) -> Result<(), JsValue> {
+        let mut update: laymesh_render::display_update::DisplayUpdate =
+            serde_json::from_str(json).map_err(js_error)?;
+        if let Some(resources) = &mut update.resources {
+            resolve_resources(resources)?;
+        }
+        self.raster.update(update).map_err(js_error)
+    }
+
+    pub fn set_media_frame(
+        &mut self,
+        resource: &str,
+        width: u32,
+        height: u32,
+        rgba: &[u8],
+    ) -> Result<(), JsValue> {
+        self.raster
+            .set_media_frame(resource, width, height, rgba)
+            .map_err(js_error)
+    }
+
+    pub fn set_cache_budget(&mut self, mib: usize) {
+        self.raster.set_cache_budget(mib);
+    }
+
+    pub fn render(
+        &self,
+        x0: f64,
+        y0: f64,
+        x1: f64,
+        y1: f64,
+        width: u32,
+        height: u32,
+        states_json: &str,
+    ) -> Result<Vec<u8>, JsValue> {
+        let states: BTreeMap<String, laymesh_render::retained::NodeFrame> =
+            if states_json.is_empty() || states_json == "{}" {
+                BTreeMap::new()
+            } else {
+                serde_json::from_str(states_json).map_err(js_error)?
+            };
+        let frame = self
+            .raster
+            .render_states(kurbo::Rect::new(x0, y0, x1, y1), width, height, &states)
+            .map_err(js_error)?;
+        Ok(frame.rgba)
+    }
+
+    pub fn render_effects_only(
+        &self,
+        x0: f64,
+        y0: f64,
+        x1: f64,
+        y1: f64,
+        width: u32,
+        height: u32,
+        inner: bool,
+    ) -> Result<Vec<u8>, JsValue> {
+        let frame = self
+            .raster
+            .render_effects_only(kurbo::Rect::new(x0, y0, x1, y1), width, height, inner)
+            .map_err(js_error)?;
+        Ok(frame.rgba)
+    }
+}
+
+#[wasm_bindgen]
+pub fn encode_png_bytes(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, JsValue> {
+    laymesh_render::raster::encode_png_rgba(width, height, rgba).map_err(js_error)
+}
+
+#[wasm_bindgen]
+pub fn node_local_bounds(node_json: &str) -> Result<Vec<f64>, JsValue> {
+    let node: laymesh_render::display_list::DrawNode =
+        serde_json::from_str(node_json).map_err(js_error)?;
+    let b = node.local_bounds();
+    Ok(vec![b.x0, b.y0, b.x1, b.y1])
+}

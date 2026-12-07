@@ -58,7 +58,7 @@ def collect(root):
         add(name, version, license, source, [(path.name, path.read_bytes(), None)], list(modes))
 
     local('LayMesh', tomllib.loads((root/'Cargo.toml').read_text())['workspace']['package']['version'], 'MIT', 'https://github.com/muxkin/LayMesh', root/'LICENSE')
-    for folder, name, license in [('fflate','fflate','MIT'),('canvaskit','CanvasKit','BSD-3-Clause')]:
+    for folder, name, license in [('fflate','fflate','MIT')]:
         path = root/'vendor'/folder
         info = json.loads((path/'manifest.json').read_text())
         local(name, info['version'], license, info['source'], path/'LICENSE')

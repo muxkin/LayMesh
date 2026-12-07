@@ -249,9 +249,8 @@ export function installExportDialog({
           wasm: bytes(
             manifest.editable || format === "pptx"
               ? "runtime/exporter-full/laymesh.wasm"
-              : "runtime/exporter/laymesh.wasm",
+              : "runtime/wasm/laymesh.wasm",
           ),
-          skia: bytes("runtime/skia/canvaskit.wasm"),
         });
       });
       if (aborted) throw new DOMException("已取消导出", "AbortError");
