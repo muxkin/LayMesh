@@ -1,7 +1,5 @@
-import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const file=new URL('../site/live/skia-renderer.mjs',import.meta.url),source=fs.readFileSync(file,'utf8').replace("import CanvasKitInit from './skia/canvaskit.mjs';",'const CanvasKitInit=undefined;').replace(/from '(\.\/[^']+)'/g,(_,relative)=>`from '${new URL(relative,file).href}'`);
-const {SkiaRenderer}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+import {SkiaRenderer} from '../site/live/skia-renderer.mjs';
 const renderer=new SkiaRenderer({}, {}, {software:true});let cancelled=false,steps=0,timer;
 let unwound=false;
 const work=function*(){try{steps++;yield {pixels:256,bytes:0};steps++;}finally{unwound=true;}};

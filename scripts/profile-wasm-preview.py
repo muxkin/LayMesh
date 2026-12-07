@@ -40,7 +40,7 @@ def main():
                 const example=manifest.examples[EXAMPLE],files={};
                 for(const file of example.dependencies){const response=await fetch(new URL(manifest.resources['/'+file],base));files['/'+file]=/\\.(lay|lcss|csv|json)$/.test(file)?await response.text():Array.from(new Uint8Array(await response.arrayBuffer()));}
                 const json=JSON.stringify(files),rows=[];
-                const {initializeSkia,SkiaRenderer}=await import(new URL('skia-renderer.mjs',base)),meta=await(await fetch(new URL('skia/manifest.json',base))).json(),ck=await initializeSkia(new URL('skia/'+meta.wasm,base).href);
+                const {initializeSkia,setVelloRuntime,SkiaRenderer}=await import(new URL('skia-renderer.mjs',base));setVelloRuntime(wasm);const ck=await initializeSkia();
                 for(let i=0;i<8;i++){
                     let before=performance.now();const job=wasm.prepare_render(files['/'+example.entry]+'\\n# performance edit '+i,'/'+example.entry,json),compile=performance.now()-before;
                     before=performance.now();const draw=job.draw_job(),lower=performance.now()-before;

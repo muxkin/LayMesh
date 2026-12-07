@@ -26,7 +26,7 @@ try{
  await page.goto(url);await page.evaluate(()=>{document.title='LayMesh object effect verification';document.body.innerHTML='<h1>Object effects</h1><button id="zoom">Zoom ×2</button><canvas id="surface"></canvas>';});
  await page.evaluate(async ({base,assets,gpu})=>{
   const runtime=new URL('site/live/',base),wasm=await import(new URL('wasm/laymesh_wasm.js',runtime));await wasm.default();
-  const mod=await import(new URL('skia-renderer.mjs',runtime)),meta=await(await fetch(new URL('skia/manifest.json',runtime))).json(),ck=await mod.initializeSkia(new URL('skia/'+meta.wasm,runtime).href);
+  const mod=await import(new URL('skia-renderer.mjs',runtime)),ck=await mod.initializeSkia();mod.setVelloRuntime(wasm);
   for(const asset of assets){if(/\.(ttf|otf)$/.test(asset.path))wasm.register_preview_font(asset.path,new Uint8Array(asset.bytes));else wasm.register_preview_asset(asset.path,new Uint8Array(asset.bytes));}
   mod.setSurfaceRasterizer(wasm.raster_surface3d,wasm.surface_texture_region,wasm.refine_surface3d,wasm.surface_material_texture);window.test={wasm,ck,renderer:new mod.SkiaRenderer(ck,document.querySelector('canvas'),{software:!gpu}),generation:0};
  },{base:url,assets,gpu:process.env.LAYMESH_BROWSER_GPU==='1'});
@@ -34,7 +34,7 @@ try{
   const source=`p=canvas(size=(60mm,45mm),background="${name.startsWith('curved_color')?'#00000000':'#f6f8fc'}")\n`+body,src=path.join(out,name+'.lay'),png=path.join(out,name+'-native.png');fs.writeFileSync(src,source);cp.execFileSync(binary,['render',src,'-o',png,'--dpi','152.4'],{cwd:root,stdio:'pipe'});
   const actual=await page.evaluate(async ({source,native,name})=>{
    const {wasm,renderer,ck}=test,job=wasm.prepare_render(source,'/effect.lay','{}'),draw=job.draw_job(),list=JSON.parse(draw.display_list());test.generation++;await renderer.install(list,id=>draw.resource_bytes(id),test.generation);const first=renderer.render([0,0,60,45],360,270);
-   const before=renderer.readPixels(),image=ck.MakeImageFromEncoded(Uint8Array.from(atob(native),c=>c.charCodeAt(0))),ref=image.readPixels(0,0,{width:360,height:270,colorType:ck.ColorType.RGBA_8888,alphaType:ck.AlphaType.Unpremul,colorSpace:ck.ColorSpace.SRGB});image.delete();
+   const before=renderer.readPixels(),bmp=await createImageBitmap(await(await fetch('data:image/png;base64,'+native)).blob()),rc=new OffscreenCanvas(360,270),rctx=rc.getContext('2d');rctx.drawImage(bmp,0,0);bmp.close();const ref=rctx.getImageData(0,0,360,270).data;
    let sum=0,large=0;for(let i=0;i<before.length;i++){const d=Math.abs(before[i]-ref[i]);sum+=d;if(d>8)large++;}
    let colorCheck;
    if(name.startsWith('curved_color')){

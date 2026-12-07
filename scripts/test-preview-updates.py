@@ -52,7 +52,7 @@ def main():
                 time.sleep(.3)
                 result=c.evaluate(r'''(async()=>{
                  const base=BASE,wasm=await import(new URL('extensions/vscode/dist/wasm/laymesh_wasm.js',base));
-                 await wasm.default();const {initializeSkia,SkiaRenderer}=await import(new URL('extensions/vscode/dist/skia-renderer.mjs',base)),meta=await(await fetch(new URL('extensions/vscode/dist/skia/manifest.json',base))).json(),ck=await initializeSkia(new URL('extensions/vscode/dist/skia/'+meta.wasm,base).href),renderer=new SkiaRenderer(ck,new OffscreenCanvas(1,1),{software:true});
+                 await wasm.default();const {initializeSkia,setVelloRuntime,SkiaRenderer}=await import(new URL('extensions/vscode/dist/skia-renderer.mjs',base));setVelloRuntime(wasm);const ck=await initializeSkia(),renderer=new SkiaRenderer(ck,new OffscreenCanvas(1,1),{software:true});
                  const frames=await (await fetch(new URL(FRAMES,base))).json(),rows=[];let draw,id;
                  for(const frame of frames){
                   for(const r of frame.resources)wasm.register_render_resource(r.id,new Uint8Array(await (await fetch(new URL(r.url,base))).arrayBuffer()));

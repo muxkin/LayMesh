@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-const rendererFile=new URL('../site/live/skia-renderer.mjs',import.meta.url);
-const rendererSource=fs.readFileSync(rendererFile,'utf8')
- .replace("import CanvasKitInit from './skia/canvaskit.mjs';",'const CanvasKitInit=undefined;')
- .replace(/from '(\.\/[^']+)'/g,(_,relative)=>"from '"+new URL(relative,rendererFile).href+"'");
-const rendererURL='data:text/javascript;base64,'+Buffer.from(rendererSource).toString('base64');
-const planSource=fs.readFileSync(new URL('../site/live/presentation-resources.mjs',import.meta.url),'utf8')
- .replace("'./skia-renderer.mjs'",JSON.stringify(rendererURL));
-const {layerPlan}=await import('data:text/javascript;base64,'+Buffer.from(planSource).toString('base64'));
+import {layerPlan} from '../site/live/presentation-resources.mjs';
+import {PresentationRenderer} from '../site/live/presentation-renderer.mjs';
 const identity=[1,0,0,0,1,0,0,0,1];
 const node={name:'animated',kind:{kind:'group',children:[]}};
 const prepared={uid:1,matrix:identity,bounds:[0,0,10,10],cost:128,picture:{},dynamicChildren:false};
@@ -26,11 +19,6 @@ const partial=await layerPlan(skia,100,100,()=>{
 },()=>cancelled);
 assert.equal(partial.cancelled,true);assert(partial.probes<plan.probes,'Planning yields before the whole timeline completes');
 console.log('Transform density, empty-scene fast path and cooperative cancellation passed.');
-const resourceURL='data:text/javascript;base64,'+Buffer.from(planSource).toString('base64');
-const presentationSource=fs.readFileSync(new URL('../site/live/presentation-renderer.mjs',import.meta.url),'utf8')
- .replace("'./skia-renderer.mjs'",JSON.stringify(rendererURL))
- .replace("'./presentation-resources.mjs'",JSON.stringify(resourceURL));
-const {PresentationRenderer}=await import('data:text/javascript;base64,'+Buffer.from(presentationSource).toString('base64'));
 const cpu=new PresentationRenderer({}, {}, {software:true});
 const state={list:{width:100,height:100,nodes:[node],animation:{normal:timeline,reduced:timeline}},pictureBytes:0,staticTextureBytes:0,layerTextureBytes:0,animatedNames:new Set(['animated']),layerTextures:new Map(),sceneRuns:[]};
 cpu.pages.set('cpu',{id:'cpu',state,baseBytes:0,frames:new Map()});

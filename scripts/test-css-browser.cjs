@@ -12,7 +12,7 @@ for(const ext of ['svg','png','pdf'])cp.execFileSync(binary,['render',entry,'-o'
   wasm.register_preview_font(fontPath,Uint8Array.from(atob(font),c=>c.charCodeAt(0)));
   const fontStack=wasm.prepare_render('p=canvas(size=(80mm,50mm),stylesheet="@laymesh/bootstrap.css")\np.add(text("Offline CSS libraries",class="text-primary"))','/font-stack.lay','{}');
   if(JSON.parse(fontStack.inspection()).warnings.some(w=>w.code==='W_FONT'))throw Error('Bootstrap font stack failed with registered WASM fonts');fontStack.free();
-  const {initializeSkia,SkiaRenderer}=await import(new URL('skia-renderer.mjs',base)),meta=await(await fetch(new URL('skia/manifest.json',base))).json(),ck=await initializeSkia(new URL('skia/'+meta.wasm,base).href);
+  const {initializeSkia,setVelloRuntime,SkiaRenderer}=await import(new URL('skia-renderer.mjs',base)),ck=await initializeSkia();setVelloRuntime(wasm);
   const job=wasm.prepare_render(source,entry,'{}'),inspection=JSON.parse(job.inspection()),svg=job.svg();
   // Float color conversion can differ by a few ULPs between native and WASM.
   // Preserve exact structure and bound numeric serialization, then compare

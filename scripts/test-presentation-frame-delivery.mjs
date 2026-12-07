@@ -19,7 +19,7 @@ class Renderer {
 }
 const context=vm.createContext({document:{},performance,Promise,JSON,Map,Set,Error,nextVisualChange,
  init:async()=>({memory:{buffer:{byteLength:0}}}),initializeSkia:async()=>({HEAPU8:{byteLength:0},ColorType:{RGBA_8888:0},AlphaType:{Premul:0},ColorSpace:{SRGB:0}}),
- rendering_memory_stats:()=>[0,0,0,0],setSurfaceRasterizer(){},raster_surface3d(){},surface_texture_region(){},refine_surface3d(){},surface_material_texture(){},
+ rendering_memory_stats:()=>[0,0,0,0],setVelloRuntime(){},VelloSurface:class{},encode_png_bytes(){},node_local_bounds(){},setSurfaceRasterizer(){},raster_surface3d(){},surface_texture_region(){},refine_surface3d(){},surface_material_texture(){},
  PresentationRenderer:Renderer,retain_render_resources(){},register_render_resource(){},
  prepare_display_list:()=>({free(){},frame_state:()=>{geometry++;return '{}';},transform_state:()=>{planning++;return '{}';}}),
  createImageBitmap:()=>new Promise((resolve,reject)=>{resolveBitmap=resolve;rejectBitmap=reject;}),

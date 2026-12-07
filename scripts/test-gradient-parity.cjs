@@ -99,7 +99,7 @@ function run(args){const r=cp.spawnSync(engine,args,{cwd:root,encoding:'utf8'});
     const result=await wasmPage.evaluate(async ({source,w,h,tile})=>{
      if(!window.gradientHarness){
       const wasm=await import('./wasm/laymesh_wasm.js');await wasm.default();
-      const skia=await import('./skia-renderer.mjs');const manifest=await(await fetch('./skia/manifest.json')).json();const ck=await skia.initializeSkia(new URL('./skia/'+manifest.wasm,location.href).href);
+      const skia=await import('./skia-renderer.mjs');skia.setVelloRuntime(wasm);const ck=await skia.initializeSkia();
       window.gradientHarness={wasm,skia,ck};
      }
      const {wasm,skia,ck}=window.gradientHarness;

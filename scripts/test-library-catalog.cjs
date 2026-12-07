@@ -37,8 +37,8 @@ async function select(page,name){const current=await page.locator('.style-librar
   const usable=library.entries.filter(e=>e.sample),result=await page.evaluate(async({base,entries})=>{
    const wasm=await import(new URL('wasm/laymesh_wasm.js',base));await wasm.default();const manifest=await(await fetch(new URL('manifest.json',base))).json();
    for(const f of manifest.fonts){const data=await(await fetch(new URL(f.file,base))).arrayBuffer();wasm.register_preview_font(f.filename,new Uint8Array(data));}
-   const {initializeSkia,SkiaRenderer}=await import(new URL('skia-renderer.mjs',base)),meta=await(await fetch(new URL('skia/manifest.json',base))).json();
-   const skia=await initializeSkia(new URL('skia/'+meta.wasm,base).href),canvas=document.createElement('canvas');canvas.style.width='200px';canvas.style.height='200px';document.body.append(canvas);const renderer=new SkiaRenderer(skia,canvas,{software:true});
+   const {initializeSkia,setVelloRuntime,SkiaRenderer}=await import(new URL('skia-renderer.mjs',base));setVelloRuntime(wasm);
+   const skia=await initializeSkia(),canvas=document.createElement('canvas');canvas.style.width='200px';canvas.style.height='200px';document.body.append(canvas);const renderer=new SkiaRenderer(skia,canvas,{software:true});
    let staticCount=0,motionCount=0;const started=performance.now();
    try{for(const [i,e]of entries.entries()){
     let job,draw;try{job=wasm.prepare_render(e.sample,'/catalog.lay','{}');const info=JSON.parse(job.inspection());

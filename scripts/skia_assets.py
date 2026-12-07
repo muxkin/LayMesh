@@ -1,10 +1,8 @@
-"""Stage pinned CanvasKit standard assets and hashed, precompressed WASM."""
+"""Stage hashed, precompressed Rust WASM assets."""
 import gzip
 import hashlib
 import json
 from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def compressed_file(path, data):
@@ -20,30 +18,6 @@ def compressed_file(path, data):
     except ImportError:
         pass
     return sizes
-
-
-def stage(output):
-    source = ROOT / 'vendor/canvaskit'
-    manifest = json.loads((source / 'manifest.json').read_text())
-    output = Path(output) / 'skia'
-    output.mkdir(parents=True, exist_ok=True)
-    for name, digest in manifest['files'].items():
-        assert hashlib.sha256((source / name).read_bytes()).hexdigest() == digest, f'CanvasKit checksum mismatch: {name}'
-    sizes = {}
-    names = {}
-    for suffix, data in [('wasm', (source / 'canvaskit.wasm').read_bytes()), ('mjs', (source / 'canvaskit.js').read_bytes() + b'\nexport default CanvasKitInit;\n')]:
-        name = 'canvaskit-' + hashlib.sha256(data).hexdigest()[:20] + '.' + suffix
-        names[suffix] = name
-        sizes[name] = compressed_file(output / name, data)
-    (output / 'canvaskit.mjs').write_text(f"export {{default}} from './{names['mjs']}';\n")
-    (output / 'LICENSE').write_bytes((source / 'LICENSE').read_bytes())
-    (output / 'manifest.json').write_text(json.dumps({'version': manifest['version'], 'wasm': names['wasm'], 'module': names['mjs'], 'sizes': sizes}, indent=2) + '\n')
-    # Drop files from earlier builds, including stale precompressed entry modules.
-    keep = {'manifest.json', 'LICENSE', 'canvaskit.mjs'} | {n + ext for n in names.values() for ext in ['', '.gz', '.br']}
-    for file in output.iterdir():
-        if file.is_file() and file.name not in keep:
-            file.unlink()
-    return names['wasm']
 
 
 def stage_rust(output):

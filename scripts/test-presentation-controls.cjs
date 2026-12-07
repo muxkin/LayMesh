@@ -52,7 +52,7 @@ const [url,out]=process.argv.slice(2);if(!out)throw Error('Usage: test-presentat
   // Cancel a slow renderer initialization, then reopen before its request
   // returns. The old session must not install a renderer into the new one.
   let delayed,hit;const requested=new Promise(resolve=>hit=resolve);
-  await fallback.route('**/skia/manifest.json',route=>{if(!delayed){delayed=route;hit();}else route.continue();});
+  await fallback.route('**/wasm/manifest.json',route=>{if(!delayed){delayed=route;hit();}else route.continue();});
   await fallback.evaluate(()=>{window.oldOpening=presentation.open();});await requested;
   await fallback.evaluate(()=>presentation.close());await fallback.locator('[data-action=present]').click();await fallback.waitForFunction(()=>presentation.ready);
   await delayed.continue();await fallback.evaluate(()=>oldOpening);assert(await fallback.evaluate(()=>presentation.ready&&!!presentation.mainRuntime));

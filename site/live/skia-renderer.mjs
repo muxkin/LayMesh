@@ -392,8 +392,43 @@ export class SkiaRenderer {
 
   *layerTasks() {}
   *sceneTasks() {}
-  async prepareTasks() { return { complete: true, tiles: 0, drawMs: 0, gpuWaitMs: 0 }; }
-  interruptPreparationWait() {}
+  async prepareTasks(work, cancelled = () => false, pause = () => 0) {
+    let tiles = 0;
+    const started = performance.now();
+    this.activePreparation = true;
+    try {
+      while (true) {
+        if (cancelled()) {
+          work.return?.();
+          return { complete: false, cancelled: true, tiles, drawMs: performance.now() - started, gpuWaitMs: 0 };
+        }
+        const step = work.next();
+        if (step.done) {
+          return { complete: true, cancelled: false, tiles, drawMs: performance.now() - started, gpuWaitMs: 0 };
+        }
+        tiles++;
+        const waitMs = pause(step.value) || 0;
+        if (waitMs > 0) {
+          await new Promise(resolve => {
+            let timer;
+            const done = () => {
+              clearTimeout(timer);
+              if (this.preparationWake === done) this.preparationWake = null;
+              resolve();
+            };
+            this.preparationWake = done;
+            timer = setTimeout(done, waitMs);
+          });
+        }
+      }
+    } finally {
+      this.preparationWake = null;
+      this.activePreparation = false;
+    }
+  }
+  interruptPreparationWait() {
+    this.preparationWake?.();
+  }
   async completeResources() {}
   async completeFrame() { return true; }
   clearStaticTextures() { this.staticTextures.clear(); this.staticTextureBytes = 0; }

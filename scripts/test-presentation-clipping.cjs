@@ -11,8 +11,8 @@ if(!url||!output)throw Error('Usage: test-presentation-clipping.cjs SITE_URL OUT
    const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
    await page.goto(new URL('site/live/manifest.json',url).href);
    const checks=await page.evaluate(async()=>{
-    const base=new URL('./',location),{initializeSkia,SkiaRenderer}=await import(new URL('skia-renderer.mjs',base)),{PresentationRenderer}=await import(new URL('presentation-renderer.mjs',base));
-    const meta=await(await fetch(new URL('skia/manifest.json',base))).json(),ck=await initializeSkia(new URL('skia/'+meta.wasm,base).href),wasm=await import(new URL('wasm/laymesh_wasm.js',base));await wasm.default();
+    const base=new URL('./',location),{initializeSkia,setVelloRuntime,SkiaRenderer}=await import(new URL('skia-renderer.mjs',base)),{PresentationRenderer}=await import(new URL('presentation-renderer.mjs',base));
+    const ck=await initializeSkia(),wasm=await import(new URL('wasm/laymesh_wasm.js',base));await wasm.default();setVelloRuntime(wasm);
     const source=`style { @keyframes move { from { transform: translateX(0mm); } to { transform: translateX(30mm); } } }
 p=canvas(size=(160mm,90mm),background="#ffffff")
 p.add(rect(size=(180mm,110mm),fill="#ee3344",border_width=0pt),offset=(-10mm,-10mm))

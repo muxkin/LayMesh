@@ -8,7 +8,7 @@ const [url,out]=process.argv.slice(2);
   await page.goto(new URL('site/live/manifest.json',url).href);
   const checks=await page.evaluate(async()=>{
    const base=new URL('./',location),wasm=await import(new URL('wasm/laymesh_wasm.js',base));await wasm.default();
-   const {SkiaRenderer,initializeSkia}=await import(new URL('skia-renderer.mjs',base)),meta=await(await fetch(new URL('skia/manifest.json',base))).json(),ck=await initializeSkia(new URL('skia/'+meta.wasm,base).href);
+   const {SkiaRenderer,initializeSkia,setVelloRuntime}=await import(new URL('skia-renderer.mjs',base)),ck=await initializeSkia();setVelloRuntime(wasm);
    const sources=[
     `style { @keyframes move { from {transform:rotateZ(-12deg);opacity:0.3} to {transform:rotateZ(12deg);opacity:1} } }
 p=canvas(size=(100,80))
