@@ -1,0 +1,30 @@
+[workspace]
+
+[package]
+name = "vello-poc-wasm"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["cpu"]
+cpu = ["dep:vello_cpu"]
+hybrid-webgl = ["dep:vello_hybrid", "dep:web-sys", "dep:wasm-bindgen"]
+
+[dependencies]
+kurbo = "0.13"
+vello_common = { version = "0.5.0", default-features = false, features = ["std"] }
+vello_cpu = { version = "0.5.0", default-features = false, features = ["std", "u8_pipeline"], optional = true }
+vello_hybrid = { version = "0.2.0", default-features = false, features = ["webgl"], optional = true }
+web-sys = { version = "0.3", features = ["HtmlCanvasElement", "WebGl2RenderingContext"], optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
