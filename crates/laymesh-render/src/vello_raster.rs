@@ -14,7 +14,7 @@ use crate::{
 use kurbo::{Affine, Cap, Join, Point, Rect, Shape, Stroke as KStroke};
 use laymesh_core::Result;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap},
     sync::{
         Arc,
         atomic::{AtomicU64, Ordering},
@@ -328,31 +328,333 @@ fn draw_raster_image(
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct EffectCacheKey {
+    path_bits: Vec<u64>,
+    work_bits: [u64; 4],
+    pw: u16,
+    ph: u16,
+    blur_bits: u64,
+    spread_bits: u64,
+    offset_bits: [u64; 2],
+    rgba_bits: [u64; 4],
+    inner: bool,
+    knockout: bool,
+}
+
+fn bezpath_bits(path: &kurbo::BezPath) -> Vec<u64> {
+    use kurbo::PathEl;
+    let mut out = Vec::with_capacity(path.elements().len() * 3);
+    for el in path.elements() {
+        match *el {
+            PathEl::MoveTo(p) => {
+                out.push(0);
+                out.push(p.x.to_bits());
+                out.push(p.y.to_bits());
+            }
+            PathEl::LineTo(p) => {
+                out.push(1);
+                out.push(p.x.to_bits());
+                out.push(p.y.to_bits());
+            }
+            PathEl::QuadTo(p1, p2) => {
+                out.push(2);
+                out.push(p1.x.to_bits());
+                out.push(p1.y.to_bits());
+                out.push(p2.x.to_bits());
+                out.push(p2.y.to_bits());
+            }
+            PathEl::CurveTo(p1, p2, p3) => {
+                out.push(3);
+                out.push(p1.x.to_bits());
+                out.push(p1.y.to_bits());
+                out.push(p2.x.to_bits());
+                out.push(p2.y.to_bits());
+                out.push(p3.x.to_bits());
+                out.push(p3.y.to_bits());
+            }
+            PathEl::ClosePath => out.push(4),
+        }
+    }
+    out
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct StaticRunKey {
+    pub start: usize,
+    pub end: usize,
+    pub region_bits: [u64; 4],
+    pub width: u16,
+    pub height: u16,
+}
+
+pub(crate) struct CachedStaticRun {
+    pub x0: u16,
+    pub y0: u16,
+    pub pixmap: Option<Arc<Pixmap>>,
+    pub bytes: u64,
+    pub last_used: u64,
+}
+
+pub(crate) struct CachedNodeLayer {
+    pub local_rect: Rect,
+    pub density: f64,
+    pub pixmap: Arc<Pixmap>,
+    pub bytes: u64,
+    pub last_used: u64,
+}
+
+struct CachedEffect {
+    pixmap: Arc<Pixmap>,
+    bytes: u64,
+    last_used: u64,
+}
+
+#[derive(Default)]
+pub(crate) struct LayerCache {
+    tick: u64,
+    pub(crate) static_runs: HashMap<StaticRunKey, CachedStaticRun>,
+    pub(crate) node_layers: HashMap<usize, CachedNodeLayer>,
+    effects: HashMap<EffectCacheKey, CachedEffect>,
+    total_bytes: u64,
+}
+
+impl LayerCache {
+    pub(crate) fn clear(&mut self) {
+        self.static_runs.clear();
+        self.node_layers.clear();
+        self.effects.clear();
+        self.total_bytes = 0;
+    }
+
+    pub(crate) fn next_tick(&mut self) -> u64 {
+        self.tick = self.tick.wrapping_add(1);
+        self.tick
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn total_bytes(&self) -> u64 {
+        self.total_bytes
+    }
+
+    pub(crate) fn insert_static(&mut self, key: StaticRunKey, x0: u16, y0: u16, pixmap: Option<Arc<Pixmap>>, limit: u64) {
+        if limit == 0 {
+            return;
+        }
+        let bytes = pixmap
+            .as_ref()
+            .map_or(0, |p| p.width() as u64 * p.height() as u64 * 4);
+        if bytes > limit {
+            return;
+        }
+        let tick = self.next_tick();
+        if let Some(old) = self.static_runs.insert(
+            key,
+            CachedStaticRun {
+                x0,
+                y0,
+                pixmap,
+                bytes,
+                last_used: tick,
+            },
+        ) {
+            self.total_bytes = self.total_bytes.saturating_sub(old.bytes);
+        }
+        self.total_bytes += bytes;
+        self.evict_to(limit);
+    }
+
+    fn insert_node(&mut self, idx: usize, local_rect: Rect, density: f64, pixmap: Arc<Pixmap>, limit: u64) {
+        if limit == 0 {
+            return;
+        }
+        let bytes = pixmap.width() as u64 * pixmap.height() as u64 * 4;
+        if bytes > limit {
+            return;
+        }
+        let tick = self.next_tick();
+        if let Some(old) = self.node_layers.insert(
+            idx,
+            CachedNodeLayer {
+                local_rect,
+                density,
+                pixmap,
+                bytes,
+                last_used: tick,
+            },
+        ) {
+            self.total_bytes = self.total_bytes.saturating_sub(old.bytes);
+        }
+        self.total_bytes += bytes;
+        self.evict_to(limit);
+    }
+
+    fn get_effect(&mut self, key: &EffectCacheKey) -> Option<Arc<Pixmap>> {
+        let tick = self.next_tick();
+        if let Some(entry) = self.effects.get_mut(key) {
+            entry.last_used = tick;
+            Some(entry.pixmap.clone())
+        } else {
+            None
+        }
+    }
+
+    fn insert_effect(&mut self, key: EffectCacheKey, pixmap: Arc<Pixmap>, limit: u64) {
+        if limit == 0 {
+            return;
+        }
+        let bytes = pixmap.width() as u64 * pixmap.height() as u64 * 4;
+        if bytes > limit / 2 {
+            return;
+        }
+        let tick = self.next_tick();
+        if let Some(old) = self.effects.insert(
+            key,
+            CachedEffect {
+                pixmap,
+                bytes,
+                last_used: tick,
+            },
+        ) {
+            self.total_bytes = self.total_bytes.saturating_sub(old.bytes);
+        }
+        self.total_bytes += bytes;
+        self.evict_to(limit);
+    }
+
+    pub(crate) fn evict_to(&mut self, limit: u64) {
+        if limit == 0 {
+            self.clear();
+            return;
+        }
+        while self.total_bytes > limit {
+            let oldest_static = self
+                .static_runs
+                .iter()
+                .min_by_key(|(_, v)| v.last_used)
+                .map(|(k, v)| (v.last_used, k.clone()));
+            let oldest_node = self
+                .node_layers
+                .iter()
+                .min_by_key(|(_, v)| v.last_used)
+                .map(|(&k, v)| (v.last_used, k));
+            let oldest_effect = self
+                .effects
+                .iter()
+                .min_by_key(|(_, v)| v.last_used)
+                .map(|(k, v)| (v.last_used, k.clone()));
+            let ts = oldest_static.as_ref().map_or(u64::MAX, |(t, _)| *t);
+            let tn = oldest_node.as_ref().map_or(u64::MAX, |(t, _)| *t);
+            let te = oldest_effect.as_ref().map_or(u64::MAX, |(t, _)| *t);
+            if ts == u64::MAX && tn == u64::MAX && te == u64::MAX {
+                break;
+            }
+            if ts <= tn && ts <= te {
+                if let Some((_, k)) = oldest_static {
+                    if let Some(old) = self.static_runs.remove(&k) {
+                        self.total_bytes = self.total_bytes.saturating_sub(old.bytes);
+                    }
+                }
+            } else if tn <= te {
+                if let Some((_, k)) = oldest_node {
+                    if let Some(old) = self.node_layers.remove(&k) {
+                        self.total_bytes = self.total_bytes.saturating_sub(old.bytes);
+                    }
+                }
+            } else if let Some((_, k)) = oldest_effect {
+                if let Some(old) = self.effects.remove(&k) {
+                    self.total_bytes = self.total_bytes.saturating_sub(old.bytes);
+                }
+            }
+        }
+    }
+}
+
+fn local_padded_bounds(node: &DrawNode) -> Rect {
+    let b = node.local_bounds();
+    let mut result = b;
+    for e in &node.effects {
+        if let Some(r) = &e.reflection {
+            let pad = 4.0 * e.blur;
+            result = result.union(
+                Rect::new(
+                    b.x0,
+                    b.y1 + r.distance,
+                    b.x1,
+                    b.y1 + r.distance + b.height() * r.length,
+                )
+                .inflate(pad, pad),
+            );
+            continue;
+        }
+        if let Some(radius) = e.soft_edge {
+            let pad = 2.5 * radius;
+            result = result.union(b.inflate(pad, pad));
+            continue;
+        }
+        if !e.inner {
+            let eb = e
+                .source_path
+                .as_ref()
+                .map(|p| p.bounding_box())
+                .unwrap_or(b);
+            let pad = 4.0 * e.blur + e.spread.abs();
+            result = result.union(eb.inflate(pad, pad) + kurbo::Vec2::new(e.offset[0], e.offset[1]));
+        }
+    }
+    result
+}
+
+fn has_descendant_state(id: &str, states: &BTreeMap<String, NodeFrame>) -> bool {
+    let prefix_len = id.len() + 1;
+    states
+        .keys()
+        .any(|k| k.len() > prefix_len && k.starts_with(id) && k.as_bytes()[id.len()] == b'/')
+}
+
+fn is_worth_layer_caching(node: &DrawNode) -> bool {
+    if !node.effects.is_empty() {
+        return true;
+    }
+    match &node.kind {
+        DrawKind::Group { children, .. } => children.len() >= 2 || children.iter().any(is_worth_layer_caching),
+        DrawKind::Glyphs { outlines, .. } => outlines.len() >= 4,
+        DrawKind::Path { path, .. } => path.elements().len() >= 32,
+        DrawKind::Image { .. } => false,
+    }
+}
+
+pub(crate) fn decode_images(list: &DisplayList) -> Result<BTreeMap<String, RasterImage>> {
+    list.resources
+        .iter()
+        .filter(|(_, r)| r.mime.starts_with("image/"))
+        .map(|(id, r)| Ok((id.clone(), decode_image(r)?)))
+        .collect()
+}
+
 pub(crate) struct VelloPainter<'a> {
     pub list: &'a DisplayList,
-    pub images: BTreeMap<String, RasterImage>,
-    pub surface_cache: BTreeMap<String, Vec<SurfaceTile>>,
+    pub images: &'a BTreeMap<String, RasterImage>,
+    pub surface_cache: &'a mut BTreeMap<String, Vec<SurfaceTile>>,
+    pub layer_cache: &'a mut LayerCache,
     pub surface_cache_limit: u64,
     pub device_clip: Rect,
 }
 
 impl<'a> VelloPainter<'a> {
-    pub fn new(list: &'a DisplayList) -> Result<Self> {
-        let images = list
-            .resources
-            .iter()
-            .filter(|(_, r)| r.mime.starts_with("image/"))
-            .map(|(id, r)| Ok((id.clone(), decode_image(r)?)))
-            .collect::<Result<_>>()?;
-        Ok(Self::with_images(list, images))
-    }
-
-    pub fn with_images(list: &'a DisplayList, images: BTreeMap<String, RasterImage>) -> Self {
+    pub fn with_caches(
+        list: &'a DisplayList,
+        images: &'a BTreeMap<String, RasterImage>,
+        surface_cache: &'a mut BTreeMap<String, Vec<SurfaceTile>>,
+        layer_cache: &'a mut LayerCache,
+        surface_cache_limit: u64,
+    ) -> Self {
         Self {
             list,
             images,
-            surface_cache: BTreeMap::new(),
-            surface_cache_limit: 256 * 1024 * 1024,
+            surface_cache,
+            layer_cache,
+            surface_cache_limit,
             device_clip: Rect::new(0.0, 0.0, 65535.0, 65535.0),
         }
     }
@@ -368,6 +670,448 @@ impl<'a> VelloPainter<'a> {
             self.node(ctx, node, &i.to_string(), base_xf, states)?;
         }
         Ok(())
+    }
+
+    /// Render top-level nodes using static-run caching and per-node animated layer caching.
+    pub fn draw_cached(
+        &mut self,
+        ctx: &mut RenderContext,
+        region_bits: [u64; 4],
+        base_xf: Affine,
+        states: &BTreeMap<String, NodeFrame>,
+        animated_top: &[bool],
+    ) -> Result<()> {
+        let w = ctx.width();
+        let h = ctx.height();
+        self.device_clip = Rect::new(0.0, 0.0, w as f64, h as f64);
+        if self.surface_cache_limit == 0 {
+            return self.draw(ctx, base_xf, states);
+        }
+        let n = self.list.nodes.len();
+        let mut is_dynamic = vec![false; n];
+        for i in 0..n {
+            let id = i.to_string();
+            if animated_top.get(i).copied().unwrap_or(false)
+                || states.contains_key(&id)
+                || has_descendant_state(&id, states)
+            {
+                is_dynamic[i] = true;
+            }
+        }
+
+        let mut i = 0;
+        while i < n {
+            if !is_dynamic[i] {
+                let start = i;
+                while i < n && !is_dynamic[i] {
+                    i += 1;
+                }
+                let end = i;
+                let key = StaticRunKey {
+                    start,
+                    end,
+                    region_bits,
+                    width: w,
+                    height: h,
+                };
+                let tick = self.layer_cache.next_tick();
+                let hit = if let Some(entry) = self.layer_cache.static_runs.get_mut(&key) {
+                    entry.last_used = tick;
+                    Some((entry.x0, entry.y0, entry.pixmap.clone()))
+                } else {
+                    None
+                };
+                if let Some((x0, y0, pix_opt)) = hit {
+                    if let Some(pix) = pix_opt {
+                        let pw = pix.width() as f64;
+                        let ph = pix.height() as f64;
+                        draw_pixmap(
+                            ctx,
+                            pix,
+                            Affine::IDENTITY,
+                            Rect::new(x0 as f64, y0 as f64, x0 as f64 + pw, y0 as f64 + ph),
+                            true,
+                        );
+                    }
+                    continue;
+                }
+                // Build static run pixmap aligned to exact integer device pixels (100% bit-exact)
+                let mut run_bb: Option<Rect> = None;
+                let mut valid_bb = true;
+                for node in &self.list.nodes[start..end] {
+                    let b = node.bounds();
+                    if !b.x0.is_finite() || !b.y0.is_finite() || !b.x1.is_finite() || !b.y1.is_finite() {
+                        valid_bb = false;
+                        break;
+                    }
+                    let db = base_xf.transform_rect_bbox(b);
+                    run_bb = Some(match run_bb {
+                        Some(acc) => acc.union(db),
+                        None => db,
+                    });
+                }
+                let clipped = if valid_bb {
+                    run_bb
+                        .unwrap_or(Rect::ZERO)
+                        .inflate(2.0, 2.0)
+                        .intersect(Rect::new(0.0, 0.0, w as f64, h as f64))
+                } else {
+                    Rect::new(0.0, 0.0, w as f64, h as f64)
+                };
+                if clipped.width() <= 0.0 || clipped.height() <= 0.0 {
+                    self.layer_cache
+                        .insert_static(key, 0, 0, None, self.surface_cache_limit);
+                    continue;
+                }
+                let x0 = clipped.x0.floor().max(0.0) as u16;
+                let y0 = clipped.y0.floor().max(0.0) as u16;
+                let x1 = clipped.x1.ceil().min(w as f64) as u16;
+                let y1 = clipped.y1.ceil().min(h as f64) as u16;
+                let tw = x1.saturating_sub(x0);
+                let th = y1.saturating_sub(y0);
+                if tw == 0 || th == 0 {
+                    self.layer_cache
+                        .insert_static(key, 0, 0, None, self.surface_cache_limit);
+                    continue;
+                }
+                let mut run_ctx = RenderContext::new_with(tw, th, render_settings_for(tw, th));
+                let local_base = Affine::translate((-(x0 as f64), -(y0 as f64))) * base_xf;
+                let prev_clip = self.device_clip;
+                self.device_clip = Rect::new(0.0, 0.0, tw as f64, th as f64);
+                let empty_states = BTreeMap::new();
+                for k in start..end {
+                    self.node(&mut run_ctx, &self.list.nodes[k], &k.to_string(), local_base, &empty_states)?;
+                }
+                self.device_clip = prev_clip;
+                run_ctx.flush();
+                let mut run_pix = Pixmap::new(tw, th);
+                let mut res = Resources::new();
+                run_ctx.render(&mut run_pix, &mut res);
+                let arc_pix = Arc::new(run_pix);
+                draw_pixmap(
+                    ctx,
+                    arc_pix.clone(),
+                    Affine::IDENTITY,
+                    Rect::new(
+                        x0 as f64,
+                        y0 as f64,
+                        (x0 + tw) as f64,
+                        (y0 + th) as f64,
+                    ),
+                    true,
+                );
+                self.layer_cache
+                    .insert_static(key, x0, y0, Some(arc_pix), self.surface_cache_limit);
+            } else {
+                let idx = i;
+                i += 1;
+                let node = &self.list.nodes[idx];
+                self.draw_dynamic_top_node(ctx, idx, node, base_xf, states)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn ensure_node_layer(
+        &mut self,
+        idx: usize,
+        node: &DrawNode,
+        id: &str,
+        density: f64,
+        headroom: f64,
+        align_xf: Option<Affine>,
+        states: &BTreeMap<String, NodeFrame>,
+    ) -> Result<Option<(Rect, f64, Arc<Pixmap>)>> {
+        if self.surface_cache_limit == 0 || !density.is_finite() || density <= 0.0 {
+            return Ok(None);
+        }
+        if !is_worth_layer_caching(node) {
+            return Ok(None);
+        }
+        let lb = local_padded_bounds(node);
+        if !lb.x0.is_finite()
+            || !lb.y0.is_finite()
+            || !lb.x1.is_finite()
+            || !lb.y1.is_finite()
+            || lb.width() <= 0.0
+            || lb.height() <= 0.0
+        {
+            return Ok(None);
+        }
+        let tick = self.layer_cache.next_tick();
+        if let Some(entry) = self.layer_cache.node_layers.get_mut(&idx) {
+            if entry.density >= density * 0.999 && entry.density <= density * 2.0 {
+                entry.last_used = tick;
+                return Ok(Some((entry.local_rect, entry.density, entry.pixmap.clone())));
+            }
+        }
+        let build_density = (density * headroom).clamp(0.5, 16.0);
+        // When `align_xf` is uniform scale + translation, snap the cache origin to the exact
+        // integer device pixel grid so resting / integer-shifted nodes composite 100% bit-exact!
+        let (local_rect, pw, ph, exact_local_xf) = if let Some(xf) = align_xf {
+            let c = xf.as_coeffs();
+            let uniform_translate = c[1].abs() <= 1e-12
+                && c[2].abs() <= 1e-12
+                && c[0] > 0.0
+                && (c[0] - c[3]).abs() <= 1e-9
+                && (headroom - 1.0).abs() <= 1e-9;
+            if uniform_translate {
+                let s = c[0];
+                let tx = c[4];
+                let ty = c[5];
+                let dev_x0 = (s * lb.x0 + tx).floor() - 2.0;
+                let dev_y0 = (s * lb.y0 + ty).floor() - 2.0;
+                let dev_x1 = (s * lb.x1 + tx).ceil() + 2.0;
+                let dev_y1 = (s * lb.y1 + ty).ceil() + 2.0;
+                let pw_f = dev_x1 - dev_x0;
+                let ph_f = dev_y1 - dev_y0;
+                if pw_f < 1.0 || ph_f < 1.0 || pw_f > 2048.0 || ph_f > 2048.0 {
+                    return Ok(None);
+                }
+                (
+                    Rect::new(
+                        (dev_x0 - tx) / s,
+                        (dev_y0 - ty) / s,
+                        (dev_x1 - tx) / s,
+                        (dev_y1 - ty) / s,
+                    ),
+                    pw_f as u16,
+                    ph_f as u16,
+                    Some(Affine::translate((-dev_x0, -dev_y0)) * xf),
+                )
+            } else {
+                let margin = 2.0 / build_density;
+                let padded = lb.inflate(margin, margin);
+                let pw_f = (padded.width() * build_density).ceil();
+                let ph_f = (padded.height() * build_density).ceil();
+                if pw_f < 1.0 || ph_f < 1.0 || pw_f > 2048.0 || ph_f > 2048.0 {
+                    return Ok(None);
+                }
+                let pw = pw_f as u16;
+                let ph = ph_f as u16;
+                (
+                    Rect::new(
+                        padded.x0,
+                        padded.y0,
+                        padded.x0 + pw as f64 / build_density,
+                        padded.y0 + ph as f64 / build_density,
+                    ),
+                    pw,
+                    ph,
+                    None,
+                )
+            }
+        } else {
+            let margin = 2.0 / build_density;
+            let padded = lb.inflate(margin, margin);
+            let pw_f = (padded.width() * build_density).ceil();
+            let ph_f = (padded.height() * build_density).ceil();
+            if pw_f < 1.0 || ph_f < 1.0 || pw_f > 2048.0 || ph_f > 2048.0 {
+                return Ok(None);
+            }
+            let pw = pw_f as u16;
+            let ph = ph_f as u16;
+            (
+                Rect::new(
+                    padded.x0,
+                    padded.y0,
+                    padded.x0 + pw as f64 / build_density,
+                    padded.y0 + ph as f64 / build_density,
+                ),
+                pw,
+                ph,
+                None,
+            )
+        };
+        let bytes = pw as u64 * ph as u64 * 4;
+        if bytes > self.surface_cache_limit / 2 {
+            return Ok(None);
+        }
+        let mut local_ctx = RenderContext::new_with(pw, ph, RenderSettings::default());
+        let local_xf = exact_local_xf.unwrap_or_else(|| {
+            Affine::scale(build_density) * Affine::translate((-local_rect.x0, -local_rect.y0))
+        });
+        let prev_clip = self.device_clip;
+        self.device_clip = Rect::new(0.0, 0.0, pw as f64, ph as f64);
+        for e in node.effects.iter().filter(|e| !e.inner) {
+            self.effect(&mut local_ctx, node, id, local_xf, states, e)?;
+        }
+        if node.hint["effectsOnly"] != true {
+            self.content(&mut local_ctx, node, id, local_xf, states)?;
+        }
+        for e in node.effects.iter().filter(|e| e.inner) {
+            self.effect(&mut local_ctx, node, id, local_xf, states, e)?;
+        }
+        self.device_clip = prev_clip;
+        local_ctx.flush();
+        let mut local_pix = Pixmap::new(pw, ph);
+        let mut res = Resources::new();
+        local_ctx.render(&mut local_pix, &mut res);
+        let arc_pix = Arc::new(local_pix);
+        let stored_density = if exact_local_xf.is_some() {
+            density
+        } else {
+            build_density
+        };
+        self.layer_cache.insert_node(
+            idx,
+            local_rect,
+            stored_density,
+            arc_pix.clone(),
+            self.surface_cache_limit,
+        );
+        Ok(Some((local_rect, stored_density, arc_pix)))
+    }
+
+    fn draw_dynamic_top_node(
+        &mut self,
+        ctx: &mut RenderContext,
+        idx: usize,
+        original: &DrawNode,
+        parent_xf: Affine,
+        states: &BTreeMap<String, NodeFrame>,
+    ) -> Result<()> {
+        let id = idx.to_string();
+        let frame = states.get(&id);
+        if frame.and_then(|s| s.content.as_ref()).is_some()
+            || has_descendant_state(&id, states)
+            || original.hint["effectsOnly"] == true
+        {
+            return self.node(ctx, original, &id, parent_xf, states);
+        }
+        let opacity = frame.map_or(original.opacity, |s| s.opacity);
+        if opacity <= 0.0 {
+            return Ok(());
+        }
+
+        // Projective 3D animated node: reuse cached local pixmap when available!
+        if let Some(f) = frame {
+            if !is_affine_3x3(f.matrix) {
+                let h = mul_3x3(affine_to_3x3(parent_xf), f.matrix);
+                let lb = local_padded_bounds(original).inflate(1.0, 1.0);
+                if lb.width() <= 0.0 || lb.height() <= 0.0 {
+                    return Ok(());
+                }
+                let Some(dev_bounds) = project_rect(h, lb) else {
+                    return Ok(());
+                };
+                let clipped = dev_bounds.intersect(Rect::new(
+                    0.0,
+                    0.0,
+                    ctx.width() as f64,
+                    ctx.height() as f64,
+                ));
+                if clipped.width() <= 0.0 || clipped.height() <= 0.0 {
+                    return Ok(());
+                }
+                let density = (dev_bounds.width() / lb.width())
+                    .max(dev_bounds.height() / lb.height())
+                    .max(crate::portable_svg::max_scale(parent_xf))
+                    .clamp(0.5, 16.0);
+                // Add 20% headroom ONLY on cache miss so perspective foreshortening during
+                // 3D rotations doesn't trigger per-frame cache rebuilds.
+                if let Some((local_rect, _d, local_pix)) =
+                    self.ensure_node_layer(idx, original, &id, density, 1.2, None, states)?
+                {
+                    let dst_x0 = clipped.x0.floor() as i32;
+                    let dst_y0 = clipped.y0.floor() as i32;
+                    let dst_x1 = clipped.x1.ceil() as i32;
+                    let dst_y1 = clipped.y1.ceil() as i32;
+                    let dst_w = (dst_x1 - dst_x0).clamp(1, u16::MAX as i32) as u16;
+                    let dst_h = (dst_y1 - dst_y0).clamp(1, u16::MAX as i32) as u16;
+                    let Some(warped) = warp_projective_pixmap(
+                        &local_pix,
+                        local_rect,
+                        h,
+                        dst_x0,
+                        dst_y0,
+                        dst_w,
+                        dst_h,
+                    ) else {
+                        return Ok(());
+                    };
+                    let needs_opacity = opacity < 0.9999;
+                    if needs_opacity {
+                        ctx.push_opacity_layer(opacity.clamp(0.0, 1.0) as f32);
+                    }
+                    draw_pixmap(
+                        ctx,
+                        Arc::new(warped),
+                        Affine::IDENTITY,
+                        Rect::new(
+                            dst_x0 as f64,
+                            dst_y0 as f64,
+                            dst_x0 as f64 + dst_w as f64,
+                            dst_y0 as f64 + dst_h as f64,
+                        ),
+                        true,
+                    );
+                    if needs_opacity {
+                        ctx.pop_layer();
+                    }
+                    return Ok(());
+                }
+                return self.draw_projective_node(
+                    ctx, original, &id, parent_xf, f.matrix, opacity, states,
+                );
+            }
+        }
+
+        let local_xf = if let Some(f) = frame {
+            let m = f.matrix;
+            Affine::new([m[0], m[3], m[1], m[4], m[2], m[5]])
+        } else {
+            original.transform
+        };
+        let xf = parent_xf * local_xf;
+        let reveal = frame.and_then(|f| f.reveal.as_ref());
+        let content_xf = if let Some(rev) = reveal {
+            xf * Affine::new(rev.transform)
+        } else {
+            xf
+        };
+        let density = crate::portable_svg::max_scale(content_xf);
+        let c = content_xf.as_coeffs();
+        let uniform_translate = c[1].abs() <= 1e-12
+            && c[2].abs() <= 1e-12
+            && c[0] > 0.0
+            && (c[0] - c[3]).abs() <= 1e-9;
+        // If the node has no heavy effects and is at exact unmodified rest with rotation/skew,
+        // draw directly to preserve bit-exact edge coverage with static renders.
+        let at_static_rest = original.effects.is_empty()
+            && reveal.is_none()
+            && (opacity - original.opacity).abs() <= 1e-9
+            && local_xf.as_coeffs() == original.transform.as_coeffs();
+        if !at_static_rest {
+            if let Some((local_rect, cached_density, pix)) =
+                self.ensure_node_layer(idx, original, &id, density, 1.0, Some(content_xf), states)?
+            {
+                let needs_opacity = opacity < 0.9999;
+                if needs_opacity {
+                    ctx.push_opacity_layer(opacity.clamp(0.0, 1.0) as f32);
+                }
+                if let Some(rev) = reveal {
+                    let clip_rect = Rect::new(rev.clip[0], rev.clip[1], rev.clip[2], rev.clip[3]);
+                    ctx.set_transform(xf);
+                    ctx.set_fill_rule(Fill::NonZero);
+                    ctx.push_clip_layer(&clip_rect.to_path(0.1));
+                }
+                let origin = content_xf * Point::new(local_rect.x0, local_rect.y0);
+                let exact_aligned = uniform_translate
+                    && (c[0] - cached_density).abs() <= 1e-6
+                    && (origin.x - origin.x.round()).abs() <= 1e-4
+                    && (origin.y - origin.y.round()).abs() <= 1e-4;
+                draw_pixmap(ctx, pix, content_xf, local_rect, exact_aligned);
+                if reveal.is_some() {
+                    ctx.pop_layer();
+                }
+                if needs_opacity {
+                    ctx.pop_layer();
+                }
+                return Ok(());
+            }
+        }
+        self.node(ctx, original, &id, parent_xf, states)
     }
 
     pub fn node(
@@ -568,6 +1312,41 @@ impl<'a> VelloPainter<'a> {
         };
         let pw = (work.width() * eff_scale).ceil().clamp(1.0, 4096.0) as u16;
         let ph = (work.height() * eff_scale).ceil().clamp(1.0, 4096.0) as u16;
+
+        // Deduplicate geometry-only shadows/glows across identical cards/elements
+        let effect_key = if self.surface_cache_limit > 0 {
+            e.source_path.as_ref().map(|source| EffectCacheKey {
+                path_bits: bezpath_bits(source),
+                work_bits: [
+                    work.x0.to_bits(),
+                    work.y0.to_bits(),
+                    work.x1.to_bits(),
+                    work.y1.to_bits(),
+                ],
+                pw,
+                ph,
+                blur_bits: e.blur.to_bits(),
+                spread_bits: e.spread.to_bits(),
+                offset_bits: [e.offset[0].to_bits(), e.offset[1].to_bits()],
+                rgba_bits: [
+                    e.rgba[0].to_bits(),
+                    e.rgba[1].to_bits(),
+                    e.rgba[2].to_bits(),
+                    e.rgba[3].to_bits(),
+                ],
+                inner: e.inner,
+                knockout: e.knockout,
+            })
+        } else {
+            None
+        };
+        if let Some(key) = &effect_key {
+            if let Some(cached) = self.layer_cache.get_effect(key) {
+                draw_pixmap(ctx, cached, xf, work, false);
+                return Ok(());
+            }
+        }
+
         let sx = pw as f64 / work.width();
         let sy = ph as f64 / work.height();
         let local_xf = Affine::scale_non_uniform(sx, sy) * Affine::translate((-work.x0, -work.y0));
@@ -627,8 +1406,12 @@ impl<'a> VelloPainter<'a> {
             }
         }
 
-        let shadow_pix = tint_alpha_to_pixmap(&alpha, pw, ph, e.rgba);
-        draw_pixmap(ctx, Arc::new(shadow_pix), xf, work, false);
+        let shadow_pix = Arc::new(tint_alpha_to_pixmap(&alpha, pw, ph, e.rgba));
+        if let Some(key) = effect_key {
+            self.layer_cache
+                .insert_effect(key, shadow_pix.clone(), self.surface_cache_limit);
+        }
+        draw_pixmap(ctx, shadow_pix, xf, work, false);
         Ok(())
     }
 

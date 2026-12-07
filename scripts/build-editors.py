@@ -20,9 +20,9 @@ def build(binary=None,extension_dir=None):
   shutil.copytree(source/'syntaxes',extension/'syntaxes',dirs_exist_ok=True)
   shutil.copytree(source/'icons',extension/'icons',dirs_exist_ok=True)
  if (extension/'dist/skia').exists():shutil.rmtree(extension/'dist/skia')
+ (extension/'dist').mkdir(exist_ok=True);(extension/'bin').mkdir(exist_ok=True)
  shutil.copy2(ROOT/'site/live/display-update.mjs',extension/'dist/display-update.mjs')
  shutil.copy2(ROOT/'site/live/skia-renderer.mjs',extension/'dist/skia-renderer.mjs')
- (extension/'dist').mkdir(exist_ok=True);(extension/'bin').mkdir(exist_ok=True)
  # Function spellings come from the same registry as language services.
  grammar=extension/'syntaxes/laymesh.tmLanguage.json';syntax=json.loads(grammar.read_text())
  names=sorted({e['name'].rsplit('.',1)[-1] for e in json.loads((ROOT/'crates/laymesh-core/api.json').read_text())['api']})

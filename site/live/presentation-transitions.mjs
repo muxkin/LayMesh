@@ -83,6 +83,7 @@ function skslToGlsl300(sksl) {
     .replace(/uniform\s+float2\s+_resolution\s*;/g, 'uniform vec2 _resolution;')
     .replace(/vec4\s+getFromColor\s*\([^)]*\)\s*\{[^}]*\}/g, 'vec4 getFromColor(vec2 uv) { return texture(_from, vec2(uv.x, 1.0 - uv.y)); }')
     .replace(/vec4\s+getToColor\s*\([^)]*\)\s*\{[^}]*\}/g, 'vec4 getToColor(vec2 uv) { return texture(_to, vec2(uv.x, 1.0 - uv.y)); }')
+    .replace(/vec4\s+_texture_(\w+)\s*\([^)]*\)\s*\{[^}]*\}/g, 'vec4 _texture_$1(vec2 uv) { return texture($1, vec2(uv.x, 1.0 - uv.y)); }')
     .replace(/half4\s+main\s*\([\s\S]*$/m, '');
   return `#version 300 es
 precision highp float;
@@ -225,13 +226,39 @@ export class PageTransitions {
 
     const entry = transitions[spec.name];
     let gl = null, prog = null, texA = null, texB = null;
-    if (spec.name !== 'fade' && entry?.sksl && !(entry.textures?.length)) {
+    const extraTextures = [];
+    if (spec.name !== 'fade' && entry?.sksl) {
       gl = this.glRunner.ensureGL(width, height);
       if (gl) {
         prog = this.glRunner.program(gl, spec.name, entry.sksl);
         if (prog) {
           texA = this.glRunner.uploadTexture(gl, 0, reverse ? to : from);
           texB = this.glRunner.uploadTexture(gl, 1, reverse ? from : to);
+          let unit = 2;
+          for (const texName of entry.textures || []) {
+            let sourceBitmap = null;
+            const resId = spec.textures?.[texName];
+            const res = resId ? s.images?.get?.(resId) : null;
+            if (res?.bytes && typeof createImageBitmap === 'function') {
+              try {
+                sourceBitmap = await createImageBitmap(new Blob([res.bytes], { type: res.mime || 'image/png' }));
+              } catch {}
+            }
+            if (!sourceBitmap && typeof OffscreenCanvas !== 'undefined') {
+              // Deterministic smooth horizontal grayscale ramp fallback if texture asset is omitted.
+              const c = new OffscreenCanvas(64, 64), g = c.getContext('2d');
+              const grad = g.createLinearGradient(0, 0, 64, 64);
+              grad.addColorStop(0, '#000'); grad.addColorStop(1, '#fff');
+              g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+              sourceBitmap = c.transferToImageBitmap();
+            }
+            if (sourceBitmap) {
+              const tHandle = this.glRunner.uploadTexture(gl, unit, sourceBitmap);
+              sourceBitmap.close?.();
+              extraTextures.push({ name: texName, unit, handle: tHandle });
+              unit++;
+            }
+          }
         }
       }
     }
@@ -258,6 +285,9 @@ export class PageTransitions {
         gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
         gl.uniform1i(gl.getUniformLocation(prog, '_from'), 0);
         gl.uniform1i(gl.getUniformLocation(prog, '_to'), 1);
+        for (const extra of extraTextures) {
+          gl.uniform1i(gl.getUniformLocation(prog, extra.name), extra.unit);
+        }
         gl.uniform2f(gl.getUniformLocation(prog, '_resolution'), width, height);
         gl.uniform1f(gl.getUniformLocation(prog, 'ratio'), width / height);
         gl.uniform1f(gl.getUniformLocation(prog, 'progress'), reverse ? 1 - p : p);
@@ -265,8 +295,9 @@ export class PageTransitions {
         for (const [k, v] of Object.entries(values)) {
           const loc = gl.getUniformLocation(prog, k);
           if (!loc) continue;
-          const t = entry.paramsTypes?.[k];
+          const t = entry.paramsTypes?.[k] || entry.params?.[k]?.type;
           if (t === 'int' || t === 'bool') gl.uniform1i(loc, Number(v) | 0);
+          else if (t === 'ivec2' && Array.isArray(v)) gl.uniform2i(loc, Number(v[0]) | 0, Number(v[1]) | 0);
           else if (Array.isArray(v)) {
             if (v.length === 2) gl.uniform2f(loc, v[0], v[1]);
             else if (v.length === 3) gl.uniform3f(loc, v[0], v[1], v[2]);
@@ -334,7 +365,11 @@ export class PageTransitions {
       return { transitionError: this.error };
     } finally {
       finish?.(true);
-      if (gl) { if (texA) gl.deleteTexture(texA); if (texB) gl.deleteTexture(texB); }
+      if (gl) {
+        if (texA) gl.deleteTexture(texA);
+        if (texB) gl.deleteTexture(texB);
+        for (const extra of extraTextures) gl.deleteTexture(extra.handle);
+      }
       from?.close?.();
       to?.close?.();
     }

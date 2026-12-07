@@ -224,23 +224,59 @@ fn blur_f32_channel(buf: &mut Vec<f32>, w: usize, h: usize, sigma: f64) {
     if sigma <= 14.0 {
         let kernel = gaussian_kernel(sigma);
         let r = kernel.len() / 2;
+        let k_center = kernel[r];
+        let k_half = &kernel[r + 1..]; // length == r, symmetric weights for d = 1..=r
         let mut tmp = vec![0.0f32; w * h];
-        // Horizontal
+        // Horizontal pass with zero-row skip and symmetric interior loop
         for y in 0..h {
             let row = &buf[y * w..(y + 1) * w];
+            if row.iter().all(|&v| v == 0.0) {
+                continue;
+            }
             let out = &mut tmp[y * w..(y + 1) * w];
-            for x in 0..w {
-                let x_start = x.saturating_sub(r);
-                let x_end = (x + r + 1).min(w);
-                let k_offset = r + x_start - x;
-                let mut acc = 0.0f32;
-                for (i, &val) in row[x_start..x_end].iter().enumerate() {
-                    acc += val * kernel[k_offset + i];
+            if w > 2 * r {
+                for x in 0..r {
+                    let x_end = x + r + 1;
+                    let k_offset = r - x;
+                    let mut acc = 0.0f32;
+                    for (i, &val) in row[..x_end].iter().enumerate() {
+                        acc += val * kernel[k_offset + i];
+                    }
+                    out[x] = acc;
                 }
-                out[x] = acc;
+                for x in r..w - r {
+                    let mut acc = row[x] * k_center;
+                    for (d, &kw) in k_half.iter().enumerate() {
+                        let off = d + 1;
+                        acc += (row[x - off] + row[x + off]) * kw;
+                    }
+                    out[x] = acc;
+                }
+                for x in w - r..w {
+                    let x_start = x - r;
+                    let mut acc = 0.0f32;
+                    for (i, &val) in row[x_start..w].iter().enumerate() {
+                        acc += val * kernel[i];
+                    }
+                    out[x] = acc;
+                }
+            } else {
+                for x in 0..w {
+                    let x_start = x.saturating_sub(r);
+                    let x_end = (x + r + 1).min(w);
+                    let k_offset = r + x_start - x;
+                    let mut acc = 0.0f32;
+                    for (i, &val) in row[x_start..x_end].iter().enumerate() {
+                        acc += val * kernel[k_offset + i];
+                    }
+                    out[x] = acc;
+                }
             }
         }
-        // Vertical
+        // Vertical pass with zero-row tracking
+        let row_nonzero: Vec<bool> = (0..h)
+            .map(|y| tmp[y * w..(y + 1) * w].iter().any(|&v| v != 0.0))
+            .collect();
         for y in 0..h {
             let y_start = y.saturating_sub(r);
             let y_end = (y + r + 1).min(h);
@@ -248,6 +284,9 @@ fn blur_f32_channel(buf: &mut Vec<f32>, w: usize, h: usize, sigma: f64) {
             let dst_row = &mut buf[y * w..(y + 1) * w];
             dst_row.fill(0.0);
             for (i, sy) in (y_start..y_end).enumerate() {
+                if !row_nonzero[sy] {
+                    continue;
+                }
                 let kw = kernel[k_offset + i];
                 let src_row = &tmp[sy * w..(sy + 1) * w];
                 for x in 0..w {
@@ -507,56 +546,101 @@ pub(crate) fn warp_projective_pixmap(
     }
     let sx_scale = sw as f64 / src_rect.width();
     let sy_scale = sh as f64 / src_rect.height();
+    // Pre-compose `(lx - src_rect.x0) * sx_scale - 0.5` into projective rows so each pixel
+    // only needs 3 additions and 1 reciprocal!
+    let k_u = -src_rect.x0 * sx_scale - 0.5;
+    let k_v = -src_rect.y0 * sy_scale - 0.5;
+    let mu0 = (inv[0] * sx_scale + inv[6] * k_u) as f32;
+    let mu1 = (inv[1] * sx_scale + inv[7] * k_u) as f32;
+    let mu2 = (inv[2] * sx_scale + inv[8] * k_u) as f32;
+    let mv0 = (inv[3] * sy_scale + inv[6] * k_v) as f32;
+    let mv1 = (inv[4] * sy_scale + inv[7] * k_v) as f32;
+    let mv2 = (inv[5] * sy_scale + inv[8] * k_v) as f32;
+    let mw0 = inv[6] as f32;
+    let mw1 = inv[7] as f32;
+    let mw2 = inv[8] as f32;
+
     let src_data = src.data();
+    let sw_i = sw as isize;
+    let sh_i = sh as isize;
+    let sw_f = sw as f32;
+    let sh_f = sh as f32;
+    let dw = dst_w as usize;
+    let dh = dst_h as usize;
 
     let mut pix = Pixmap::new(dst_w, dst_h);
     let out = pix.data_mut();
+    let dx_start = dst_x0 as f32 + 0.5;
 
-    let sample = |ix: isize, iy: isize| -> [f64; 4] {
-        if ix < 0 || iy < 0 || ix >= sw as isize || iy >= sh as isize {
-            [0.0; 4]
-        } else {
-            let p = src_data[iy as usize * sw + ix as usize];
-            [p.r as f64, p.g as f64, p.b as f64, p.a as f64]
+    #[inline(always)]
+    fn blend_fixed(c00: PremulRgba8, c10: PremulRgba8, c01: PremulRgba8, c11: PremulRgba8, fx: u32, fy: u32) -> PremulRgba8 {
+        let ifx = 256 - fx;
+        let ify = 256 - fy;
+        let w00 = ifx * ify;
+        let w10 = fx * ify;
+        let w01 = ifx * fy;
+        let w11 = fx * fy;
+        let a = ((c00.a as u32 * w00 + c10.a as u32 * w10 + c01.a as u32 * w01 + c11.a as u32 * w11 + 32768) >> 16) as u8;
+        if a == 0 {
+            return PremulRgba8 { r: 0, g: 0, b: 0, a: 0 };
         }
-    };
+        let r = (((c00.r as u32 * w00 + c10.r as u32 * w10 + c01.r as u32 * w01 + c11.r as u32 * w11 + 32768) >> 16) as u8).min(a);
+        let g = (((c00.g as u32 * w00 + c10.g as u32 * w10 + c01.g as u32 * w01 + c11.g as u32 * w11 + 32768) >> 16) as u8).min(a);
+        let b = (((c00.b as u32 * w00 + c10.b as u32 * w10 + c01.b as u32 * w01 + c11.b as u32 * w11 + 32768) >> 16) as u8).min(a);
+        PremulRgba8 { r, g, b, a }
+    }
 
-    for py in 0..dst_h as usize {
-        let dy = dst_y0 as f64 + py as f64 + 0.5;
-        for px in 0..dst_w as usize {
-            let dx = dst_x0 as f64 + px as f64 + 0.5;
-            let w = inv[6] * dx + inv[7] * dy + inv[8];
-            if w.abs() < 1e-12 {
-                continue;
+    let zero = PremulRgba8 { r: 0, g: 0, b: 0, a: 0 };
+    for py in 0..dh {
+        let dy = dst_y0 as f32 + py as f32 + 0.5;
+        let mut nu = mu0 * dx_start + mu1 * dy + mu2;
+        let mut nv = mv0 * dx_start + mv1 * dy + mv2;
+        let mut nw = mw0 * dx_start + mw1 * dy + mw2;
+        let row_out = &mut out[py * dw..(py + 1) * dw];
+        for dst_px in row_out.iter_mut() {
+            if nw.abs() >= 1e-6 {
+                let inv_w = 1.0 / nw;
+                let u = nu * inv_w;
+                let v = nv * inv_w;
+                if u >= -1.0 && v >= -1.0 && u <= sw_f && v <= sh_f {
+                    let x0 = u.floor() as isize;
+                    let y0 = v.floor() as isize;
+                    let fx = ((u - x0 as f32) * 256.0 + 0.5) as u32;
+                    let fy = ((v - y0 as f32) * 256.0 + 0.5) as u32;
+                    let fx = fx.min(256);
+                    let fy = fy.min(256);
+                    if x0 >= 0 && y0 >= 0 && x0 + 1 < sw_i && y0 + 1 < sh_i {
+                        let base = y0 as usize * sw + x0 as usize;
+                        *dst_px = blend_fixed(
+                            src_data[base],
+                            src_data[base + 1],
+                            src_data[base + sw],
+                            src_data[base + sw + 1],
+                            fx,
+                            fy,
+                        );
+                    } else {
+                        let sample = |ix: isize, iy: isize| -> PremulRgba8 {
+                            if ix < 0 || iy < 0 || ix >= sw_i || iy >= sh_i {
+                                zero
+                            } else {
+                                src_data[iy as usize * sw + ix as usize]
+                            }
+                        };
+                        *dst_px = blend_fixed(
+                            sample(x0, y0),
+                            sample(x0 + 1, y0),
+                            sample(x0, y0 + 1),
+                            sample(x0 + 1, y0 + 1),
+                            fx,
+                            fy,
+                        );
+                    }
+                }
             }
-            let lx = (inv[0] * dx + inv[1] * dy + inv[2]) / w;
-            let ly = (inv[3] * dx + inv[4] * dy + inv[5]) / w;
-            let u = (lx - src_rect.x0) * sx_scale - 0.5;
-            let v = (ly - src_rect.y0) * sy_scale - 0.5;
-            if u < -1.0 || v < -1.0 || u > sw as f64 || v > sh as f64 {
-                continue;
-            }
-            let x0 = u.floor() as isize;
-            let y0 = v.floor() as isize;
-            let fx = u - x0 as f64;
-            let fy = v - y0 as f64;
-            let c00 = sample(x0, y0);
-            let c10 = sample(x0 + 1, y0);
-            let c01 = sample(x0, y0 + 1);
-            let c11 = sample(x0 + 1, y0 + 1);
-            let mut ch = [0u8; 4];
-            for k in 0..4 {
-                let val = (c00[k] * (1.0 - fx) + c10[k] * fx) * (1.0 - fy)
-                    + (c01[k] * (1.0 - fx) + c11[k] * fx) * fy;
-                ch[k] = val.round().clamp(0.0, 255.0) as u8;
-            }
-            let a = ch[3];
-            out[py * dst_w as usize + px] = PremulRgba8 {
-                r: ch[0].min(a),
-                g: ch[1].min(a),
-                b: ch[2].min(a),
-                a,
-            };
+            nu += mu0;
+            nv += mv0;
+            nw += mw0;
         }
     }
     let _ = Point::ZERO;

@@ -7,14 +7,17 @@ use crate::{
     retained::NodeFrame,
     vello_effects::pixmap_to_unpremul_rgba,
     vello_raster::{
-        RasterImage, SurfaceTile, VelloPainter, decode_image, render_settings_for, rgba_image,
+        LayerCache, RasterImage, StaticRunKey, SurfaceTile, VelloPainter, decode_image,
+        decode_images, render_settings_for, rgba_image,
     },
 };
 use kurbo::{Affine, Rect};
 use laymesh_core::Result;
-use std::{cell::RefCell, collections::BTreeMap};
-#[cfg(feature = "native")]
-use std::sync::Arc;
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, HashSet},
+    sync::Arc,
+};
 use vello_cpu::{Pixmap, RenderContext, Resources};
 #[cfg(feature = "native")]
 use vello_cpu::RenderSettings;
@@ -35,10 +38,42 @@ pub(crate) struct EffectTile {
     pub inner: bool,
 }
 
+fn compute_animated_top(list: &DisplayList) -> Vec<bool> {
+    let Some(anim) = &list.animation else {
+        return vec![false; list.nodes.len()];
+    };
+    let mut targets = HashSet::new();
+    for tl in [&anim.normal, &anim.reduced, &anim.print, &anim.print_reduced] {
+        for step in &tl.steps {
+            for clip in &step.clips {
+                targets.insert(clip.target.as_str());
+            }
+        }
+    }
+    if targets.is_empty() {
+        return vec![false; list.nodes.len()];
+    }
+    fn has_target(node: &DrawNode, targets: &HashSet<&str>) -> bool {
+        if !node.name.is_empty() && targets.contains(node.name.as_str()) {
+            return true;
+        }
+        if let DrawKind::Group { children, .. } = &node.kind {
+            return children.iter().any(|c| has_target(c, targets));
+        }
+        false
+    }
+    list.nodes
+        .iter()
+        .map(|n| has_target(n, &targets))
+        .collect()
+}
+
 pub struct PreparedRaster {
     list: DisplayList,
     images: BTreeMap<String, RasterImage>,
+    animated_top: Vec<bool>,
     surfaces: RefCell<BTreeMap<String, Vec<SurfaceTile>>>,
+    layers: RefCell<LayerCache>,
     surface_limit: u64,
 }
 
@@ -47,11 +82,14 @@ impl PreparedRaster {
         if !supported_version(list.schema_version) {
             return Err(error("Unsupported drawing version"));
         }
-        let images = VelloPainter::new(&list)?.images;
+        let images = decode_images(&list)?;
+        let animated_top = compute_animated_top(&list);
         Ok(Self {
             list,
             images,
+            animated_top,
             surfaces: RefCell::new(BTreeMap::new()),
+            layers: RefCell::new(LayerCache::default()),
             surface_limit: 256 * 1024 * 1024,
         })
     }
@@ -64,6 +102,7 @@ impl PreparedRaster {
         rgba: &[u8],
     ) -> Result<()> {
         self.surfaces.get_mut().clear();
+        self.layers.get_mut().clear();
         self.images
             .insert(resource.into(), rgba_image(width, height, rgba)?);
         Ok(())
@@ -113,7 +152,9 @@ impl PreparedRaster {
                 .get_mut()
                 .retain(|key, _| live.iter().any(|prefix| key.starts_with(prefix)));
         }
+        self.layers.get_mut().clear();
         self.images = images;
+        self.animated_top = compute_animated_top(&next);
         self.list = next;
         Ok(())
     }
@@ -121,6 +162,7 @@ impl PreparedRaster {
     pub fn set_cache_budget(&mut self, mib: usize) {
         self.surface_limit = (mib.min(256) as u64) * 1024 * 1024;
         self.surfaces.get_mut().clear();
+        self.layers.get_mut().evict_to(self.surface_limit);
     }
 
     pub fn render_region(&mut self, r: Rect, w: u32, h: u32) -> Result<RasterFrame> {
@@ -151,7 +193,15 @@ impl PreparedRaster {
         let base_xf = Affine::scale_non_uniform(w as f64 / r.width(), h as f64 / r.height())
             * Affine::translate((-r.x0, -r.y0));
         let mut ctx = RenderContext::new_with(w16, h16, render_settings_for(w16, h16));
-        let mut painter = VelloPainter::with_images(&self.list, self.images.clone());
+        let mut surfaces = self.surfaces.borrow_mut();
+        let mut layers = self.layers.borrow_mut();
+        let mut painter = VelloPainter::with_caches(
+            &self.list,
+            &self.images,
+            &mut surfaces,
+            &mut layers,
+            self.surface_limit,
+        );
         let states = BTreeMap::new();
         for e in node.effects.iter().filter(|e| e.inner == inner) {
             painter.effect(&mut ctx, node, "0", base_xf, &states, e)?;
@@ -178,15 +228,81 @@ impl PreparedRaster {
         if w <= u16::MAX as u32 && h <= u16::MAX as u32 {
             let w16 = w as u16;
             let h16 = h as u16;
+            let region_bits = [
+                r.x0.to_bits(),
+                r.y0.to_bits(),
+                r.x1.to_bits(),
+                r.y1.to_bits(),
+            ];
             let base_xf = Affine::scale_non_uniform(w as f64 / r.width(), h as f64 / r.height())
                 * Affine::translate((-r.x0, -r.y0));
+
+            // Fast path for static frames (states is empty): direct full-page hit or direct render + cache
+            if states.is_empty() {
+                let full_key = StaticRunKey {
+                    start: 0,
+                    end: self.list.nodes.len(),
+                    region_bits,
+                    width: w16,
+                    height: h16,
+                };
+                if self.surface_limit > 0 {
+                    let mut layers = self.layers.borrow_mut();
+                    let tick = layers.next_tick();
+                    if let Some(entry) = layers.static_runs.get_mut(&full_key) {
+                        entry.last_used = tick;
+                        if let Some(pix) = &entry.pixmap {
+                            return Ok(RasterFrame {
+                                width: w,
+                                height: h,
+                                rgba: pixmap_to_unpremul_rgba(pix),
+                            });
+                        }
+                    }
+                }
+                let mut ctx = RenderContext::new_with(w16, h16, render_settings_for(w16, h16));
+                {
+                    let mut surfaces = self.surfaces.borrow_mut();
+                    let mut layers = self.layers.borrow_mut();
+                    let mut painter = VelloPainter::with_caches(
+                        &self.list,
+                        &self.images,
+                        &mut surfaces,
+                        &mut layers,
+                        self.surface_limit,
+                    );
+                    painter.draw(&mut ctx, base_xf, states)?;
+                }
+                ctx.flush();
+                let mut pixmap = Pixmap::new(w16, h16);
+                let mut res = Resources::new();
+                ctx.render(&mut pixmap, &mut res);
+                let rgba = pixmap_to_unpremul_rgba(&pixmap);
+                if self.surface_limit > 0 {
+                    let mut layers = self.layers.borrow_mut();
+                    layers.insert_static(full_key, 0, 0, Some(Arc::new(pixmap)), self.surface_limit);
+                }
+                return Ok(RasterFrame {
+                    width: w,
+                    height: h,
+                    rgba,
+                });
+            }
+
+            // Animated frame: static-run caching + per-node local layer caching
             let mut ctx = RenderContext::new_with(w16, h16, render_settings_for(w16, h16));
-            let mut painter = VelloPainter::with_images(&self.list, self.images.clone());
-            painter.surface_cache = std::mem::take(&mut *self.surfaces.borrow_mut());
-            painter.surface_cache_limit = self.surface_limit;
-            let result = painter.draw(&mut ctx, base_xf, states);
-            *self.surfaces.borrow_mut() = painter.surface_cache;
-            result?;
+            {
+                let mut surfaces = self.surfaces.borrow_mut();
+                let mut layers = self.layers.borrow_mut();
+                let mut painter = VelloPainter::with_caches(
+                    &self.list,
+                    &self.images,
+                    &mut surfaces,
+                    &mut layers,
+                    self.surface_limit,
+                );
+                painter.draw_cached(&mut ctx, region_bits, base_xf, states, &self.animated_top)?;
+            }
             ctx.flush();
             let mut pixmap = Pixmap::new(w16, h16);
             let mut res = Resources::new();
@@ -201,46 +317,47 @@ impl PreparedRaster {
         // Tiled fallback for extreme aspect ratios exceeding u16::MAX in one dimension.
         const TILE: u32 = 8192;
         let mut rgba = vec![0u8; w as usize * h as usize * 4];
-        let mut painter = VelloPainter::with_images(&self.list, self.images.clone());
-        painter.surface_cache = std::mem::take(&mut *self.surfaces.borrow_mut());
-        painter.surface_cache_limit = self.surface_limit;
-        let result = (|| -> Result<()> {
-            for ty in (0..h).step_by(TILE as usize) {
-                let th = (h - ty).min(TILE);
-                for tx in (0..w).step_by(TILE as usize) {
-                    let tw = (w - tx).min(TILE);
-                    let tr = Rect::new(
-                        r.x0 + r.width() * (tx as f64 / w as f64),
-                        r.y0 + r.height() * (ty as f64 / h as f64),
-                        r.x0 + r.width() * ((tx + tw) as f64 / w as f64),
-                        r.y0 + r.height() * ((ty + th) as f64 / h as f64),
-                    );
-                    let base_xf =
-                        Affine::scale_non_uniform(tw as f64 / tr.width(), th as f64 / tr.height())
-                            * Affine::translate((-tr.x0, -tr.y0));
-                    let mut ctx = RenderContext::new_with(
-                        tw as u16,
-                        th as u16,
-                        render_settings_for(tw as u16, th as u16),
-                    );
-                    painter.draw(&mut ctx, base_xf, states)?;
-                    ctx.flush();
-                    let mut pix = Pixmap::new(tw as u16, th as u16);
-                    let mut res = Resources::new();
-                    ctx.render(&mut pix, &mut res);
-                    let tile_rgba = pixmap_to_unpremul_rgba(&pix);
-                    for row in 0..th as usize {
-                        let dst_off = ((ty as usize + row) * w as usize + tx as usize) * 4;
-                        let src_off = row * tw as usize * 4;
-                        rgba[dst_off..dst_off + tw as usize * 4]
-                            .copy_from_slice(&tile_rgba[src_off..src_off + tw as usize * 4]);
-                    }
+        let mut surfaces = self.surfaces.borrow_mut();
+        let mut layers = self.layers.borrow_mut();
+        let mut painter = VelloPainter::with_caches(
+            &self.list,
+            &self.images,
+            &mut surfaces,
+            &mut layers,
+            self.surface_limit,
+        );
+        for ty in (0..h).step_by(TILE as usize) {
+            let th = (h - ty).min(TILE);
+            for tx in (0..w).step_by(TILE as usize) {
+                let tw = (w - tx).min(TILE);
+                let tr = Rect::new(
+                    r.x0 + r.width() * (tx as f64 / w as f64),
+                    r.y0 + r.height() * (ty as f64 / h as f64),
+                    r.x0 + r.width() * ((tx + tw) as f64 / w as f64),
+                    r.y0 + r.height() * ((ty + th) as f64 / h as f64),
+                );
+                let base_xf =
+                    Affine::scale_non_uniform(tw as f64 / tr.width(), th as f64 / tr.height())
+                        * Affine::translate((-tr.x0, -tr.y0));
+                let mut ctx = RenderContext::new_with(
+                    tw as u16,
+                    th as u16,
+                    render_settings_for(tw as u16, th as u16),
+                );
+                painter.draw(&mut ctx, base_xf, states)?;
+                ctx.flush();
+                let mut pix = Pixmap::new(tw as u16, th as u16);
+                let mut res = Resources::new();
+                ctx.render(&mut pix, &mut res);
+                let tile_rgba = pixmap_to_unpremul_rgba(&pix);
+                for row in 0..th as usize {
+                    let dst_off = ((ty as usize + row) * w as usize + tx as usize) * 4;
+                    let src_off = row * tw as usize * 4;
+                    rgba[dst_off..dst_off + tw as usize * 4]
+                        .copy_from_slice(&tile_rgba[src_off..src_off + tw as usize * 4]);
                 }
             }
-            Ok(())
-        })();
-        *self.surfaces.borrow_mut() = painter.surface_cache;
-        result?;
+        }
         Ok(RasterFrame {
             width: w,
             height: h,
@@ -314,7 +431,10 @@ pub(crate) fn effect_tiles(
     let bounds = node.local_bounds();
     let mut out = vec![];
     let mut total = 0u64;
-    let mut painter = VelloPainter::new(list)?;
+    let images = decode_images(list)?;
+    let mut surfaces = BTreeMap::new();
+    let mut layers = LayerCache::default();
+    let mut painter = VelloPainter::with_caches(list, &images, &mut surfaces, &mut layers, 64 * 1024 * 1024);
     for e in &node.effects {
         if e.soft_edge.is_some() {
             continue;
