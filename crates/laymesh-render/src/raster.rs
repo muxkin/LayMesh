@@ -1,39 +1,49 @@
-//! Headless Skia CPU surfaces; no full-scene copies while sampling animation.
+//! Pure-Rust Vello CPU raster surfaces; shared by native headless exports,
+//! PDF effect/gradient tiling, animation frames, and WASM fallback rendering.
 use crate::{
     display_list::*,
     display_update::DisplayUpdate,
     error,
     retained::NodeFrame,
-    skia::{self, Painter},
+    vello_effects::pixmap_to_unpremul_rgba,
+    vello_raster::{
+        RasterImage, SurfaceTile, VelloPainter, decode_image, render_settings_for, rgba_image,
+    },
 };
 use kurbo::{Affine, Rect};
 use laymesh_core::Result;
-use skia_safe as sk;
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
+use vello_cpu::{Pixmap, RenderContext, RenderSettings, Resources};
+
 pub const MAX_PIXELS: u64 = 100_000_000;
+
 #[derive(Clone, Debug)]
 pub struct RasterFrame {
     pub width: u32,
     pub height: u32,
     pub rgba: Vec<u8>,
 }
+
+#[cfg(feature = "native")]
 pub(crate) struct EffectTile {
     pub rect: Rect,
     pub pixels: Arc<image::RgbaImage>,
     pub inner: bool,
 }
+
 pub struct PreparedRaster {
     list: DisplayList,
-    images: BTreeMap<String, sk::Image>,
-    surfaces: RefCell<BTreeMap<String, Vec<(Rect, sk::Image)>>>,
+    images: BTreeMap<String, RasterImage>,
+    surfaces: RefCell<BTreeMap<String, Vec<SurfaceTile>>>,
     surface_limit: u64,
 }
+
 impl PreparedRaster {
     pub fn new(list: DisplayList) -> Result<Self> {
         if !supported_version(list.schema_version) {
             return Err(error("Unsupported drawing version"));
         }
-        let images = Painter::new(&list)?.images;
+        let images = VelloPainter::new(&list)?.images;
         Ok(Self {
             list,
             images,
@@ -41,6 +51,7 @@ impl PreparedRaster {
             surface_limit: 256 * 1024 * 1024,
         })
     }
+
     pub fn set_media_frame(
         &mut self,
         resource: &str,
@@ -50,12 +61,14 @@ impl PreparedRaster {
     ) -> Result<()> {
         self.surfaces.get_mut().clear();
         self.images
-            .insert(resource.into(), skia::rgba_image(width, height, rgba)?);
+            .insert(resource.into(), rgba_image(width, height, rgba)?);
         Ok(())
     }
+
     pub fn display_list(&self) -> &DisplayList {
         &self.list
     }
+
     pub fn update(&mut self, update: DisplayUpdate) -> Result<()> {
         update.validate(&self.list)?;
         let mut next = self.list.clone();
@@ -68,14 +81,13 @@ impl PreparedRaster {
                         .get(id)
                         .cloned()
                         .map(Ok)
-                        .unwrap_or_else(|| skia::decode(r))?
+                        .unwrap_or_else(|| decode_image(r))?
                 } else {
-                    skia::decode(r)?
+                    decode_image(r)?
                 };
                 images.insert(id.clone(), image);
             }
         }
-        // Texture pixels depend on resources as well as serialized geometry.
         if next.resources != self.list.resources {
             self.surfaces.get_mut().clear();
         } else {
@@ -101,16 +113,20 @@ impl PreparedRaster {
         self.list = next;
         Ok(())
     }
+
     pub fn set_cache_budget(&mut self, mib: usize) {
         self.surface_limit = (mib.min(256) as u64) * 1024 * 1024;
         self.surfaces.get_mut().clear();
     }
+
     pub fn render_region(&mut self, r: Rect, w: u32, h: u32) -> Result<RasterFrame> {
         self.render_states(r, w, h, &BTreeMap::new())
     }
+
     pub fn render_retained_region(&mut self, r: Rect, w: u32, h: u32) -> Result<RasterFrame> {
         self.render_region(r, w, h)
     }
+
     pub fn render_states(
         &self,
         r: Rect,
@@ -119,86 +135,92 @@ impl PreparedRaster {
         states: &BTreeMap<String, NodeFrame>,
     ) -> Result<RasterFrame> {
         validate(r, w, h)?;
-        // Skia clips saveLayer inputs to the device. Keep filter support outside
-        // a cropped viewport so panning does not change a shadow at its edges.
-        fn support(nodes: &[DrawNode], parent: Affine) -> f64 {
-            nodes
-                .iter()
-                .map(|n| {
-                    let transform = parent * n.transform;
-                    let [a, b, c, d, _, _] = transform.as_coeffs();
-                    let scale = (a.abs() + c.abs()).max(b.abs() + d.abs());
-                    let own = n
-                        .effects
-                        .iter()
-                        .map(|e| {
-                            (4. * e.blur + e.spread + e.offset[0].abs().max(e.offset[1].abs()))
-                                .max(2.5 * e.soft_edge.unwrap_or(0.))
-                                * scale
-                        })
-                        .fold(0., f64::max);
-                    own + match &n.kind {
-                        DrawKind::Group { children, .. } => support(children, transform),
-                        _ => 0.,
-                    }
-                })
-                .fold(0., f64::max)
+        if w <= u16::MAX as u32 && h <= u16::MAX as u32 {
+            let w16 = w as u16;
+            let h16 = h as u16;
+            let base_xf = Affine::scale_non_uniform(w as f64 / r.width(), h as f64 / r.height())
+                * Affine::translate((-r.x0, -r.y0));
+            let mut ctx = RenderContext::new_with(w16, h16, render_settings_for(w16, h16));
+            let mut painter = VelloPainter::with_images(&self.list, self.images.clone());
+            painter.surface_cache = std::mem::take(&mut *self.surfaces.borrow_mut());
+            painter.surface_cache_limit = self.surface_limit;
+            let result = painter.draw(&mut ctx, base_xf, states);
+            *self.surfaces.borrow_mut() = painter.surface_cache;
+            result?;
+            ctx.flush();
+            let mut pixmap = Pixmap::new(w16, h16);
+            let mut res = Resources::new();
+            ctx.render(&mut pixmap, &mut res);
+            return Ok(RasterFrame {
+                width: w,
+                height: h,
+                rgba: pixmap_to_unpremul_rgba(&pixmap),
+            });
         }
-        let density = (w as f64 / r.width()).max(h as f64 / r.height());
-        let pad = (support(&self.list.nodes, Affine::IDENTITY) * density).ceil() as u32;
-        let (sw, sh) = (
-            w.saturating_add(pad.saturating_mul(2)),
-            h.saturating_add(pad.saturating_mul(2)),
-        );
-        let mut surface = surface(sw, sh)?;
-        let c = surface.canvas();
-        c.translate((pad as f32, pad as f32));
-        c.scale((w as f32 / r.width() as f32, h as f32 / r.height() as f32));
-        c.translate((-r.x0 as f32, -r.y0 as f32));
-        let mut painter = Painter::with_images(&self.list, self.images.clone());
+
+        // Tiled fallback for extreme aspect ratios exceeding u16::MAX in one dimension.
+        const TILE: u32 = 8192;
+        let mut rgba = vec![0u8; w as usize * h as usize * 4];
+        let mut painter = VelloPainter::with_images(&self.list, self.images.clone());
         painter.surface_cache = std::mem::take(&mut *self.surfaces.borrow_mut());
         painter.surface_cache_limit = self.surface_limit;
-        let result = painter.draw(c, states);
+        let result = (|| -> Result<()> {
+            for ty in (0..h).step_by(TILE as usize) {
+                let th = (h - ty).min(TILE);
+                for tx in (0..w).step_by(TILE as usize) {
+                    let tw = (w - tx).min(TILE);
+                    let tr = Rect::new(
+                        r.x0 + r.width() * (tx as f64 / w as f64),
+                        r.y0 + r.height() * (ty as f64 / h as f64),
+                        r.x0 + r.width() * ((tx + tw) as f64 / w as f64),
+                        r.y0 + r.height() * ((ty + th) as f64 / h as f64),
+                    );
+                    let base_xf =
+                        Affine::scale_non_uniform(tw as f64 / tr.width(), th as f64 / tr.height())
+                            * Affine::translate((-tr.x0, -tr.y0));
+                    let mut ctx = RenderContext::new_with(
+                        tw as u16,
+                        th as u16,
+                        render_settings_for(tw as u16, th as u16),
+                    );
+                    painter.draw(&mut ctx, base_xf, states)?;
+                    ctx.flush();
+                    let mut pix = Pixmap::new(tw as u16, th as u16);
+                    let mut res = Resources::new();
+                    ctx.render(&mut pix, &mut res);
+                    let tile_rgba = pixmap_to_unpremul_rgba(&pix);
+                    for row in 0..th as usize {
+                        let dst_off = ((ty as usize + row) * w as usize + tx as usize) * 4;
+                        let src_off = row * tw as usize * 4;
+                        rgba[dst_off..dst_off + tw as usize * 4]
+                            .copy_from_slice(&tile_rgba[src_off..src_off + tw as usize * 4]);
+                    }
+                }
+            }
+            Ok(())
+        })();
         *self.surfaces.borrow_mut() = painter.surface_cache;
         result?;
-        read_at(&mut surface, w, h, pad)
+        Ok(RasterFrame {
+            width: w,
+            height: h,
+            rgba,
+        })
     }
 }
+
 pub fn set_image_cache_budget(_mib: usize) {}
+
 fn validate(r: Rect, w: u32, h: u32) -> Result<()> {
     if w == 0 || h == 0 || !r.is_finite() || r.width() <= 0. || r.height() <= 0. {
         return Err(error("Invalid viewport"));
     }
+    if i32::try_from(w).is_err() || i32::try_from(h).is_err() {
+        return Err(error("Surface dimensions exceed supported integer range"));
+    }
     Ok(())
 }
-fn surface(w: u32, h: u32) -> Result<sk::Surface> {
-    let width =
-        i32::try_from(w).map_err(|_| error("Surface width exceeds Skia's integer range"))?;
-    let height =
-        i32::try_from(h).map_err(|_| error("Surface height exceeds Skia's integer range"))?;
-    sk::surfaces::raster_n32_premul((width, height))
-        .ok_or_else(|| error("Skia surface allocation failed"))
-}
-fn read(s: &mut sk::Surface, w: u32, h: u32) -> Result<RasterFrame> {
-    read_at(s, w, h, 0)
-}
-fn read_at(s: &mut sk::Surface, w: u32, h: u32, pad: u32) -> Result<RasterFrame> {
-    let mut rgba = vec![0; w as usize * h as usize * 4];
-    let info = sk::ImageInfo::new(
-        (w as i32, h as i32),
-        sk::ColorType::RGBA8888,
-        sk::AlphaType::Unpremul,
-        sk::ColorSpace::new_srgb(),
-    );
-    if !s.read_pixels(&info, &mut rgba, w as usize * 4, (pad as i32, pad as i32)) {
-        return Err(error("Skia pixel read failed"));
-    }
-    Ok(RasterFrame {
-        width: w,
-        height: h,
-        rgba,
-    })
-}
+
 pub fn dimensions(width: f64, height: f64, dpi: f64) -> Result<(u32, u32)> {
     if !dpi.is_finite() || dpi <= 0. || dpi > 25_400. {
         return Err(error("DPI 必须为 0–25400 之间的正数"));
@@ -213,13 +235,17 @@ pub fn dimensions(width: f64, height: f64, dpi: f64) -> Result<(u32, u32)> {
     }
     Ok((w as u32, h as u32))
 }
+
 pub fn render_rgba(list: &DisplayList, dpi: f64) -> Result<RasterFrame> {
     let (w, h) = dimensions(list.width, list.height, dpi)?;
     render_region(list, Rect::new(0., 0., list.width, list.height), w, h)
 }
+
 pub fn render_region(list: &DisplayList, r: Rect, w: u32, h: u32) -> Result<RasterFrame> {
     PreparedRaster::new(list.clone())?.render_region(r, w, h)
 }
+
+#[cfg(feature = "native")]
 pub(crate) fn effect_tiles(
     list: &DisplayList,
     node: &DrawNode,
@@ -231,7 +257,7 @@ pub(crate) fn effect_tiles(
     let bounds = node.local_bounds();
     let mut out = vec![];
     let mut total = 0u64;
-    let mut painter = Painter::new(list)?;
+    let mut painter = VelloPainter::new(list)?;
     for e in &node.effects {
         if e.soft_edge.is_some() {
             continue;
@@ -285,23 +311,17 @@ pub(crate) fn effect_tiles(
             for x in (0..ww).step_by(1024) {
                 let tw = (ww - x).min(1024);
                 let th = (hh - y).min(1024);
-                let pw = tw + 2 * overlap;
-                let ph = th + 2 * overlap;
-                let ox = b.x0 + (x as f64 - overlap as f64) / density;
-                let oy = b.y0 + (y as f64 - overlap as f64) / density;
-                let mut s = surface(pw, ph)?;
-                s.canvas().concat(&skia::matrix(
-                    Affine::scale(density) * Affine::translate((-ox, -oy)),
-                ));
-                painter.effect(s.canvas(), node, "effect", &BTreeMap::new(), e)?;
-                let pixels = read(&mut s, pw, ph)?;
-                let mut rgba = vec![0u8; tw as usize * th as usize * 4];
-                for yy in 0..th {
-                    let source = (((yy + overlap) * pw + overlap) * 4) as usize;
-                    let target = (yy * tw * 4) as usize;
-                    rgba[target..target + tw as usize * 4]
-                        .copy_from_slice(&pixels.rgba[source..source + tw as usize * 4]);
-                }
+                let ox = b.x0 + x as f64 / density;
+                let oy = b.y0 + y as f64 / density;
+                let mut ctx =
+                    RenderContext::new_with(tw as u16, th as u16, RenderSettings::default());
+                let tile_xf = Affine::scale(density) * Affine::translate((-ox, -oy));
+                painter.effect(&mut ctx, node, "effect", tile_xf, &BTreeMap::new(), e)?;
+                ctx.flush();
+                let mut pix = Pixmap::new(tw as u16, th as u16);
+                let mut res = Resources::new();
+                ctx.render(&mut pix, &mut res);
+                let rgba = pixmap_to_unpremul_rgba(&pix);
                 out.push(EffectTile {
                     rect: Rect::new(
                         b.x0 + x as f64 / density,
@@ -318,7 +338,7 @@ pub(crate) fn effect_tiles(
     Ok(out)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 mod surface_cache_tests {
     use super::*;
     #[test]
@@ -342,7 +362,7 @@ mod surface_cache_tests {
                 .surfaces
                 .borrow()
                 .values()
-                .map(|v| v[0].1.unique_id())
+                .map(|v| v[0].id)
                 .collect::<Vec<_>>()
         };
         let old = ids();
@@ -361,7 +381,7 @@ mod surface_cache_tests {
             .surfaces
             .borrow()
             .values()
-            .map(|v| v[0].1.unique_id())
+            .map(|v| v[0].id)
             .collect::<Vec<_>>();
         assert_eq!(after.iter().filter(|id| old.contains(id)).count(), 1);
         raster.render_region(region, 700, 400).unwrap();

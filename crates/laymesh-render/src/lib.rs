@@ -1,4 +1,4 @@
-//! Shared drawing commands, Skia rasterization, SkPDF and
+//! Shared drawing commands, pure-Rust Vello rasterization, Krilla PDF and
 //! DrawingML exports. The SVG serializer serves file exports and explicit
 //! compatibility calls; SVG imports pass through a separate adapter.
 #[cfg(target_arch = "wasm32")]
@@ -14,19 +14,21 @@ pub mod surface3d;
 #[cfg(not(feature = "native"))]
 mod surface_svg;
 pub use export_geometry::{export_format, raster_dimensions};
-#[cfg(feature = "native")]
+#[cfg(feature = "vello-cpu")]
 pub mod raster;
 pub mod retained;
-#[cfg(feature = "native")]
-mod skia;
 mod svg_import;
+#[cfg(feature = "vello-cpu")]
+mod vello_effects;
+#[cfg(feature = "vello-cpu")]
+mod vello_raster;
 use base64::Engine;
 pub use display_list::{DisplayList, to_display_list};
 use laymesh_core::{
     Diagnostic, Loc, Result,
     model::{Scene, escape, jnum, jstr},
 };
-#[cfg(feature = "native")]
+#[cfg(feature = "vello-cpu")]
 pub use raster::{RasterFrame, render_rgba};
 use serde_json::{Value as Json, json};
 fn number(n: f64) -> String {
