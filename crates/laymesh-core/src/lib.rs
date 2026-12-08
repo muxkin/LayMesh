@@ -29,6 +29,7 @@ pub mod parser;
 pub mod plot;
 pub mod preview_chart_anchors;
 mod query_path;
+pub mod scene_ir;
 pub mod session;
 pub mod style;
 pub mod text;
