@@ -46,3 +46,12 @@ python/laymesh/_vendor/
 docs/benchmarks/**/*.zip.html
 docs/benchmarks/**/roundtrip/*-lists.json
 docs/benchmarks/**/*.log
+
+# LayMesh Desktop (isolated Tauri v2 + Vue 3 workspace)
+desktop/target/
+desktop/frontend/
+desktop/ui/node_modules/
+desktop/ui/public/staged/
+desktop/poc-report.json
+desktop/m*-report.json
+!desktop/icons/*.png

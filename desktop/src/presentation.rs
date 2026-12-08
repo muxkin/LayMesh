@@ -1,0 +1,415 @@
+use crate::state::{AppState, InkStroke, PresentationState};
+use serde::{Deserialize, Serialize};
+use tauri::{
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl,
+    WebviewWindowBuilder,
+};
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MonitorInfo {
+    pub index: usize,
+    pub name: String,
+    pub width: u32,
+    pub height: u32,
+    pub x: i32,
+    pub y: i32,
+    pub scale_factor: f64,
+    pub primary: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AudienceOpenResult {
+    pub opened: bool,
+    pub method: String,
+    pub monitor_name: Option<String>,
+    pub monitor_pos: Option<(i32, i32)>,
+    pub fullscreen_requested: bool,
+    pub is_fullscreen: bool,
+    pub state: PresentationState,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresentationSyncPayload {
+    pub page_index: usize,
+    pub time_sec: f64,
+    pub playing: bool,
+    pub blackout: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresentationCommandInput {
+    pub action: String,
+    pub page_index: Option<usize>,
+    pub time_sec: Option<f64>,
+    pub laser: Option<[f64; 2]>,
+    pub stroke: Option<InkStroke>,
+    pub target_minutes: Option<u32>,
+    pub monitor_index: Option<usize>,
+    pub fullscreen: Option<bool>,
+}
+
+#[tauri::command]
+pub fn get_monitors(app: AppHandle) -> Result<Vec<MonitorInfo>, String> {
+    let win = app
+        .get_webview_window("main")
+        .ok_or_else(|| "main window missing".to_string())?;
+    let primary = win.primary_monitor().map_err(|e| e.to_string())?;
+    let primary_key = primary
+        .as_ref()
+        .map(|m| (m.position().x, m.position().y, m.size().width, m.size().height));
+    let monitors = win.available_monitors().map_err(|e| e.to_string())?;
+    Ok(monitors
+        .into_iter()
+        .enumerate()
+        .map(|(index, m)| {
+            let pos = m.position();
+            let sz = m.size();
+            let key = (pos.x, pos.y, sz.width, sz.height);
+            MonitorInfo {
+                index,
+                name: m
+                    .name()
+                    .cloned()
+                    .unwrap_or_else(|| format!("Monitor {}", index + 1)),
+                width: sz.width,
+                height: sz.height,
+                x: pos.x,
+                y: pos.y,
+                scale_factor: m.scale_factor(),
+                primary: primary_key == Some(key),
+            }
+        })
+        .collect())
+}
+
+#[tauri::command]
+pub fn identify_monitors(app: AppHandle) -> Result<usize, String> {
+    let monitors = get_monitors(app.clone())?;
+    let count = monitors.len();
+    for m in monitors {
+        let label = format!("identify-{}", m.index);
+        if let Some(old) = app.get_webview_window(&label) {
+            let _ = old.close();
+        }
+        let url = format!(
+            "identify.html?index={}&name={}&w={}&h={}",
+            m.index + 1,
+            m.name.replace('&', "").replace('#', ""),
+            m.width,
+            m.height
+        );
+        if let Ok(win) = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(url.into()))
+            .title(format!("Screen {}", m.index + 1))
+            .inner_size(280.0, 150.0)
+            .resizable(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .decorations(false)
+            .build()
+        {
+            let _ = win.set_position(PhysicalPosition::new(
+                m.x + (m.width as i32 / 2) - 140,
+                m.y + (m.height as i32 / 2) - 75,
+            ));
+            let _ = win.show();
+            let handle = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(2200));
+                if let Some(w) = handle.get_webview_window(&label) {
+                    let _ = w.close();
+                }
+            });
+        }
+    }
+    Ok(count)
+}
+
+fn position_audience_window(
+    app: &AppHandle,
+    audience: &tauri::WebviewWindow,
+    monitor_index: usize,
+    fullscreen: bool,
+) -> Result<(Option<String>, Option<(i32, i32)>, String), String> {
+    let main_win = app
+        .get_webview_window("main")
+        .ok_or_else(|| "main window missing".to_string())?;
+    let monitors = main_win.available_monitors().map_err(|e| e.to_string())?;
+    let target = monitors.get(monitor_index).or_else(|| monitors.first());
+    let res = if let Some(m) = target {
+        let pos = m.position();
+        let sz = m.size();
+        let name = m
+            .name()
+            .cloned()
+            .unwrap_or_else(|| format!("Monitor {}", monitor_index + 1));
+        if fullscreen {
+            audience
+                .set_fullscreen_on_monitor(PhysicalPosition::new(pos.x as f64, pos.y as f64))
+                .map_err(|e| e.to_string())?;
+            (
+                Some(name),
+                Some((pos.x, pos.y)),
+                "set_fullscreen_on_monitor".to_string(),
+            )
+        } else {
+            let _ = audience.set_position(PhysicalPosition::new(pos.x, pos.y));
+            let _ = audience.set_size(PhysicalSize::new(sz.width.min(1600), sz.height.min(900)));
+            audience.set_fullscreen(false).map_err(|e| e.to_string())?;
+            (Some(name), Some((pos.x, pos.y)), "windowed".to_string())
+        }
+    } else {
+        audience
+            .set_fullscreen(fullscreen)
+            .map_err(|e| e.to_string())?;
+        (None, None, "set_fullscreen_fallback".to_string())
+    };
+    Ok(res)
+}
+
+#[tauri::command]
+pub fn get_presentation_state(state: State<'_, AppState>) -> PresentationState {
+    state.presentation.lock().unwrap().clone()
+}
+
+#[tauri::command]
+pub fn open_audience(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    monitor_index: usize,
+    fullscreen: bool,
+    start_page: Option<usize>,
+) -> Result<AudienceOpenResult, String> {
+    let (page_count, active_page) = {
+        let eng = state.engine.read().unwrap();
+        (eng.doc.pages.len(), eng.active_page)
+    };
+    let audience = if let Some(existing) = app.get_webview_window("audience") {
+        existing
+    } else {
+        WebviewWindowBuilder::new(&app, "audience", WebviewUrl::App("audience.html".into()))
+            .title("LayMesh Audience")
+            .resizable(true)
+            .build()
+            .map_err(|e| e.to_string())?
+    };
+
+    let (monitor_name, monitor_pos, method) =
+        position_audience_window(&app, &audience, monitor_index, fullscreen)?;
+    let _ = audience.show();
+    let is_fullscreen = audience.is_fullscreen().unwrap_or(false);
+
+    // On multi-monitor, keep presenter console focused; on single-monitor, focus audience so keys work immediately!
+    if let Some(main_win) = app.get_webview_window("main") {
+        let count = main_win.available_monitors().map(|v| v.len()).unwrap_or(1);
+        if count > 1 {
+            let _ = main_win.set_focus();
+        } else {
+            let _ = audience.set_focus();
+        }
+    } else {
+        let _ = audience.set_focus();
+    }
+
+    let snap = {
+        let mut p = state.presentation.lock().unwrap();
+        let target_page = start_page
+            .unwrap_or(active_page)
+            .min(page_count.saturating_sub(1));
+        p.active = true;
+        p.page_index = target_page;
+        p.page_count = page_count;
+        p.direction = 1;
+        p.time_sec = 0.0;
+        p.playing = false;
+        p.blackout = None;
+        p.timer_paused = false;
+        p.laser = None;
+        p.ink_strokes.clear();
+        p.monitor_index = monitor_index;
+        p.fullscreen = fullscreen;
+        p.sequence += 1;
+        p.clone()
+    };
+
+    let _ = app.emit("presentation:state", &snap);
+    Ok(AudienceOpenResult {
+        opened: true,
+        method,
+        monitor_name,
+        monitor_pos,
+        fullscreen_requested: fullscreen,
+        is_fullscreen,
+        state: snap,
+    })
+}
+
+#[tauri::command]
+pub fn close_audience(app: AppHandle, state: State<'_, AppState>) -> Result<PresentationState, String> {
+    if let Some(win) = app.get_webview_window("audience") {
+        let _ = win.close();
+    }
+    state.renders.remove("audience");
+    let snap = {
+        let mut p = state.presentation.lock().unwrap();
+        p.active = false;
+        p.playing = false;
+        p.blackout = None;
+        p.laser = None;
+        p.sequence += 1;
+        p.clone()
+    };
+    let _ = app.emit("presentation:state", &snap);
+    Ok(snap)
+}
+
+#[tauri::command]
+pub fn presentation_command(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    cmd: PresentationCommandInput,
+) -> Result<PresentationState, String> {
+    let page_count = {
+        let eng = state.engine.read().unwrap();
+        eng.doc.pages.len()
+    };
+
+    if cmd.action == "end" {
+        return close_audience(app, state);
+    }
+    if cmd.action == "switch-monitor" || cmd.action == "swap-screens" {
+        if let Some(aud) = app.get_webview_window("audience") {
+            let monitors = get_monitors(app.clone()).unwrap_or_default();
+            let cur_idx = state.presentation.lock().unwrap().monitor_index;
+            let m_idx = if cmd.action == "swap-screens" && monitors.len() > 1 {
+                (cur_idx + 1) % monitors.len()
+            } else {
+                cmd.monitor_index.unwrap_or(0)
+            };
+            let fs = cmd.fullscreen.unwrap_or(true);
+            let _ = position_audience_window(&app, &aud, m_idx, fs)?;
+            let mut p = state.presentation.lock().unwrap();
+            p.monitor_index = m_idx;
+            p.fullscreen = fs;
+            p.sequence += 1;
+            let snap = p.clone();
+            let _ = app.emit("presentation:state", &snap);
+            return Ok(snap);
+        }
+    }
+
+    let snap = {
+        let mut p = state.presentation.lock().unwrap();
+        p.page_count = page_count;
+        match cmd.action.as_str() {
+            "next" => {
+                if page_count > 0 && p.page_index + 1 < page_count {
+                    p.page_index += 1;
+                    p.direction = 1;
+                    p.time_sec = 0.0;
+                    p.blackout = None;
+                }
+            }
+            "prev" | "previous" => {
+                if p.page_index > 0 {
+                    p.page_index -= 1;
+                    p.direction = -1;
+                    p.time_sec = 0.0;
+                    p.blackout = None;
+                }
+            }
+            "go" => {
+                if let Some(idx) = cmd.page_index {
+                    if page_count > 0 {
+                        let clamped = idx.min(page_count - 1);
+                        p.direction = if clamped < p.page_index { -1 } else { 1 };
+                        p.page_index = clamped;
+                        p.time_sec = 0.0;
+                        p.blackout = None;
+                    }
+                }
+            }
+            "play" => {
+                p.playing = true;
+            }
+            "pause" => {
+                p.playing = false;
+            }
+            "toggle-play" => {
+                p.playing = !p.playing;
+            }
+            "replay" => {
+                p.time_sec = 0.0;
+                p.playing = true;
+            }
+            "seek" => {
+                if let Some(t) = cmd.time_sec {
+                    p.time_sec = t.max(0.0);
+                }
+            }
+            "black" => {
+                p.blackout = if p.blackout.as_deref() == Some("black") {
+                    None
+                } else {
+                    Some("black".into())
+                };
+            }
+            "white" => {
+                p.blackout = if p.blackout.as_deref() == Some("white") {
+                    None
+                } else {
+                    Some("white".into())
+                };
+            }
+            "timer-toggle" => {
+                p.timer_paused = !p.timer_paused;
+            }
+            "laser" => {
+                p.laser = cmd.laser;
+            }
+            "laser-off" => {
+                p.laser = None;
+            }
+            "ink-add" => {
+                if let Some(stroke) = cmd.stroke {
+                    p.ink_strokes.push(stroke);
+                }
+            }
+            "ink-clear" => {
+                let cur = p.page_index;
+                p.ink_strokes.retain(|s| s.page_index != cur);
+            }
+            "set-target-minutes" => {
+                if let Some(mins) = cmd.target_minutes {
+                    p.target_minutes = mins.clamp(1, 240);
+                }
+            }
+            _ => {}
+        }
+        p.sequence += 1;
+        p.clone()
+    };
+
+    // Keep EngineState.active_page aligned
+    {
+        let mut eng = state.engine.write().unwrap();
+        if !eng.doc.pages.is_empty() {
+            eng.active_page = snap.page_index.min(eng.doc.pages.len() - 1);
+        }
+    }
+
+    let _ = app.emit("presentation:state", &snap);
+    Ok(snap)
+}
+
+#[tauri::command]
+pub fn sync_presentation(
+    app: AppHandle,
+    payload: PresentationSyncPayload,
+) -> Result<(), String> {
+    app.emit("presentation:sync", payload)
+        .map_err(|e| e.to_string())
+}

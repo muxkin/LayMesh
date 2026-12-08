@@ -1,0 +1,86 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LayMesh Desktop",
+  "version": "0.9.0",
+  "identifier": "io.laymesh.desktop",
+  "build": {
+    "frontendDist": "frontend"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "LayMesh Desktop",
+        "url": "studio.html",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 960,
+        "minHeight": 620,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "GraphicsAndDesign",
+    "shortDescription": "LayMesh scientific figure, slide deck, and animation desktop studio",
+    "longDescription": "Cross-platform LayMesh Desktop studio powered by native Rust vello_cpu, krilla PDF, laymesh-language, 4K WebGL2 preview, 125 GL Transitions, and multi-monitor presenter console.",
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["lmpk"],
+        "name": "LayMesh Package",
+        "description": "LayMesh self-contained editable project and presentation package",
+        "mimeType": "application/vnd.laymesh.package",
+        "role": "Editor"
+      },
+      {
+        "ext": ["lay"],
+        "name": "LayMesh Layout",
+        "description": "LayMesh layout and animation source file",
+        "mimeType": "text/x-laymesh",
+        "role": "Editor"
+      },
+      {
+        "ext": ["laydoc"],
+        "name": "LayMesh Document",
+        "description": "LayMesh multi-page document or presentation deck",
+        "mimeType": "text/x-laymesh-document",
+        "role": "Editor"
+      }
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0"
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "gstreamer1.0-plugins-good",
+          "gstreamer1.0-libav"
+        ]
+      },
+      "rpm": {
+        "depends": [
+          "webkit2gtk4.1",
+          "gstreamer1-plugins-good",
+          "gstreamer1-plugin-libav"
+        ]
+      }
+    }
+  }
+}

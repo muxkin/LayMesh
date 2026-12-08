@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LayMesh Desktop</title>
+</head>
+<body>
+<div id="app"></div>
+<script>
+window.__logJs = (level, msg) => {
+  try { window.__TAURI__?.core?.invoke('log_js', { level, msg: String(msg) }); } catch {}
+};
+window.addEventListener('error', (e) => window.__logJs('error', `${e.message} @ ${e.filename}:${e.lineno}`));
+window.addEventListener('unhandledrejection', (e) => window.__logJs('rejection', e.reason?.stack || e.reason));
+</script>
+<script type="module" src="/src/studio-main.js"></script>
+</body>
+</html>
