@@ -2,6 +2,7 @@
 // web player, offline exporters, and VS Code worker. Zero CanvasKit/Skia.
 import {applyDisplayUpdate} from './display-update.mjs';
 import {PageTransitions,opaquePageRect} from './presentation-transitions.mjs';
+import {WebGL2LayerCompositor} from './webgl-compositor.mjs';
 
 let velloRuntime = null;
 export function setVelloRuntime(bindings) {
@@ -151,6 +152,7 @@ function makeSurfaceWrapper(canvas, rasterOnly) {
 export class SkiaRenderer {
   constructor(ck, canvas, {
     software = false,
+    forceWebGL = false,
     rasterOnly = false,
     premultipliedRaster = false,
     clipToPage = false,
@@ -173,6 +175,7 @@ export class SkiaRenderer {
     this.device = 'Pure-Rust Vello CPU';
     this.gr = null;
     this.gl = null;
+    this.glCompositor = null;
     this.lost = false;
     this.frameCount = 0;
     this.generation = 0;
@@ -198,8 +201,49 @@ export class SkiaRenderer {
     this.opaqueRect = null;
     this.revealContents = new WeakMap();
     this.nativeComposition = false;
-    this.surface = makeSurfaceWrapper(canvas, rasterOnly);
     this._mediaCanvas = null;
+
+    if (!software && !rasterOnly && canvas) {
+      const comp = WebGL2LayerCompositor.create(canvas, {
+        preserveDrawingBuffer,
+        allowSoftwareGL: forceWebGL,
+        onContextChange: (ready) => {
+          this.lost = !ready;
+          if (ready) this.velloSurface?.reset_gpu_textures?.();
+          onContextChange(ready);
+        },
+      });
+      if (comp) {
+        this.glCompositor = comp;
+        this.gl = comp.gl;
+        this.gr = { velloWebGL2: true };
+        this.backend = comp.backend;
+        this.device = comp.device;
+        this.surface = {
+          isWebGL: true,
+          rasterBufferBytes: 0,
+          presentationBufferBytes: 0,
+          getPixels: () => comp.readPixelsUnpremul(),
+          nativeSnapshot: () => comp.nativeSnapshot(),
+          drawTransitionCanvas: (src, w, h, bounds) => comp.drawBitmapSource(src, w, h, bounds, 1.0, true),
+          drawFade: (from, to, w, h, bounds, progress) => {
+            if (progress <= 0) {
+              comp.drawBitmapSource(from, w, h, bounds, 1.0, true);
+            } else if (progress >= 1) {
+              comp.drawBitmapSource(to, w, h, bounds, 1.0, true);
+            } else {
+              comp.drawBitmapSource(from, w, h, bounds, 1.0 - progress, true);
+              comp.drawBitmapSource(to, w, h, bounds, progress, false);
+            }
+          },
+          flush() {},
+          dispose: () => comp.dispose(),
+        };
+      }
+    }
+    if (!this.glCompositor) {
+      this.surface = makeSurfaceWrapper(canvas, rasterOnly);
+    }
   }
 
   _requireVello() {
@@ -347,6 +391,39 @@ export class SkiaRenderer {
       : null;
     this.opaqueRect = effectsOnly === null ? opaquePageRect(this.list, states, viewport, width, height) : null;
     const statesJSON = states && Object.keys(states).length ? JSON.stringify(states) : '{}';
+    if (this.glCompositor && !this.lost && effectsOnly === null && typeof this.velloSurface.plan_gpu_frame === 'function') {
+      const planJson = this.velloSurface.plan_gpu_frame(
+        viewport[0],
+        viewport[1],
+        viewport[2],
+        viewport[3],
+        width,
+        height,
+        statesJSON
+      );
+      const plan = JSON.parse(planJson);
+      this.glCompositor.renderPlan(plan, this.velloSurface, this.clipToPage ? this.pageBounds : null);
+      this.frameCount++;
+      if (present) this.onPresent?.();
+      const rasterMs = performance.now() - start;
+      return {
+        backend: this.backend,
+        device: this.device,
+        rasterMs,
+        gpuMs: this.glCompositor.lastGpuMs,
+        frameCount: this.frameCount,
+        cacheBytes: this.glCompositor.textureBytes,
+        staticTextureBytes: this.glCompositor.textureBytes,
+        layerTextureBytes: 0,
+        gpuUploads: plan.uploads.length,
+        gpuDraws: plan.draws.length,
+        resourceStats: {
+          rasterBufferBytes: 0,
+          presentationBufferBytes: this.glCompositor.textureBytes,
+        },
+      };
+    }
+
     const rgba = effectsOnly === null
       ? this.velloSurface.render(viewport[0], viewport[1], viewport[2], viewport[3], width, height, statesJSON)
       : this.velloSurface.render_effects_only(viewport[0], viewport[1], viewport[2], viewport[3], width, height, !!effectsOnly);
@@ -438,6 +515,7 @@ export class SkiaRenderer {
       try { this.velloSurface.free(); } catch {}
       this.velloSurface = null;
     }
+    this.glCompositor?.clearTextures();
     this.prepared = new WeakMap();
     this.commandCache.clear();
   }

@@ -280,6 +280,41 @@ impl VelloSurface {
             .map_err(js_error)?;
         Ok(frame.rgba)
     }
+
+    pub fn reset_gpu_textures(&self) {
+        self.raster.reset_gpu_textures();
+    }
+
+    pub fn plan_gpu_frame(
+        &self,
+        x0: f64,
+        y0: f64,
+        x1: f64,
+        y1: f64,
+        width: u32,
+        height: u32,
+        states_json: &str,
+    ) -> Result<String, JsValue> {
+        let states: BTreeMap<String, laymesh_render::retained::NodeFrame> =
+            if states_json.is_empty() || states_json == "{}" {
+                BTreeMap::new()
+            } else {
+                serde_json::from_str(states_json).map_err(js_error)?
+            };
+        self.raster
+            .plan_gpu_frame_json(kurbo::Rect::new(x0, y0, x1, y1), width, height, &states)
+            .map_err(js_error)
+    }
+
+    pub fn gpu_upload_bytes(&self, index: usize) -> Result<Vec<u8>, JsValue> {
+        self.raster
+            .gpu_upload_premul_rgba(index)
+            .ok_or_else(|| js_error("Invalid GPU upload index"))
+    }
+
+    pub fn clear_gpu_uploads(&self) {
+        self.raster.clear_gpu_uploads();
+    }
 }
 
 #[wasm_bindgen]

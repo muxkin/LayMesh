@@ -6,7 +6,7 @@ use crate::{
     retained::NodeFrame,
     vello_effects::{
         affine_to_3x3, apply_alpha_mask_in_place, extract_alpha, gaussian_blur_alpha,
-        gaussian_blur_pixmap, morphology_alpha, mul_3x3, pixmap_from_unpremul_rgba,
+        gaussian_blur_pixmap, invert_3x3, morphology_alpha, mul_3x3, pixmap_from_unpremul_rgba,
         pixmap_to_unpremul_rgba, project_rect, shift_alpha, tint_alpha_to_pixmap,
         warp_projective_pixmap,
     },
@@ -388,7 +388,41 @@ pub(crate) struct StaticRunKey {
     pub height: u16,
 }
 
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GpuDrawItem {
+    pub tex_id: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub solid_rgba: Option<[f32; 4]>,
+    pub src_rect: [f64; 4],
+    pub matrix: [f64; 9],
+    pub opacity: f32,
+    pub nearest: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clip_rect: Option<[f64; 4]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clip_inv_matrix: Option<[f64; 9]>,
+}
+
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GpuUploadMeta {
+    pub id: u64,
+    pub width: u16,
+    pub height: u16,
+    pub transient: bool,
+}
+
+pub struct GpuFramePlan {
+    pub width: u32,
+    pub height: u32,
+    pub draws: Vec<GpuDrawItem>,
+    pub uploads: Vec<(GpuUploadMeta, Arc<Pixmap>)>,
+    pub retain_ids: Vec<u64>,
+}
+
 pub(crate) struct CachedStaticRun {
+    pub tex_id: u64,
     pub x0: u16,
     pub y0: u16,
     pub pixmap: Option<Arc<Pixmap>>,
@@ -397,6 +431,7 @@ pub(crate) struct CachedStaticRun {
 }
 
 pub(crate) struct CachedNodeLayer {
+    pub tex_id: u64,
     pub local_rect: Rect,
     pub density: f64,
     pub pixmap: Arc<Pixmap>,
@@ -437,20 +472,26 @@ impl LayerCache {
         self.total_bytes
     }
 
-    pub(crate) fn insert_static(&mut self, key: StaticRunKey, x0: u16, y0: u16, pixmap: Option<Arc<Pixmap>>, limit: u64) {
+    pub(crate) fn insert_static(&mut self, key: StaticRunKey, x0: u16, y0: u16, pixmap: Option<Arc<Pixmap>>, limit: u64) -> u64 {
+        let tex_id = if pixmap.is_some() {
+            NEXT_TILE_ID.fetch_add(1, Ordering::Relaxed)
+        } else {
+            0
+        };
         if limit == 0 {
-            return;
+            return tex_id;
         }
         let bytes = pixmap
             .as_ref()
             .map_or(0, |p| p.width() as u64 * p.height() as u64 * 4);
         if bytes > limit {
-            return;
+            return tex_id;
         }
         let tick = self.next_tick();
         if let Some(old) = self.static_runs.insert(
             key,
             CachedStaticRun {
+                tex_id,
                 x0,
                 y0,
                 pixmap,
@@ -462,20 +503,23 @@ impl LayerCache {
         }
         self.total_bytes += bytes;
         self.evict_to(limit);
+        tex_id
     }
 
-    fn insert_node(&mut self, idx: usize, local_rect: Rect, density: f64, pixmap: Arc<Pixmap>, limit: u64) {
+    fn insert_node(&mut self, idx: usize, local_rect: Rect, density: f64, pixmap: Arc<Pixmap>, limit: u64) -> u64 {
+        let tex_id = NEXT_TILE_ID.fetch_add(1, Ordering::Relaxed);
         if limit == 0 {
-            return;
+            return tex_id;
         }
         let bytes = pixmap.width() as u64 * pixmap.height() as u64 * 4;
         if bytes > limit {
-            return;
+            return tex_id;
         }
         let tick = self.next_tick();
         if let Some(old) = self.node_layers.insert(
             idx,
             CachedNodeLayer {
+                tex_id,
                 local_rect,
                 density,
                 pixmap,
@@ -487,6 +531,22 @@ impl LayerCache {
         }
         self.total_bytes += bytes;
         self.evict_to(limit);
+        tex_id
+    }
+
+    pub(crate) fn live_texture_ids(&self) -> Vec<u64> {
+        let mut ids = Vec::with_capacity(self.static_runs.len() + self.node_layers.len());
+        for entry in self.static_runs.values() {
+            if entry.tex_id != 0 {
+                ids.push(entry.tex_id);
+            }
+        }
+        for entry in self.node_layers.values() {
+            if entry.tex_id != 0 {
+                ids.push(entry.tex_id);
+            }
+        }
+        ids
     }
 
     fn get_effect(&mut self, key: &EffectCacheKey) -> Option<Arc<Pixmap>> {
@@ -622,6 +682,52 @@ fn is_worth_layer_caching(node: &DrawNode) -> bool {
         DrawKind::Path { path, .. } => path.elements().len() >= 32,
         DrawKind::Image { .. } => false,
     }
+}
+
+fn solid_rect_node(node: &DrawNode) -> Option<(Rect, [f32; 4])> {
+    if !node.effects.is_empty() || node.opacity <= 0.0 || node.hint["effectsOnly"] == true {
+        return None;
+    }
+    let DrawKind::Path {
+        path,
+        fill: Paint::Solid { rgba },
+        stroke: None,
+        ..
+    } = &node.kind
+    else {
+        return None;
+    };
+    use kurbo::PathEl;
+    let els = path.elements();
+    if els.len() != 5 {
+        return None;
+    }
+    let (PathEl::MoveTo(p0), PathEl::LineTo(p1), PathEl::LineTo(p2), PathEl::LineTo(p3), PathEl::ClosePath) =
+        (els[0], els[1], els[2], els[3], els[4])
+    else {
+        return None;
+    };
+    let eps = 1e-6;
+    let axis_aligned = ((p0.y - p1.y).abs() <= eps
+        && (p1.x - p2.x).abs() <= eps
+        && (p2.y - p3.y).abs() <= eps
+        && (p3.x - p0.x).abs() <= eps)
+        || ((p0.x - p1.x).abs() <= eps
+            && (p1.y - p2.y).abs() <= eps
+            && (p2.x - p3.x).abs() <= eps
+            && (p3.y - p0.y).abs() <= eps);
+    if !axis_aligned {
+        return None;
+    }
+    let rect = path.bounding_box();
+    if rect.width() <= 0.0 || rect.height() <= 0.0 {
+        return None;
+    }
+    let a = (rgba[3] * node.opacity).clamp(0.0, 1.0) as f32;
+    let r = (rgba[0].clamp(0.0, 1.0) as f32) * a;
+    let g = (rgba[1].clamp(0.0, 1.0) as f32) * a;
+    let b = (rgba[2].clamp(0.0, 1.0) as f32) * a;
+    Some((rect, [r, g, b, a]))
 }
 
 pub(crate) fn decode_images(list: &DisplayList) -> Result<BTreeMap<String, RasterImage>> {
@@ -812,7 +918,7 @@ impl<'a> VelloPainter<'a> {
         Ok(())
     }
 
-    fn ensure_node_layer(
+    fn ensure_node_layer_ex(
         &mut self,
         idx: usize,
         node: &DrawNode,
@@ -820,12 +926,14 @@ impl<'a> VelloPainter<'a> {
         density: f64,
         headroom: f64,
         align_xf: Option<Affine>,
+        force_cache: bool,
+        max_dim: f64,
         states: &BTreeMap<String, NodeFrame>,
-    ) -> Result<Option<(Rect, f64, Arc<Pixmap>)>> {
+    ) -> Result<Option<(u64, Rect, f64, Arc<Pixmap>)>> {
         if self.surface_cache_limit == 0 || !density.is_finite() || density <= 0.0 {
             return Ok(None);
         }
-        if !is_worth_layer_caching(node) {
+        if !force_cache && !is_worth_layer_caching(node) {
             return Ok(None);
         }
         let lb = local_padded_bounds(node);
@@ -842,7 +950,12 @@ impl<'a> VelloPainter<'a> {
         if let Some(entry) = self.layer_cache.node_layers.get_mut(&idx) {
             if entry.density >= density * 0.999 && entry.density <= density * 2.0 {
                 entry.last_used = tick;
-                return Ok(Some((entry.local_rect, entry.density, entry.pixmap.clone())));
+                return Ok(Some((
+                    entry.tex_id,
+                    entry.local_rect,
+                    entry.density,
+                    entry.pixmap.clone(),
+                )));
             }
         }
         let build_density = (density * headroom).clamp(0.5, 16.0);
@@ -865,7 +978,7 @@ impl<'a> VelloPainter<'a> {
                 let dev_y1 = (s * lb.y1 + ty).ceil() + 2.0;
                 let pw_f = dev_x1 - dev_x0;
                 let ph_f = dev_y1 - dev_y0;
-                if pw_f < 1.0 || ph_f < 1.0 || pw_f > 2048.0 || ph_f > 2048.0 {
+                if pw_f < 1.0 || ph_f < 1.0 || pw_f > max_dim || ph_f > max_dim {
                     return Ok(None);
                 }
                 (
@@ -884,7 +997,7 @@ impl<'a> VelloPainter<'a> {
                 let padded = lb.inflate(margin, margin);
                 let pw_f = (padded.width() * build_density).ceil();
                 let ph_f = (padded.height() * build_density).ceil();
-                if pw_f < 1.0 || ph_f < 1.0 || pw_f > 2048.0 || ph_f > 2048.0 {
+                if pw_f < 1.0 || ph_f < 1.0 || pw_f > max_dim || ph_f > max_dim {
                     return Ok(None);
                 }
                 let pw = pw_f as u16;
@@ -906,7 +1019,7 @@ impl<'a> VelloPainter<'a> {
             let padded = lb.inflate(margin, margin);
             let pw_f = (padded.width() * build_density).ceil();
             let ph_f = (padded.height() * build_density).ceil();
-            if pw_f < 1.0 || ph_f < 1.0 || pw_f > 2048.0 || ph_f > 2048.0 {
+            if pw_f < 1.0 || ph_f < 1.0 || pw_f > max_dim || ph_f > max_dim {
                 return Ok(None);
             }
             let pw = pw_f as u16;
@@ -953,14 +1066,29 @@ impl<'a> VelloPainter<'a> {
         } else {
             build_density
         };
-        self.layer_cache.insert_node(
+        let tex_id = self.layer_cache.insert_node(
             idx,
             local_rect,
             stored_density,
             arc_pix.clone(),
             self.surface_cache_limit,
         );
-        Ok(Some((local_rect, stored_density, arc_pix)))
+        Ok(Some((tex_id, local_rect, stored_density, arc_pix)))
+    }
+
+    fn ensure_node_layer(
+        &mut self,
+        idx: usize,
+        node: &DrawNode,
+        id: &str,
+        density: f64,
+        headroom: f64,
+        align_xf: Option<Affine>,
+        states: &BTreeMap<String, NodeFrame>,
+    ) -> Result<Option<(Rect, f64, Arc<Pixmap>)>> {
+        Ok(self
+            .ensure_node_layer_ex(idx, node, id, density, headroom, align_xf, false, 2048.0, states)?
+            .map(|(_id, r, d, p)| (r, d, p)))
     }
 
     fn draw_dynamic_top_node(
@@ -1112,6 +1240,450 @@ impl<'a> VelloPainter<'a> {
             }
         }
         self.node(ctx, original, &id, parent_xf, states)
+    }
+
+    /// Plan a GPU-composited frame using cached `vello_cpu` layer textures + hardware
+    /// 3×3 projective WebGL2 quads. Zero CPU projective warps, zero full-screen readback!
+    pub fn compose_gpu_frame(
+        &mut self,
+        w: u16,
+        h: u16,
+        region_bits: [u64; 4],
+        base_xf: Affine,
+        states: &BTreeMap<String, NodeFrame>,
+        animated_top: &[bool],
+        gpu_uploaded: &mut std::collections::HashSet<u64>,
+    ) -> Result<GpuFramePlan> {
+        self.device_clip = Rect::new(0.0, 0.0, w as f64, h as f64);
+        let n = self.list.nodes.len();
+        let mut is_dynamic = vec![false; n];
+        for i in 0..n {
+            let id = i.to_string();
+            if animated_top.get(i).copied().unwrap_or(false)
+                || states.contains_key(&id)
+                || has_descendant_state(&id, states)
+            {
+                is_dynamic[i] = true;
+            }
+        }
+
+        let mut draws = Vec::with_capacity(n);
+        let mut uploads: Vec<(GpuUploadMeta, Arc<Pixmap>)> = Vec::new();
+        let identity3 = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+
+        let mut i = 0;
+        while i < n {
+            if !is_dynamic[i] {
+                let start = i;
+                while i < n && !is_dynamic[i] {
+                    i += 1;
+                }
+                let end = i;
+
+                // Fast path: single solid-color axis-aligned rect (e.g., 4K page background) -> 0 VRAM!
+                if end - start == 1 {
+                    let node = &self.list.nodes[start];
+                    if let Some((rect, solid_rgba)) = solid_rect_node(node) {
+                        draws.push(GpuDrawItem {
+                            tex_id: 0,
+                            solid_rgba: Some(solid_rgba),
+                            src_rect: [rect.x0, rect.y0, rect.x1, rect.y1],
+                            matrix: affine_to_3x3(base_xf * node.transform),
+                            opacity: 1.0,
+                            nearest: true,
+                            clip_rect: None,
+                            clip_inv_matrix: None,
+                        });
+                        continue;
+                    }
+                }
+
+                let key = StaticRunKey {
+                    start,
+                    end,
+                    region_bits,
+                    width: w,
+                    height: h,
+                };
+                let tick = self.layer_cache.next_tick();
+                let hit = if let Some(entry) = self.layer_cache.static_runs.get_mut(&key) {
+                    entry.last_used = tick;
+                    Some((entry.tex_id, entry.x0, entry.y0, entry.pixmap.clone()))
+                } else {
+                    None
+                };
+                if let Some((tex_id, x0, y0, pix_opt)) = hit {
+                    if let Some(pix) = pix_opt {
+                        if gpu_uploaded.insert(tex_id) {
+                            uploads.push((
+                                GpuUploadMeta {
+                                    id: tex_id,
+                                    width: pix.width(),
+                                    height: pix.height(),
+                                    transient: false,
+                                },
+                                pix.clone(),
+                            ));
+                        }
+                        draws.push(GpuDrawItem {
+                            tex_id,
+                            solid_rgba: None,
+                            src_rect: [
+                                x0 as f64,
+                                y0 as f64,
+                                x0 as f64 + pix.width() as f64,
+                                y0 as f64 + pix.height() as f64,
+                            ],
+                            matrix: identity3,
+                            opacity: 1.0,
+                            nearest: true,
+                            clip_rect: None,
+                            clip_inv_matrix: None,
+                        });
+                    }
+                    continue;
+                }
+
+                // Build static run texture tightly cropped to clipped device bounds
+                let mut run_bb: Option<Rect> = None;
+                let mut valid_bb = true;
+                for node in &self.list.nodes[start..end] {
+                    let b = node.bounds();
+                    if !b.x0.is_finite()
+                        || !b.y0.is_finite()
+                        || !b.x1.is_finite()
+                        || !b.y1.is_finite()
+                    {
+                        valid_bb = false;
+                        break;
+                    }
+                    let db = base_xf.transform_rect_bbox(b);
+                    run_bb = Some(match run_bb {
+                        Some(acc) => acc.union(db),
+                        None => db,
+                    });
+                }
+                let clipped = if valid_bb {
+                    run_bb
+                        .unwrap_or(Rect::ZERO)
+                        .inflate(2.0, 2.0)
+                        .intersect(Rect::new(0.0, 0.0, w as f64, h as f64))
+                } else {
+                    Rect::new(0.0, 0.0, w as f64, h as f64)
+                };
+                if clipped.width() <= 0.0 || clipped.height() <= 0.0 {
+                    self.layer_cache
+                        .insert_static(key, 0, 0, None, self.surface_cache_limit);
+                    continue;
+                }
+                let x0 = clipped.x0.floor().max(0.0) as u16;
+                let y0 = clipped.y0.floor().max(0.0) as u16;
+                let x1 = clipped.x1.ceil().min(w as f64) as u16;
+                let y1 = clipped.y1.ceil().min(h as f64) as u16;
+                let tw = x1.saturating_sub(x0);
+                let th = y1.saturating_sub(y0);
+                if tw == 0 || th == 0 {
+                    self.layer_cache
+                        .insert_static(key, 0, 0, None, self.surface_cache_limit);
+                    continue;
+                }
+                let mut run_ctx = RenderContext::new_with(tw, th, render_settings_for(tw, th));
+                let local_base = Affine::translate((-(x0 as f64), -(y0 as f64))) * base_xf;
+                let prev_clip = self.device_clip;
+                self.device_clip = Rect::new(0.0, 0.0, tw as f64, th as f64);
+                let empty_states = BTreeMap::new();
+                for k in start..end {
+                    self.node(
+                        &mut run_ctx,
+                        &self.list.nodes[k],
+                        &k.to_string(),
+                        local_base,
+                        &empty_states,
+                    )?;
+                }
+                self.device_clip = prev_clip;
+                run_ctx.flush();
+                let mut run_pix = Pixmap::new(tw, th);
+                let mut res = Resources::new();
+                run_ctx.render(&mut run_pix, &mut res);
+                let arc_pix = Arc::new(run_pix);
+                let tex_id = self.layer_cache.insert_static(
+                    key,
+                    x0,
+                    y0,
+                    Some(arc_pix.clone()),
+                    self.surface_cache_limit,
+                );
+                let is_retained = self
+                    .layer_cache
+                    .static_runs
+                    .values()
+                    .any(|e| e.tex_id == tex_id);
+                if is_retained {
+                    gpu_uploaded.insert(tex_id);
+                }
+                uploads.push((
+                    GpuUploadMeta {
+                        id: tex_id,
+                        width: tw,
+                        height: th,
+                        transient: !is_retained,
+                    },
+                    arc_pix,
+                ));
+                draws.push(GpuDrawItem {
+                    tex_id,
+                    solid_rgba: None,
+                    src_rect: [
+                        x0 as f64,
+                        y0 as f64,
+                        (x0 + tw) as f64,
+                        (y0 + th) as f64,
+                    ],
+                    matrix: identity3,
+                    opacity: 1.0,
+                    nearest: true,
+                    clip_rect: None,
+                    clip_inv_matrix: None,
+                });
+            } else {
+                let idx = i;
+                i += 1;
+                let original = &self.list.nodes[idx];
+                let id = idx.to_string();
+                let frame = states.get(&id);
+                let opacity = frame.map_or(original.opacity, |s| s.opacity);
+                if opacity <= 0.0 {
+                    continue;
+                }
+
+                let can_cache_node = frame.and_then(|s| s.content.as_ref()).is_none()
+                    && !has_descendant_state(&id, states)
+                    && original.hint["effectsOnly"] != true;
+
+                if can_cache_node {
+                    // Case 1: 3D projective matrix -> hardware GPU perspective quad!
+                    if let Some(f) = frame {
+                        if !is_affine_3x3(f.matrix) {
+                            let h_mat = mul_3x3(affine_to_3x3(base_xf), f.matrix);
+                            let lb = local_padded_bounds(original).inflate(1.0, 1.0);
+                            if lb.width() <= 0.0 || lb.height() <= 0.0 {
+                                continue;
+                            }
+                            let Some(dev_bounds) = project_rect(h_mat, lb) else {
+                                continue;
+                            };
+                            let clipped = dev_bounds.intersect(Rect::new(
+                                0.0,
+                                0.0,
+                                w as f64,
+                                h as f64,
+                            ));
+                            if clipped.width() <= 0.0 || clipped.height() <= 0.0 {
+                                continue;
+                            }
+                            let density = (dev_bounds.width() / lb.width())
+                                .max(dev_bounds.height() / lb.height())
+                                .max(crate::portable_svg::max_scale(base_xf))
+                                .clamp(0.5, 16.0);
+                            if let Some((tex_id, local_rect, _d, pix)) = self.ensure_node_layer_ex(
+                                idx, original, &id, density, 1.2, None, true, 4096.0, states,
+                            )? {
+                                if gpu_uploaded.insert(tex_id) {
+                                    uploads.push((
+                                        GpuUploadMeta {
+                                            id: tex_id,
+                                            width: pix.width(),
+                                            height: pix.height(),
+                                            transient: false,
+                                        },
+                                        pix,
+                                    ));
+                                }
+                                draws.push(GpuDrawItem {
+                                    tex_id,
+                                    solid_rgba: None,
+                                    src_rect: [
+                                        local_rect.x0,
+                                        local_rect.y0,
+                                        local_rect.x1,
+                                        local_rect.y1,
+                                    ],
+                                    matrix: h_mat,
+                                    opacity: opacity.clamp(0.0, 1.0) as f32,
+                                    nearest: false,
+                                    clip_rect: None,
+                                    clip_inv_matrix: None,
+                                });
+                                continue;
+                            }
+                        }
+                    }
+
+                    // Case 2: 2D affine (including reveal clip + opacity) -> cached GPU quad!
+                    let local_xf = if let Some(f) = frame {
+                        let m = f.matrix;
+                        Affine::new([m[0], m[3], m[1], m[4], m[2], m[5]])
+                    } else {
+                        original.transform
+                    };
+                    let xf = base_xf * local_xf;
+                    let reveal = frame.and_then(|f| f.reveal.as_ref());
+                    let content_xf = if let Some(rev) = reveal {
+                        xf * Affine::new(rev.transform)
+                    } else {
+                        xf
+                    };
+                    let density = crate::portable_svg::max_scale(content_xf);
+                    if let Some((tex_id, local_rect, cached_density, pix)) = self
+                        .ensure_node_layer_ex(
+                            idx,
+                            original,
+                            &id,
+                            density,
+                            1.0,
+                            Some(content_xf),
+                            true,
+                            4096.0,
+                            states,
+                        )?
+                    {
+                        if gpu_uploaded.insert(tex_id) {
+                            uploads.push((
+                                GpuUploadMeta {
+                                    id: tex_id,
+                                    width: pix.width(),
+                                    height: pix.height(),
+                                    transient: false,
+                                },
+                                pix,
+                            ));
+                        }
+                        let c = content_xf.as_coeffs();
+                        let uniform_translate = c[1].abs() <= 1e-12
+                            && c[2].abs() <= 1e-12
+                            && c[0] > 0.0
+                            && (c[0] - c[3]).abs() <= 1e-9;
+                        let origin = content_xf * Point::new(local_rect.x0, local_rect.y0);
+                        let exact_aligned = uniform_translate
+                            && (c[0] - cached_density).abs() <= 1e-6
+                            && (origin.x - origin.x.round()).abs() <= 1e-4
+                            && (origin.y - origin.y.round()).abs() <= 1e-4;
+                        let (clip_rect, clip_inv_matrix) = if let Some(rev) = reveal {
+                            (Some(rev.clip), invert_3x3(affine_to_3x3(xf)))
+                        } else {
+                            (None, None)
+                        };
+                        draws.push(GpuDrawItem {
+                            tex_id,
+                            solid_rgba: None,
+                            src_rect: [
+                                local_rect.x0,
+                                local_rect.y0,
+                                local_rect.x1,
+                                local_rect.y1,
+                            ],
+                            matrix: affine_to_3x3(content_xf),
+                            opacity: opacity.clamp(0.0, 1.0) as f32,
+                            nearest: exact_aligned,
+                            clip_rect,
+                            clip_inv_matrix,
+                        });
+                        continue;
+                    }
+                }
+
+                // Case 3: Transient node (mutated content like `-laymesh-draw`, animated descendants, or huge layer)
+                let active_node = frame.and_then(|s| s.content.as_ref()).unwrap_or(original);
+                let node_bb = {
+                    let lb = local_padded_bounds(active_node);
+                    if lb.x0.is_finite()
+                        && lb.y0.is_finite()
+                        && lb.x1.is_finite()
+                        && lb.y1.is_finite()
+                        && lb.width() >= 0.0
+                        && lb.height() >= 0.0
+                    {
+                        if let Some(f) = frame {
+                            if is_affine_3x3(f.matrix) {
+                                let m = f.matrix;
+                                let local_xf = Affine::new([m[0], m[3], m[1], m[4], m[2], m[5]]);
+                                Some((base_xf * local_xf).transform_rect_bbox(lb))
+                            } else {
+                                project_rect(mul_3x3(affine_to_3x3(base_xf), f.matrix), lb)
+                            }
+                        } else {
+                            Some((base_xf * active_node.transform).transform_rect_bbox(lb))
+                        }
+                    } else {
+                        None
+                    }
+                };
+                let clipped = node_bb
+                    .unwrap_or_else(|| Rect::new(0.0, 0.0, w as f64, h as f64))
+                    .inflate(4.0, 4.0)
+                    .intersect(Rect::new(0.0, 0.0, w as f64, h as f64));
+                if clipped.width() <= 0.0 || clipped.height() <= 0.0 {
+                    continue;
+                }
+                let x0 = clipped.x0.floor().max(0.0) as u16;
+                let y0 = clipped.y0.floor().max(0.0) as u16;
+                let x1 = clipped.x1.ceil().min(w as f64) as u16;
+                let y1 = clipped.y1.ceil().min(h as f64) as u16;
+                let tw = x1.saturating_sub(x0);
+                let th = y1.saturating_sub(y0);
+                if tw == 0 || th == 0 {
+                    continue;
+                }
+                let mut t_ctx = RenderContext::new_with(tw, th, RenderSettings::default());
+                let local_base = Affine::translate((-(x0 as f64), -(y0 as f64))) * base_xf;
+                let prev_clip = self.device_clip;
+                self.device_clip = Rect::new(0.0, 0.0, tw as f64, th as f64);
+                self.node(&mut t_ctx, original, &id, local_base, states)?;
+                self.device_clip = prev_clip;
+                t_ctx.flush();
+                let mut t_pix = Pixmap::new(tw, th);
+                let mut res = Resources::new();
+                t_ctx.render(&mut t_pix, &mut res);
+                let tex_id = NEXT_TILE_ID.fetch_add(1, Ordering::Relaxed);
+                uploads.push((
+                    GpuUploadMeta {
+                        id: tex_id,
+                        width: tw,
+                        height: th,
+                        transient: true,
+                    },
+                    Arc::new(t_pix),
+                ));
+                draws.push(GpuDrawItem {
+                    tex_id,
+                    solid_rgba: None,
+                    src_rect: [
+                        x0 as f64,
+                        y0 as f64,
+                        (x0 + tw) as f64,
+                        (y0 + th) as f64,
+                    ],
+                    matrix: identity3,
+                    opacity: 1.0,
+                    nearest: true,
+                    clip_rect: None,
+                    clip_inv_matrix: None,
+                });
+            }
+        }
+
+        let retain_ids = self.layer_cache.live_texture_ids();
+        let live_set: std::collections::HashSet<u64> = retain_ids.iter().copied().collect();
+        gpu_uploaded.retain(|id| live_set.contains(id));
+
+        Ok(GpuFramePlan {
+            width: w as u32,
+            height: h as u32,
+            draws,
+            uploads,
+            retain_ids,
+        })
     }
 
     pub fn node(

@@ -7,8 +7,8 @@ use crate::{
     retained::NodeFrame,
     vello_effects::pixmap_to_unpremul_rgba,
     vello_raster::{
-        LayerCache, RasterImage, StaticRunKey, SurfaceTile, VelloPainter, decode_image,
-        decode_images, render_settings_for, rgba_image,
+        GpuFramePlan, LayerCache, RasterImage, StaticRunKey, SurfaceTile, VelloPainter,
+        decode_image, decode_images, render_settings_for, rgba_image,
     },
 };
 use kurbo::{Affine, Rect};
@@ -74,6 +74,8 @@ pub struct PreparedRaster {
     animated_top: Vec<bool>,
     surfaces: RefCell<BTreeMap<String, Vec<SurfaceTile>>>,
     layers: RefCell<LayerCache>,
+    gpu_uploaded: RefCell<HashSet<u64>>,
+    pending_gpu_uploads: RefCell<Vec<Arc<Pixmap>>>,
     surface_limit: u64,
 }
 
@@ -90,6 +92,8 @@ impl PreparedRaster {
             animated_top,
             surfaces: RefCell::new(BTreeMap::new()),
             layers: RefCell::new(LayerCache::default()),
+            gpu_uploaded: RefCell::new(HashSet::new()),
+            pending_gpu_uploads: RefCell::new(Vec::new()),
             surface_limit: 256 * 1024 * 1024,
         })
     }
@@ -103,6 +107,8 @@ impl PreparedRaster {
     ) -> Result<()> {
         self.surfaces.get_mut().clear();
         self.layers.get_mut().clear();
+        self.gpu_uploaded.get_mut().clear();
+        self.pending_gpu_uploads.get_mut().clear();
         self.images
             .insert(resource.into(), rgba_image(width, height, rgba)?);
         Ok(())
@@ -153,6 +159,8 @@ impl PreparedRaster {
                 .retain(|key, _| live.iter().any(|prefix| key.starts_with(prefix)));
         }
         self.layers.get_mut().clear();
+        self.gpu_uploaded.get_mut().clear();
+        self.pending_gpu_uploads.get_mut().clear();
         self.images = images;
         self.animated_top = compute_animated_top(&next);
         self.list = next;
@@ -163,6 +171,100 @@ impl PreparedRaster {
         self.surface_limit = (mib.min(256) as u64) * 1024 * 1024;
         self.surfaces.get_mut().clear();
         self.layers.get_mut().evict_to(self.surface_limit);
+        let live: HashSet<u64> = self
+            .layers
+            .get_mut()
+            .live_texture_ids()
+            .into_iter()
+            .collect();
+        self.gpu_uploaded.get_mut().retain(|id| live.contains(id));
+    }
+
+    pub fn reset_gpu_textures(&self) {
+        self.gpu_uploaded.borrow_mut().clear();
+        self.pending_gpu_uploads.borrow_mut().clear();
+    }
+
+    pub fn compose_gpu_frame(
+        &self,
+        r: Rect,
+        w: u32,
+        h: u32,
+        states: &BTreeMap<String, NodeFrame>,
+    ) -> Result<GpuFramePlan> {
+        validate(r, w, h)?;
+        let w16 = u16::try_from(w).map_err(|_| error("GPU surface width exceeds u16 limit"))?;
+        let h16 = u16::try_from(h).map_err(|_| error("GPU surface height exceeds u16 limit"))?;
+        let region_bits = [
+            r.x0.to_bits(),
+            r.y0.to_bits(),
+            r.x1.to_bits(),
+            r.y1.to_bits(),
+        ];
+        let base_xf = Affine::scale_non_uniform(w as f64 / r.width(), h as f64 / r.height())
+            * Affine::translate((-r.x0, -r.y0));
+        let mut surfaces = self.surfaces.borrow_mut();
+        let mut layers = self.layers.borrow_mut();
+        let mut gpu_uploaded = self.gpu_uploaded.borrow_mut();
+        let mut painter = VelloPainter::with_caches(
+            &self.list,
+            &self.images,
+            &mut surfaces,
+            &mut layers,
+            self.surface_limit,
+        );
+        painter.compose_gpu_frame(
+            w16,
+            h16,
+            region_bits,
+            base_xf,
+            states,
+            &self.animated_top,
+            &mut gpu_uploaded,
+        )
+    }
+
+    pub fn plan_gpu_frame_json(
+        &self,
+        r: Rect,
+        w: u32,
+        h: u32,
+        states: &BTreeMap<String, NodeFrame>,
+    ) -> Result<String> {
+        let plan = self.compose_gpu_frame(r, w, h, states)?;
+        let mut metas = Vec::with_capacity(plan.uploads.len());
+        let mut pixmaps = Vec::with_capacity(plan.uploads.len());
+        for (meta, pix) in plan.uploads {
+            metas.push(meta);
+            pixmaps.push(pix);
+        }
+        *self.pending_gpu_uploads.borrow_mut() = pixmaps;
+        serde_json::to_string(&serde_json::json!({
+            "width": plan.width,
+            "height": plan.height,
+            "draws": plan.draws,
+            "uploads": metas,
+            "retainIds": plan.retain_ids,
+        }))
+        .map_err(|e| error(e.to_string()))
+    }
+
+    pub fn gpu_upload_premul_rgba(&self, index: usize) -> Option<Vec<u8>> {
+        let uploads = self.pending_gpu_uploads.borrow();
+        let pix = uploads.get(index)?;
+        let data = pix.data();
+        let mut out = Vec::with_capacity(data.len() * 4);
+        for px in data {
+            out.push(px.r);
+            out.push(px.g);
+            out.push(px.b);
+            out.push(px.a);
+        }
+        Some(out)
+    }
+
+    pub fn clear_gpu_uploads(&self) {
+        self.pending_gpu_uploads.borrow_mut().clear();
     }
 
     pub fn render_region(&mut self, r: Rect, w: u32, h: u32) -> Result<RasterFrame> {

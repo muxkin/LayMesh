@@ -272,8 +272,6 @@ export class PageTransitions {
 
     let timer, finish, frames = 0, started, wasCancelled = false, visible = false;
     const draw = (p) => {
-      const ctx = surface.beginNative();
-      if (!ctx) return;
       if (prog && gl && p > 0 && p < 1) {
         gl.viewport(0, 0, width, height);
         gl.clearColor(0, 0, 0, 0);
@@ -305,16 +303,26 @@ export class PageTransitions {
           } else gl.uniform1f(loc, Number(v));
         }
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        ctx.save();
-        ctx.resetTransform();
-        ctx.clearRect(0, 0, width, height);
-        if (s.pageBounds) {
-          const r = s.pageBounds.map(v => Math.ceil(v - 0.5));
-          ctx.beginPath(); ctx.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); ctx.clip();
+        if (surface.isWebGL) {
+          surface.drawTransitionCanvas(this.glRunner.canvas, width, height, s.pageBounds);
+        } else {
+          const ctx = surface.beginNative();
+          if (!ctx) return;
+          ctx.save();
+          ctx.resetTransform();
+          ctx.clearRect(0, 0, width, height);
+          if (s.pageBounds) {
+            const r = s.pageBounds.map(v => Math.ceil(v - 0.5));
+            ctx.beginPath(); ctx.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); ctx.clip();
+          }
+          ctx.drawImage(this.glRunner.canvas, 0, 0, width, height);
+          ctx.restore();
         }
-        ctx.drawImage(this.glRunner.canvas, 0, 0, width, height);
-        ctx.restore();
+      } else if (surface.isWebGL) {
+        surface.drawFade(from, to, width, height, s.pageBounds, p);
       } else {
+        const ctx = surface.beginNative();
+        if (!ctx) return;
         drawNativeFade(ctx, from, to, width, height, s.pageBounds, p, validOpaque);
       }
       surface.flush();
