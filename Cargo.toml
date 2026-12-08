@@ -12,7 +12,7 @@ ratex-katex-fonts = { git = "https://github.com/muxkin/RaTeX.git", rev = "9e03b1
 ratex-lexer = { git = "https://github.com/muxkin/RaTeX.git", rev = "9e03b1c0f365a15f51e68649311365c0d62842e1" }
 
 [workspace.package]
-version = "0.8.2"
+version = "0.9.0"
 edition = "2024"
 rust-version = "1.93"
 license = "MIT"
@@ -31,7 +31,7 @@ strip = "symbols"
 panic = "abort"
 
 # Offline codecs run only on export. Favor download size here while the
-# interactive compiler, CanvasKit and native renderer retain their speed profile.
+# interactive compiler, Vello WASM and native renderer retain their speed profile.
 [profile.web-export]
 inherits = "release"
 opt-level = "s"

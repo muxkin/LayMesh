@@ -1,3 +1,10 @@
+# 0.9.0
+
+- Unify native, browser WASM, offline `.zip.html`, and VS Code rendering onto pure-Rust `vello_cpu` and `krilla` PDF, removing C++ Skia, CanvasKit, `resvg`/`tiny-skia`, and `svg2pdf`.
+- Add a lightweight WebGL2 hardware projective compositor over Rust-rasterized layer textures for smooth 4K 3D playback, plus full 125/125 WebGL2 GL Transitions.
+- Add a unified Rust multi-tier `LayerCache` (`EffectCache`, `StaticRunCache`, `NodeLayerCache`) and native-parity Krilla PDF export in offline web bundles.
+- Reduce Linux runtime dependencies to `libc`/`libm`/`libgcc_s` only (zero `libstdc++` or system font/Skia libraries) and move packaging metadata out of `release/` into `packaging/` and root `THIRD_PARTY_NOTICES.md`.
+
 # 0.8.2
 
 - Select overlapping objects in VS Code preview, see their names and anchors, and right-click to jump to source.
