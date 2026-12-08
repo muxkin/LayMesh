@@ -129,13 +129,23 @@ pub fn bundled_stylesheet(path: &str) -> Option<&'static str> {
     }
 }
 pub fn property_supported(key: &str) -> bool {
+    static CSS_PROPERTIES: std::sync::LazyLock<std::collections::HashSet<String>> =
+        std::sync::LazyLock::new(|| {
+            API["cssProperties"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|v| v["name"].as_str().map(str::to_owned))
+                .collect()
+        });
     key.starts_with("--")
         || crate::page_transition::supported(key)
-        || API["cssProperties"]
-            .as_array()
-            .is_some_and(|props| props.iter().any(|v| v["name"] == key.replace('_', "-")))
+        || CSS_PROPERTIES.contains(key)
+        || (key.contains('_') && CSS_PROPERTIES.contains(&key.replace('_', "-")))
 }
 fn selector(selector: &str) -> Option<(String, usize)> {
+    static PART_RE: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"^[\w-]+(?:\([\w-]+\))?$").unwrap());
     let root = matches!(
         selector,
         ":root" | "html" | "body" | ":where(html)" | ":where(:root)"
@@ -165,9 +175,7 @@ fn selector(selector: &str) -> Option<(String, usize)> {
             "grid",
         ]
         .contains(&name)
-            || !regex::Regex::new(r"^[\w-]+(?:\([\w-]+\))?$")
-                .unwrap()
-                .is_match(part)
+            || !PART_RE.is_match(part)
         {
             return None;
         }
@@ -188,6 +196,41 @@ fn parse_sheet(
     origin: Loc,
     scope: Option<&str>,
 ) -> Result<(Vec<StyleRule>, crate::animation::css::Sheet)> {
+    use std::collections::HashMap;
+    use std::hash::{Hash, Hasher};
+    use std::sync::{Arc, LazyLock, Mutex};
+
+    #[derive(Clone, Eq, PartialEq, Hash)]
+    struct SheetCacheKey {
+        hash: u64,
+        len: usize,
+        file: String,
+        line: usize,
+        column: usize,
+        offset: usize,
+        scope: Option<String>,
+    }
+
+    type CachedSheet = Arc<(Vec<StyleRule>, crate::animation::css::Sheet)>;
+    static PARSED_SHEETS: LazyLock<Mutex<HashMap<SheetCacheKey, CachedSheet>>> =
+        LazyLock::new(|| Mutex::new(HashMap::new()));
+
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    source.hash(&mut hasher);
+    let key = SheetCacheKey {
+        hash: hasher.finish(),
+        len: source.len(),
+        file: file.to_owned(),
+        line: origin.line,
+        column: origin.column,
+        offset: origin.offset,
+        scope: scope.map(str::to_owned),
+    };
+
+    if let Some(cached) = PARSED_SHEETS.lock().unwrap().get(&key).cloned() {
+        return Ok((*cached).clone());
+    }
+
     let (_, mut sheet) = crate::animation::css::extract(source, file, origin, scope)?;
     let mut parsed = vec![];
     for rule in &sheet.rules {
@@ -232,7 +275,16 @@ fn parse_sheet(
             ));
         }
     }
-    Ok((parsed, sheet))
+
+    let entry = Arc::new((parsed, sheet));
+    {
+        let mut cache = PARSED_SHEETS.lock().unwrap();
+        if cache.len() >= 128 {
+            cache.retain(|k, _| k.file.starts_with("@laymesh/"));
+        }
+        cache.insert(key, Arc::clone(&entry));
+    }
+    Ok((*entry).clone())
 }
 /// Editor validation follows the same recovery policy as compilation.
 pub fn validate_stylesheet(source: &str, file: &str, origin: Loc) -> Result<()> {
@@ -394,14 +446,106 @@ fn scalar_value(key: &str, s: &str, file: &str, l: Loc) -> Result<V> {
 
 #[derive(Default)]
 pub(crate) struct StyleCache {
-    values: BTreeMap<String, (Args, f64, Args)>,
-    dependencies: BTreeMap<String, String>,
+    values: std::collections::HashMap<String, (Args, f64, Args)>,
+    dependencies: std::collections::HashMap<String, String>,
+    reads: std::collections::HashMap<(String, u64), std::rc::Rc<StyleRead>>,
 }
 impl StyleCache {
     pub fn clear(&mut self) {
         self.values.clear();
         self.dependencies.clear();
+        self.reads.clear();
     }
+}
+
+fn hash_style_value(v: &V, h: &mut impl std::hash::Hasher) -> bool {
+    use std::hash::Hash;
+    match v {
+        V::Null => {
+            0u8.hash(h);
+            true
+        }
+        V::Bool(b) => {
+            1u8.hash(h);
+            b.hash(h);
+            true
+        }
+        V::Number(n, u) => {
+            2u8.hash(h);
+            if *n == 0.0 {
+                0u64.hash(h);
+            } else {
+                n.to_bits().hash(h);
+            }
+            u.hash(h);
+            true
+        }
+        V::Text(t, r) => {
+            3u8.hash(h);
+            t.hash(h);
+            r.hash(h);
+            true
+        }
+        V::Color(c) => {
+            4u8.hash(h);
+            c.space.hash(h);
+            for ch in c.channels {
+                ch.to_bits().hash(h);
+            }
+            c.alpha.to_bits().hash(h);
+            for ch in c.rgba {
+                ch.to_bits().hash(h);
+            }
+            c.mapped.hash(h);
+            true
+        }
+        V::List(a) => {
+            5u8.hash(h);
+            a.len().hash(h);
+            a.iter().all(|item| hash_style_value(item, h))
+        }
+        V::Dict(m) => {
+            6u8.hash(h);
+            m.len().hash(h);
+            m.iter().all(|(k, v)| {
+                k.hash(h);
+                hash_style_value(v, h)
+            })
+        }
+        V::Map(m) => {
+            7u8.hash(h);
+            m.len().hash(h);
+            m.iter().all(|(k, v)| {
+                k.hash(h);
+                hash_style_value(v, h)
+            })
+        }
+        V::Function { revision, file, .. } if *revision != 0 => {
+            8u8.hash(h);
+            revision.hash(h);
+            file.hash(h);
+            true
+        }
+        V::Object(_) => {
+            if let Some(sig) = crate::session::queries::signature(v) {
+                9u8.hash(h);
+                sig.to_string().hash(h);
+                true
+            } else {
+                false
+            }
+        }
+        _ => false,
+    }
+}
+
+fn hash_style_args(args: &Args, h: &mut impl std::hash::Hasher) -> bool {
+    use std::hash::Hash;
+    args.len().hash(h);
+    args.iter().all(|(k, v)| {
+        k.hash(h);
+        hash_style_value(v, h)
+    })
 }
 
 /// A selector query also observes rules that become applicable after an edit.
@@ -768,33 +912,52 @@ impl Engine {
         // Style matching reads class ancestry, inherited/computed properties,
         // font size and color. Geometry arguments are merged after the cascade
         // and cannot change its result. Cache this derivation once per context.
-        let selected: Args = ["class", "font_size", "color", "__style_file"]
-            .into_iter()
-            .filter_map(|k| original.get(k).map(|v| (k.into(), v.clone())))
-            .collect();
         let key = {
-            crate::session::queries::signature(&V::Map(parent.clone().into()))
-                .zip(crate::session::queries::signature(&V::Map(selected.into())))
-                .map(|(parent, selected)| {
-                    json!([
-                        self.styles.len(),
-                        kind,
-                        part,
-                        part_name,
-                        file,
-                        self.css_entry_file,
-                        self.css_viewport,
-                        self.unit,
-                        self.dpi,
-                        parent,
-                        selected
-                    ])
-                    .to_string()
-                })
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            self.styles.len().hash(&mut h);
+            kind.hash(&mut h);
+            part.hash(&mut h);
+            part_name.hash(&mut h);
+            file.hash(&mut h);
+            self.css_entry_file.hash(&mut h);
+            self.css_viewport[0].to_bits().hash(&mut h);
+            self.css_viewport[1].to_bits().hash(&mut h);
+            self.unit.hash(&mut h);
+            self.dpi.to_bits().hash(&mut h);
+            let mut ok = hash_style_args(parent, &mut h);
+            if ok {
+                for k in ["class", "font_size", "color", "__style_file"] {
+                    if let Some(v) = original.get(k) {
+                        k.hash(&mut h);
+                        if !hash_style_value(v, &mut h) {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            ok.then(|| format!("{:016x}", h.finish()))
         };
         let observe = |output: &Args| {
             if crate::session::queries::tracking_styles() {
                 if let Some(key) = &key {
+                    use std::hash::{Hash, Hasher};
+                    let mut eh = std::collections::hash_map::DefaultHasher::new();
+                    for k in original.keys() {
+                        k.hash(&mut eh);
+                    }
+                    let explicit_hash = eh.finish();
+                    if let Some(cached_read) = self
+                        .style_cache
+                        .borrow()
+                        .reads
+                        .get(&(key.clone(), explicit_hash))
+                        .cloned()
+                    {
+                        crate::session::queries::style(cached_read);
+                        return;
+                    }
                     let mut read = StyleRead {
                         key: key.clone(),
                         kind: kind.into(),
@@ -818,7 +981,12 @@ impl Engine {
                     };
                     read.fingerprint = read.fingerprint(self);
                     read.layout = read.layout_signature(output);
-                    crate::session::queries::style(std::rc::Rc::new(read));
+                    let rc = std::rc::Rc::new(read);
+                    self.style_cache
+                        .borrow_mut()
+                        .reads
+                        .insert((key.clone(), explicit_hash), std::rc::Rc::clone(&rc));
+                    crate::session::queries::style(rc);
                 } else {
                     crate::session::queries::effect();
                 }

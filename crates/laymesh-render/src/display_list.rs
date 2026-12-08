@@ -700,24 +700,27 @@ impl Builder<'_> {
         }
     }
     fn glyph(&mut self, n: &Json) -> Result<DrawNode> {
+        use std::collections::HashMap;
+        use std::sync::{Arc, LazyLock, Mutex};
+
+        struct CachedGlyphRun {
+            glyphs: Vec<PositionedGlyph>,
+            outlines: Vec<BezPath>,
+            ascent: f64,
+            descent: f64,
+        }
+        static GLYPH_RUN_CACHE: LazyLock<
+            Mutex<HashMap<(String, String, u64), Arc<CachedGlyphRun>>>,
+        > = LazyLock::new(|| Mutex::new(HashMap::new()));
+        static GLYPH_OUTLINE_CACHE: LazyLock<Mutex<HashMap<(String, u16), Arc<BezPath>>>> =
+            LazyLock::new(|| Mutex::new(HashMap::new()));
+
         let key = jstr(n, "fontFamily", "");
         let font = self
             .scene
             .fonts
             .get(key)
             .ok_or_else(|| error(format!("缺少绘制字体：{key}")))?;
-        let face =
-            ttf_parser::Face::parse(&font.data, font.index).map_err(|_| error("无效绘制字体"))?;
-        let text = jstr(n, "content", "").to_owned();
-        let size = jnum(n, "fontSize", 3.);
-        let glyphs = laymesh_core::text::shape_glyphs(font, &text, size);
-        let scale = size / face.units_per_em() as f64;
-        let mut outlines = Vec::new();
-        for g in &glyphs {
-            let mut outline = OutlinePath::default();
-            face.outline_glyph(ttf_parser::GlyphId(g.id), &mut outline);
-            outlines.push(Affine::new([scale, 0., 0., -scale, g.x, g.y]) * outline.0);
-        }
         let resource = if let Some(id) = self.font_resources.get(key) {
             id.clone()
         } else {
@@ -725,19 +728,67 @@ impl Builder<'_> {
             self.font_resources.insert(key.into(), id.clone());
             id
         };
+        let text = jstr(n, "content", "").to_owned();
+        let size = jnum(n, "fontSize", 3.);
+        let run_key = (resource.clone(), text.clone(), size.to_bits());
+
+        let cached_run = GLYPH_RUN_CACHE.lock().unwrap().get(&run_key).cloned();
+        let run = if let Some(hit) = cached_run {
+            hit
+        } else {
+            let face = ttf_parser::Face::parse(&font.data, font.index)
+                .map_err(|_| error("无效绘制字体"))?;
+            let glyphs = laymesh_core::text::shape_glyphs(font, &text, size);
+            let scale = size / face.units_per_em() as f64;
+            let mut outlines = Vec::with_capacity(glyphs.len());
+            for g in &glyphs {
+                let raw_key = (resource.clone(), g.id);
+                let raw_outline = {
+                    let guard = GLYPH_OUTLINE_CACHE.lock().unwrap();
+                    guard.get(&raw_key).cloned()
+                };
+                let base_path = if let Some(p) = raw_outline {
+                    p
+                } else {
+                    let mut outline = OutlinePath::default();
+                    face.outline_glyph(ttf_parser::GlyphId(g.id), &mut outline);
+                    let arc = Arc::new(outline.0);
+                    let mut guard = GLYPH_OUTLINE_CACHE.lock().unwrap();
+                    if guard.len() >= 16_384 {
+                        guard.clear();
+                    }
+                    guard.insert(raw_key, Arc::clone(&arc));
+                    arc
+                };
+                outlines.push(Affine::new([scale, 0., 0., -scale, g.x, g.y]) * (*base_path).clone());
+            }
+            let arc = Arc::new(CachedGlyphRun {
+                glyphs,
+                outlines,
+                ascent: face.ascender() as f64 * scale,
+                descent: -(face.descender() as f64) * scale,
+            });
+            let mut guard = GLYPH_RUN_CACHE.lock().unwrap();
+            if guard.len() >= 4096 {
+                guard.clear();
+            }
+            guard.insert(run_key, Arc::clone(&arc));
+            arc
+        };
+
         let mut result = DrawNode::new(DrawKind::Glyphs {
             resource,
             text,
             size,
-            glyphs,
-            outlines,
+            glyphs: run.glyphs.clone(),
+            outlines: run.outlines.clone(),
             color: rgba(jstr(n, "color", "#000000"))?,
             family: font.family.clone(),
             weight: jnum(n, "fontWeight", 400.) as u16,
             italic: n["fontItalic"].as_bool().unwrap_or(false),
             width: jnum(n, "width", 0.),
-            ascent: face.ascender() as f64 * scale,
-            descent: -(face.descender() as f64) * scale,
+            ascent: run.ascent,
+            descent: run.descent,
         });
         result.transform = Affine::translate((jnum(n, "x", 0.), jnum(n, "baseline", 0.)));
         Ok(result)
@@ -1575,6 +1626,13 @@ fn lower_reusing<'a>(
             }
         }
     }
+    enum NodeSlot<'a, 'b> {
+        Reused(Cow<'a, DrawNode>),
+        Pending(&'b Json),
+    }
+    let mut slots = Vec::with_capacity(scene.nodes.len());
+    let mut pending_count = 0usize;
+    let base_idx = nodes.len();
     for n in &scene.nodes {
         let key = n
             .get("_identity")
@@ -1582,20 +1640,158 @@ fn lower_reusing<'a>(
             .and_then(Json::as_str);
         if let Some((old, draw, index)) = key.and_then(|key| previous_nodes.get(key)) {
             if std::sync::Arc::ptr_eq(old, n) {
-                nodes.push(Cow::Borrowed(*draw));
+                slots.push(NodeSlot::Reused(Cow::Borrowed(*draw)));
                 continue;
             }
-            if let Some(changes) = reuse::translations(old, n, draw, *index, nodes.len()) {
+            if let Some(changes) =
+                reuse::translations(old, n, draw, *index, base_idx + slots.len())
+            {
                 translations.extend(changes);
-                nodes.push(Cow::Borrowed(*draw));
+                slots.push(NodeSlot::Reused(Cow::Borrowed(*draw)));
                 continue;
             }
         }
-        let mut node = b.node(n, Affine::IDENTITY, profile.includes_anchor_hints())?;
-        if outlined {
-            outline_nodes(std::slice::from_mut(&mut node));
+        pending_count += 1;
+        slots.push(NodeSlot::Pending(n));
+    }
+
+    #[cfg(feature = "native")]
+    if pending_count >= 4 {
+        use rayon::prelude::*;
+        // Pre-hash scene fonts once so parallel node workers never re-hash multi-MB fonts.
+        let prehashed_fonts: BTreeMap<String, (String, Resource)> = scene
+            .fonts
+            .iter()
+            .map(|(k, font)| {
+                let id = b.font_resources.get(k).cloned().unwrap_or_else(|| {
+                    format!(
+                        "{}-{}",
+                        laymesh_core::asset_cache::digest(&font.data),
+                        font.index
+                    )
+                });
+                let res = Resource {
+                    mime: "font/ttf".into(),
+                    data: font.data.clone(),
+                    font_index: Some(font.index),
+                    family: Some(font.family.clone()),
+                };
+                (k.clone(), (id, res))
+            })
+            .collect();
+        let font_id_map: BTreeMap<String, String> = prehashed_fonts
+            .iter()
+            .map(|(k, (id, _))| (k.clone(), id.clone()))
+            .collect();
+
+        let pending_items: Vec<(usize, &Json)> = slots
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, s)| match s {
+                NodeSlot::Pending(n) => Some((idx, *n)),
+                NodeSlot::Reused(_) => None,
+            })
+            .collect();
+
+        let include_hints = profile.includes_anchor_hints();
+        let lowered: Result<Vec<(usize, DrawNode, BTreeMap<String, Resource>)>> = pending_items
+            .par_iter()
+            .map(|&(idx, n)| {
+                let mut local = Builder {
+                    scene,
+                    profile,
+                    resources: BTreeMap::new(),
+                    font_resources: font_id_map.clone(),
+                };
+                let mut node = local.node(n, Affine::IDENTITY, include_hints)?;
+                if outlined {
+                    outline_nodes(std::slice::from_mut(&mut node));
+                }
+                Ok((idx, node, local.resources))
+            })
+            .collect();
+
+        let mut lowered_map: BTreeMap<usize, DrawNode> = BTreeMap::new();
+        for (idx, node, local_res) in lowered? {
+            for (rid, res) in local_res {
+                b.resources.entry(rid).or_insert(res);
+            }
+            lowered_map.insert(idx, node);
         }
-        nodes.push(Cow::Owned(node));
+
+        // Register only fonts actually referenced by lowered nodes to match sequential output.
+        fn collect_glyph_resources(node: &DrawNode, out: &mut std::collections::BTreeSet<String>) {
+            match &node.kind {
+                DrawKind::Glyphs { resource, .. } => {
+                    out.insert(resource.clone());
+                }
+                DrawKind::Group { children, mask, .. } => {
+                    for c in children {
+                        collect_glyph_resources(c, out);
+                    }
+                    if let Some(m) = mask {
+                        collect_glyph_resources(&m.node, out);
+                    }
+                }
+                DrawKind::Path {
+                    fill: Paint::Pattern { nodes, .. },
+                    ..
+                } => {
+                    for c in nodes {
+                        collect_glyph_resources(c, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut used_font_ids = std::collections::BTreeSet::new();
+        for node in lowered_map.values() {
+            collect_glyph_resources(node, &mut used_font_ids);
+        }
+        for (k, (id, res)) in prehashed_fonts {
+            if used_font_ids.contains(&id) {
+                b.font_resources.entry(k).or_insert_with(|| id.clone());
+                b.resources.entry(id).or_insert(res);
+            }
+        }
+
+        for (idx, slot) in slots.into_iter().enumerate() {
+            match slot {
+                NodeSlot::Reused(d) => nodes.push(d),
+                NodeSlot::Pending(_) => {
+                    nodes.push(Cow::Owned(lowered_map.remove(&idx).unwrap()));
+                }
+            }
+        }
+    } else {
+        for slot in slots {
+            match slot {
+                NodeSlot::Reused(d) => nodes.push(d),
+                NodeSlot::Pending(n) => {
+                    let mut node = b.node(n, Affine::IDENTITY, profile.includes_anchor_hints())?;
+                    if outlined {
+                        outline_nodes(std::slice::from_mut(&mut node));
+                    }
+                    nodes.push(Cow::Owned(node));
+                }
+            }
+        }
+    }
+
+    #[cfg(not(feature = "native"))]
+    let _ = pending_count;
+    #[cfg(not(feature = "native"))]
+    for slot in slots {
+        match slot {
+            NodeSlot::Reused(d) => nodes.push(d),
+            NodeSlot::Pending(n) => {
+                let mut node = b.node(n, Affine::IDENTITY, profile.includes_anchor_hints())?;
+                if outlined {
+                    outline_nodes(std::slice::from_mut(&mut node));
+                }
+                nodes.push(Cow::Owned(node));
+            }
+        }
     }
     let mut page_transition = scene.page_transition.clone();
     if let Some(transition) = &mut page_transition {

@@ -992,6 +992,8 @@ pub mod preview_assets;
 #[cfg(feature = "native")]
 pub mod raster_policy;
 #[cfg(feature = "native")]
+pub mod workspace_compiler;
+#[cfg(feature = "native")]
 pub use export::render_export;
 #[cfg(any(feature = "native", feature = "portable-export"))]
 pub use export::{ExportOptions, encode_rgba};

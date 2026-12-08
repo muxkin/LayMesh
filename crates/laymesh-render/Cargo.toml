@@ -11,6 +11,7 @@ pdf = ["vello-cpu", "png", "dep:krilla", "dep:lopdf"]
 native = [
     "pdf",
     "vello_cpu/multithreading",
+    "dep:rayon",
     "dep:jpeg-encoder",
     "dep:ratex-katex-fonts",
     "dep:tiff",
@@ -40,6 +41,7 @@ svgtypes = "0.16"
 vello_cpu = { version = "0.5.0", default-features = false, features = ["std", "u8_pipeline"], optional = true }
 krilla = { version = "0.8.2", optional = true }
 lopdf = { version = "=0.39.0", default-features = false, optional = true }
+rayon = { version = "1", optional = true }
 [dev-dependencies]
 image = { version = "0.25", default-features = false, features = ["png", "webp", "ico", "tga", "tiff"] }
 roxmltree = "0.21"

@@ -258,12 +258,37 @@ impl Engine {
         if self.animation_steps.is_empty() {
             return Ok(None);
         }
+        // Index all placed node IDs once across the scene (O(N)) instead of rescanning
+        // the whole tree on every clip × 4 timeline variants (O(4 * clips * N)).
+        fn index_nodes<'a>(
+            nodes: impl IntoIterator<Item = &'a serde_json::Value>,
+            index: &mut std::collections::HashMap<&'a str, (usize, &'a serde_json::Value)>,
+        ) {
+            for n in nodes {
+                if let Some(id) = n["id"].as_str() {
+                    index
+                        .entry(id)
+                        .and_modify(|(count, _)| *count += 1)
+                        .or_insert((1, n));
+                }
+                if let Some(children) = n["children"].as_array() {
+                    index_nodes(children, index);
+                }
+            }
+        }
+        let mut node_index = std::collections::HashMap::new();
+        index_nodes(nodes.iter().map(|n| n.as_ref()), &mut node_index);
+        let target_cache = std::cell::RefCell::new(std::collections::HashMap::<
+            usize,
+            (Vec<css::Element>, values::Context, String),
+        >::new());
+
         let mut diagnostics = vec![];
         let animation = Animation {
-            normal: self.compile_timeline(nodes, false, false, &mut diagnostics)?,
-            reduced: self.compile_timeline(nodes, true, false, &mut diagnostics)?,
-            print: self.compile_timeline(nodes, false, true, &mut diagnostics)?,
-            print_reduced: self.compile_timeline(nodes, true, true, &mut diagnostics)?,
+            normal: self.compile_timeline(&node_index, &target_cache, false, false, &mut diagnostics)?,
+            reduced: self.compile_timeline(&node_index, &target_cache, true, false, &mut diagnostics)?,
+            print: self.compile_timeline(&node_index, &target_cache, false, true, &mut diagnostics)?,
+            print_reduced: self.compile_timeline(&node_index, &target_cache, true, true, &mut diagnostics)?,
         };
         for diagnostic in diagnostics {
             if !self.warnings.contains(&diagnostic) {
@@ -274,7 +299,10 @@ impl Engine {
     }
     fn compile_timeline(
         &self,
-        nodes: &[std::sync::Arc<serde_json::Value>],
+        node_index: &std::collections::HashMap<&str, (usize, &serde_json::Value)>,
+        target_cache: &std::cell::RefCell<
+            std::collections::HashMap<usize, (Vec<css::Element>, values::Context, String)>,
+        >,
         reduced: bool,
         print: bool,
         diagnostics: &mut Vec<Diagnostic>,
@@ -294,7 +322,8 @@ impl Engine {
                     ))?,
                     _ => return Err(animation_error("animate start must be step, with-previous or after-previous", &c.file, c.loc)),
                 };
-                let mut action = self.compile_clip(c, nodes, reduced, print, diagnostics)?;
+                let mut action =
+                    self.compile_clip(c, node_index, target_cache, reduced, print, diagnostics)?;
                 for clip in &mut action {
                     clip.delay += start;
                     if !clip.delay.is_finite() {
@@ -360,7 +389,10 @@ impl Engine {
     fn compile_clip(
         &self,
         spec: &ClipSpec,
-        nodes: &[std::sync::Arc<serde_json::Value>],
+        node_index: &std::collections::HashMap<&str, (usize, &serde_json::Value)>,
+        target_cache: &std::cell::RefCell<
+            std::collections::HashMap<usize, (Vec<css::Element>, values::Context, String)>,
+        >,
         reduced: bool,
         print: bool,
         diagnostics: &mut Vec<Diagnostic>,
@@ -376,69 +408,63 @@ impl Engine {
             .as_ref()
             .and_then(|n| n["id"].as_str())
             .ok_or_else(|| fail("Missing target instance".into()))?;
-        fn find<'a>(
-            nodes: impl IntoIterator<Item = &'a serde_json::Value>,
-            id: &str,
-            out: &mut Vec<&'a serde_json::Value>,
-        ) {
-            for n in nodes {
-                if n["id"] == id {
-                    out.push(n);
-                }
-                if let Some(children) = n["children"].as_array() {
-                    find(children, id, out);
-                }
-            }
-        }
-        let mut found = vec![];
-        find(nodes.iter().map(|n| n.as_ref()), id, &mut found);
-        if found.len() != 1 {
+        let Some(&(count, node)) = node_index.get(id) else {
+            return Err(fail("Target must identify exactly one placed instance on this page; animate the placed group when reusing a component".into()));
+        };
+        if count != 1 {
             return Err(fail("Target must identify exactly one placed instance on this page; animate the placed group when reusing a component".into()));
         }
-        let node = found[0];
         let size = [jnum(node, "width", 0.), jnum(node, "height", 0.)];
         let base_opacity = jnum(node, "opacity", 1.);
-        let mut chain = vec![];
-        let mut style_chain = vec![];
-        let mut current = Some(spec.target);
-        let mut target_file = spec.file.clone();
-        while let Some(i) = current {
-            let Some(o) = self.objects.get(&i) else {
-                break;
-            };
-            let o = o.borrow();
-            let material = o.args.get("__material").and_then(V::object);
-            let (kind, args, file) = if let Some(m) = material {
-                let m = m.borrow();
-                (m.kind.clone(), m.args.clone(), m.file.clone())
+        let (mut chain, ctx, target_file) =
+            if let Some(cached) = target_cache.borrow().get(&spec.target).cloned() {
+                cached
             } else {
-                (o.kind.clone(), o.args.clone(), o.file.clone())
+                let mut chain = vec![];
+                let mut style_chain = vec![];
+                let mut current = Some(spec.target);
+                let mut target_file = spec.file.clone();
+                while let Some(i) = current {
+                    let Some(o) = self.objects.get(&i) else {
+                        break;
+                    };
+                    let o = o.borrow();
+                    let material = o.args.get("__material").and_then(V::object);
+                    let (kind, args, file) = if let Some(m) = material {
+                        let m = m.borrow();
+                        (m.kind.clone(), m.args.clone(), m.file.clone())
+                    } else {
+                        (o.kind.clone(), o.args.clone(), o.file.clone())
+                    };
+                    let mut styled_args = args.clone();
+                    if let Some(class) = o.args.get("class") {
+                        styled_args.insert("class".into(), class.clone());
+                    }
+                    styled_args.insert("__style_file".into(), V::text(&file));
+                    style_chain.push((kind.clone(), styled_args));
+                    if i == spec.target {
+                        target_file = file;
+                    }
+                    chain.push(css::Element {
+                        kind,
+                        class: o
+                            .args
+                            .get("class")
+                            .map(V::as_str)
+                            .unwrap_or_else(|| string(&args, "class", "")),
+                    });
+                    current = (o.parent != 0).then_some(o.parent);
+                }
+                chain.reverse();
+                let mut computed = Args::new();
+                for (kind, args) in style_chain.into_iter().rev() {
+                    computed = self.styled(&kind, &args, &computed)?;
+                }
+                let ctx = self.css_context(&computed);
+                let entry = (chain, ctx, target_file);
+                target_cache.borrow_mut().insert(spec.target, entry.clone());
+                entry
             };
-            let mut styled_args = args.clone();
-            if let Some(class) = o.args.get("class") {
-                styled_args.insert("class".into(), class.clone());
-            }
-            styled_args.insert("__style_file".into(), V::text(&file));
-            style_chain.push((kind.clone(), styled_args));
-            if i == spec.target {
-                target_file = file;
-            }
-            chain.push(css::Element {
-                kind,
-                class: o
-                    .args
-                    .get("class")
-                    .map(V::as_str)
-                    .unwrap_or_else(|| string(&args, "class", "")),
-            });
-            current = (o.parent != 0).then_some(o.parent);
-        }
-        chain.reverse();
-        let mut computed = Args::new();
-        for (kind, args) in style_chain.into_iter().rev() {
-            computed = self.styled(&kind, &args, &computed)?;
-        }
-        let ctx = self.css_context(&computed);
         if let Some(c) = spec.args.get("class") {
             if let Some(last) = chain.last_mut() {
                 last.class = format!("{} {}", last.class, c.as_str());

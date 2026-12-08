@@ -75,14 +75,23 @@ export function transitionProgress(easing, x) {
 }
 
 // Convert LayMesh's stored SkSL gl-transition snippet back into WebGL2 GLSL ES 3.00.
-function skslToGlsl300(sksl) {
+// When `directFramebuffer` is true, `_from`/`_to` are captured via `gl.copyTexImage2D`
+// (already bottom-up premultiplied VRAM textures in the same WebGL2 context).
+function skslToGlsl300(sksl, directFramebuffer = false) {
+  const sampleFrom = directFramebuffer
+    ? 'vec4 getFromColor(vec2 uv) { vec4 c = texture(_from, uv); return c.a > 1e-5 ? vec4(c.rgb / c.a, c.a) : vec4(0.0); }'
+    : 'vec4 getFromColor(vec2 uv) { return texture(_from, vec2(uv.x, 1.0 - uv.y)); }';
+  const sampleTo = directFramebuffer
+    ? 'vec4 getToColor(vec2 uv) { vec4 c = texture(_to, uv); return c.a > 1e-5 ? vec4(c.rgb / c.a, c.a) : vec4(0.0); }'
+    : 'vec4 getToColor(vec2 uv) { return texture(_to, vec2(uv.x, 1.0 - uv.y)); }';
+  const mainUv = directFramebuffer ? 'v_uv' : 'vec2(v_uv.x, 1.0 - v_uv.y)';
   const body = sksl
     .replace(/uniform\s+shader\s+_from\s*;/g, 'uniform sampler2D _from;')
     .replace(/uniform\s+shader\s+_to\s*;/g, 'uniform sampler2D _to;')
     .replace(/uniform\s+shader\s+(\w+)\s*;/g, 'uniform sampler2D $1;')
     .replace(/uniform\s+float2\s+_resolution\s*;/g, 'uniform vec2 _resolution;')
-    .replace(/vec4\s+getFromColor\s*\([^)]*\)\s*\{[^}]*\}/g, 'vec4 getFromColor(vec2 uv) { return texture(_from, vec2(uv.x, 1.0 - uv.y)); }')
-    .replace(/vec4\s+getToColor\s*\([^)]*\)\s*\{[^}]*\}/g, 'vec4 getToColor(vec2 uv) { return texture(_to, vec2(uv.x, 1.0 - uv.y)); }')
+    .replace(/vec4\s+getFromColor\s*\([^)]*\)\s*\{[^}]*\}/g, sampleFrom)
+    .replace(/vec4\s+getToColor\s*\([^)]*\)\s*\{[^}]*\}/g, sampleTo)
     .replace(/vec4\s+_texture_(\w+)\s*\([^)]*\)\s*\{[^}]*\}/g, 'vec4 _texture_$1(vec2 uv) { return texture($1, vec2(uv.x, 1.0 - uv.y)); }')
     .replace(/half4\s+main\s*\([\s\S]*$/m, '');
   return `#version 300 es
@@ -91,7 +100,7 @@ in vec2 v_uv;
 out vec4 fragColor;
 ${body}
 void main() {
-  vec4 c = clamp(transition(vec2(v_uv.x, 1.0 - v_uv.y)), 0.0, 1.0);
+  vec4 c = clamp(transition(${mainUv}), 0.0, 1.0);
   fragColor = vec4(c.rgb * c.a, c.a);
 }`;
 }
@@ -410,5 +419,290 @@ export class PageTransitions {
     this.glRunner.dispose();
     this.effects.clear();
     this.warmed.clear();
+  }
+}
+
+const DIRECT_VERT_SRC = `#version 300 es
+in vec2 a_pos;
+out vec2 v_uv;
+void main() {
+  v_uv = a_pos * 0.5 + 0.5;
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+
+const DIRECT_FADE_FRAG = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+uniform sampler2D _from;
+uniform sampler2D _to;
+uniform float progress;
+out vec4 fragColor;
+void main() {
+  fragColor = mix(texture(_from, v_uv), texture(_to, v_uv), progress);
+}`;
+
+/**
+ * Single-context VRAM WebGL2 transition runner shared by LayMesh Web and Desktop.
+ * Captures `_from` and `_to` directly from the compositor's active WebGL2 framebuffer
+ * via `gl.copyTexImage2D` (zero CPU readback / cross-context upload -> locked 60Hz VSync at 4K).
+ */
+export class DirectWebGL2Transitions {
+  constructor(compositor) {
+    this.compositor = compositor;
+    this.gl = compositor.gl;
+    this.programs = new Map();
+    this.extraTexCache = new Map();
+    this.activeCancel = null;
+    this.hasFrom = false;
+
+    const gl = this.gl;
+    this.quad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    this.texFrom = this._createTex();
+    this.texTo = this._createTex();
+    this.fallbackMaskTex = this._createGradientTex();
+  }
+
+  _createTex() {
+    const gl = this.gl;
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  _createGradientTex() {
+    const gl = this.gl;
+    const data = new Uint8Array(64 * 64 * 4);
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 64; x++) {
+        const v = Math.round(((x + y) / 126) * 255);
+        const o = (y * 64 + x) * 4;
+        data[o] = v; data[o + 1] = v; data[o + 2] = v; data[o + 3] = 255;
+      }
+    }
+    const tex = this._createTex();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 64, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    return tex;
+  }
+
+  _compileShader(type, src) {
+    const gl = this.gl;
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(sh);
+      gl.deleteShader(sh);
+      throw new Error(`Transition shader error: ${log}`);
+    }
+    return sh;
+  }
+
+  _getProgram(name) {
+    if (this.programs.has(name)) return this.programs.get(name);
+    const gl = this.gl;
+    let fragSrc = DIRECT_FADE_FRAG;
+    if (name !== 'fade' && transitions[name]?.sksl) {
+      fragSrc = skslToGlsl300(transitions[name].sksl, true);
+    }
+    try {
+      const vs = this._compileShader(gl.VERTEX_SHADER, DIRECT_VERT_SRC);
+      const fs = this._compileShader(gl.FRAGMENT_SHADER, fragSrc);
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        const log = gl.getProgramInfoLog(prog);
+        gl.deleteProgram(prog);
+        throw new Error(log);
+      }
+      this.programs.set(name, prog);
+      return prog;
+    } catch {
+      const fallback = this._getProgram('fade');
+      this.programs.set(name, fallback);
+      return fallback;
+    }
+  }
+
+  async _ensureExtraTexture(resId, bytes, mime) {
+    if (this.extraTexCache.has(resId)) return this.extraTexCache.get(resId);
+    try {
+      const bmp = await createImageBitmap(new Blob([bytes], { type: mime || 'image/png' }));
+      const gl = this.gl;
+      const tex = this._createTex();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+      bmp.close?.();
+      this.extraTexCache.set(resId, tex);
+      return tex;
+    } catch {
+      return this.fallbackMaskTex;
+    }
+  }
+
+  captureFrom() {
+    this.cancel();
+    const gl = this.gl;
+    const w = this.compositor.canvas.width;
+    const h = this.compositor.canvas.height;
+    if (!w || !h) { this.hasFrom = false; return; }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.texFrom);
+    gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, w, h, 0);
+    this.hasFrom = true;
+  }
+
+  cancel() {
+    if (this.activeCancel) {
+      const fn = this.activeCancel;
+      this.activeCancel = null;
+      fn();
+    }
+  }
+
+  async play(spec, reverse = false, resourceLoader = null) {
+    if (!this.hasFrom || !spec || !spec.name || spec.name === 'none' || !spec.durationMs) {
+      this.hasFrom = false;
+      return null;
+    }
+    this.hasFrom = false;
+    const gl = this.gl;
+    const w = this.compositor.canvas.width;
+    const h = this.compositor.canvas.height;
+    if (!w || !h) return null;
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.texTo);
+    gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, w, h, 0);
+
+    const entry = transitions[spec.name] || null;
+    const prog = this._getProgram(spec.name);
+    const extraTextures = [];
+    if (entry?.textures?.length) {
+      let unit = 2;
+      for (const texName of entry.textures) {
+        const resId = spec.textures?.[texName];
+        let handle = this.fallbackMaskTex;
+        if (resId && resourceLoader) {
+          const loaded = await resourceLoader(resId);
+          if (loaded?.bytes) {
+            handle = await this._ensureExtraTexture(resId, loaded.bytes, loaded.mime);
+          }
+        }
+        extraTextures.push({ name: texName, unit, handle });
+        unit++;
+      }
+    }
+
+    const locPos = gl.getAttribLocation(prog, 'a_pos');
+    const locFrom = gl.getUniformLocation(prog, '_from');
+    const locTo = gl.getUniformLocation(prog, '_to');
+    const locRes = gl.getUniformLocation(prog, '_resolution');
+    const locRatio = gl.getUniformLocation(prog, 'ratio');
+    const locProg = gl.getUniformLocation(prog, 'progress');
+
+    const paramUniforms = [];
+    if (entry) {
+      const values = { ...entry.defaultParams, ...spec.params };
+      for (const [k, v] of Object.entries(values)) {
+        const loc = gl.getUniformLocation(prog, k);
+        if (!loc) continue;
+        const t = entry.paramsTypes?.[k] || entry.params?.[k]?.type;
+        paramUniforms.push({ loc, t, v });
+      }
+    }
+    const extraLocs = extraTextures.map((e) => ({ ...e, loc: gl.getUniformLocation(prog, e.name) }));
+
+    const drawProgress = (p) => {
+      gl.viewport(0, 0, w, h);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.disable(gl.BLEND);
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+      gl.enableVertexAttribArray(locPos);
+      gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, reverse ? this.texTo : this.texFrom);
+      if (locFrom) gl.uniform1i(locFrom, 0);
+
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, reverse ? this.texFrom : this.texTo);
+      if (locTo) gl.uniform1i(locTo, 1);
+
+      for (const ex of extraLocs) {
+        gl.activeTexture(gl.TEXTURE0 + ex.unit);
+        gl.bindTexture(gl.TEXTURE_2D, ex.handle);
+        if (ex.loc) gl.uniform1i(ex.loc, ex.unit);
+      }
+
+      if (locRes) gl.uniform2f(locRes, w, h);
+      if (locRatio) gl.uniform1f(locRatio, w / h);
+      if (locProg) gl.uniform1f(locProg, reverse ? 1 - p : p);
+
+      for (const { loc, t, v } of paramUniforms) {
+        if (t === 'int' || t === 'bool') gl.uniform1i(loc, Number(v) | 0);
+        else if (t === 'ivec2' && Array.isArray(v)) gl.uniform2i(loc, Number(v[0]) | 0, Number(v[1]) | 0);
+        else if (Array.isArray(v)) {
+          if (v.length === 2) gl.uniform2f(loc, v[0], v[1]);
+          else if (v.length === 3) gl.uniform3f(loc, v[0], v[1], v[2]);
+          else if (v.length === 4) gl.uniform4f(loc, v[0], v[1], v[2], v[3]);
+        } else {
+          gl.uniform1f(loc, Number(v));
+        }
+      }
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.activeTexture(gl.TEXTURE0);
+    };
+
+    const durationMs = Math.max(16, spec.durationMs);
+    let rafId = 0;
+    let frames = 0;
+    let cancelled = false;
+    const started = performance.now();
+
+    await new Promise((resolve) => {
+      const done = (wasCancelled) => {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        this.activeCancel = null;
+        cancelled = wasCancelled;
+        if (!wasCancelled) {
+          drawProgress(1);
+          gl.flush();
+        }
+        resolve();
+      };
+      this.activeCancel = () => done(true);
+      const tick = (now) => {
+        if (!this.activeCancel) return;
+        const t = Math.min(1, (now - started) / durationMs);
+        drawProgress(transitionProgress(spec.easing, t));
+        frames++;
+        if (t >= 1) done(false);
+        else rafId = requestAnimationFrame(tick);
+      };
+      drawProgress(0);
+      rafId = requestAnimationFrame(tick);
+    });
+
+    return {
+      transitionName: spec.name,
+      transitionComposition: 'webgl2-shader-direct',
+      transitionFrames: frames,
+      transitionMs: performance.now() - started,
+      transitionCancelled: cancelled,
+      transitionError: null,
+    };
   }
 }
