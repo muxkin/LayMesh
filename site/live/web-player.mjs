@@ -325,6 +325,7 @@ export async function mountWebPlayer({
             "display-update.mjs",
             "presentation-transitions-data.mjs",
             "presentation-transitions.mjs",
+            "webgl-compositor.mjs",
             "vello-renderer.mjs",
             "presentation-resources.mjs",
             "presentation-visual-state.mjs",

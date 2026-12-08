@@ -74,7 +74,7 @@ SVG/PDF formulas are vectors; SVG metadata retains LaTeX source. Formula errors 
 
 `math_font` also accepts an installed OpenType math font name or a font file path:
 
-```lay
+```lay fragment
 page=canvas(size=(100mm,50mm))
 page.add(formula(r"\frac{a}{b}+\bm{\alpha}",math_font="XITS Math",font_size=16pt))
 ```
@@ -91,7 +91,7 @@ See the [editable comparison and verification instructions](../../experiments/op
 
 Formula text uses `font_family`; mathematical symbols use `math_font`:
 
-```lay
+```lay fragment
 page=canvas(size=(140mm,50mm),math_font="XITS Math",font_family=["Noto Serif","Noto Serif CJK SC"])
 page.add(formula(r"\text{你好，世界！}\quad E=mc^2",font_size=16pt))
 ```

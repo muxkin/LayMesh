@@ -74,7 +74,7 @@ SVG/PDF 中公式为矢量图形，SVG 元数据保留 LaTeX 源码。公式错�
 
 `math_font` 现在可指定带 OpenType MATH 表的已安装字体名称或字体文件路径，例如：
 
-```lay
+```lay fragment
 page=canvas(size=(100mm,50mm))
 page.add(formula(r"\frac{a}{b}+\bm{\alpha}",math_font="XITS Math",font_size=16pt))
 ```
@@ -91,7 +91,7 @@ OpenType 化学键 `~`、`~-`、`~--`、`~=`、`-~-` 按整体构造排版，以
 
 公式中的正文文本使用 `font_family`，数学符号使用 `math_font`。例如：
 
-```lay
+```lay fragment
 page=canvas(size=(140mm,50mm),math_font="XITS Math",font_family=["Noto Serif","Noto Serif CJK SC"])
 page.add(formula(r"\text{你好，世界！}\quad E=mc^2",font_size=16pt))
 ```
