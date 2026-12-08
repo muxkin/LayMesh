@@ -6,6 +6,10 @@ on:
     tags: ['v[0-9]*.[0-9]*.[0-9]*']
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 permissions:
   contents: read
 
@@ -13,8 +17,42 @@ env:
   PYTHONUTF8: '1'
 
 jobs:
-  core:
+  web-runtime:
     runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.93.1'
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: publish-web-runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.129
+      - run: python scripts/build-web-export.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: publish-web-runtime
+          path: |
+            target/web-export/runtime.zip
+            target/web-export/laymesh-wasm/laymesh_wasm_bg.wasm
+            target/web-export/laymesh-wasm/laymesh_wasm.js
+          if-no-files-found: error
+          retention-days: 1
+
+  core:
+    needs: web-runtime
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_RELEASE_LTO: 'thin'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,6 +60,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+          cache: pip
+          cache-dependency-path: packaging/build-requirements.txt
       - run: python -m pip install -r packaging/build-requirements.txt
       - run: python scripts/check-release.py
       - name: Verify stable tag, versions and main ancestry
@@ -32,11 +72,15 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: '1.93.1'
-          targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-      - run: cargo install wasm-bindgen-cli --version 0.2.129 --locked
-      - run: python scripts/build-web-export.py
-      - run: python scripts/test-contracts.py
+        with:
+          shared-key: publish-core
+      - uses: actions/download-artifact@v4
+        with:
+          name: publish-web-runtime
+          path: target/web-export
+      - run: cargo build --locked --release -p laymesh-cli
+      - run: python -u scripts/test-contracts.py --cli target/release/laymesh
       - run: python scripts/build-api-reference.py --check
       - run: python scripts/build-gallery-docs.py --check
       - run: python scripts/build-docs-index.py --check
@@ -49,6 +93,7 @@ jobs:
       - run: python scripts/build-docs-media.py --check
 
   wheels:
+    needs: web-runtime
     strategy:
       fail-fast: false
       matrix:
@@ -67,9 +112,19 @@ jobs:
         with:
           toolchain: '1.93.1'
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: publish-wheels-${{ matrix.target }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: publish-web-runtime
+          path: target/web-export
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+          cache: pip
+          cache-dependency-path: |
+            packaging/build-requirements.txt
+            packaging/jupyter-requirements.txt
       - name: Install media example dependency on Linux
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
@@ -79,13 +134,18 @@ jobs:
       - name: Install media example dependency on Windows
         if: runner.os == 'Windows'
         run: choco install ffmpeg -y
-      - run: rustup target add wasm32-unknown-unknown
-      - run: cargo install wasm-bindgen-cli --version 0.2.129 --locked
-      - run: python scripts/build-web-export.py
       - run: cargo build --release --locked -p laymesh-cli
       - run: python -m pip install -r packaging/build-requirements.txt
       - run: python scripts/collect-licenses.py
-      - run: python scripts/build-python-wheel.py --output release/dist
+      - name: Build platform wheel
+        shell: bash
+        run: |
+          if [ "${{ matrix.target }}" = "win-x64" ]; then
+            binary=target/release/laymesh.exe
+          else
+            binary=target/release/laymesh
+          fi
+          python scripts/build-python-wheel.py --binary "$binary" --output release/dist
       - run: python scripts/check-python-wheels.py release/dist
       - run: python -m twine check --strict release/dist/*.whl
         shell: bash
@@ -117,7 +177,7 @@ jobs:
             platform="${{ matrix.target }}"
           fi
           version=$(python -c "import json; print(json.load(open('extensions/vscode/package.json'))['version'])")
-          python scripts/build-editors.py --binary "$binary" --extension-dir release/staging/editor
+          python scripts/build-editors.py --binary "$binary" --extension-dir release/staging/editor --prebuilt-wasm target/web-export/laymesh-wasm
           python scripts/package-editor.py --extension-dir release/staging/editor --target "$platform" --output "release/editors/laymesh-$version-$platform.vsix"
           python scripts/check-editor.py "release/editors/laymesh-$version-$platform.vsix" --target "$platform" --binary "$binary" --marketplace
       - uses: actions/upload-artifact@v4

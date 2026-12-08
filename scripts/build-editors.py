@@ -4,11 +4,13 @@ import argparse,json,re,shutil,subprocess,sys
 import wasm_assets
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-def build(binary=None,extension_dir=None):
+def build(binary=None,extension_dir=None,prebuilt_wasm=None):
  if binary is None:
   subprocess.run([sys.executable,ROOT/'scripts/build-web-export.py'],cwd=ROOT,check=True)
   subprocess.run(['cargo','build','--release','--locked','-p','laymesh-cli'],cwd=ROOT,check=True)
   binary=ROOT/'target/release'/('laymesh.exe' if sys.platform=='win32' else 'laymesh')
+ elif sys.platform=='win32' and not binary.suffix and not binary.is_file():
+  binary=binary.with_suffix('.exe')
  if not binary.is_file():raise RuntimeError(f'Missing Rust binary: {binary}')
  if binary.name not in ('laymesh','laymesh.exe'):raise RuntimeError('Native binary must be named laymesh or laymesh.exe')
  source=ROOT/'extensions/vscode';extension=extension_dir.resolve() if extension_dir else source
@@ -47,8 +49,16 @@ def build(binary=None,extension_dir=None):
  # Retired automatic display policy must not linger in a reused staging tree.
  for name in ['presentation-screens.mjs','presenter-audience.mjs']:
   (extension/'dist'/name).unlink(missing_ok=True)
- subprocess.run(['cargo','build','--release','--locked','--target','wasm32-unknown-unknown','-p','laymesh-wasm','--no-default-features'],cwd=ROOT,check=True)
- subprocess.run(['wasm-bindgen','--target','web','--out-dir',str(extension/'dist/wasm'),str(ROOT/'target/wasm32-unknown-unknown/release/laymesh_wasm.wasm')],check=True)
+ if prebuilt_wasm is not None:
+  wasm_src=prebuilt_wasm.resolve()
+  wasm_dst=extension/'dist/wasm';wasm_dst.mkdir(parents=True,exist_ok=True)
+  for name in ('laymesh_wasm_bg.wasm','laymesh_wasm.js'):
+   src_file=wasm_src/name
+   if not src_file.is_file():raise RuntimeError(f'Missing prebuilt WASM asset: {src_file}')
+   shutil.copy2(src_file,wasm_dst/name)
+ else:
+  subprocess.run(['cargo','build','--release','--locked','--target','wasm32-unknown-unknown','-p','laymesh-wasm','--no-default-features'],cwd=ROOT,check=True)
+  subprocess.run(['wasm-bindgen','--target','web','--out-dir',str(extension/'dist/wasm'),str(ROOT/'target/wasm32-unknown-unknown/release/laymesh_wasm.wasm')],check=True)
  wasm_assets.stage_rust(extension/'dist/wasm')
  # Blob workers cannot import extension modules. Inline the generated ESM
  # bindings with the renderer worker; no Node bundler or runtime is needed.
@@ -74,4 +84,4 @@ def build(binary=None,extension_dir=None):
  if (ROOT/'THIRD_PARTY_NOTICES.md').is_file():shutil.copy2(ROOT/'THIRD_PARTY_NOTICES.md',extension/'THIRD_PARTY_NOTICES.md')
  print(f'Built offline Vello WASM preview + native Rust services at {extension} (no npm packages)')
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--binary',type=Path);p.add_argument('--extension-dir',type=Path,help='Stage a platform package separately from the local extension');a=p.parse_args();build(a.binary,a.extension_dir)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--binary',type=Path);p.add_argument('--extension-dir',type=Path,help='Stage a platform package separately from the local extension');p.add_argument('--prebuilt-wasm',type=Path,help='Directory containing prebuilt laymesh_wasm_bg.wasm and laymesh_wasm.js');a=p.parse_args();build(a.binary,a.extension_dir,a.prebuilt_wasm)

@@ -974,6 +974,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--skip-wasm", action="store_true")
+    parser.add_argument("--prebuilt-wasm", type=Path, help="Directory containing prebuilt laymesh_wasm_bg.wasm and laymesh_wasm.js")
     a = parser.parse_args()
     if a.check:
         check()
@@ -1113,7 +1114,7 @@ def main():
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    module.build(OUT / "site/live", a.skip_wasm)
+    module.build(OUT / "site/live", a.skip_wasm, a.prebuilt_wasm)
     (OUT / ".nojekyll").write_text("")
     print(f"Built {len(PAGES)} documentation pages")
     check()

@@ -116,6 +116,8 @@ export class WebGL2LayerCompositor {
     this.onContextChange = onContextChange;
     this.textures = new Map(); // id -> { handle, w, h, nearest, bytes }
     this.textureBytes = 0;
+    this.textureAllocated = 0;
+    this.textureReleased = 0;
     this.transientHandle = null;
     this.timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
     this.pendingQueries = [];
@@ -126,6 +128,7 @@ export class WebGL2LayerCompositor {
     this._onLost = (e) => {
       e.preventDefault();
       this.lost = true;
+      this.textureReleased += this.textureBytes;
       this.textures.clear();
       this.textureBytes = 0;
       this.transientHandle = null;
@@ -220,6 +223,7 @@ export class WebGL2LayerCompositor {
       if (!retain.has(id)) {
         gl.deleteTexture(entry.handle);
         this.textureBytes -= entry.bytes;
+        this.textureReleased += entry.bytes;
         this.textures.delete(id);
       }
     }
@@ -241,6 +245,7 @@ export class WebGL2LayerCompositor {
         if (existing) {
           gl.deleteTexture(existing.handle);
           this.textureBytes -= existing.bytes;
+          this.textureReleased += existing.bytes;
         }
         const handle = gl.createTexture();
         this._configureTex(handle, false);
@@ -248,6 +253,7 @@ export class WebGL2LayerCompositor {
         const byteCount = meta.width * meta.height * 4;
         this.textures.set(meta.id, { handle, w: meta.width, h: meta.height, nearest: false, bytes: byteCount });
         this.textureBytes += byteCount;
+        this.textureAllocated += byteCount;
       }
     }
     velloSurface.clear_gpu_uploads();
@@ -427,6 +433,7 @@ export class WebGL2LayerCompositor {
     if (this.lost) return;
     const gl = this.gl;
     for (const entry of this.textures.values()) gl.deleteTexture(entry.handle);
+    this.textureReleased += this.textureBytes;
     this.textures.clear();
     this.textureBytes = 0;
   }

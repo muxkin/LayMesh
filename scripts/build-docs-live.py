@@ -24,7 +24,7 @@ def validate_runtime(output):
  stored=json.loads(provenance.read_text())
  assert stored['engine_fingerprint']==fingerprint(runtime_sources()),'Stale browser WASM sources; rebuild docs without --skip-wasm'
  assert stored['wasm_sha256']==hashlib.sha256((output/'wasm'/json.loads((output/'wasm/manifest.json').read_text())['wasm']).read_bytes()).hexdigest(),'Browser WASM fingerprint mismatch'
-def build(output,skip_wasm=False):
+def build(output,skip_wasm=False,prebuilt_wasm=None):
  output.mkdir(parents=True,exist_ok=True)
  for name in ['presentation-screens','presenter-audience']:
   for suffix in ['.js','.mjs']:(output/(name+suffix)).unlink(missing_ok=True)
@@ -60,7 +60,15 @@ def build(output,skip_wasm=False):
  for p in (ROOT/'site/live').glob('*.mjs'):
   target,text=browser_module(p,vendor)
   (output/target).write_text(text)
- if not skip_wasm:
+ if prebuilt_wasm is not None:
+  wasm_src=Path(prebuilt_wasm).resolve()
+  wasm_dst=output/'wasm';wasm_dst.mkdir(parents=True,exist_ok=True)
+  for name in ('laymesh_wasm_bg.wasm','laymesh_wasm.js'):
+   src_file=wasm_src/name
+   if not src_file.is_file():raise RuntimeError(f'Missing prebuilt WASM asset: {src_file}')
+   shutil.copy2(src_file,wasm_dst/name)
+  (wasm_dst/'laymesh-build.json').write_text(json.dumps({'engine_fingerprint':fingerprint(runtime_sources()),'wasm_sha256':hashlib.sha256((wasm_dst/'laymesh_wasm_bg.wasm').read_bytes()).hexdigest()}))
+ elif not skip_wasm:
   subprocess.run(['cargo','build','--release','--locked','--target','wasm32-unknown-unknown','-p','laymesh-wasm','--no-default-features'],cwd=ROOT,check=True)
   subprocess.run(['wasm-bindgen','--target','web','--out-dir',str(output/'wasm'),str(ROOT/'target/wasm32-unknown-unknown/release/laymesh_wasm.wasm')],check=True)
   (output/'wasm/laymesh-build.json').write_text(json.dumps({'engine_fingerprint':fingerprint(runtime_sources()),'wasm_sha256':hashlib.sha256((output/'wasm/laymesh_wasm_bg.wasm').read_bytes()).hexdigest()}))
@@ -69,4 +77,4 @@ def build(output,skip_wasm=False):
  (output/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False))
  print(f'Built Rust/WASM preview: {len(manifest["examples"])} examples; {len(vendor)} browser modules; {len(manifest["fonts"])} Page-only body fonts')
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,default=ROOT/'site/dist/site/live');p.add_argument('--skip-wasm',action='store_true');a=p.parse_args();build(a.output.resolve(),a.skip_wasm)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,default=ROOT/'site/dist/site/live');p.add_argument('--skip-wasm',action='store_true');p.add_argument('--prebuilt-wasm',type=Path,help='Directory containing prebuilt laymesh_wasm_bg.wasm and laymesh_wasm.js');a=p.parse_args();build(a.output.resolve(),a.skip_wasm,a.prebuilt_wasm)

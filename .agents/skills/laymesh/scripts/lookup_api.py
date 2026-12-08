@@ -83,6 +83,9 @@ def suggest(data: dict, query: str) -> None:
 
 
 def main() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Look up LayMesh API signatures and CSS properties.")
     parser.add_argument("symbol", nargs="?", help="Exact or partial symbol name (e.g. plot.bar, axis, box-shadow)")
     parser.add_argument("--search", "-s", metavar="QUERY", help="Full-text search across names, params, and descriptions")

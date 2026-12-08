@@ -184,8 +184,8 @@ def check_skill(registry: dict) -> list[str]:
                                (["--list", "geometry"], "path"), (["--version"], "laymeshVersion")):
             if expected == "laymeshVersion":
                 expected = json.loads(read(copy / "references/api-index.json"))[expected]
-            run = subprocess.run([sys.executable, "-I", "-S", str(copy / "scripts/lookup_api.py"), *args],
-                                 cwd=tmp, capture_output=True, text=True)
+            run = subprocess.run([sys.executable, "-I", "-S", "-X", "utf8", str(copy / "scripts/lookup_api.py"), *args],
+                                 cwd=tmp, capture_output=True, text=True, encoding="utf-8")
             if run.returncode or expected not in run.stdout:
                 problems.append(f"Portable lookup failed for {' '.join(args)}: {run.stderr.strip()}")
     return problems

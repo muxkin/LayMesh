@@ -14,6 +14,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--offline', action='store_true')
     parser.add_argument('--log', type=Path, default=ROOT / 'release/verification/cargo-tests.log')
+    parser.add_argument('--cli', type=Path, help='Use an existing laymesh CLI binary for Python contract tests')
     args = parser.parse_args()
     # Failed runs must not leave a previous success report looking current.
     args.log.with_name('assertion-coverage.json').unlink(missing_ok=True)
@@ -45,10 +46,19 @@ def main():
         capacity.append('--offline')
     with args.log.with_name('cache-capacity-tests.log').open('w') as log:
         subprocess.run(capacity, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True)
-    subprocess.run(['cargo', 'build', '--locked', '-p', 'laymesh-cli'] + (['--offline'] if args.offline else []), cwd=ROOT, check=True)
+    cli_path = args.cli
+    if cli_path is not None:
+        if os.name == 'nt' and not cli_path.suffix and not cli_path.is_file():
+            cli_path = cli_path.with_suffix('.exe')
+        cli_path = cli_path.resolve()
+        if not cli_path.is_file():
+            raise SystemExit(f'Missing LayMesh CLI binary: {cli_path}')
+    else:
+        subprocess.run(['cargo', 'build', '--locked', '-p', 'laymesh-cli'] + (['--offline'] if args.offline else []), cwd=ROOT, check=True)
+        cli_path = ROOT / 'target/debug' / ('laymesh.exe' if os.name == 'nt' else 'laymesh')
     python_log = args.log.with_name('python-tests.log')
     env = os.environ.copy()
-    env['LAYMESH_CLI'] = str(ROOT / 'target/debug' / ('laymesh.exe' if os.name == 'nt' else 'laymesh'))
+    env['LAYMESH_CLI'] = str(cli_path)
     env['PYTHONPATH'] = str(ROOT / 'python')
     with python_log.open('w') as log:
         log.write('LAYMESH_CONTRACT_SOURCES ' + json.dumps(gate.source_manifest(ROOT), sort_keys=True) + '\n')

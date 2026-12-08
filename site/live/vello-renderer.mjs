@@ -245,6 +245,10 @@ export class VelloRenderer {
     }
   }
 
+  get textureAllocated() { return this.glCompositor?.textureAllocated ?? 0; }
+  get textureReleased() { return this.glCompositor?.textureReleased ?? 0; }
+  get textureImages() { return this.glCompositor?.textures.size ?? 0; }
+
   _requireVello() {
     if (!velloRuntime?.VelloSurface) {
       throw Error('Vello WASM runtime not initialized');

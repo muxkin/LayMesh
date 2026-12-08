@@ -1,9 +1,52 @@
 name: acceptance
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   PYTHONUTF8: '1'
+  CARGO_PROFILE_DEV_OPT_LEVEL: '2'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_RELEASE_LTO: 'thin'
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+
 jobs:
+  web-runtime:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.93.1'
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: acceptance-web-runtime
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.129
+      - run: python scripts/build-web-export.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-web-runtime
+          path: |
+            target/web-export/runtime.zip
+            target/web-export/laymesh-wasm/laymesh_wasm_bg.wasm
+            target/web-export/laymesh-wasm/laymesh_wasm.js
+          if-no-files-found: error
+          retention-days: 1
+
   native:
+    needs: web-runtime
     strategy:
       fail-fast: false
       matrix:
@@ -14,11 +57,18 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: '1.93.1'
-          targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: acceptance-native-${{ matrix.os }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: acceptance-web-runtime
+          path: target/web-export
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+          cache: pip
+          cache-dependency-path: python/pyproject.toml
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg poppler-utils mupdf-tools
       - if: runner.os == 'macOS'
@@ -26,12 +76,8 @@ jobs:
       - if: runner.os == 'Windows'
         run: choco install poppler mupdf ffmpeg -y
       - run: python -m pip install -e './python' pillow
-      - run: cargo install wasm-bindgen-cli --version 0.2.129 --locked
-      - run: python scripts/build-web-export.py
-      - run: python -u scripts/test-contracts.py
       - run: cargo build --locked --release -p laymesh-cli
-      - run: python -m pip install -e './python' pillow
-      - run: python -m unittest discover -s python/tests -v
+      - run: python -u scripts/test-contracts.py --cli target/release/laymesh
       - run: python scripts/test-pptx-export.py
       - run: node scripts/test-editor-pptx.cjs
       - run: node scripts/test-editor-web-export.cjs
@@ -50,34 +96,34 @@ jobs:
       - name: Validate media PPTX with Microsoft Open XML
         if: runner.os == 'Linux'
         run: dotnet run --project scripts/openxml-validator -- target/media-acceptance/pptx/deck.pptx
-      - run: python scripts/build-api-reference.py --check
-      - run: python scripts/build-gallery-docs.py --check
-      - run: python scripts/build-docs-index.py --check
-      - run: python scripts/sync-doc-examples.py --check
-      - run: python scripts/sync-skill-api.py --check
-      - run: python scripts/build-style-animation-docs.py --check
-      - run: python scripts/build-library-docs.py --check
-      - run: node scripts/build-dashboard-data.mjs --check
       - run: python scripts/check-docs.py --validate-examples --binary target/release/laymesh
-      - run: python scripts/build-editors.py
+      - run: python scripts/build-editors.py --binary target/release/laymesh --prebuilt-wasm target/web-export/laymesh-wasm
       - run: python scripts/package-editor.py --output release/dist/laymesh.vsix
       - run: python scripts/check-editor.py release/dist/laymesh.vsix
+
   browser:
+    needs: web-runtime
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: '1.93.1'
-          targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: acceptance-browser
+      - uses: actions/download-artifact@v4
+        with:
+          name: acceptance-web-runtime
+          path: target/web-export
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+          cache: pip
+          cache-dependency-path: packaging/docs-requirements.txt
       - run: python -m pip install -r packaging/docs-requirements.txt
       - name: Install poppler-utils for PDF raster parity
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
-      - run: cargo install wasm-bindgen-cli --version 0.2.129 --locked
       - run: python scripts/build-api-reference.py --check
       - run: python scripts/build-gallery-docs.py --check
       - run: python scripts/build-docs-index.py --check
@@ -87,16 +133,26 @@ jobs:
       - run: python scripts/build-library-docs.py --check
       - run: node scripts/build-dashboard-data.mjs --check
       - run: python scripts/check-docs.py
-      - run: python scripts/build-docs.py
+      - run: python scripts/build-docs.py --prebuilt-wasm target/web-export/laymesh-wasm
       - run: python scripts/build-docs.py --check
       - run: python scripts/check-doc-urls.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-1.62.1
       - name: Install pinned browser test runtime
         run: |
           npm install --prefix "$RUNNER_TEMP/browser-tests" --no-save playwright@1.62.1
-          "$RUNNER_TEMP/browser-tests/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            "$RUNNER_TEMP/browser-tests/node_modules/.bin/playwright" install-deps chromium firefox webkit
+          else
+            "$RUNNER_TEMP/browser-tests/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          fi
       - name: Presentation timing and preparation contracts
         run: |
           node scripts/test-presentation-clock.mjs
@@ -115,7 +171,6 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/browser-tests/node_modules/playwright
         run: |
-          python scripts/build-web-export.py
           cargo build --locked --release -p laymesh-core --example animation_reference
           cargo build --locked --release -p laymesh-cli
           python scripts/test-preview-semantic-session.py --output "$RUNNER_TEMP/browser-results/native-semantic-session.json"
