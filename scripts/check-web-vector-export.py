@@ -15,9 +15,9 @@ for run in json.loads((out/'results.json').read_text()):
   image=rgb(Image.open(str(stem)+suffix));assert image.size==native.size
   error=sum(ImageStat.Stat(ImageChops.difference(native,image)).mean)/3;errors[kind]=round(error,4)
   # Native and browser Vello rasterization match within 1 LSB; Poppler
-  # rasterizes Krilla vector shadings/patterns and browsers rasterize SVG
-  # filters/strokes with slightly different coverage (~3-5/255 mean RGB).
-  assert error<{'pdf':6,'svg':4,'png':1}[kind],(str(stem),kind,error)
+  # rasterizes Krilla vector shadings/patterns and browsers (especially WebKit
+  # luminance-mask SVG compositing) rasterize SVG with ~2-5/255 mean RGB diff.
+  assert error<{'pdf':6,'svg':6,'png':1}[kind],(str(stem),kind,error)
  images=subprocess.check_output(['pdfimages','-list',str(pdf)],text=True)
  sizes=[]
  for line in images.splitlines()[2:]:
