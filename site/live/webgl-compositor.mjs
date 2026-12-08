@@ -74,8 +74,41 @@ function writeColMajor(out, m) {
 }
 
 export class WebGL2LayerCompositor {
+  static _hwSupported = null;
+
+  static hasHardwareWebGL2() {
+    if (this._hwSupported !== null) return this._hwSupported;
+    try {
+      const probe = typeof OffscreenCanvas !== 'undefined'
+        ? new OffscreenCanvas(1, 1)
+        : (typeof document !== 'undefined' ? document.createElement('canvas') : null);
+      if (!probe) return (this._hwSupported = false);
+      const gl = probe.getContext('webgl2', {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: 'high-performance',
+      });
+      if (!gl) return (this._hwSupported = false);
+      const debugExt = gl.getExtension('WEBGL_debug_renderer_info');
+      const device = debugExt
+        ? gl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL)
+        : gl.getParameter(gl.RENDERER);
+      const ok = !isSoftwareRenderer(device);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return (this._hwSupported = ok);
+    } catch {
+      return (this._hwSupported = false);
+    }
+  }
+
   static create(canvas, { preserveDrawingBuffer = false, allowSoftwareGL = false, onContextChange = () => {} } = {}) {
     if (!canvas) return null;
+    // Probe on a disposable 1x1 canvas first: calling getContext('webgl2') on
+    // the real canvas permanently locks it out of getContext('2d') fallback.
+    if (!allowSoftwareGL && !this.hasHardwareWebGL2()) return null;
     let gl = null;
     try {
       gl = canvas.getContext('webgl2', {
