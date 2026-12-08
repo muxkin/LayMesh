@@ -371,7 +371,7 @@ impl Engine {
                     if self.document.is_some() {
                         return Err(self.error("E_DOCUMENT", "编排入口只能创建一个 document", loc));
                     }
-                    args.insert("__pages".into(), V::List(vec![]));
+                    args.insert("__pages".into(), V::List(vec![].into()));
                     let doc = self.object(name, args, loc);
                     self.document = doc.object();
                     return Ok(doc);

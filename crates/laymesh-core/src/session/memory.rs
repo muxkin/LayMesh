@@ -112,19 +112,31 @@ impl Footprint {
             V::Object(object) => self.object(object),
             V::Number(_, unit) | V::Text(unit, _) => self.owned += unit.capacity(),
             V::List(values) => {
-                self.owned += values.capacity() * std::mem::size_of::<V>();
-                for value in values {
-                    self.value(value);
-                }
+                self.block(
+                    7,
+                    values.allocation(),
+                    values.capacity() * std::mem::size_of::<V>(),
+                    |this| {
+                        for value in values.iter() {
+                            this.value(value);
+                        }
+                    },
+                );
             }
             V::Map(args) => self.block(2, args.allocation(), 64, |this| this.args(args)),
             V::Dict(args) => {
-                self.owned += args.capacity()
-                    * (std::mem::size_of::<V>() + std::mem::size_of::<String>() + 64);
-                for (key, value) in args {
-                    self.owned += key.capacity();
-                    self.value(value);
-                }
+                self.block(
+                    8,
+                    args.allocation(),
+                    args.capacity()
+                        * (std::mem::size_of::<V>() + std::mem::size_of::<String>() + 64),
+                    |this| {
+                        for (key, value) in args.iter() {
+                            this.owned += key.capacity();
+                            this.value(value);
+                        }
+                    },
+                );
             }
             V::Color(color) => self.block(
                 6,

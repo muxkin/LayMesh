@@ -75,9 +75,9 @@ pub enum V {
     Bool(bool),
     Text(String, bool),
     Color(Rc<crate::color::Color>),
-    List(Vec<V>),
+    List(Shared<Vec<V>>),
     /// User dictionaries have insertion order and ordinary value semantics.
-    Dict(indexmap::IndexMap<String, V>),
+    Dict(Shared<indexmap::IndexMap<String, V>>),
     Cmap(crate::colormap::Colormap),
     Map(Shared<Args>),
     Object(Rc<RefCell<Object>>),
@@ -135,14 +135,25 @@ impl<A, T: Clone + FromIterator<A>> FromIterator<A> for Shared<T> {
         T::from_iter(iter).into()
     }
 }
-impl<'a, T: Clone> IntoIterator for &'a Shared<T>
-where
-    &'a T: IntoIterator,
-{
-    type Item = <&'a T as IntoIterator>::Item;
-    type IntoIter = <&'a T as IntoIterator>::IntoIter;
+impl<'a> IntoIterator for &'a Shared<Args> {
+    type Item = (&'a String, &'a V);
+    type IntoIter = std::collections::btree_map::Iter<'a, String, V>;
     fn into_iter(self) -> Self::IntoIter {
-        self.0.as_ref().into_iter()
+        self.0.iter()
+    }
+}
+impl<'a, T: Clone> IntoIterator for &'a Shared<Vec<T>> {
+    type Item = &'a T;
+    type IntoIter = std::slice::Iter<'a, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+impl<'a> IntoIterator for &'a Shared<indexmap::IndexMap<String, V>> {
+    type Item = (&'a String, &'a V);
+    type IntoIter = indexmap::map::Iter<'a, String, V>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
     }
 }
 #[derive(Clone, Debug)]
@@ -201,7 +212,7 @@ impl V {
     }
     pub fn list(&self) -> Vec<V> {
         if let Self::List(v) = self.value() {
-            v.clone()
+            (**v).clone()
         } else {
             vec![]
         }

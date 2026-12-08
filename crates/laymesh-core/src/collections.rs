@@ -20,7 +20,7 @@ impl Engine {
     }
     pub(crate) fn sequence(&self, v: V, l: Loc) -> Result<Vec<V>> {
         let items = match v {
-            V::List(v) => v,
+            V::List(v) => (*v).clone(),
             V::Dict(d) => d.keys().map(V::text).collect(),
             V::Geometry(q) => self.geometry_items(&q, l)?,
             _ => {
@@ -51,7 +51,7 @@ impl Engine {
                     return Err(self.error("E_ARG", "循环解包数量不匹配", l));
                 }
                 let mut out = vec![];
-                for (p, v) in ps.iter().zip(vs) {
+                for (p, v) in ps.iter().zip(vs.iter().cloned()) {
                     out.extend(self.bind_pattern(p, v, l)?);
                 }
                 Ok(out)
@@ -162,7 +162,7 @@ impl Engine {
                     "values" => V::List(d.values().cloned().collect()),
                     "items" => V::List(
                         d.iter()
-                            .map(|(k, v)| V::List(vec![V::text(k), v.clone()]))
+                            .map(|(k, v)| V::List(vec![V::text(k), v.clone()].into()))
                             .collect(),
                     ),
                     "get" => d
@@ -173,7 +173,7 @@ impl Engine {
                         let V::Dict(other) = &a["other"] else {
                             return Err(self.error("E_TYPE", "update 需要字典", l));
                         };
-                        for (k, v) in other {
+                        for (k, v) in other.iter() {
                             d.insert(k.clone(), v.clone());
                         }
                         V::Dict(d)
@@ -235,7 +235,7 @@ impl Engine {
                             .map_err(|e| self.error("E_DATA", e.message, l))?;
                         crate::data::load("dict", &path, &bytes, &self.file, l)?
                     } else {
-                        V::Dict(IndexMap::new())
+                        V::Dict(IndexMap::new().into())
                     }
                 }
                 "enumerate" => {
@@ -256,7 +256,7 @@ impl Engine {
                         values
                             .into_iter()
                             .enumerate()
-                            .map(|(i, v)| V::List(vec![V::num(start + i as f64), v]))
+                            .map(|(i, v)| V::List(vec![V::num(start + i as f64), v].into()))
                             .collect(),
                     )
                 }

@@ -24,9 +24,9 @@ pub fn css_head(s: &str, file: &str, l: Loc) -> Result<V> {
         match &e.kind {
             ExprKind::Number(n, u) => Some(V::Number(*n, u.clone())),
             ExprKind::String(s, _, _) => Some(V::text(s)),
-            ExprKind::List(xs) => {
-                Some(V::List(xs.iter().map(literal).collect::<Option<Vec<_>>>()?))
-            }
+            ExprKind::List(xs) => Some(V::List(
+                xs.iter().map(literal).collect::<Option<Vec<_>>>()?.into(),
+            )),
             ExprKind::Call(..) => {
                 crate::color::constant_expression(e).map(|c| V::Color(std::rc::Rc::new(c)))
             }

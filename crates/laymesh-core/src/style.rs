@@ -392,7 +392,10 @@ fn scalar_value(key: &str, s: &str, file: &str, l: Loc) -> Result<V> {
             match expr.kind {
                 crate::parser::ExprKind::Number(n, u) => Some(V::Number(n, u)),
                 crate::parser::ExprKind::List(v) => Some(V::List(
-                    v.into_iter().map(literal).collect::<Option<Vec<_>>>()?,
+                    v.into_iter()
+                        .map(literal)
+                        .collect::<Option<Vec<_>>>()?
+                        .into(),
                 )),
                 _ => None,
             }
@@ -440,7 +443,7 @@ fn scalar_value(key: &str, s: &str, file: &str, l: Loc) -> Result<V> {
     } else if values.len() == 1 {
         Ok(values.remove(0))
     } else {
-        Ok(V::List(values))
+        Ok(V::List(values.into()))
     }
 }
 
@@ -1644,7 +1647,7 @@ impl Engine {
         }
         if key == "filter" {
             if s == "none" {
-                return Ok(V::List(vec![]));
+                return Ok(V::List(vec![].into()));
             }
             let body = s
                 .strip_prefix("drop-shadow(")
@@ -1674,7 +1677,7 @@ impl Engine {
                 };
                 images.push(image);
             }
-            return Ok(V::List(images));
+            return Ok(V::List(images.into()));
         }
         if key.ends_with("color") || matches!(key, "fill" | "text_fill" | "background") {
             if s.to_ascii_lowercase().contains("gradient(") {
@@ -1811,7 +1814,7 @@ impl Engine {
             return Ok(if items.len() == 1 {
                 items.remove(0)
             } else {
-                V::List(items)
+                V::List(items.into())
             });
         }
         if let Some(meta) = API["cssProperties"]

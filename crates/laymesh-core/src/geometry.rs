@@ -986,7 +986,10 @@ impl Engine {
         }
         if let Some([dx, dy]) = vector {
             if crate::arrows::is_arrow(&o.kind) {
-                a.insert("__arrow_vector".into(), V::List(vec![V::mm(dx), V::mm(dy)]));
+                a.insert(
+                    "__arrow_vector".into(),
+                    V::List(vec![V::mm(dx), V::mm(dy)].into()),
+                );
             } else {
                 for key in ["length", "angle", "dx", "dy"] {
                     a.remove(key);
@@ -1251,7 +1254,7 @@ impl Engine {
                                         )
                                     })
                                     .collect::<Result<Vec<_>>>()?;
-                                args.insert("points".into(), V::List(anchors));
+                                args.insert("points".into(), V::List(anchors.into()));
                             }
                             let result = self.fuse(temp.clone(), inputs, args, o.loc)?;
                             self.retain_replayed_name(id, &result, &temp);
@@ -1332,8 +1335,8 @@ impl Engine {
         let padding = a
             .get("padding")
             .map(|v| {
-                let v = if let V::List(v) = v {
-                    v.clone()
+                let v: Vec<V> = if let V::List(v) = v {
+                    (**v).clone()
                 } else {
                     vec![v.clone()]
                 };

@@ -2356,12 +2356,15 @@ mod tests {
         let mut args = a(json!({"vmin":0,"vmax":1}));
         args.insert(
             "cmap".into(),
-            V::List(vec![
-                V::text("#ff000040"),
-                V::Color(Rc::new(
-                    crate::color::Color::new("hsv", [120., 1., 1.], 0.75).unwrap(),
-                )),
-            ]),
+            V::List(
+                vec![
+                    V::text("#ff000040"),
+                    V::Color(Rc::new(
+                        crate::color::Color::new("hsv", [120., 1., 1.], 0.75).unwrap(),
+                    )),
+                ]
+                .into(),
+            ),
         );
         let color = crate::color::Color::parse(&scale_color(&args, 0.5)).unwrap();
         near(color.rgba[0], 0.5);

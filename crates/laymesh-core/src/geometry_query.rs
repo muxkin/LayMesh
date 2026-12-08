@@ -1116,7 +1116,9 @@ impl Engine {
                         } else {
                             t
                         };
-                        Ok(Geometry::Value(V::List(vec![V::num(v.x), V::num(v.y)])))
+                        Ok(Geometry::Value(V::List(
+                            vec![V::num(v.x), V::num(v.y)].into(),
+                        )))
                     }
                     _ => Err(self.error("E_NAME", format!("未知锚点属性 {m}"), l)),
                 }

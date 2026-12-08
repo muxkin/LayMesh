@@ -735,7 +735,7 @@ impl Engine {
         }
         // Establish layout DPI and the CSS viewport before evaluating the material.
         let args = Args::from([
-            ("size".into(), V::List(vec![V::num(160.), V::num(90.)])),
+            ("size".into(), V::List(vec![V::num(160.), V::num(90.)].into())),
             ("layout_dpi".into(), V::num(300.)),
         ]);
         self.call_builtin(&["canvas".into()], vec![], args, s, loc)?;
@@ -823,7 +823,7 @@ impl Engine {
                     let k = self.key(&k, key.loc)?;
                     d.insert(k, self.eval(value, s)?);
                 }
-                V::Dict(d)
+                V::Dict(d.into())
             }
             ExprKind::Ref(parts) => {
                 let mut v = if let Some(v) = Environment::get(s, &parts[0]) {
@@ -1423,10 +1423,13 @@ impl Engine {
                 if pos.len() != 2 {
                     return Err(self.error("E_ARG", "append 需要两个参数", l));
                 }
-                let V::List(mut v) = pos[0].clone() else {
+                let mut iter = pos.into_iter();
+                let first = iter.next().unwrap();
+                let item = iter.next().unwrap();
+                let V::List(mut v) = first else {
                     return Err(self.error("E_TYPE", "append 需要列表", l));
                 };
-                v.push(pos[1].clone());
+                v.push(item);
                 return Ok(V::List(v));
             }
             "str" => {
@@ -1533,8 +1536,8 @@ impl Engine {
                 return Err(self.error("E_UNIT", "无效画布单位或 DPI", l));
             }
             if let Some(v) = a.get("stylesheet") {
-                let files = if let V::List(v) = v {
-                    v.clone()
+                let files: Vec<V> = if let V::List(v) = v {
+                    (**v).clone()
                 } else {
                     vec![v.clone()]
                 };

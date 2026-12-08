@@ -99,7 +99,10 @@ pub fn load(kind: &str, path: &str, bytes: &[u8], file: &str, loc: Loc) -> Resul
             return Err(error("CSV 需要非空数据行".into()));
         }
         return Ok(V::Dict(
-            columns.into_iter().map(|(k, v)| (k, V::List(v))).collect(),
+            columns
+                .into_iter()
+                .map(|(k, v)| (k, V::List(v.into())))
+                .collect(),
         ));
     }
     if kind == "array" {
@@ -159,5 +162,5 @@ pub fn load(kind: &str, path: &str, bytes: &[u8], file: &str, loc: Loc) -> Resul
             ),
         );
     }
-    Ok(V::Dict(columns))
+    Ok(V::Dict(columns.into()))
 }
