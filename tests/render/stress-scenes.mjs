@@ -50,7 +50,7 @@ export function stressFiles(spec) {
  }
  lines.push(`title=page.add(text("Retained scene / ${spec.id}",font_family="DejaVu Sans",font_size=16pt,color="#20354b"),offset=(7mm,5mm))`,
   `page.add(text("${spec.patterns} patterns | ${spec.charts} charts | ${spec.formulas} equations | ${spec.motion}",font_family="DejaVu Sans",font_size=8pt,color="#526b82"),offset=(7mm,16mm))`);
- if(!spec.charts)lines.push(`page.add(text("LAYMESH / SKIA",font_family="DejaVu Sans",font_size=36pt,color="#20354b"),anchor=center,offset=(160mm,98mm))`);
+ if(!spec.charts)lines.push(`page.add(text("LAYMESH / VELLO",font_family="DejaVu Sans",font_size=36pt,color="#20354b"),anchor=center,offset=(160mm,98mm))`);
  const chartCols=spec.charts>12?6:spec.charts>6?4:3,chartRows=Math.ceil(spec.charts/chartCols),chartH=spec.formulas?90:140;
  const cw=304/chartCols-3,ch=chartRows?chartH/chartRows-3:0,samples=spec.dense?384:192;
  for(let i=0;i<spec.charts;i++){

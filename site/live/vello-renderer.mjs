@@ -1,5 +1,5 @@
-// Unified pure-Rust Vello WASM renderer shared by the website, .zip.html
-// web player, offline exporters, and VS Code worker. Zero CanvasKit/Skia.
+// Unified pure-Rust Vello WASM + WebGL2 renderer shared by the website, .zip.html
+// web player, offline exporters, and VS Code worker.
 import {applyDisplayUpdate} from './display-update.mjs';
 import {PageTransitions,opaquePageRect} from './presentation-transitions.mjs';
 import {WebGL2LayerCompositor} from './webgl-compositor.mjs';
@@ -12,10 +12,9 @@ export function setSurfaceRasterizer() {
   // Handled natively inside Rust VelloSurface (laymesh_render::surface3d).
 }
 
-export async function initializeSkia() {
+export async function initializeVello() {
   return { vello: true, HEAPU8: { byteLength: 0 } };
 }
-export const initializeVello = initializeSkia;
 
 const matrix = ([a,b,c,d,e,f]) => [a,c,e,b,d,f,0,0,1];
 const union = (a,b) => a ? [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])] : Array.from(b);
@@ -149,7 +148,7 @@ function makeSurfaceWrapper(canvas, rasterOnly) {
   };
 }
 
-export class SkiaRenderer {
+export class VelloRenderer {
   constructor(ck, canvas, {
     software = false,
     forceWebGL = false,
@@ -532,5 +531,3 @@ export class SkiaRenderer {
     if (this.canvas) { this.canvas.width = 1; this.canvas.height = 1; }
   }
 }
-
-export const VelloRenderer = SkiaRenderer;

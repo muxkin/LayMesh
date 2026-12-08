@@ -12,7 +12,7 @@ for(const ext of ['svg','png','pdf'])cp.execFileSync(binary,['render',entry,'-o'
   wasm.register_preview_font(fontPath,Uint8Array.from(atob(font),c=>c.charCodeAt(0)));
   const fontStack=wasm.prepare_render('p=canvas(size=(80mm,50mm),stylesheet="@laymesh/bootstrap.css")\np.add(text("Offline CSS libraries",class="text-primary"))','/font-stack.lay','{}');
   if(JSON.parse(fontStack.inspection()).warnings.some(w=>w.code==='W_FONT'))throw Error('Bootstrap font stack failed with registered WASM fonts');fontStack.free();
-  const {initializeSkia,setVelloRuntime,SkiaRenderer}=await import(new URL('skia-renderer.mjs',base)),ck=await initializeSkia();setVelloRuntime(wasm);
+  const {initializeVello,setVelloRuntime,VelloRenderer}=await import(new URL('vello-renderer.mjs',base)),ck=await initializeVello();setVelloRuntime(wasm);
   const job=wasm.prepare_render(source,entry,'{}'),inspection=JSON.parse(job.inspection()),svg=job.svg();
   // Float color conversion can differ by a few ULPs between native and WASM.
   // Preserve exact structure and bound numeric serialization, then compare
@@ -23,7 +23,7 @@ for(const ext of ['svg','png','pdf'])cp.execFileSync(binary,['render',entry,'-o'
   if(svg.replace(numbers,'#')!==nativeSVG.replace(numbers,'#')||svgNumericError>0.0001)throw Error('Native/WASM SVG structure or numeric values differ: '+svgNumericError);
   const warnings=inspection.warnings.filter(w=>w.code==='W_CSS');if(warnings.length!==2)throw Error('Expected one warning per pinned CSS file');
   const draw=job.draw_job(),list=JSON.parse(draw.display_list()),canvas=document.createElement('canvas');document.body.replaceChildren(canvas);document.body.style.margin='16px';canvas.style.width='1000px';canvas.style.height='700px';
-  const renderer=new SkiaRenderer(ck,canvas,{software:true});await renderer.install(list,id=>draw.resource_bytes(id),1);renderer.render([0,0,100,70],1000,700);const pixels=renderer.readPixels();
+  const renderer=new VelloRenderer(ck,canvas,{software:true});await renderer.install(list,id=>draw.resource_bytes(id),1);renderer.render([0,0,100,70],1000,700);const pixels=renderer.readPixels();
   const bitmap=await createImageBitmap(await(await fetch('data:image/png;base64,'+nativePNG)).blob()),reference=document.createElement('canvas');reference.width=1000;reference.height=700;const context=reference.getContext('2d');context.drawImage(bitmap,0,0);bitmap.close();const expected=context.getImageData(0,0,1000,700).data;
   let sum=0,max=0;for(let i=0;i<pixels.length;i++){const d=Math.abs(pixels[i]-expected[i]);sum+=d;max=Math.max(max,d);}const mean=sum/pixels.length;if(mean>1)throw Error('Native/WASM PNG mean error '+mean+' exceeds 1/255');
   const effects=[];function collect(nodes){for(const n of nodes){effects.push(...n.effects);if(n.kind.kind==='group')collect(n.kind.children);}}collect(list.nodes);

@@ -5,15 +5,15 @@ const identity=[1,0,0,0,1,0,0,0,1];
 const node={name:'animated',kind:{kind:'group',children:[]}};
 const prepared={uid:1,matrix:identity,bounds:[0,0,10,10],cost:128,picture:{},dynamicChildren:false};
 const timeline={steps:[{start:0,duration:1,clips:[{target:'animated',delay:0,duration:1,tracks:[{property:'transform',frames:[{offset:0},{offset:1}]}]}]}]};
-const skia={list:{width:100,height:100,nodes:[node],animation:{normal:timeline,reduced:timeline}},animatedNames:new Set(['animated']),prepare:()=>prepared};
+const vello={list:{width:100,height:100,nodes:[node],animation:{normal:timeline,reduced:timeline}},animatedNames:new Set(['animated']),prepare:()=>prepared};
 let calls=0;
-const plan=await layerPlan(skia,100,100,t=>{calls++;return {'0':{matrix:[1+t,0,0,0,1+t,0,0,0,1]}};});
+const plan=await layerPlan(vello,100,100,t=>{calls++;return {'0':{matrix:[1+t,0,0,0,1+t,0,0,0,1]}};});
 assert.equal(plan.layers.length,1);assert.equal(plan.layers[0].density,2);assert.equal(plan.probes,calls);
-skia.animatedNames.clear();calls=0;
-assert.equal((await layerPlan(skia,100,100,()=>{calls++;throw Error('No cacheable animation needs sampling');})).probes,0);assert.equal(calls,0);
-skia.animatedNames.add('animated');let cancelled=false;
+vello.animatedNames.clear();calls=0;
+assert.equal((await layerPlan(vello,100,100,()=>{calls++;throw Error('No cacheable animation needs sampling');})).probes,0);assert.equal(calls,0);
+vello.animatedNames.add('animated');let cancelled=false;
 setTimeout(()=>cancelled=true,0);
-const partial=await layerPlan(skia,100,100,()=>{
+const partial=await layerPlan(vello,100,100,()=>{
  const end=performance.now()+2;while(performance.now()<end){}
  return {};
 },()=>cancelled);
@@ -22,9 +22,9 @@ console.log('Transform density, empty-scene fast path and cooperative cancellati
 const cpu=new PresentationRenderer({}, {}, {software:true});
 const state={list:{width:100,height:100,nodes:[node],animation:{normal:timeline,reduced:timeline}},pictureBytes:0,staticTextureBytes:0,layerTextureBytes:0,animatedNames:new Set(['animated']),layerTextures:new Map(),sceneRuns:[]};
 cpu.pages.set('cpu',{id:'cpu',state,baseBytes:0,frames:new Map()});
-const built=[];cpu.skia.ensureSurface=()=>{};cpu.skia.prepare=()=>prepared;
-cpu.skia.layerTasks=function*(p,density){if(this.layerTextures.get(p.uid)?.density>=density)return this.layerTextures.get(p.uid);built.push({id:p.uid,density});yield {bytes:400};this.layerTextures.set(p.uid,{complete:true,density});};
-cpu.skia.completeResources=async()=>{};
+const built=[];cpu.vello.ensureSurface=()=>{};cpu.vello.prepare=()=>prepared;
+cpu.vello.layerTasks=function*(p,density){if(this.layerTextures.get(p.uid)?.density>=density)return this.layerTextures.get(p.uid);built.push({id:p.uid,density});yield {bytes:400};this.layerTextures.set(p.uid,{complete:true,density});};
+cpu.vello.completeResources=async()=>{};
 const preparedCPU=await cpu.prepare('cpu',100,100,t=>({'0':{matrix:[1+t,0,0,0,1+t,0,0,0,1]}}),true);
 assert.equal(preparedCPU.complete,true);assert.deepEqual(built,[{id:1,density:2}]);
 await cpu.prepare('cpu',100,100,()=>{throw Error('Ready content must be reused');},true);
@@ -39,7 +39,7 @@ assert.equal(entry.complete,true);assert.equal(built.length,2);assert.equal(buil
 assert.equal(cpu.pages.get('entry').frames.size,1);assert.equal(cpu.pages.get('entry').frames.values().next().value.image,undefined);
 assert.equal(cpu.pages.get('entry').ready,true);
 console.log('First-frame preparation covers future scale without duplicate endpoint bitmaps.');
-const sizes=[];cpu.skia.ensureSurface=(w,h)=>sizes.push([w,h]);
+const sizes=[];cpu.vello.ensureSurface=(w,h)=>sizes.push([w,h]);
 cpu.pages.set('hidden',{id:'hidden',state:{...state,layerTextures:new Map()},baseBytes:0,frames:new Map()});
 await cpu.prepareEntry('hidden',100,100,0,false,t=>({'0':{matrix:[1+t,0,0,0,1+t,0,0,0,1]}}),()=>false,false,()=>0,true);
 assert.deepEqual(sizes,[[1,1]]);assert.equal(built.at(-1).density,2);

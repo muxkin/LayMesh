@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>LayMesh Skia 4K progressive benchmark</title>
+<title>LayMesh 4K progressive render benchmark</title>
 <style>
 body{margin:18px auto;padding:0 18px;max-width:1440px;font:14px system-ui;background:#f4f6fa;color:#20354b}h1{font-size:23px;margin:12px 0}p{line-height:1.6;margin:8px 0}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}button,select{font:inherit;padding:7px 10px;border:1px solid #b5c5d3;border-radius:5px;background:white;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}#start{background:#245e97;color:white;border-color:#245e97}#status{min-height:22px;margin:12px 0 4px;font-weight:600}#live{min-height:20px;font-variant-numeric:tabular-nums;margin-bottom:8px;color:#526b82}canvas{width:min(100%,960px,calc((100vh - 315px)*16/9));aspect-ratio:16/9;display:block;border:1px solid #b5c5d3;background:white;max-width:100%}canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;border:0;margin:0;background:#f4f6fa}.results{overflow:auto;margin-top:15px}table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap;background:#fff}th,td{text-align:right;padding:8px;border-bottom:1px solid #dce3eb}th:first-child,td:first-child{text-align:left}th{background:#eaf0f6}details{margin:12px 0}pre{overflow:auto;max-height:240px;font-size:12px}.note{font-size:12px;color:#526b82}
 </style>
-<h1>Skia 4K · 逐级复杂度测试</h1>
+<h1>LayMesh 4K · 逐级复杂度测试</h1>
 <p>始终使用 <b>3840×2160</b> 绘制缓冲区。逐级加入图案、图表、公式、布局、效果与并行动画；每档编译一次，播放只采样动画。默认快速测试约 2 分钟，加上各档准备时间。可只测一档，再手动提高复杂度。</p>
 <div class="controls">
 <label>场景 <select id="suite"><option value="stress">逐级压力测试 · 10 档</option><option value="baseline">原有基础动画 · 3 档</option></select></label>
@@ -24,7 +24,7 @@ body{margin:18px auto;padding:0 18px;max-width:1440px;font:14px system-ui;backgr
 <details><summary>完整结果与测量定义</summary><pre id="report"></pre></details>
 <script type="module">
 const $=s=>document.querySelector(s),status=$('#status'),canvas=$('#canvas'),live=$('#live');
-const base=new URL(location.pathname.endsWith('/tests/skia/benchmark.html')?'../../site/live/':'./site/live/',location);
+const base=new URL(location.pathname.endsWith('/tests/render/benchmark.html')?'../../site/live/':'./site/live/',location);
 const {stressCases,stressFiles}=await import(new URL('stress-scenes.mjs',location));
 const worker=new Worker(new URL('worker.js',base),{type:'module'}),pending=new Map();
 let seq=0,latest,stopped=false,busy=false,fontReady,fontResolve,fontReject,baselineFiles,baselineRun;
@@ -88,7 +88,7 @@ window.runBenchmark=async({suite='stress',sceneIds,rounds=1,seconds=10,targetFps
        if(data.type==='painted'){completed++;draw.push(data.rasterMs);sample.push(data.sampleMs);gpu.push(...(data.gpuSamples||[]));cachePeak=Math.max(cachePeak,data.cacheBytes||0);texturePeak=Math.max(texturePeak,data.staticTextureBytes||0);cacheHits+=data.staticCacheHits||0;cacheBuilds+=data.staticCacheBuilds||0;layerPeak=Math.max(layerPeak,data.layerTextureBytes||0);layerHits+=data.layerCacheHits||0;layerBuilds+=data.layerCacheBuilds||0;layerBudgetMisses+=data.layerCacheBudgetMisses||0;layerAllocationFailures+=data.layerCacheAllocationFailures||0;statePeak=Math.max(statePeak,data.samplerOutputChars||0);report.backend=data.backend;report.device=data.device;}
       }).catch(error=>{flightError=error;}).finally(()=>{flight=null;});
      }
-     if(now>=nextStats){nextStats=now+500;const elapsed=(now-start)/1000;live.textContent=`${report.backend||'Skia'} · 3840×2160 · ${fmt(elapsed)} s · 提交 ${fmt(completed/Math.max(.001,elapsed))} fps · 采样 ${fmt(percentile(sample.slice(-160),.95))} ms · CPU ${fmt(percentile(draw.slice(-160),.95))} ms · GPU ${fmt(percentile(gpu.slice(-160),.95))} ms · 缓存 ${fmt((texturePeak+layerPeak)/1048576)} MiB`;}
+     if(now>=nextStats){nextStats=now+500;const elapsed=(now-start)/1000;live.textContent=`${report.backend||'Vello'} · 3840×2160 · ${fmt(elapsed)} s · 提交 ${fmt(completed/Math.max(.001,elapsed))} fps · 采样 ${fmt(percentile(sample.slice(-160),.95))} ms · CPU ${fmt(percentile(draw.slice(-160),.95))} ms · GPU ${fmt(percentile(gpu.slice(-160),.95))} ms · 缓存 ${fmt((texturePeak+layerPeak)/1048576)} MiB`;}
     }
     await flight;if(flightError)throw flightError;if(completed!==seen){frames.push(await raf());seen=completed;}
     if(!stopped){
@@ -108,6 +108,6 @@ window.runBenchmark=async({suite='stress',sceneIds,rounds=1,seconds=10,targetFps
 };
 $('#start').onclick=async()=>{const suite=$('#suite').value,list=cases(suite),index=list.findIndex(s=>s.id===$('#stage').value),selected=$('#single').checked?[list[index]]:list.slice(index);try{await window.runBenchmark({suite,sceneIds:selected.map(s=>s.id),targetFps:Number($('#rate').value),cacheStatic:$('#cache-static').checked,cacheLayers:$('#cache-layers').checked,...($('#length').value==='full'?{rounds:5,seconds:30}:{})});}catch{/* Shown in status; partial data retained. */}};
 $('#fullscreen').onclick=()=>canvas.requestFullscreen();$('#stop').onclick=()=>{stopped=true;status.textContent='正在停止，保留已完成的结果…';};
-$('#save').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(latest,null,2)],{type:'application/json'}));a.href=url;a.download='laymesh-skia-4k-'+latest.suite+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$('#save').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(latest,null,2)],{type:'application/json'}));a.href=url;a.download='laymesh-render-4k-'+latest.suite+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 try{await ready;status.textContent='可以开始。默认逐级测试；也可选择起始档并勾选“仅当前档”。';$('#start').disabled=false;window.benchmarkReady=true;}catch(error){status.textContent='初始化失败，请刷新重试：'+error.message;}
 </script></html>

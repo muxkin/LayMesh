@@ -636,7 +636,7 @@ impl Gradient {
         }
     }
 }
-// Approximate the *unpremultiplied* channels consumed by Skia/SVG, but measure
+// Approximate the *unpremultiplied* channels consumed by Vello/SVG, but measure
 // error after premultiplication. Three probes prevent midpoint-only aliasing
 // of hue rotations. Hard edges never enter this subdivision.
 fn sample_interval(

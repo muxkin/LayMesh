@@ -169,14 +169,14 @@ void main() { v_uv = a_pos * 0.5 + 0.5; gl_Position = vec4(a_pos, 0.0, 1.0); }`)
 
 export class PageTransitions {
   constructor(renderer) {
-    this.skia = renderer;
+    this.vello = renderer;
     this.warmed = new Set();
     this.glRunner = new WebGL2TransitionRunner();
   }
   capture(spec, reverse = false) {
     this.cancel();
     this.error = undefined;
-    const s = this.skia;
+    const s = this.vello;
     if (!spec || spec.name === 'none' || !spec.durationMs || !s.surface || s.lost) return;
     try {
       const bitmap = s.surface.nativeSnapshot?.();
@@ -200,7 +200,7 @@ export class PageTransitions {
     this.navigation = navigation;
     const changed = previous?.pageId && navigation?.pageId && previous.pageId !== navigation.pageId;
     const reverse = changed && navigation.pageNumber < previous.pageNumber;
-    const spec = reverse ? this.skia.list?.pageTransition : list.pageTransition;
+    const spec = reverse ? this.vello.list?.pageTransition : list.pageTransition;
     this.capture(changed && !navigation.reduced ? spec : null, reverse);
   }
   cancel() {
@@ -219,7 +219,7 @@ export class PageTransitions {
     const pending = this.pending;
     this.pending = null;
     if (!pending) { onVisible(); return this.error ? { transitionError: this.error } : {}; }
-    const s = this.skia, surface = s.surface, from = pending.bitmap, spec = pending.spec, reverse = !!pending.reverse;
+    const s = this.vello, surface = s.surface, from = pending.bitmap, spec = pending.spec, reverse = !!pending.reverse;
     const width = s.canvas?.width || 1, height = s.canvas?.height || 1;
     const to = surface?.nativeSnapshot?.();
     if (!to) { from?.close?.(); onVisible(); return {}; }

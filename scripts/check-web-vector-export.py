@@ -14,7 +14,7 @@ for run in json.loads((out/'results.json').read_text()):
  for kind,suffix in [('png','.png'),('svg','-svg.png'),('pdf','-pdf.png')]:
   image=rgb(Image.open(str(stem)+suffix));assert image.size==native.size
   error=sum(ImageStat.Stat(ImageChops.difference(native,image)).mean)/3;errors[kind]=round(error,4)
-  # Native/CanvasKit Skia revisions differ slightly in blur and edge coverage;
+  # Native and browser Vello rasterization can differ by 1 LSB on antialiased edges;
   # Poppler has different edge coverage. WebKit composites overlapping
   # luminance-mask SVG children differently (also on the editable exporter);
   # allow up to 3/255 for native browser SVG rasterization, recording each value.

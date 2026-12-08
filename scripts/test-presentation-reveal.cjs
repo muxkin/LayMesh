@@ -8,7 +8,7 @@ const [url,out]=process.argv.slice(2);
   await page.goto(new URL('site/live/manifest.json',url).href);
   const checks=await page.evaluate(async()=>{
    const base=new URL('./',location),wasm=await import(new URL('wasm/laymesh_wasm.js',base));await wasm.default();
-   const {SkiaRenderer,initializeSkia,setVelloRuntime}=await import(new URL('skia-renderer.mjs',base)),ck=await initializeSkia();setVelloRuntime(wasm);
+   const {VelloRenderer,initializeVello,setVelloRuntime}=await import(new URL('vello-renderer.mjs',base)),ck=await initializeVello();setVelloRuntime(wasm);
    const sources=[
     `style { @keyframes move { from {transform:rotateZ(-12deg);opacity:0.3} to {transform:rotateZ(12deg);opacity:1} } }
 p=canvas(size=(100,80))
@@ -50,7 +50,7 @@ s.animate(b,name="fade",duration=1s,fill="both",easing="linear")`
      list.nodes=list.nodes.filter(n=>n!==child);draw.free();draw=wasm.prepare_display_list(JSON.stringify(list));
     }
     for(const software of [true,false]){
-     const r=new SkiaRenderer(ck,new OffscreenCanvas(500,400),{software});await r.install(list,id=>draw.resource_bytes(id),1);
+     const r=new VelloRenderer(ck,new OffscreenCanvas(500,400),{software});await r.install(list,id=>draw.resource_bytes(id),1);
      let maxMeanError=0,maxDelta=0,reuseHits=0;
      for(const reduced of [false,true])for(const time of [0,.1,.3,.7,.99,1,1.5,2,3,.3]){
       const old=JSON.parse(draw.frame_state(time,reduced)),compact=JSON.parse(draw.presentation_state(time,reduced));

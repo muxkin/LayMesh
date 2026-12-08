@@ -8,7 +8,7 @@ let attempts=0,disposed=0,installs=0;
 const canvas={width:40,height:20},runtime={};
 const module=new SourceTextModule(await readFile(new URL('../site/live/page-previews.mjs',import.meta.url),'utf8'));
 await module.link(async specifier=>{
- const exports=specifier==='./skia-renderer.mjs'?{initializeSkia:async()=>({})}:
+ const exports=specifier==='./vello-renderer.mjs'?{initializeVello:async()=>({})}:
   specifier==='./page-thumbnails.mjs'?{PageThumbnails:class{}}:
   {createPresentationRuntime:async()=>{
    attempts++;

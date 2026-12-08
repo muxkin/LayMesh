@@ -1965,7 +1965,7 @@ impl<'a> VelloPainter<'a> {
 
         // 5. Combine inner shadow / knockout
         if e.inner {
-            // Skia inner shadow: source * (1 - blurred_shifted_spread_source)
+            // Inner shadow: source * (1 - blurred_shifted_spread_source)
             for (dst, &s) in alpha.iter_mut().zip(&src_alpha) {
                 let inv = 255u16 - (*dst as u16);
                 *dst = ((s as u16 * inv + 127) / 255) as u8;
@@ -2107,7 +2107,7 @@ impl<'a> VelloPainter<'a> {
         let mut res = Resources::new();
         local_ctx.render(&mut pix, &mut res);
 
-        // Matches skia.rs lines 521-534: erode(radius/2) -> blur(radius/2) -> DstIn mask
+        // Soft edge: erode(radius/2) -> blur(radius/2) -> DstIn mask
         let alpha = extract_alpha(&pix);
         let w = pw as usize;
         let h = ph as usize;

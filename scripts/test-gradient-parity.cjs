@@ -99,18 +99,18 @@ function run(args){const r=cp.spawnSync(engine,args,{cwd:root,encoding:'utf8'});
     const result=await wasmPage.evaluate(async ({source,w,h,tile})=>{
      if(!window.gradientHarness){
       const wasm=await import('./wasm/laymesh_wasm.js');await wasm.default();
-      const skia=await import('./skia-renderer.mjs');skia.setVelloRuntime(wasm);const ck=await skia.initializeSkia();
-      window.gradientHarness={wasm,skia,ck};
+      const vello=await import('./vello-renderer.mjs');vello.setVelloRuntime(wasm);const ck=await vello.initializeVello();
+      window.gradientHarness={wasm,vello,ck};
      }
-     const {wasm,skia,ck}=window.gradientHarness;
+     const {wasm,vello,ck}=window.gradientHarness;
      const job=wasm.prepare_render(source,'/gradient.lay',JSON.stringify({'/tile.svg':tile})),draw=job.draw_job(),list=JSON.parse(draw.display_list());
-     const canvas=document.createElement('canvas'),renderer=new skia.SkiaRenderer(ck,canvas,{software:!window.gradientGPU});document.body.replaceChildren(canvas);
+     const canvas=document.createElement('canvas'),renderer=new vello.VelloRenderer(ck,canvas,{software:!window.gradientGPU});document.body.replaceChildren(canvas);
      await renderer.install(list,id=>draw.resource_bytes(id),1);renderer.render([0,0,list.width,list.height],w,h);
      const pixels=Array.from(renderer.readPixels());
      const owned=renderer.owned.length;for(let n=0;n<30;n++)renderer.render([0,0,list.width,list.height],w,h);
      if(renderer.owned.length!==owned)throw Error('Repeated gradient draws leaked objects');
      const backend=renderer.backend,device=renderer.device;
-     if(window.gradientGPU&&!backend.startsWith("Skia WebGL2"))throw Error("GPU test fell back to "+backend);
+     if(window.gradientGPU&&!backend.includes("WebGL2"))throw Error("GPU test fell back to "+backend);
      renderer.dispose();draw.free();job.free();return {pixels,version:list.schemaVersion,backend,device};
     },{source,w:c.w,h:c.h,tile});
     fs.writeFileSync(path.join(out,c.name+'-canvaskit.rgba'),Buffer.from(result.pixels));r.displayVersion=result.version;r.backend=result.backend;r.device=result.device;

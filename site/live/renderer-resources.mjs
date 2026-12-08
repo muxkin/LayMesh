@@ -10,7 +10,7 @@ export async function loadRendererRuntime(base){
  if(!response.ok)throw Error(`wasm manifest loading failed (${response.status})`);
  const manifest=await response.json();
  const wasmBytes=await readBytes(new URL('wasm/'+manifest.wasm,base),'wasm WASM');
- return {wasmBytes,skiaBytes:null};
+ return {wasmBytes};
 }
 export async function loadDrawingResources(versions,known){
  const resources=new Map();

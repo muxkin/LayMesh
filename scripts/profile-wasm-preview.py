@@ -40,13 +40,13 @@ def main():
                 const example=manifest.examples[EXAMPLE],files={};
                 for(const file of example.dependencies){const response=await fetch(new URL(manifest.resources['/'+file],base));files['/'+file]=/\\.(lay|lcss|csv|json)$/.test(file)?await response.text():Array.from(new Uint8Array(await response.arrayBuffer()));}
                 const json=JSON.stringify(files),rows=[];
-                const {initializeSkia,setVelloRuntime,SkiaRenderer}=await import(new URL('skia-renderer.mjs',base));setVelloRuntime(wasm);const ck=await initializeSkia();
+                const {initializeVello,setVelloRuntime,VelloRenderer}=await import(new URL('vello-renderer.mjs',base));setVelloRuntime(wasm);const ck=await initializeVello();
                 for(let i=0;i<8;i++){
                     let before=performance.now();const job=wasm.prepare_render(files['/'+example.entry]+'\\n# performance edit '+i,'/'+example.entry,json),compile=performance.now()-before;
                     before=performance.now();const draw=job.draw_job(),lower=performance.now()-before;
                     before=performance.now();const serialized=draw.display_list(),inspection=JSON.parse(job.inspection()).inspection,metadata=performance.now()-before;
                     const height=Math.round(WIDTH*inspection.page.height/inspection.page.width);
-                    const renderer=new SkiaRenderer(ck,new OffscreenCanvas(WIDTH,height));await renderer.install(JSON.parse(serialized),id=>draw.resource_bytes(id),i);before=performance.now();renderer.render([0,0,inspection.page.width,inspection.page.height],WIDTH,height);const drawMs=performance.now()-before;
+                    const renderer=new VelloRenderer(ck,new OffscreenCanvas(WIDTH,height));await renderer.install(JSON.parse(serialized),id=>draw.resource_bytes(id),i);before=performance.now();renderer.render([0,0,inspection.page.width,inspection.page.height],WIDTH,height);const drawMs=performance.now()-before;
                     before=performance.now();const rgba=renderer.readPixels(),readbackMs=performance.now()-before,raster=drawMs+readbackMs;
                     const repeatPaint=[];for(let view=0;view<5;view++){
                         const start=performance.now(),px=renderer.render([inspection.page.width*view*.01,0,inspection.page.width*(1+view*.01),inspection.page.height],WIDTH,height),paintMs=performance.now()-start;

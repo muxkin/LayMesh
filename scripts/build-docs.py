@@ -776,17 +776,17 @@ def check():
                 html.unescape(panels[0][2]) == (ROOT / html.unescape(entry)).read_text()
             ), f"Wrong initial file: {p}"
         if p.relative_to(OUT).as_posix() in (
-            "skia-benchmark.html",
-            "tests/skia/benchmark.html",
+            "render-benchmark.html",
+            "tests/render/benchmark.html",
         ):
-            assert text == (ROOT / "tests/skia/benchmark.html").read_text(), (
+            assert text == (ROOT / "tests/render/benchmark.html").read_text(), (
                 f"Stale standalone benchmark: {p}"
             )
         elif p.relative_to(OUT).as_posix() in (
             "presentation-test.html",
-            "tests/skia/presentation.html",
+            "tests/render/presentation.html",
         ):
-            assert text == (ROOT / "tests/skia/presentation.html").read_text(), (
+            assert text == (ROOT / "tests/render/presentation.html").read_text(), (
                 f"Stale presentation test: {p}"
             )
         elif (

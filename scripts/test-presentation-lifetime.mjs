@@ -7,7 +7,7 @@ const renderer=Object.create(PresentationRenderer.prototype);
 renderer.pages=new Map(Array.from({length:12},(_,i)=>[String(i),{baseBytes:257*1048576,state:{},frames:new Map()}]));
 assert.deepEqual(renderer.evict(new Set(['0'])),[]);
 assert.equal(renderer.pages.size,12,'Live pages survive old count and byte thresholds');
-renderer.skia={transitions:{retain(){}}};
+renderer.vello={transitions:{retain(){}}};
 renderer.remove=id=>renderer.pages.delete(id);renderer.retain(new Set(['0','1']));assert.equal(renderer.pages.size,2);
 const messages=[];
 const view=Object.assign(Object.create(Presentation.prototype),{

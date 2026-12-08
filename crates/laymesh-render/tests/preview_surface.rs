@@ -20,7 +20,7 @@ fn preview_surface_uses_backend_allocation_instead_of_export_pixel_limit() {
     assert_eq!(&frame.rgba[..4], &[17, 34, 51, 255]);
     assert_eq!(&frame.rgba[frame.rgba.len() - 4..], &[17, 34, 51, 255]);
     drop(frame);
-    // Skia accepts signed dimensions. Check that overflow is rejected instead
+    // Surface dimensions are signed in some bindings. Check that overflow is rejected instead
     // of silently casting to a negative size or imposing a smaller quota.
     assert!(
         raster

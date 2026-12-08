@@ -52,7 +52,7 @@ def main():
                 time.sleep(.3)
                 result=c.evaluate(r'''(async()=>{
                  const base=BASE,wasm=await import(new URL('extensions/vscode/dist/wasm/laymesh_wasm.js',base));
-                 await wasm.default();const {initializeSkia,setVelloRuntime,SkiaRenderer}=await import(new URL('extensions/vscode/dist/skia-renderer.mjs',base));setVelloRuntime(wasm);const ck=await initializeSkia(),renderer=new SkiaRenderer(ck,new OffscreenCanvas(1,1),{software:true});
+                 await wasm.default();const {initializeVello,setVelloRuntime,VelloRenderer}=await import(new URL('extensions/vscode/dist/vello-renderer.mjs',base));setVelloRuntime(wasm);const ck=await initializeVello(),renderer=new VelloRenderer(ck,new OffscreenCanvas(1,1),{software:true});
                  const frames=await (await fetch(new URL(FRAMES,base))).json(),rows=[];let draw,id;
                  for(const frame of frames){
                   for(const r of frame.resources)wasm.register_render_resource(r.id,new Uint8Array(await (await fetch(new URL(r.url,base))).arrayBuffer()));
@@ -63,7 +63,7 @@ def main():
                   for(const rect of viewports){
                    const w=1200,h=Math.round(w*(rect[3]-rect[1])/(rect[2]-rect[0])),start=performance.now();
                    renderer.render(rect,w,h);const actual=renderer.readPixels(),paintMs=performance.now()-start;
-                   const fresh=new SkiaRenderer(ck,new OffscreenCanvas(1,1),{software:true});await fresh.install(JSON.parse(draw.display_list()),id=>draw.resource_bytes(id),frame.generation);fresh.render(rect,w,h);const expected=fresh.readPixels();fresh.dispose();
+                   const fresh=new VelloRenderer(ck,new OffscreenCanvas(1,1),{software:true});await fresh.install(JSON.parse(draw.display_list()),id=>draw.resource_bytes(id),frame.generation);fresh.render(rect,w,h);const expected=fresh.readPixels();fresh.dispose();
                    let max=0,above=0,changed=0;for(let i=0;i<actual.length;i++){const delta=Math.abs(actual[i]-expected[i]);max=Math.max(max,delta);above+=delta>1;changed+=delta>0;}
                    if(above)throw Error('retained/full pixels differ: '+JSON.stringify({generation:frame.generation,rect,max,above}));
                    rows.push({generation:frame.generation,incremental:!!frame.displayListUpdate,width:w,height:h,maximumDelta:max,differingChannels:changed,retainedPaintMs:paintMs});

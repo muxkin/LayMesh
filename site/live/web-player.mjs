@@ -325,7 +325,7 @@ export async function mountWebPlayer({
             "display-update.mjs",
             "presentation-transitions-data.mjs",
             "presentation-transitions.mjs",
-            "skia-renderer.mjs",
+            "vello-renderer.mjs",
             "presentation-resources.mjs",
             "presentation-visual-state.mjs",
             "presentation-renderer.mjs",
@@ -578,11 +578,11 @@ export async function mountWebPlayer({
         transitionFrames: frame.transitionFrames,
         transitionError: frame.transitionError,
         wasmMemoryBytes: frame.wasmMemoryBytes,
-        skiaMemoryBytes: frame.skiaMemoryBytes,
+        rendererMemoryBytes: frame.rendererMemoryBytes,
         residentCacheBytes: frame.residentCacheBytes,
         preserveDrawingBuffer: frame.preserveDrawingBuffer,
       });
-      Object.assign(metrics,Object.fromEntries(Object.entries(frame).filter(([k])=>/^(surface|wasmMemoryBytes|skiaMemoryBytes)/.test(k))));
+      Object.assign(metrics,Object.fromEntries(Object.entries(frame).filter(([k])=>/^(surface|wasmMemoryBytes|rendererMemoryBytes)/.test(k))));
       root.dataset.painted = "true";
       if (!dirty) {
         status("可以播放");
@@ -657,7 +657,7 @@ export async function mountWebPlayer({
               renderFailed=false;delete root.dataset.error;status(editor ? "可以编辑" : "可以播放");
             }
             metrics.frames++;
-            Object.assign(metrics,Object.fromEntries(Object.entries(frame).filter(([k])=>/^(surface|wasmMemoryBytes|skiaMemoryBytes)/.test(k))));
+            Object.assign(metrics,Object.fromEntries(Object.entries(frame).filter(([k])=>/^(surface|wasmMemoryBytes|rendererMemoryBytes)/.test(k))));
             Object.assign(metrics, {
               sampleMs: frame.sampleMs,
               rasterMs: frame.rasterMs,

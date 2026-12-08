@@ -1,6 +1,6 @@
-import {initializeSkia,SkiaRenderer,setSurfaceRasterizer,setVelloRuntime} from './skia-renderer.mjs';
+import {initializeVello,VelloRenderer,setSurfaceRasterizer,setVelloRuntime} from './vello-renderer.mjs';
 import init, {prepare_render,prepare_document_render,prepare_presentation,register_preview_font,register_render_resource,VelloSurface,encode_png_bytes,node_local_bounds,raster_surface3d,surface_texture_region,refine_surface3d,surface_material_texture} from './wasm/laymesh_wasm.js';
-let initialized, manifest, base,wasmMemory,fullFonts,skia;
+let initialized, manifest, base,wasmMemory,fullFonts,vello;
 const assets={}, fonts={};
 let chain=Promise.resolve(),drawJob,generation,lastPaint;
 const key=name=>'/'+name.replace(/^\/+/, '');
@@ -68,8 +68,8 @@ self.onmessage=({data})=>{
     if(!response.ok)throw new Error('Preview manifest loading failed');
     manifest=await response.json();return Promise.all(manifest.fonts.map(fontBytes));
    })();
-   const [wasm,bytes,ck]=await Promise.all([init(),fontsReady,initializeSkia()]);wasmMemory=wasm.memory;setVelloRuntime({VelloSurface,register_render_resource,encode_png_bytes,node_local_bounds});setSurfaceRasterizer(raster_surface3d,surface_texture_region,refine_surface3d,surface_material_texture);
-   if(data.canvas)skia=new SkiaRenderer(ck,data.canvas,{onContextChange:ready=>self.postMessage({type:'context',ready})});
+   const [wasm,bytes,ck]=await Promise.all([init(),fontsReady,initializeVello()]);wasmMemory=wasm.memory;setVelloRuntime({VelloSurface,register_render_resource,encode_png_bytes,node_local_bounds});setSurfaceRasterizer(raster_surface3d,surface_texture_region,refine_surface3d,surface_material_texture);
+   if(data.canvas)vello=new VelloRenderer(ck,data.canvas,{onContextChange:ready=>self.postMessage({type:'context',ready})});
    manifest.fonts.forEach((font,i)=>{register_preview_font('/@bundled/'+font.filename,bytes[i]);self.postMessage({type:'bundled-font',family:font.family,source:'page'});});
    self.postMessage({type:'ready'});
    return performance.now()-start;
@@ -81,7 +81,7 @@ self.onmessage=({data})=>{
  if(data.type==='full-fonts'){
   initialized.then(ensureFullFonts).then(()=>self.postMessage({type:'full-fonts-ready'}),error=>self.postMessage({type:'full-fonts-error',error:detail(error)}));return;
  }
- if(['run','cancel-transition'].includes(data.type))skia?.transitions.cancel();
+ if(['run','cancel-transition'].includes(data.type))vello?.transitions.cancel();
  if(data.type==='cancel-transition')return;
  chain=chain.then(async()=>{
   const {id}=data;
@@ -91,14 +91,14 @@ self.onmessage=({data})=>{
     fonts[`/@local/${id}/${/\.(ttf|otf|ttc|otc)$/i.test(data.name)?data.name:data.name+'.ttf'}`]=Array.from(new Uint8Array(data.bytes));
     self.postMessage({type:'font-added',id,families:[data.alias||data.name]});return;
    }
-   if(data.type==='trim'){skia?.trim();return;}
-   if(data.type==='capture'){if(!skia||!lastPaint)throw Error('Capture requires an installed canvas');const p=lastPaint,states=p.time==null?{}:JSON.parse(drawJob.frame_state(p.time,!!p.reduced));skia.render(p.rect,p.width,p.height,states,generation);const rgba=skia.readPixels();self.postMessage({type:'captured',id,rgba},[rgba.buffer]);return;}
+   if(data.type==='trim'){vello?.trim();return;}
+   if(data.type==='capture'){if(!vello||!lastPaint)throw Error('Capture requires an installed canvas');const p=lastPaint,states=p.time==null?{}:JSON.parse(drawJob.frame_state(p.time,!!p.reduced));vello.render(p.rect,p.width,p.height,states,generation);const rgba=vello.readPixels();self.postMessage({type:'captured',id,rgba},[rgba.buffer]);return;}
    if(data.type==='paint'){
     if(!drawJob||data.generation!==generation){self.postMessage({type:'paint-skipped',id:data.id,generation:data.generation});return;}
     const before=performance.now(),sampled=data.time==null?'{}':drawJob.frame_state(data.time,!!data.reduced),states=JSON.parse(sampled),sampleMs=performance.now()-before;
-    lastPaint=data;const metrics=skia?.render(data.rect,data.width,data.height,states,generation,!!data.running,data.cacheStatic!==false,data.cacheLayers!==false)||{};if(metrics.skipped){self.postMessage({type:'paint-skipped',id:data.id,generation,reason:metrics.reason});return;}
-    if(skia)Object.assign(metrics,await skia.transitions.play(data.reduced));
-    self.postMessage({type:'painted',id:data.id,generation,width:data.width,height:data.height,rect:data.rect,...metrics,sampleMs,samplerOutputChars:sampled.length,states:skia?undefined:states,wasmMemoryBytes:wasmMemory.buffer.byteLength});return;
+    lastPaint=data;const metrics=vello?.render(data.rect,data.width,data.height,states,generation,!!data.running,data.cacheStatic!==false,data.cacheLayers!==false)||{};if(metrics.skipped){self.postMessage({type:'paint-skipped',id:data.id,generation,reason:metrics.reason});return;}
+    if(vello)Object.assign(metrics,await vello.transitions.play(data.reduced));
+    self.postMessage({type:'painted',id:data.id,generation,width:data.width,height:data.height,rect:data.rect,...metrics,sampleMs,samplerOutputChars:sampled.length,states:vello?undefined:states,wasmMemoryBytes:wasmMemory.buffer.byteLength});return;
    }
    const edited={};for(const [name,text]of Object.entries(data.files))edited[key(name)]=text;
    let resourcesMs=0, compileMs=0, job;
@@ -131,9 +131,9 @@ self.onmessage=({data})=>{
     const lowerMs=performance.now()-before;
     const result=JSON.parse(job.inspection()),drawingInfo=JSON.parse(next.drawing_info());
     const list=JSON.parse(next.display_list()),read=(id)=>next.resource_bytes(id);
-    try{if(skia)await skia.install(list,read,id,{...result.document,reduced:data.reduced});}catch(error){next.free();throw error;}
+    try{if(vello)await vello.install(list,read,id,{...result.document,reduced:data.reduced});}catch(error){next.free();throw error;}
     drawJob?.free();drawJob=next;generation=id;
-    if(!skia)self.postMessage({type:'skia-scene',generation,list,navigation:{...result.document,reduced:data.reduced},resources:Object.fromEntries(Object.entries(list.resources).filter(([,r])=>r.mime.startsWith('image/')).map(([id])=>[id,read(id)]))});
+    if(!vello)self.postMessage({type:'vello-scene',generation,list,navigation:{...result.document,reduced:data.reduced},resources:Object.fromEntries(Object.entries(list.resources).filter(([,r])=>r.mime.startsWith('image/')).map(([id])=>[id,read(id)]))});
     self.postMessage({type:'result',id,generation,protocol:3,...result,drawingInfo,sceneStats:data.stats?sceneStats(list):undefined,resources:Object.entries(drawingInfo.resources).map(([id,meta])=>({id,...meta,resident:true})),metrics:{initialization:initMs,resources:resourcesMs,compile:compileMs,lower:lowerMs,raster:0,total:compileMs+lowerMs}});
    }finally{job.free();}
   }catch(error){self.postMessage({type:data.type==='paint'?'paint-error':'error',id,generation:data.generation,error:detail(error)});}

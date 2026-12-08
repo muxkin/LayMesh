@@ -26,7 +26,7 @@ pageSelect.onchange=()=>{view.mode='fit';view.pan={x:0,y:0};syncPages();bridge.p
 openPage.onclick=()=>bridge.postMessage({type:'open-page'});
 exportDocument.onclick=()=>bridge.postMessage({type:'export-document'});
 const playbackStats=new PlaybackStats();let wasRunning=false,media;
-const details=el('details','render-details',root),summary=el('summary','',details,'Skia'),metrics=el('output','',details);details.style.cssText='font-size:11px;padding:0 8px';
+const details=el('details','render-details',root),summary=el('summary','',details,'Renderer'),metrics=el('output','',details);details.style.cssText='font-size:11px;padding:0 8px';
 const player=new PreviewPlayer(root,()=>{if(player?.running)playbackStats.refresh(performance.now());if(objectGeneration!==null&&player.time!==null)invalidateObjectSelection();wasRunning=!!player?.running;schedule();},{locale:()=>locale,page:direction=>{const n=pageSelect.selectedIndex+direction;if(n<0||n>=pageSelect.options.length)return false;pageSelect.selectedIndex=n;pageSelect.onchange();return true;}});
 const motionMenu=el('details','motion-menu',toolbar);el('summary','',motionMenu,'播放设置');motionMenu.append(player.bar);
 const pageTools=el('div','page-tools',toolbar),previousPage=el('button','',pageTools),nextPage=el('button','',pageTools);previousPage.type=nextPage.type='button';previousPage.dataset.action='previous-page';nextPage.dataset.action='next-page';pageTools.append(previousPage,pageSelect,nextPage);pageTools.hidden=true;
@@ -48,7 +48,7 @@ const workspace=el('div','workspace',root),corner=el('span','corner',workspace),
 viewport.tabIndex=0;viewport.setAttribute('role','region');
 const figure=el('div','figure',viewport),overview=el('canvas','figure-overview',figure);overview.hidden=true;overview.setAttribute('aria-hidden','true');overview.style.pointerEvents='none';let overviewContent='';
 let image=el('canvas','figure-pixels',figure);image.style.position='absolute';image.setAttribute('role','img');
-let mainSkia,directCanvas=false,rasterWorker,rasterReady,workerSequence=0,wasmMemoryBytes=0,drawReady=false,drawJobId='',drawKey='',drawGeneration=0,presented,pendingPaint,paintInFlight=false,paintTimer=0;
+let mainRenderer,directCanvas=false,rasterWorker,rasterReady,workerSequence=0,wasmMemoryBytes=0,drawReady=false,drawJobId='',drawKey='',drawGeneration=0,presented,pendingPaint,paintInFlight=false,paintTimer=0;
 const workerCalls=new Map();
 let rasterResourceIds=new Set();
 function stopWorker(error){rasterWorker?.terminate();rasterWorker=null;rasterReady=null;drawReady=false;rasterResourceIds.clear();for(const call of workerCalls.values()){clearTimeout(call.timer);call.reject(error);}workerCalls.clear();}
@@ -60,11 +60,11 @@ function startWorker(){if(rasterReady)return rasterReady;
  rasterReady=(async()=>{const [response,runtime]=await Promise.all([fetch(new URL('preview-worker.mjs',import.meta.url)),loadRendererRuntime(new URL('./',import.meta.url))]);if(!response.ok)throw Error('Canvas worker loading failed');
   const url=URL.createObjectURL(new Blob([await response.text()],{type:'text/javascript'}));
   try{rasterWorker=new Worker(url,{type:'module'});}finally{URL.revokeObjectURL(url);}
-  rasterWorker.onmessage=({data})=>{if(data.type==='context'){root.dataset.renderBackend=data.ready?'Skia WebGL2':'Skia restoring';if(data.ready){drawKey='';presented=null;schedule();}return;}const call=workerCalls.get(data.requestId);if(!call)return;workerCalls.delete(data.requestId);clearTimeout(call.timer);if(data.type==='error')call.reject(Error(data.error));else call.resolve(data);};
+  rasterWorker.onmessage=({data})=>{if(data.type==='context'){root.dataset.renderBackend=data.ready?'Vello + WebGL2':'Vello restoring';if(data.ready){drawKey='';presented=null;schedule();}return;}const call=workerCalls.get(data.requestId);if(!call)return;workerCalls.delete(data.requestId);clearTimeout(call.timer);if(data.type==='error')call.reject(Error(data.error));else call.resolve(data);};
   rasterWorker.onerror=error=>stopWorker(Error(error.message||'Canvas worker failed'));
-  const canvas=image.cloneNode(false);image.replaceWith(canvas);image=canvas;mainSkia?.dispose();mainSkia=null;
+  const canvas=image.cloneNode(false);image.replaceWith(canvas);image=canvas;mainRenderer?.dispose();mainRenderer=null;
   const offscreen=canvas.transferControlToOffscreen?.();directCanvas=!!offscreen;
-  await workerCall({type:'init',...runtime,canvas:offscreen},[runtime.wasmBytes,runtime.skiaBytes,...(offscreen?[offscreen]:[])]);
+  await workerCall({type:'init',...runtime,canvas:offscreen},[runtime.wasmBytes,...(offscreen?[offscreen]:[])]);
  })().catch(error=>{stopWorker(error);throw error;});return rasterReady;
 }
 startWorker().catch(()=>{});
@@ -461,7 +461,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])viewport.ad
 viewport.addEventListener('keydown',e=>{if(e.code==='Space'){space=true;e.preventDefault();}else if(['+','=','-','0'].includes(e.key)){e.preventDefault();if(e.key==='0')buttons.fit.click();else zoomTo(view.scale*(e.key==='-'?1/1.25:1.25));}});
 viewport.addEventListener('keyup',e=>{if(e.code==='Space'){space=false;e.preventDefault();}});
 window.addEventListener('blur',()=>{space=false;lastPointer=null;endDrag();});
-function cancelTransition(){rasterWorker?.postMessage({type:'cancel-transition'});mainSkia?.transitions.cancel();}
+function cancelTransition(){rasterWorker?.postMessage({type:'cancel-transition'});mainRenderer?.transitions.cancel();}
 player.motion.addEventListener('change',cancelTransition);
 new ResizeObserver(()=>{cancelTransition();schedule();}).observe(viewport);
 
@@ -500,7 +500,7 @@ async function installFrame(data){
  for(const version of data.displayListReplay||[data])for(const resource of version.resources||[])if(/^(video|audio)\//.test(resource.mime||""))mediaResourceUris.set(resource.id,resource.uri);
  if(installed.mediaList){await media.install(installed.mediaList,async id=>{const uri=mediaResourceUris.get(id);if(!uri)throw Error("Missing media resource: "+id);const response=await fetch(uri);if(!response.ok)throw Error("Media loading failed");return new Uint8Array(await response.arrayBuffer());});}else{await media.install({nodes:[],media:{assets:{},cues:[]}},()=>{});}
  for(const id of mediaResourceUris.keys())if(!installed.mediaList?.resources?.[id])mediaResourceUris.delete(id);
- if(!directCanvas){const {initializeSkia,setVelloRuntime,SkiaRenderer}=await import('./skia-renderer.mjs');if(!mainSkia){const wasmMod=await import('./wasm/laymesh_wasm.js');const wasmMeta=await(await fetch(new URL('wasm/manifest.json',import.meta.url))).json();await wasmMod.default(new URL('wasm/'+wasmMeta.wasm,import.meta.url).href);setVelloRuntime(wasmMod);mainSkia=new SkiaRenderer(await initializeSkia(),image,{onContextChange:ready=>{if(ready){drawKey='';presented=null;schedule();}}});}await mainSkia.install(installed.scene,id=>installed.sceneResources[id],data.generation,{...data.document,reduced:player.reduced});}
+ if(!directCanvas){const {initializeVello,setVelloRuntime,VelloRenderer}=await import('./vello-renderer.mjs');if(!mainRenderer){const wasmMod=await import('./wasm/laymesh_wasm.js');const wasmMeta=await(await fetch(new URL('wasm/manifest.json',import.meta.url))).json();await wasmMod.default(new URL('wasm/'+wasmMeta.wasm,import.meta.url).href);setVelloRuntime(wasmMod);mainRenderer=new VelloRenderer(await initializeVello(),image,{onContextChange:ready=>{if(ready){drawKey='';presented=null;schedule();}}});}await mainRenderer.install(installed.scene,id=>installed.sceneResources[id],data.generation,{...data.document,reduced:player.reduced});}
  drawReady=true;drawJobId=data.displayListId||data.displayListCompressed?.id||String(data.generation);if(!installed.reused)drawKey='';wasmMemoryBytes=installed.wasmMemoryBytes;
  drawGeneration=data.generation;
  objectSelectionEnabled=!!data.objectKeys?.length;
@@ -541,7 +541,7 @@ async function flushPaint(){if(paintInFlight||!pendingPaint||!rasterWorker)retur
  const mediaFrames=media.takeFrames();
  try{const data=await workerCall(directCanvas?{...request,mediaFrames}:request,directCanvas?mediaFrames.map(f=>f.bitmap):[]);media.states=data.mediaStates||data.states||{};
   if(data.type==='painted'&&data.generation===drawGeneration&&request.content===drawJobId&&(request.key===drawKey||pendingPaint)){
-   if(!directCanvas){mainSkia.setMediaFrames(mediaFrames);const metrics=mainSkia.render(request.crop,data.width,data.height,data.states,data.generation,!!request.running);if(metrics.skipped)return;Object.assign(metrics,await mainSkia.transitions.play(player.reduced));if(!request.running)metrics.presentationConfirmed=await mainSkia.completeFrame(request.visible);Object.assign(data,metrics);}if(player.resumeAfterTransition){player.resumeAfterTransition=false;player.start();}root.dataset.renderBackend=data.backend;root.dataset.transitionName=data.transitionName||'';root.dataset.transitionFrames=String(data.transitionFrames||0);root.dataset.transitionError=data.transitionError||'';root.dataset.renderWidth=String(data.width);root.dataset.renderHeight=String(data.height);root.dataset.sampleMs=String(data.sampleMs);
+   if(!directCanvas){mainRenderer.setMediaFrames(mediaFrames);const metrics=mainRenderer.render(request.crop,data.width,data.height,data.states,data.generation,!!request.running);if(metrics.skipped)return;Object.assign(metrics,await mainRenderer.transitions.play(player.reduced));if(!request.running)metrics.presentationConfirmed=await mainRenderer.completeFrame(request.visible);Object.assign(data,metrics);}if(player.resumeAfterTransition){player.resumeAfterTransition=false;player.start();}root.dataset.renderBackend=data.backend;root.dataset.transitionName=data.transitionName||'';root.dataset.transitionFrames=String(data.transitionFrames||0);root.dataset.transitionError=data.transitionError||'';root.dataset.renderWidth=String(data.width);root.dataset.renderHeight=String(data.height);root.dataset.sampleMs=String(data.sampleMs);
    request.confirmed=false;presented=request;positionPixels();
    if(!request.running){data.presentationConfirmed=data.presentationConfirmed&&await waitForPresentation(request.visible);if(request.generation!==drawGeneration||request.content!==drawJobId)return;}
    request.confirmed=true;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {SkiaRenderer} from '../site/live/skia-renderer.mjs';
-const renderer=new SkiaRenderer({}, {}, {software:true});let cancelled=false,steps=0,timer;
+import {VelloRenderer} from '../site/live/vello-renderer.mjs';
+const renderer=new VelloRenderer({}, {}, {software:true});let cancelled=false,steps=0,timer;
 let unwound=false;
 const work=function*(){try{steps++;yield {pixels:256,bytes:0};steps++;}finally{unwound=true;}};
 const preparing=renderer.prepareTasks(work(),()=>cancelled,()=>60000);

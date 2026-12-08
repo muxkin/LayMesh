@@ -1,5 +1,5 @@
 import {MediaControls} from './media-controls.mjs';
-// Host media elements decode; video frames enter the existing Skia scene.
+// Host media elements decode; video frames enter the existing Vello scene.
 export function cueStart(cue,steps=[]){return(cue.step==null?0:steps[cue.step]?.start||0)+cue.delay;}
 export function mediaTime(cue,elapsed){const span=cue.trimEnd-cue.trimStart;return cue.trimStart+(cue.looped?((elapsed%span)+span)%span:Math.min(Math.max(0,elapsed),Math.max(0,span-1e-6)));}
 const matrix=([a,b,c,d,e,f])=>[a,c,e,b,d,f,0,0,1];

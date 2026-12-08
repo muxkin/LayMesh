@@ -4,15 +4,15 @@
 <select id="effect" aria-label="Animation effect"></select><button id="check">Run all 97 comparisons</button><output id="status">Loading runtime…</output><div id="controls"></div>
 <main><section class="panel"><h2>Browser CSS</h2><div id="css-stage"><div id="subject"></div></div></section><section class="panel"><h2>LayMesh WASM</h2><canvas id="frame" width="378" height="302"></canvas></section></main><pre id="results"></pre>
 <script type="module">
-import init,{prepare_render} from '/wasm/laymesh_wasm.js';
+import init,{prepare_render,VelloSurface,register_render_resource,encode_png_bytes,node_local_bounds} from '/wasm/laymesh_wasm.js';
 import {AnimationPlayer} from '/animation-player.mjs';
-import {initializeSkia,SkiaRenderer} from '/skia-renderer.mjs';
-const skiaMeta=await(await fetch('/skia/manifest.json')).json(),ck=await initializeSkia('/skia/'+skiaMeta.wasm);
-await init();const data=await(await fetch('/native.json')).json();const style=document.createElement('style');style.textContent=data.css;document.head.append(style);
+import {initializeVello,VelloRenderer,setVelloRuntime} from '/vello-renderer.mjs';
+await init();setVelloRuntime({VelloSurface,register_render_resource,encode_png_bytes,node_local_bounds});
+const ck=await initializeVello();const data=await(await fetch('/native.json')).json();const style=document.createElement('style');style.textContent=data.css;document.head.append(style);
 const allJob=prepare_render(data.source,'/main.lay',JSON.stringify({'/animate.css':data.css}));const allDraw=allJob.draw_job();allJob.free();
 const effect=document.querySelector('#effect'),subject=document.querySelector('#subject'),status=document.querySelector('#status'),results=document.querySelector('#results'),canvas=document.querySelector('#frame');
 for(const c of data.cases){const o=document.createElement('option');o.value=c.name;o.textContent=c.name;effect.append(o);}
-let draw,cssAnimation,currentCase;const renderer=new SkiaRenderer(ck,canvas);
+let draw,cssAnimation,currentCase;const renderer=new VelloRenderer(ck,canvas);
 const player=new AnimationPlayer(document.querySelector('#controls'),()=>paint());
 async function setup(){const name=effect.value;currentCase=data.cases.find(c=>c.name===name);subject.style.animationName="";subject.className=`animate__animated animate__${name}`;cssAnimation=subject.getAnimations()[0];cssAnimation.pause();
  const source=`p=canvas(size=(100,80),stylesheet="animate.css",background="none")\na=p.add(rect(size=(25.4mm,19.05mm),fill="#d84436",border_color="none"),offset=(30,25))\ns=p.step(name="${name}",hold=1s)\ns.animate(a,class="animate__animated animate__${name}")`;

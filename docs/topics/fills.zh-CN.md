@@ -87,7 +87,7 @@ RGB 通道为 0–255，HSV 饱和度和明度为 0–1，OKLCH 明度为 0–1�
 
 `in <space>` 支持 `srgb`、`srgb-linear`、`display-p3`、`display-p3-linear`、`a98-rgb`、`prophoto-rgb`、`rec2020`、`xyz`／`xyz-d65`、`xyz-d50`、`lab`、`lch`、`oklab`、`oklch`、`hsl`、`hwb`。极坐标空间支持 `shorter`、`longer`、`increasing`、`decreasing hue` 四条色相路径。缺失分量和透明度预乘遵循 [CSS Color 4](https://www.w3.org/TR/css-color-4/#interpolation)。
 
-源通道保持浮点精度，插值完成后再映射到输出 sRGB。传统 RGB／命名色／HSL／HWB 默认使用 sRGB 插值，现代颜色默认使用 OKLab。Rust 统一完成颜色计算，对复杂插值按误差细分色标，并保留硬边的重复位置。原生 Skia 和 CanvasKit 消费相同结果。本接口不包含自定义颜色配置文件或渐变之间的形变动画。
+源通道保持浮点精度，插值完成后再映射到输出 sRGB。传统 RGB／命名色／HSL／HWB 默认使用 sRGB 插值，现代颜色默认使用 OKLab。Rust 统一完成颜色计算，对复杂插值按误差细分色标，并保留硬边的重复位置。原生与浏览器 WASM 侧的 `vello_cpu` 消费相同结果。本接口不包含自定义颜色配置文件或渐变之间的形变动画。
 
 ### 多层背景
 
@@ -129,7 +129,7 @@ page.add(text("Gradient",font_family="DejaVu Sans",font_size=32pt,font_weight=70
 
 ### 预览与导出
 
-原生预览、VS Code、网站与离线 HTML 使用 Skia 渐变着色器。显示列表版本 2 引入圆锥填充；当前版本 3 增加对象效果，读取端仍接受版本 1、2，跨版本增量更新会替换完整基线。
+原生预览、VS Code、网站与离线 HTML 共用同一套纯 Rust `vello_cpu` 渐变光栅化。显示列表版本 2 引入圆锥填充；当前版本 3 增加对象效果，读取端仍接受版本 1、2，跨版本增量更新会替换完整基线。
 
 SVG／PDF／PPTX 保留可表达的矢量，必要时按所选导出 DPI 仅将填充区域转为局部位图，其他文字、描边继续使用已有输出路径。正常兜底静默完成；栅格区域沿用分块内存预算，尺寸无法满足或输出失败仍报错。技术记录放在导出任务和 PPTX 对象名称中，不逐对象弹出警告。
 

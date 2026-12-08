@@ -26,9 +26,9 @@ try{
  await page.goto(url);await page.evaluate(()=>{document.title='LayMesh object effect verification';document.body.innerHTML='<h1>Object effects</h1><button id="zoom">Zoom ×2</button><canvas id="surface"></canvas>';});
  await page.evaluate(async ({base,assets,gpu})=>{
   const runtime=new URL('site/live/',base),wasm=await import(new URL('wasm/laymesh_wasm.js',runtime));await wasm.default();
-  const mod=await import(new URL('skia-renderer.mjs',runtime)),ck=await mod.initializeSkia();mod.setVelloRuntime(wasm);
+  const mod=await import(new URL('vello-renderer.mjs',runtime)),ck=await mod.initializeVello();mod.setVelloRuntime(wasm);
   for(const asset of assets){if(/\.(ttf|otf)$/.test(asset.path))wasm.register_preview_font(asset.path,new Uint8Array(asset.bytes));else wasm.register_preview_asset(asset.path,new Uint8Array(asset.bytes));}
-  mod.setSurfaceRasterizer(wasm.raster_surface3d,wasm.surface_texture_region,wasm.refine_surface3d,wasm.surface_material_texture);window.test={wasm,ck,renderer:new mod.SkiaRenderer(ck,document.querySelector('canvas'),{software:!gpu}),generation:0};
+  mod.setSurfaceRasterizer(wasm.raster_surface3d,wasm.surface_texture_region,wasm.refine_surface3d,wasm.surface_material_texture);window.test={wasm,ck,renderer:new mod.VelloRenderer(ck,document.querySelector('canvas'),{software:!gpu}),generation:0};
  },{base:url,assets,gpu:process.env.LAYMESH_BROWSER_GPU==='1'});
  for(const [name,body] of Object.entries(cases)){
   const source=`p=canvas(size=(60mm,45mm),background="${name.startsWith('curved_color')?'#00000000':'#f6f8fc'}")\n`+body,src=path.join(out,name+'.lay'),png=path.join(out,name+'-native.png');fs.writeFileSync(src,source);cp.execFileSync(binary,['render',src,'-o',png,'--dpi','152.4'],{cwd:root,stdio:'pipe'});
@@ -61,7 +61,7 @@ try{
   },{svg:fs.readFileSync(svg,'utf8'),wasmSvg:actual.svg,native:fs.readFileSync(png).toString('base64')});delete actual.svg;
   assert(vector.nativeSVG<2,`${name}: SVG mismatch ${vector.nativeSVG}`);if(vector.wasmSVG!==null)assert(vector.wasmSVG<2,`WASM SVG mismatch ${vector.wasmSVG}`);
   results.cases.push({name,...actual,zoom,vector});assert(actual.meanDelta<2,`${name}: native/browser mean delta ${actual.meanDelta}`);assert(actual.largeFraction<.04,`${name}: native/browser mismatch area ${actual.largeFraction}`);
-  if(process.env.HARDWARE_GPU==='1')assert(actual.backend==='Skia WebGL2'&&actual.device&&!/SwiftShader|llvmpipe|softpipe/i.test(actual.device),'Requested hardware GPU was unavailable');
+  if(process.env.HARDWARE_GPU==='1')assert(actual.backend.includes('WebGL2')&&actual.device&&!/SwiftShader|llvmpipe|softpipe/i.test(actual.device),'Requested hardware GPU was unavailable');
  }
  const update=await page.evaluate(async()=>{
   const {wasm,renderer}=test,source='p=canvas(size=(60mm,45mm))\np.add(rect(size=(15mm,15mm),fill="#56aabb",three_d=three_d(rotation=(20deg,ANGLE,0deg))),offset=(8mm,10mm))\np.add(rect(size=(15mm,15mm),fill="#bb9956",three_d=three_d(rotation=(20deg,-30deg,0deg))),offset=(35mm,10mm))';

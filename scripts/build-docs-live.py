@@ -4,7 +4,7 @@ import argparse,hashlib,json,re,shutil,subprocess
 from pathlib import Path
 from site_support import ROOT,examples,dependencies,engine_files,fingerprint
 import page_fonts
-import skia_assets
+import wasm_assets
 IMPORT=re.compile(r'''((?:\bfrom\s*|\bimport\s*)['"])([^'"]+)(['"])''')
 def runtime_sources():
  return engine_files()+[p.relative_to(ROOT).as_posix() for p in sorted((ROOT/'crates/laymesh-wasm').rglob('*')) if p.is_file() and p.suffix in ('.rs','.toml','.json')]
@@ -28,12 +28,13 @@ def build(output,skip_wasm=False):
  output.mkdir(parents=True,exist_ok=True)
  for name in ['presentation-screens','presenter-audience']:
   for suffix in ['.js','.mjs']:(output/(name+suffix)).unlink(missing_ok=True)
+ (output/'skia-renderer.mjs').unlink(missing_ok=True)
  if (output/'skia').exists():shutil.rmtree(output/'skia')
  shutil.copy2(ROOT/'site/live/presentation.css',output/'presentation.css')
  if output==ROOT/'site/dist/site/live':
-  shutil.copy2(ROOT/'tests/skia/benchmark.html',ROOT/'site/dist/skia-benchmark.html')
-  shutil.copy2(ROOT/'tests/skia/presentation.html',ROOT/'site/dist/presentation-test.html')
-  shutil.copy2(ROOT/'tests/skia/stress-scenes.mjs',ROOT/'site/dist/stress-scenes.mjs')
+  shutil.copy2(ROOT/'tests/render/benchmark.html',ROOT/'site/dist/render-benchmark.html')
+  shutil.copy2(ROOT/'tests/render/presentation.html',ROOT/'site/dist/presentation-test.html')
+  shutil.copy2(ROOT/'tests/render/stress-scenes.mjs',ROOT/'site/dist/stress-scenes.mjs')
  manifest={'engine':'rust-ratex','resources':{},'fonts':[],'examples':{}}
  (output/'resources').mkdir(exist_ok=True)
  if (output/'fonts').exists():shutil.rmtree(output/'fonts')
@@ -63,7 +64,7 @@ def build(output,skip_wasm=False):
   subprocess.run(['cargo','build','--release','--locked','--target','wasm32-unknown-unknown','-p','laymesh-wasm','--no-default-features'],cwd=ROOT,check=True)
   subprocess.run(['wasm-bindgen','--target','web','--out-dir',str(output/'wasm'),str(ROOT/'target/wasm32-unknown-unknown/release/laymesh_wasm.wasm')],check=True)
   (output/'wasm/laymesh-build.json').write_text(json.dumps({'engine_fingerprint':fingerprint(runtime_sources()),'wasm_sha256':hashlib.sha256((output/'wasm/laymesh_wasm_bg.wasm').read_bytes()).hexdigest()}))
- skia_assets.stage_rust(output/'wasm')
+ wasm_assets.stage_rust(output/'wasm')
  validate_runtime(output)
  (output/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False))
  print(f'Built Rust/WASM preview: {len(manifest["examples"])} examples; {len(vendor)} browser modules; {len(manifest["fonts"])} Page-only body fonts')

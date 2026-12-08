@@ -4,7 +4,7 @@
 <p>“采集五轮切页”固定使用 3840×2160 绘制缓冲区。全程没有预播或排除轮次；驻留状态和恢复耗时分别记录。结果观察 Worker 完成绘制后的刷新回调，不代表显示器扫描输出。</p>
 <div id="state" role="status">正在准备首页…</div><div id="controls"></div><button id="measure" disabled>采集五轮切页</button><button id="save" disabled>下载结果</button><pre id="result"></pre>
 <script type="module">
-const base=new URL(location.pathname.endsWith('/tests/skia/presentation.html')?'../../site/live/':'./site/live/',location);
+const base=new URL(location.pathname.endsWith('/tests/render/presentation.html')?'../../site/live/':'./site/live/',location);
 const {Presentation}=await import(new URL('presentation.mjs',base));
 const {webPresentationProvider}=await import(new URL('presentation-web.mjs',base));
 const {stressCases,stressFiles}=await import(new URL('stress-scenes.mjs',location));

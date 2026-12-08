@@ -161,7 +161,7 @@ Total time is 7.6s, including holds. `float-wave` occupies 2.4s and `inspect-pos
 
 ### Organize a complex animation with loops
 
-This project uses the content counts of `09-motion-3d` from the existing [stress-scene recipe](../../tests/skia/stress-scenes.mjs), rewritten as a maintainable Lay program. Component functions define structure; loops create objects; lists retain instances; anchors connect neighbours. Samples live separately in `dashboard-data.json`. These deterministic synthetic signals are illustrative data, not experimental results.
+This project uses the content counts of `09-motion-3d` from the existing [stress-scene recipe](../../tests/render/stress-scenes.mjs), rewritten as a maintainable Lay program. Component functions define structure; loops create objects; lists retain instances; anchors connect neighbours. Samples live separately in `dashboard-data.json`. These deterministic synthetic signals are illustrative data, not experimental results.
 
 <!-- example:examples/animation/complex-dashboard.lay collapse -->
 

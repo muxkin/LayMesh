@@ -1,6 +1,6 @@
 import {consoleModuleURL} from './presenter-console.mjs';
 import {PagePreviewRenderer} from './page-previews.mjs';
-import {initializeSkia} from './skia-renderer.mjs';
+import {initializeVello} from './vello-renderer.mjs';
 import {createPresentationRuntime} from './presentation-worker.mjs';
 import {PresenterMirror} from './presenter-mirror.mjs';
 import {loadRendererRuntime} from './renderer-resources.mjs';
@@ -33,11 +33,11 @@ export class PresenterView {
   if(this.opened){this.connect();return;}if(this.view.opened||this.view.closing)return;
   this.opened=true;this.started=false;this.launching=false;this.beginPromise=null;this.lastPresented=null;this.notices=new Map();this.sequence=0;this.lastStateKey=null;this.previewQueue=[];this.session=token();this.lastSent=0;this.elapsed=0;this.timerPaused=false;this.timerAt=null;this.noticeText='';
   const v=this.view;this.saved={adapter:v.runtimeAdapter,audience:v.audience,onState:v.onState};v.audience=true;v.onState=view=>{this.saved?.onState(view);this.sendState();};window.laymeshPresentation=v;
-  const adapter=async(view,generation)=>{this.runtimeData??=this.runtime();const data=await this.runtimeData;this.skia??=initializeSkia(data.skiaBytes||data.skiaURL);const ck=await this.skia;if(!this.opened||generation!==view.generation)return;
-   this.staticRenderer??=new PagePreviewRenderer({runtime:()=>this.runtimeData,skiaInstance:ck,page:async i=>{await view.deck.wait?.(i);return view.deck.store.page(view.deck.pages[i].id);}});
+  const adapter=async(view,generation)=>{this.runtimeData??=this.runtime();const data=await this.runtimeData;this.vello??=initializeVello();const ck=await this.vello;if(!this.opened||generation!==view.generation)return;
+   this.staticRenderer??=new PagePreviewRenderer({runtime:()=>this.runtimeData,velloInstance:ck,page:async i=>{await view.deck.wait?.(i);return view.deck.store.page(view.deck.pages[i].id);}});
    // Preserve just the audience output buffer, so a paused/hidden console can
    // request the existing image without another scene render or GPU readPixels.
-   const runtime=await createPresentationRuntime({...data,skiaInstance:ck,canvas:view.canvas,preserveDrawingBuffer:true,onPresent:meta=>{if(!this.opened||generation!==view.generation)return;this.lastPresented=meta;this.mirror?.present(meta);}},event=>{
+   const runtime=await createPresentationRuntime({...data,velloInstance:ck,canvas:view.canvas,preserveDrawingBuffer:true,onPresent:meta=>{if(!this.opened||generation!==view.generation)return;this.lastPresented=meta;this.mirror?.present(meta);}},event=>{
     if(!this.opened||generation!==view.generation)return;
     if(event.type==='navigation-visible'){view.navigationVisible(event);return;}
     if(event.type!=='context')return;

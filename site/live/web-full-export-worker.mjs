@@ -16,9 +16,9 @@ import init, {
   VectorJob,
   PdfJob,
 } from "./exporter-full/laymesh_wasm.js";
-import { initializeSkia, SkiaRenderer, setSurfaceRasterizer, setVelloRuntime } from "./skia-renderer.mjs";
+import { initializeVello, VelloRenderer, setSurfaceRasterizer, setVelloRuntime } from "./vello-renderer.mjs";
 import { exportHaloMM, exportTilePixels } from "./web-export-raster.mjs";
-let exportSkia;
+let exportVello;
 let pendingPage,sequence=0;
 const getPage=index=>new Promise(resolve=>{
   const seq=++sequence;pendingPage={seq,resolve};self.postMessage({requestPage:index,seq});
@@ -47,9 +47,9 @@ self.onmessage = async ({ data }) => {
     ) => {
       if (width * height > 100000000)
         throw Error("导出超过 100,000,000 像素；请在导出设置中减小 DPI");
-      exportSkia ||= await initializeSkia();
+      exportVello ||= await initializeVello();
       // A dedicated software surface avoids screen-size/GPU texture limits.
-      renderer ||= new SkiaRenderer(exportSkia, new OffscreenCanvas(1, 1), {
+      renderer ||= new VelloRenderer(exportVello, new OffscreenCanvas(1, 1), {
         software: true,
         rasterOnly: true,
       });
@@ -59,7 +59,7 @@ self.onmessage = async ({ data }) => {
         const density=Math.max(width/(view[2]-view[0]),height/(view[3]-view[1]));
         halo=Math.ceil(exportHaloMM(list.nodes[0])*density)+2;
         if((width+2*halo)*(height+2*halo)>exportTilePixels)throw Error("模糊范围超过 64 MiB 分块缓冲预算");
-        // Skia expands filter input beyond the output clip; do not blur an extra output halo.
+        // Vello expands filter input beyond the output clip; do not blur an extra output halo.
       }
       renderer.render(
         view,

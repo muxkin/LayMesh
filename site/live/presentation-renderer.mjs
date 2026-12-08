@@ -1,4 +1,4 @@
-import {SkiaRenderer} from './skia-renderer.mjs';
+import {VelloRenderer} from './vello-renderer.mjs';
 import {layerPlan} from './presentation-resources.mjs';
 const pageFields=['velloSurface','nativeComposition','list','images','imageBytes','commandCache','prepared','geometryCache','contentCache','entries','owned','animatedNames','pictureBytes','generation','sceneRuns','staticTextures','staticTextureBytes','layerTextures','layerTextureBytes','pageBounds','opaqueRect','revealContents'];
 const viewport=(list,w,h)=>{const scale=Math.min(w/list.width,h/list.height),dx=(w/scale-list.width)/2,dy=(h/scale-list.height)/2;return [-dx,-dy,list.width+dx,list.height+dy];};
@@ -15,13 +15,13 @@ function retainedBytes(value){
 export class PresentationRenderer {
  constructor(ck,canvas,{preserveDrawingBuffer=false,software=false,preferNativeSoftware=true,onPresent=()=>{},onContextChange=()=>{}}={}){
   this.pages=new Map();this.current=null;
-  this.skia=new SkiaRenderer(ck,canvas,{premultipliedRaster:true,clipToPage:true,preserveDrawingBuffer,software,preferNativeSoftware,onPresent,onContextChange:ready=>{
-   if(!ready){this.save();for(const page of this.pages.values()){this.use(page.id);this.skia.clearStaticTextures();this.skia.clearLayerTextures();this.clearFrames(page);page.ready=false;page.plan=null;this.save();}}
+  this.vello=new VelloRenderer(ck,canvas,{premultipliedRaster:true,clipToPage:true,preserveDrawingBuffer,software,preferNativeSoftware,onPresent,onContextChange:ready=>{
+   if(!ready){this.save();for(const page of this.pages.values()){this.use(page.id);this.vello.clearStaticTextures();this.vello.clearLayerTextures();this.clearFrames(page);page.ready=false;page.plan=null;this.save();}}
    onContextChange(ready);
   }});
  }
- save(){const p=this.pages.get(this.current);if(p)for(const key of pageFields)p.state[key]=this.skia[key];}
- use(id){this.save();const p=this.pages.get(id);if(!p)throw Error('Page is not resident');Object.assign(this.skia,p.state);this.skia.staticTextureBytes=[...this.skia.staticTextures.values()].reduce((n,e)=>n+e.bytes,0);this.current=id;return p;}
+ save(){const p=this.pages.get(this.current);if(p)for(const key of pageFields)p.state[key]=this.vello[key];}
+ use(id){this.save();const p=this.pages.get(id);if(!p)throw Error('Page is not resident');Object.assign(this.vello,p.state);this.vello.staticTextureBytes=[...this.vello.staticTextures.values()].reduce((n,e)=>n+e.bytes,0);this.current=id;return p;}
  cost(p){const s=p.state;return p.baseBytes+(s.pictureBytes||0)+[...s.staticTextures.values()].reduce((n,e)=>n+e.bytes,0)+(s.layerTextureBytes||0)+[...p.frames.values()].reduce((n,f)=>n+(f.image?f.width*f.height*4:retainedBytes(f.states)),0);}
  residentBytes(){
   const shared=new Set();let total=0;
@@ -32,24 +32,24 @@ export class PresentationRenderer {
  async install(id,list,read,baseBytes=0){
   if(this.pages.has(id)){this.use(id);return true;}
   this.save();const previous=this.current,p={id,state:blank(),baseBytes,frames:new Map()};this.pages.set(id,p);this.use(id);
-  try{await this.skia.install(list,read,id);this.save();return false;}catch(e){this.remove(id);if(this.pages.has(previous))this.use(previous);throw e;}
+  try{await this.vello.install(list,read,id);this.save();return false;}catch(e){this.remove(id);if(this.pages.has(previous))this.use(previous);throw e;}
  }
  async update(base,id,update,read){
-  const page=this.use(base);await this.skia.update(update,read,id);
+  const page=this.use(base);await this.vello.update(update,read,id);
   this.clearFrames(page);this.save();this.pages.delete(base);page.id=id;page.ready=false;page.plan=null;
   // Patch traffic is not retained allocation. The scene and resource maps replace
   // their previous values; never accumulate the sizes of historical patches.
-  page.baseBytes=retainedBytes(this.skia.list)+[...this.skia.imageBytes.values()].reduce((n,b)=>n+b.byteLength,0);
+  page.baseBytes=retainedBytes(this.vello.list)+[...this.vello.imageBytes.values()].reduce((n,b)=>n+b.byteLength,0);
   this.pages.set(id,page);this.current=id;this.save();
  }
- remove(id){const p=this.pages.get(id);if(!p)return;const previous=this.current;this.use(id);this.clearFrames(p);this.skia.clearStaticTextures();this.skia.clearLayerTextures();this.skia.clearCommands();for(const image of this.skia.images.values())this.skia.releaseImage(image);this.pages.delete(id);Object.assign(this.skia,blank());this.current=null;if(previous!==id&&this.pages.has(previous))this.use(previous);}
- retain(ids){for(const id of this.pages.keys())if(!ids.has(id))this.remove(id);this.skia.transitions.retain(new Set([...this.pages.values()].map(p=>p.state.list?.pageTransition?.name).filter(Boolean)));}
+ remove(id){const p=this.pages.get(id);if(!p)return;const previous=this.current;this.use(id);this.clearFrames(p);this.vello.clearStaticTextures();this.vello.clearLayerTextures();this.vello.clearCommands();for(const image of this.vello.images.values())this.vello.releaseImage(image);this.pages.delete(id);Object.assign(this.vello,blank());this.current=null;if(previous!==id&&this.pages.has(previous))this.use(previous);}
+ retain(ids){for(const id of this.pages.keys())if(!ids.has(id))this.remove(id);this.vello.transitions.retain(new Set([...this.pages.values()].map(p=>p.state.list?.pageTransition?.name).filter(Boolean)));}
  // Compatibility with callers that previously invoked count-based eviction.
  evict(){return [];}
  frameKey(width,height,time,reduced){return `${width}/${height}/${time??'static'}/${!!reduced}`;}
  hasFrame(id,width,height,time,reduced){return !!this.pages.get(id)?.frames.has(this.frameKey(width,height,time,reduced));}
  async prepareEntry(id,width,height,time,reduced,sample,cancelled=()=>false,cpu=false,pause=()=>0,offscreen=false){
-  const started=performance.now(),page=this.use(id),key=this.frameKey(width,height,time,reduced),s=this.skia;
+  const started=performance.now(),page=this.use(id),key=this.frameKey(width,height,time,reduced),s=this.vello;
   if(page.frames.has(key))return {complete:true,frameCacheHit:true,prepareMs:0};
   if(cancelled())return {cancelled:true};
   const duration=sample.duration||0;
@@ -77,12 +77,12 @@ export class PresentationRenderer {
   }finally{this.save();}
  }
  async prepareTransition(id,width,height,reduced,cpu=false,offscreen=false){
-  const page=this.use(id),s=this.skia;if(reduced||!s.list.pageTransition)return {};
+  const page=this.use(id),s=this.vello;if(reduced||!s.list.pageTransition)return {};
   const start=performance.now();s.transitions.warm(s.list.pageTransition);
   return {transitionPrepareMs:performance.now()-start};
  }
  async prepare(id,width,height,sample,priority=false,view=null,cancelled=()=>false,cpu=false,pause=()=>0,offscreen=false){
-  const started=performance.now(),page=this.use(id),s=this.skia;
+  const started=performance.now(),page=this.use(id),s=this.vello;
   if(cancelled())return {cancelled:true};
   if(page.ready&&page.readySize?.[0]===width&&page.readySize?.[1]===height)return {complete:true,prepareMs:0};
   s.cacheViewportPixels=width*height;s.ensureSurface(offscreen?1:width,offscreen?1:height);
@@ -105,8 +105,8 @@ export class PresentationRenderer {
  }
  show(id,width,height,time,reduced,present=true){
   const page=this.use(id),frame=page.frames.get(this.frameKey(width,height,time,reduced));if(!frame)return null;
-  const result=this.skia.render(viewport(this.skia.list,width,height),width,height,frame.states,id,false,true,true,false,null,present);this.save();return {...result,frameCacheHit:true};
+  const result=this.vello.render(viewport(this.vello.list,width,height),width,height,frame.states,id,false,true,true,false,null,present);this.save();return {...result,frameCacheHit:true};
  }
- render(id,width,height,states,running,view=null,cached=true,present=true){this.use(id);const s=this.skia,result=s.render(view||viewport(s.list,width,height),width,height,states,id,running,cached,cached,false,null,present);this.save();return result;}
- dispose(){for(const id of [...this.pages.keys()])this.remove(id);this.skia.dispose();}
+ render(id,width,height,states,running,view=null,cached=true,present=true){this.use(id);const s=this.vello,result=s.render(view||viewport(s.list,width,height),width,height,states,id,running,cached,cached,false,null,present);this.save();return result;}
+ dispose(){for(const id of [...this.pages.keys()])this.remove(id);this.vello.dispose();}
 }

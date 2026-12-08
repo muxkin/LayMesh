@@ -1,5 +1,5 @@
 //! CPU conic-fill fallback for the synchronous, preview-only WASM SVG API.
-//! Interactive previews and async exports use Skia; this consumes the same
+//! Interactive previews and async exports use Vello; this consumes the same
 //! resolved sRGB stops and never parses CSS or repeats color-space conversion.
 use crate::{
     display_list::{DrawKind, DrawNode, Paint},

@@ -1,5 +1,5 @@
-// Export-only surfaces at unchanged physical DPI. Skia's saveLayer image filter
-// requests the halo outside the output clip itself. Reserve that input area in
+// Export-only surfaces at unchanged physical DPI. Vello's effect rasterizer
+// expands the filter halo outside the output clip itself. Reserve that input area in
 // the budget; rendering an extra output halo would run the same blur twice.
 // One pixel of overlap is retained for opaque mask assembly in the PDF, which
 // avoids image-edge antialias seams without doubling the shadow alpha.
@@ -49,7 +49,7 @@ export async function rasterExportTiles({ renderer, list, resources, node, densi
     const started=performance.now();
     renderer.render(view, rw, rh, {}, 0, false, false, false, false, effectsOnly);
     const rendered=performance.now();
-    // The filter halo stays in Skia. Only a one-pixel assembly overlap is read.
+    // The filter halo stays in Vello. Only a one-pixel assembly overlap is read.
     const snapshot = renderer.surface.makeImageSnapshot();
     let pixels;
     const ck=renderer.ck;

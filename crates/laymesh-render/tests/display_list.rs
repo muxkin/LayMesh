@@ -60,7 +60,7 @@ p.add(ellipse(size=(200mm,12mm),fill=linear_gradient(stops=[(0,"#ff000080"),(1,"
             }
         }
     }
-    // Skia's analytic edge coverage changes slightly when a very shallow
+    // Analytic edge coverage changes slightly when a very shallow
     // ellipse is clipped. Bound that coverage error as well as the area affected;
     // a missing filter margin or a tile seam fails the mean-error constraint.
     assert!(

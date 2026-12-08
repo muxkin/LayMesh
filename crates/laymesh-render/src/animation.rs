@@ -1,4 +1,4 @@
-//! Shared presentation geometry, native Skia rendering and retained sampling.
+//! Shared presentation geometry, native Vello rendering and retained sampling.
 use crate::{display_list::*, error};
 #[cfg(feature = "native")]
 use crate::{

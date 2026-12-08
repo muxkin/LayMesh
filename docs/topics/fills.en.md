@@ -87,7 +87,7 @@ Lengths use `layout_dpi`, current/root font size and canvas dimensions. Export D
 
 The `in <space>` clause supports `srgb`, `srgb-linear`, `display-p3`, `display-p3-linear`, `a98-rgb`, `prophoto-rgb`, `rec2020`, `xyz`/`xyz-d65`, `xyz-d50`, `lab`, `lch`, `oklab`, `oklch`, `hsl` and `hwb`. Polar spaces accept `shorter`, `longer`, `increasing` and `decreasing hue`. Missing components and premultiplied alpha follow [CSS Color 4](https://www.w3.org/TR/css-color-4/#interpolation).
 
-Source channels stay floating point through interpolation. Gamut mapping occurs afterwards, into the sRGB output surface. Legacy RGB/named/HSL/HWB colors default to sRGB interpolation; modern colors default to OKLab. Rust resolves colors and adaptively samples complex interpolation, preserving duplicate stops at hard edges. Native Skia and CanvasKit consume that same result. Custom color profiles and morphing between gradient paints are outside this interface.
+Source channels stay floating point through interpolation. Gamut mapping occurs afterwards, into the sRGB output surface. Legacy RGB/named/HSL/HWB colors default to sRGB interpolation; modern colors default to OKLab. Rust resolves colors and adaptively samples complex interpolation, preserving duplicate stops at hard edges. Native and browser WASM `vello_cpu` consume that same result. Custom color profiles and morphing between gradient paints are outside this interface.
 
 ### Layered backgrounds
 
@@ -129,7 +129,7 @@ Source · [gradient-composition.lay](../../examples/manual/gradient-composition.
 
 ### Preview and export
 
-Native previews, VS Code, the website and offline HTML use Skia gradient shaders. Display-list version 2 introduced conic paints. The current version is 3 (object effects); readers still accept versions 1 and 2, and changing versions replaces the incremental baseline.
+Native previews, VS Code, the website and offline HTML share the same pure-Rust `vello_cpu` gradient rasterization. Display-list version 2 introduced conic paints. The current version is 3 (object effects); readers still accept versions 1 and 2, and changing versions replaces the incremental baseline.
 
 SVG/PDF/PPTX preserve representable vectors. Unsupported fills are rasterized locally at the selected export DPI; ordinary text and outlines retain their existing output paths. Normal fallback is silent. Raster regions are tiled under the existing memory budget; impossible dimensions and failed output remain errors. Technical raster details are kept in export jobs and PPTX object names rather than per-object warnings.
 

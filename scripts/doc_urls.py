@@ -36,8 +36,11 @@ def write_redirects(pages):
             raise ValueError(f"Redirect would shadow a real page: {output}")
 
         def destination(target):
-            page = pages[target["to"], lang]
-            link = posixpath.relpath(page["output"], posixpath.dirname(output))
+            if "href" in target:
+                dest = target["href"]
+            else:
+                dest = pages[target["to"], lang]["output"]
+            link = posixpath.relpath(dest, posixpath.dirname(output))
             return link + ("#" + target["fragment"] if target.get("fragment") else "")
 
         default = destination(rule)

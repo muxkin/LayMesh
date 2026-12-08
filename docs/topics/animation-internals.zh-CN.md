@@ -15,9 +15,9 @@
 | 媒体 | 固定库使用的 screen/all/print 与 prefers-reduced-motion 条件；预览遵循系统减少动态效果偏好，视频默认 screen/no-preference |
 | 属性 | opacity 替换目标自身透明度，父级透明度另行相乘；标准变换函数、transform-origin、visibility、backface-visibility |
 | 单位 | 静态与动画 CSS 共用 canvas.layout_dpi：layout_dpi 个 px=1in，默认 96；导出 DPI 不改变物理长度。百分比平移和原点基于未变换的布局框 |
-| 三维 | headShake、flip、flipInX、flipInY、flipOutX、flipOutY；Skia 局部图层与 GPU 投影、透视裁剪、背面隐藏；不实现网页三维场景排版 |
+| 三维 | headShake、flip、flipInX、flipInY、flipOutX、flipOutY；Vello 局部图层与 WebGL2 硬件透视投影、透视裁剪、背面隐藏；不实现网页三维场景排版 |
 
-Rust 与 WASM 共用时间模型、插值和属性采样，只有内容变化时重新排版。CanvasKit 保留矢量绘制记录与图片；原生导出使用 Skia CPU、SkPDF。显示缓冲区始终按视口和设备像素比绘制，播放不降低画质。“详情”显示画布尺寸、后端、采样时间、CPU 绘制提交耗时、可用时的 GPU 查询耗时、提交 fps 与呈现估计。浏览器刷新回调不能证明显示器实际扫描输出；SwiftShader、llvmpipe 等软件 GPU 驱动不计入 4K60 硬件验收。
+Rust 与 WASM 共用时间模型、插值和属性采样，只有内容变化时重新排版。纯 Rust `vello_cpu` 在原生与浏览器 WASM 两侧统一保留矢量绘制记录、多级图层缓存与图片（浏览器有硬件 GPU 时由轻量化 WebGL2 透视合成器执行合成）；原生 PDF 导出使用 `krilla`。显示缓冲区始终按视口和设备像素比绘制，播放不降低画质。“详情”显示画布尺寸、后端、采样时间、CPU 绘制提交耗时、可用时的 GPU 查询耗时、提交 fps 与呈现估计。浏览器刷新回调不能证明显示器实际扫描输出；SwiftShader、llvmpipe 等软件 GPU 驱动不计入 4K60 硬件验收。
 
 <!-- example:examples/animation/presenter/draw.lay -->
 

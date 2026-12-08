@@ -1773,5 +1773,26 @@
   "source/docs/benchmarks/web-export-0.6.3/vector-exports.json.html": {
     "to": "architecture",
     "fragment": "benchmark-archive"
+  },
+  "skia-benchmark.html": {
+    "href": "render-benchmark.html"
+  },
+  "tests/skia/benchmark.html": {
+    "href": "tests/render/benchmark.html"
+  },
+  "tests/skia/presentation.html": {
+    "href": "tests/render/presentation.html"
+  },
+  "source/tests/skia/stress-scenes.mjs.html": {
+    "href": "source/tests/render/stress-scenes.mjs.html"
+  },
+  "en/source/tests/skia/stress-scenes.mjs.html": {
+    "href": "en/source/tests/render/stress-scenes.mjs.html"
+  },
+  "source/tests/skia/user-hardware-summary.json.html": {
+    "href": "source/tests/render/user-hardware-summary.json.html"
+  },
+  "en/source/tests/skia/user-hardware-summary.json.html": {
+    "href": "en/source/tests/render/user-hardware-summary.json.html"
   }
 }

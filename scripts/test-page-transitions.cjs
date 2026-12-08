@@ -25,9 +25,9 @@ const root=path.resolve(__dirname,'..'),out=path.resolve(process.argv[2]||'/tmp/
       m=await select(2);assert.equal(m.transitionName,'luma','Backward uses the departing boundary');assert.ok(!m.transitionError,m.transitionError);
       await page.evaluate(()=>{for(const n of [1,3,0,2]){const e=document.querySelector('#page');e.value=n;e.dispatchEvent(new Event('change'));}});
       await page.waitForFunction(()=>document.querySelector('#app').dataset.painted==='true'&&document.querySelector('#page').value==='2');
-      const warm=(await select(3)).skiaMemoryBytes;
+      const warm=(await select(3)).rendererMemoryBytes;
       for(let n=0;n<12;n++)await select(n%2?3:2);
-      m=await select(2);assert.ok(m.skiaMemoryBytes<=warm+32*1048576,'Repeated navigation keeps memory bounded');
+      m=await select(2);assert.ok(m.rendererMemoryBytes<=warm+32*1048576,'Repeated navigation keeps memory bounded');
       // WebKit can update a new query before the player's existing query lists.
       // Observe the actual lists returned to the runtime, without replacing
       // their state or dispatching synthetic changes, before testing navigation.
@@ -49,7 +49,7 @@ const root=path.resolve(__dirname,'..'),out=path.resolve(process.argv[2]||'/tmp/
       await page.evaluate(async()=>{const p=__LAYMESH_WEB.presentation;p.fullscreen=true;await p.open();});await page.waitForFunction(()=>__LAYMESH_WEB.presentation.ready);
       await page.evaluate(async()=>{await __LAYMESH_WEB.presentation.go(2);});const fullscreen=await page.evaluate(()=>!!document.fullscreenElement);await page.evaluate(()=>__LAYMESH_WEB.presentation.close());
       assert.equal(await page.evaluate(()=>__LAYMESH_WEB.metrics.compiles),0);assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
-      results.push({engine,backend:m.backend,transitionFrames:presentation.transitionFrames,transitionMs:presentation.transitionMs,transitionRasterSize:presentation.transitionRasterSize,fullscreen,skiaMemoryBytes:m.skiaMemoryBytes,checks:['first display','forward','reverse texture','jump','rapid navigation','bounded memory','reduced motion','window presentation','resize cancellation','exit cancellation','fullscreen','offline/no requests','zero playback compiles']});fs.writeFileSync(out+'/navigation.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results.at(-1)));
+      results.push({engine,backend:m.backend,transitionFrames:presentation.transitionFrames,transitionMs:presentation.transitionMs,transitionRasterSize:presentation.transitionRasterSize,fullscreen,rendererMemoryBytes:m.rendererMemoryBytes,checks:['first display','forward','reverse texture','jump','rapid navigation','bounded memory','reduced motion','window presentation','resize cancellation','exit cancellation','fullscreen','offline/no requests','zero playback compiles']});fs.writeFileSync(out+'/navigation.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results.at(-1)));
     }finally{await browser.close();}
   }
   fs.writeFileSync(out+'/navigation.json',JSON.stringify(results,null,2));

@@ -42,7 +42,7 @@ if a.phase=='validation':
  run('core',['cargo','test','--offline','-p','laymesh-core','--lib','--test','compile_session'])
  run('text-capacity',['cargo','test','--release','--offline','-p','laymesh-core','--test','cache_lifetime','--','--nocapture'])
  run('render',['cargo','test','--offline','-p','laymesh-render','--test','image_policy','--test','incremental_lowering','--test','display_updates','--test','transform_planning','--test','preview_surface'])
- for f in ['presentation-navigation','presentation-frame-delivery','presentation-resources','presentation-clock','display-update','retained-presentation-store','presentation-lifetime','cache-ownership','skia-update-recovery']:run(f,['node','scripts/test-'+f+'.mjs'])
+ for f in ['presentation-navigation','presentation-frame-delivery','presentation-resources','presentation-clock','display-update','retained-presentation-store','presentation-lifetime']:run(f,['node','scripts/test-'+f+'.mjs'])
  run('browser-input-validation',['node','scripts/test-web-incremental-preview.cjs',out/'incremental-input'])
  run('native-deck',['node','scripts/test-presentation-incremental.cjs'])
  run('cold',['node','scripts/test-web-cold-edit.cjs',a.html,out/'cold'])
@@ -52,8 +52,6 @@ if a.phase=='validation':
  run('vscode-ui',[sys.executable,'scripts/test-vscode-preview.py','--extension-dir',a.extension,'--output',out/'vscode-ui','--block-worker-resource-fetch'])
  run('native-host',['node','scripts/test-presentation-host.cjs',out/'served'])
  run('clipping',['node','scripts/test-presentation-clipping.cjs',a.site_url,out/'clipping.json'])
- run('layer-cache',['node','scripts/test-skia-layer-cache.cjs',a.site_url,out/'layer-cache.json'])
- run('static-cache',['node','scripts/test-skia-static-cache.cjs',a.site_url,out/'static-cache.json','--lifecycle-only'])
 else:
  baseline=out/'instrumented-baseline.html';stage=out/'instrumented-baseline-extension'
  if not baseline.exists():run('instrument-baseline',['node','scripts/instrument-presentation-baseline.mjs',a.baseline,baseline])

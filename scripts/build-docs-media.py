@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image
 from site_support import ROOT,examples,dependencies,fingerprint,engine_files
-RECIPE={'widths':[960,1920,3840],'format':'webp','lossless':True,'version':3,'engine':'rust-skia-ratex'}
+RECIPE={'widths':[960,1920,3840],'format':'webp','lossless':True,'version':3,'engine':'rust-vello-ratex'}
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');p.add_argument('--jobs',type=int,default=1,help='Parallel independent media renders (default: 1)');p.add_argument('--binary',type=Path,default=ROOT/'target/release'/('laymesh.exe' if os.name=='nt' else 'laymesh'));a=p.parse_args();
  if a.jobs<1:p.error('--jobs must be positive')

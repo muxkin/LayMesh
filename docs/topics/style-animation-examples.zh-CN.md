@@ -161,7 +161,7 @@ inspect.animate(poster,class="poster-motion")
 
 ### 用循环组织复杂动画场景
 
-这个项目借用已有[压力场景配方](../../tests/skia/stress-scenes.mjs)中 `09-motion-3d` 的内容规模，改写成可维护的 Lay 程序：组件函数定义结构，循环创建对象，列表保存实例，锚点连接相邻对象。数值采样保存在独立 `dashboard-data.json` 中；它们是确定性合成信号，不代表实验结果。
+这个项目借用已有[压力场景配方](../../tests/render/stress-scenes.mjs)中 `09-motion-3d` 的内容规模，改写成可维护的 Lay 程序：组件函数定义结构，循环创建对象，列表保存实例，锚点连接相邻对象。数值采样保存在独立 `dashboard-data.json` 中；它们是确定性合成信号，不代表实验结果。
 
 <!-- example:examples/animation/complex-dashboard.lay collapse -->
 

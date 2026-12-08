@@ -68,7 +68,7 @@ const capture=async p=>Buffer.from((await p.evaluate(()=>{const source=__LAYMESH
       }
       let same=a.equals(b),unchangedRedraw=false;
       if(!same){
-       // Skia CPU's first draw can differ from its cached draw even without
+       // Cached and uncached draws can differ by 1 LSB on antialiased edges even without
        // an edit. Keep the immediate retained screenshot; redraw ONLY the
        // fresh oracle, with exactly the same source and drawing commands.
        await cold.evaluate(()=>document.querySelector('#page').dispatchEvent(new Event('change')));

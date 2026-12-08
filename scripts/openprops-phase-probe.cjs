@@ -5,7 +5,7 @@ module.exports=function installOpenPropsPhaseProbe(){
  globalThis.Blob=class extends NativeBlob {
   constructor(parts,options){
    parts=parts.map(part=>{
-    if(typeof part!=='string'||!part.includes('class PageTransitions')||!part.includes('class SkiaRenderer'))return part;
+    if(typeof part!=='string'||!part.includes('class PageTransitions')||!part.includes('class VelloRenderer'))return part;
     const replace=(a,b)=>{if(!part.includes(a))throw Error('Phase probe does not match runtime: '+a.slice(0,60));part=part.replace(a,b);};
     replace('const draw=(p)=>{','const phaseTimings=[];const draw=(p)=>{const phaseStarted=performance.now();');
     replace('output.flush();s.onPresent?.();','const phaseDrawn=performance.now();output.flush();const phaseFlushed=performance.now();s.onPresent?.();phaseTimings.push({p,drawMs:phaseDrawn-phaseStarted,flushMs:phaseFlushed-phaseDrawn});');

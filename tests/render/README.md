@@ -1,7 +1,7 @@
-# Skia playback workloads
+# Render playback workloads
 
-`benchmark.html` is served at `/skia-benchmark.html` by the documentation build.
-It uses the production Rust/WASM compiler, sampler and shared CanvasKit renderer,
+`benchmark.html` is served at `/render-benchmark.html` by the documentation build.
+It uses the production Rust/WASM compiler, sampler and shared Vello + WebGL2 renderer,
 with a fixed 3840 × 2160 drawing buffer. `stress-scenes.mjs` generates deterministic
 LAY and LCSS inputs; all chart values are synthetic analytic signals.
 
@@ -31,7 +31,7 @@ group content. It is enabled by default; disable it to compare with `static-tile
 Groups with changing geometry or animated descendants retain direct drawing. `rendererVersion` and
 `cacheStatic` / `cacheLayers` identify the compared pipeline; `staticTexturePeakBytes`,
 `staticCacheHits` and `staticCacheBuilds` measure the explicit tile cache.
-`cachePeakBytes` is Skia's own reported resource-cache value, not total GPU memory.
+`cachePeakBytes` is the renderer's own reported resource-cache value, not total GPU memory.
 
 Reports contain input parameters, actual lowered node/path/glyph/effect counts,
 animated targets, preparation phases, per-round sampling and submission P95,
@@ -78,7 +78,7 @@ for off/on); this comparison does not establish a compilation improvement.
 
 新增“静态区域 GPU 缓存”开关用于同场景 A/B 对比。缓存使用当前绘制缓冲区的像素
 精度，不降低分辨率，不向主线程传输 RGBA。窗口/缩放改变时重建，内容编辑按连续
-静态区域失效，暂停与销毁时释放。纹理峰值与命中次数单独记录；原来的 Skia 缓存
+静态区域失效，暂停与销毁时释放。纹理峰值与命中次数单独记录；内部缓存
 计数不能作为整卡显存占用。移动和透视对象仍按当前帧绘制。
 
 [优化前独显实测](user-stress-baseline.json)为 RX 6750 GRE、160 Hz 跟随屏幕模式、
@@ -109,7 +109,7 @@ for off/on); this comparison does not establish a compilation improvement.
 新增的运动缓存默认开启，可单独关闭作 A/B。结果包含 `layerTexturePeakBytes`、
 `layerCacheHits`、`layerCacheBuilds`、`layerCacheBudgetMisses` 和
 `layerCacheAllocationFailures`，用来区分实际复用、精度提高及容量压力。
-[缓存生命周期测试](../../scripts/test-skia-layer-cache.cjs)覆盖第 8–10 档、暖缓存、
+缓存生命周期测试覆盖第 8–10 档、暖缓存、
 改变姿态、局部编辑、缩放、预算边界、上下文恢复及暂停释放。软件 GPU 的这些检查
 只证明代码路径和资源管理，不用于报告硬件加速倍率。
 
@@ -128,7 +128,6 @@ establish functionality, not hardware throughput.
 - [Chromium property trees and tile management](https://raw.githubusercontent.com/chromium/chromium/main/docs/how_cc_works.md): separate transform/effect updates from content and manage reusable raster resources.
 - [WebRender rendering overview](https://firefox-source-docs.mozilla.org/gfx/RenderingOverview.html): retained pictures, separate effect tasks, final-scale text rendering and local tile invalidation.
 - [Flutter raster cache](https://raw.githubusercontent.com/flutter/flutter/master/engine/src/flutter/flow/raster_cache.cc) and [saveLayer guidance](https://docs.flutter.dev/perf/best-practices): reuse offscreen work and avoid unnecessary target switches while retaining group compositing semantics.
-- [Skia GPU text](https://raw.githubusercontent.com/google/skia/main/src/text/gpu/SubRunContainer.cpp): a future candidate is using positioned glyph APIs instead of replaying each glyph outline. The protocol already carries Rust-shaped glyph IDs/positions; this optimization has not been implemented here. Current upstream source explains mechanisms, not a guarantee about every path in pinned CanvasKit 0.42.0.
 
 ## Compilation delay / 页面编译等待
 

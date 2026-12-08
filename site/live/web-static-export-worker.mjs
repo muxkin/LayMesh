@@ -1,10 +1,10 @@
 import init, { encode_tiff, VelloSurface, register_render_resource, encode_png_bytes, node_local_bounds } from "./wasm/laymesh_wasm.js";
-import { initializeSkia, SkiaRenderer, setVelloRuntime } from "./skia-renderer.mjs";
+import { initializeVello, VelloRenderer, setVelloRuntime } from "./vello-renderer.mjs";
 import { vectorSVG, imageDataURL } from "./web-vector-export.mjs";
 import { imageDensity } from "./web-image-density.mjs";
 import { exportDensity, rasterExportTiles } from "./web-export-raster.mjs";
 import { preparePDFTile } from "./web-pdf-resources.mjs";
-let exportSkia;
+let exportVello;
 let pendingPDF, sequence=0;
 const sendPDF = (message, transfer=[]) => new Promise(resolve => {
   const seq=++sequence; pendingPDF={seq,resolve}; self.postMessage({...message,seq},transfer);
@@ -30,12 +30,12 @@ self.onmessage = async ({ data }) => {
     };
     await init({ module_or_path: data.wasm });
     setVelloRuntime({ VelloSurface, register_render_resource, encode_png_bytes, node_local_bounds });
-    exportSkia ||= await initializeSkia();
-    const ck = exportSkia,
+    exportVello ||= await initializeVello();
+    const ck = exportVello,
       output = [],
       warnings = [],
       metrics={renderMs:0,readbackMs:0,encodeMs:0,pdfMs:0,tiles:0,peakTileRGBABytes:0,resourceBytes:0};
-    renderer = new SkiaRenderer(ck, new OffscreenCanvas(1, 1), {
+    renderer = new VelloRenderer(ck, new OffscreenCanvas(1, 1), {
       software: true,
       rasterOnly: true,
     });
