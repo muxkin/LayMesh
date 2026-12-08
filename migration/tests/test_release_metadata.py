@@ -21,7 +21,7 @@ class ReleaseMetadataTest(unittest.TestCase):
     def test_extension_version_drift_blocks_release(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            for name in ["Cargo.toml", "python/pyproject.toml", "release/runtime.json",
+            for name in ["Cargo.toml", "python/pyproject.toml", "packaging/runtime.json",
                          "extensions/vscode/package.json"]:
                 destination = root / name
                 destination.parent.mkdir(parents=True, exist_ok=True)

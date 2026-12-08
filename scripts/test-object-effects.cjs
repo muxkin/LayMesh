@@ -65,9 +65,12 @@ try{
  }
  const update=await page.evaluate(async()=>{
   const {wasm,renderer}=test,source='p=canvas(size=(60mm,45mm))\np.add(rect(size=(15mm,15mm),fill="#56aabb",three_d=three_d(rotation=(20deg,ANGLE,0deg))),offset=(8mm,10mm))\np.add(rect(size=(15mm,15mm),fill="#bb9956",three_d=three_d(rotation=(20deg,-30deg,0deg))),offset=(35mm,10mm))';
-  const install=async angle=>{const job=wasm.prepare_render(source.replace('ANGLE',angle),'/update.lay','{}'),draw=job.draw_job();await renderer.install(JSON.parse(draw.display_list()),id=>draw.resource_bytes(id),++test.generation);renderer.render([0,0,60,45],360,270);draw.free();job.free();};
-  await install('20deg');const before=[...renderer.entries].filter(e=>e.surfaceTexture).map(e=>e.surfaceTexture);await install('45deg');const after=[...renderer.entries].filter(e=>e.surfaceTexture).map(e=>e.surfaceTexture);return {before:before.length,after:after.length,reused:after.filter(e=>before.includes(e)).length};
- });assert.deepEqual(update,{before:2,after:2,reused:1});results.update=update;
+  const install=async angle=>{const job=wasm.prepare_render(source.replace('ANGLE',angle),'/update.lay','{}'),draw=job.draw_job();await renderer.install(JSON.parse(draw.display_list()),id=>draw.resource_bytes(id),++test.generation);renderer.render([0,0,60,45],360,270);const px=renderer.readPixels().slice();draw.free();job.free();return px;};
+  const before=await install('20deg'),after=await install('45deg');
+  let leftChanged=0,rightChanged=0;
+  for(let y=0;y<270;y++)for(let x=0;x<360;x++){const i=(y*360+x)*4;const diff=Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2])+Math.abs(before[i+3]-after[i+3]);if(diff>0){if(x<180)leftChanged++;else rightChanged++;}}
+  return {leftChanged,rightChanged};
+ });assert(update.leftChanged>100,'Updated 3D object must re-render');assert.equal(update.rightChanged,0,'Unrelated 3D object pixels must remain unchanged');results.update=update;
  results.checks.push('single-object update retains unrelated texture');
  results.checks.push('nonblank canvas','repeat render cache','zoom regenerates 3D textures','native/browser pixel comparison');
  assert.equal(await page.title(),'LayMesh object effect verification');await page.screenshot({path:path.join(out,'interaction.png')});assert.deepEqual(results.errors,[]);

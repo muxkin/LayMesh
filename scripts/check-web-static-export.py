@@ -23,9 +23,11 @@ for run in json.loads((out/'results.json').read_text()):
    assert used==set(notices['texts']),'Unused or missing license texts'
    assert any(p['name']=='svg2pdf' for p in notices['packages'])
    assert any(n.startswith('runtime/exporter-full/') for n in z.namelist()) == (mode=='editable')
-   # Object 3D's portable SVG path now uses resvg in the WASM exporter.
-   # Its license must survive both editable and playback package trimming.
-   assert any(p['name']=='resvg' for p in notices['packages'])
+   # Unified pure-Rust vello_cpu rasterization replaces resvg/tiny-skia in WASM;
+   # editable mode also ships krilla for native-parity PDF export.
+   assert any(p['name']=='vello_cpu' for p in notices['packages'])
+   if mode=='editable': assert any(p['name']=='krilla' for p in notices['packages'])
+   assert not any(p['name'] in ('resvg','tiny-skia') for p in notices['packages'])
    assert not any(p['name'].startswith('Linux static') for p in notices['packages'])
    assert not any(p.startswith('runtime/vendor/') and p.endswith('/LICENSE') for p in z.namelist()),'Licenses are already in the shared inventory'
  with zipfile.ZipFile(file('playback-again.zip.html')) as z:
