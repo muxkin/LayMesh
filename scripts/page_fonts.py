@@ -25,7 +25,7 @@ def startup_characters():
 
 
 def assets():
-    assert fontTools.__version__ == FONTTOOLS_VERSION, 'Install release/docs-requirements.txt'
+    assert fontTools.__version__ == FONTTOOLS_VERSION, 'Install packaging/docs-requirements.txt'
     chars = startup_characters()
     files, records = {}, []
     def asset(data, suffix):

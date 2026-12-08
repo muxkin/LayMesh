@@ -42,7 +42,7 @@ def check_windows_runtime(data):
 
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('directory',type=Path);p.add_argument('--all-targets',action='store_true');p.add_argument('--checksums',type=Path);a=p.parse_args()
- config=json.loads((ROOT/'release/runtime.json').read_text());project=tomllib.loads((ROOT/'python/pyproject.toml').read_text())['project'];version=project['version'];wheels=sorted(a.directory.glob('*.whl'));assert wheels,'No wheels to review';targets=set();checksums=[]
+ config=json.loads((ROOT/'packaging/runtime.json').read_text());project=tomllib.loads((ROOT/'python/pyproject.toml').read_text())['project'];version=project['version'];wheels=sorted(a.directory.glob('*.whl'));assert wheels,'No wheels to review';targets=set();checksums=[]
  for wheel in wheels:
   with zipfile.ZipFile(wheel) as z:
    assert z.testzip() is None;names=z.namelist();assert len(names)==len(set(names))

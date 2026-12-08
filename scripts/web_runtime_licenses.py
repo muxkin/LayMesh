@@ -40,7 +40,7 @@ def collect(root):
         assert record['texts'], f'Missing license: {name}'
         packages.append(record)
 
-    inventory = json.loads((root/'release/licenses/manifest.json').read_text())
+    inventory = json.loads((root/'packaging/licenses/manifest.json').read_text())
     found = set()
     for record in inventory:
         key = record['name'], record['version']
@@ -49,7 +49,7 @@ def collect(root):
         found.add(key)
         modes = ['editable'] + (['playback'] if key in playback else []) + (['media'] if key in media else [])
         add(*key, record['license'], record.get('repository'), [
-            (r['file'], (root/'release/licenses'/r['file']).read_bytes(), r['sha256'])
+            (r['file'], (root/'packaging/licenses'/r['file']).read_bytes(), r['sha256'])
             for r in record['texts']
         ], modes)
     assert not {p for p in editable-found if not p[0].startswith('laymesh-')}, editable-found
@@ -67,7 +67,7 @@ def collect(root):
     for record in inventory:
         if record['name']=='Matplotlib colormap data' or record['name'].endswith(' CSS'):
             add(record['name'], record['version'], record['license'], record.get('repository'), [
-                (r['file'], (root/'release/licenses'/r['file']).read_bytes(),r['sha256']) for r in record['texts']
+                (r['file'], (root/'packaging/licenses'/r['file']).read_bytes(),r['sha256']) for r in record['texts']
             ], ['editable','playback','media'])
     for name, info in json.loads((root/'vendor/workspace-ui/manifest.json').read_text()).items():
         file=next(p for p in info['files'] if 'LICENSE' in p)

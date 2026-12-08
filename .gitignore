@@ -1,6 +1,6 @@
 node_modules/
 target/
-release/comparison/
+release/
 packages/*/dist/
 coverage/
 *.pdf
@@ -41,10 +41,6 @@ extensions/*/licenses/
 python/build/
 python/dist/
 python/laymesh/_vendor/
-release/dist/
-release/staging/
-release/history/
-release/verification/
 
 # Reproducible benchmark exports stay local; retain measurements and hashes.
 docs/benchmarks/**/*.zip.html

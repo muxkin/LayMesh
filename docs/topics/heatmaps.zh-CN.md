@@ -141,4 +141,4 @@ style = plot_style(colors=palette("tab10"))
 
 ### 兼容性与复现
 
-颜色统一为 Matplotlib 3.11.2 的原生颜色表及反向表，并量化为 8 位 RGB；旧 cividis/RdBu 等输出可能变化。数据与上游源码哈希已保存，普通原生/WASM 构建无需 Python 或 Matplotlib。重新生成或校验时，安装可选的 `release/cmap-requirements.txt`，运行 `python scripts/build-cmaps.py`，校验时追加 `--check`。发行说明包含来源及 Matplotlib 许可证。
+颜色统一为 Matplotlib 3.11.2 的原生颜色表及反向表，并量化为 8 位 RGB；旧 cividis/RdBu 等输出可能变化。数据与上游源码哈希已保存，普通原生/WASM 构建无需 Python 或 Matplotlib。重新生成或校验时，安装可选的 `packaging/cmap-requirements.txt`，运行 `python scripts/build-cmaps.py`，校验时追加 `--check`。发行说明包含来源及 Matplotlib 许可证。

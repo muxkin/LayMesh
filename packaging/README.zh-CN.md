@@ -13,7 +13,7 @@
 使用虚拟环境安装固定版本的构建工具，在仓库根目录运行：
 
 ```sh
-python -m pip install -r release/build-requirements.txt
+python -m pip install -r packaging/build-requirements.txt
 python scripts/check-release.py
 python -m pip install -e "./python" pillow
 python scripts/test-contracts.py
@@ -37,7 +37,7 @@ python -m pip check
 python -m laymesh --version
 python scripts/smoke-python-wheel.py --examples examples
 python -m unittest discover -s python/tests -v
-python -m pip install -r release/jupyter-requirements.txt
+python -m pip install -r packaging/jupyter-requirements.txt
 python scripts/test-python-jupyter.py --installed --output release/verification/jupyter
 ```
 
@@ -66,7 +66,7 @@ Linux 源码构建需要 `pkg-config`、`libfontconfig1-dev`、`libfreetype-dev`
 
 Marketplace 自动上传工作流已移除。下载 Release 中五个平台的 `.vsix`，通过 [Hyacine 发布者门户](https://marketplace.visualstudio.com/manage/publishers/Hyacine) 手动上传。也可在本地使用 `vsce publish --packagePath <已审核包.vsix>`；凭据只保存在本机，不需要 Actions Marketplace Secret。
 
-`python scripts/marketplace-release.py audit` 保留为发行包审计工具。GitHub Release 重试使用同一批审核产物，核对已上传附件的 SHA-256；拒绝覆盖同版本不同内容。更新说明位于 `release/notes/<版本>.md`。重试时只重新运行原流程中失败的发布任务（`gh run rerun <run-id> --failed`），继续下载同一批审核产物；不要为已上传版本重新构建并替换包。
+`python scripts/marketplace-release.py audit` 保留为发行包审计工具。GitHub Release 重试使用同一批审核产物，核对已上传附件的 SHA-256；拒绝覆盖同版本不同内容。更新说明位于 `packaging/notes/<版本>.md`。重试时只重新运行原流程中失败的发布任务（`gh run rerun <run-id> --failed`），继续下载同一批审核产物；不要为已上传版本重新构建并替换包。
 
 ## 其他发行物
 

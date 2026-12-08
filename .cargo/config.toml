@@ -5,4 +5,4 @@ rustflags = ["-C", "target-feature=+crt-static"]
 [target.wasm32-unknown-unknown]
 # The shared layout, image decoding and animation sampler can use WASM SIMD.
 # SIMD128 is supported by the browsers used by the website and VS Code engine.
-rustflags = ["-C", "target-feature=+simd128"]
+rustflags = ["-C", "target-feature=+simd128", "--cfg", "getrandom_backend=\"wasm_js\""]

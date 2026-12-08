@@ -32,7 +32,7 @@ canvas {
 
 可运行示例：[demo.laydoc](../../examples/animation/transitions/demo.laydoc)，包括翻页、立方体和纹理揭示。离线导出：`laymesh render examples/animation/transitions/demo.laydoc -o demo.html`。
 
-上游来源：[GL Transitions](https://github.com/gl-transitions/gl-transitions)、[SkSL 转换器](https://github.com/gl-transitions/gl-transitions/blob/e5056320c2b899c10e67076123a9f3d23e159094/scripts/targets/build-sksl.mjs)。本地版本、SHA-256 和逐效果授权见 `vendor/gl-transitions/manifest.json` 与 `release/licenses/GL-Transitions.txt`。正常构建无需 CDN。
+上游来源：[GL Transitions](https://github.com/gl-transitions/gl-transitions)、[SkSL 转换器](https://github.com/gl-transitions/gl-transitions/blob/e5056320c2b899c10e67076123a9f3d23e159094/scripts/targets/build-sksl.mjs)。本地版本、SHA-256 和逐效果授权见 `vendor/gl-transitions/manifest.json` 与 `packaging/licenses/GL-Transitions.txt`。正常构建无需 CDN。
 
 纯 CPU 回退只对中间帧降采样；起止页保持完整分辨率。该路径可能明显慢于 GPU，实测限制见验证记录。
 

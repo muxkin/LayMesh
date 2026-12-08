@@ -1013,7 +1013,7 @@ def main():
         ".github",
         "crates",
         "extensions/vscode/src",
-        "release/licenses",
+        "packaging/licenses",
     ]:
         if (ROOT / folder).is_dir():
             shutil.copytree(

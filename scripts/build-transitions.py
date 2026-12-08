@@ -80,7 +80,7 @@ def main(download=False):
         # Preserve source comments, including copyright/license notices after
         # uniform declarations (StereoViewer) and notices using line comments.
         notices.append("\n".join(re.findall(r"//[^\n]*|/\*[\s\S]*?\*/", item["glsl"])))
-    write(ROOT / "release/licenses/GL-Transitions.txt", "\n".join(notices) + "\n")
+    write(ROOT / "packaging/licenses/GL-Transitions.txt", "\n".join(notices) + "\n")
     write(assets / "styles/gl-transitions.LICENSE", "\n".join(notices) + "\n")
     table = ["| Effect / preset suffix | CSS parameter defaults | Extra texture | License |", "| --- | --- | --- | --- |"]
     for entry in metadata:

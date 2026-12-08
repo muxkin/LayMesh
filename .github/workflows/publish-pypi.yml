@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: python -m pip install -r release/build-requirements.txt
+      - run: python -m pip install -r packaging/build-requirements.txt
       - run: python scripts/check-release.py
       - name: Verify stable tag, versions and main ancestry
         if: startsWith(github.ref, 'refs/tags/')
@@ -83,7 +83,7 @@ jobs:
       - run: cargo install wasm-bindgen-cli --version 0.2.129 --locked
       - run: python scripts/build-web-export.py
       - run: cargo build --release --locked -p laymesh-cli
-      - run: python -m pip install -r release/build-requirements.txt
+      - run: python -m pip install -r packaging/build-requirements.txt
       - run: python scripts/collect-licenses.py
       - run: python scripts/build-python-wheel.py --output release/dist
       - run: python scripts/check-python-wheels.py release/dist
@@ -97,7 +97,7 @@ jobs:
       - run: python -m unittest discover -s python/tests -v
       - name: Exercise the installed wheel in a real Jupyter kernel twice
         run: |
-          python -m pip install -r release/jupyter-requirements.txt
+          python -m pip install -r packaging/jupyter-requirements.txt
           python scripts/test-python-jupyter.py --installed --output release/verification/jupyter
       - uses: actions/upload-artifact@v4
         if: always()
@@ -172,7 +172,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: python -m pip install -r release/build-requirements.txt
+      - run: python -m pip install -r packaging/build-requirements.txt
       - run: python scripts/check-release.py
       - uses: actions/download-artifact@v4
         with:
@@ -271,7 +271,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: python -m pip install -r release/build-requirements.txt
+      - run: python -m pip install -r packaging/build-requirements.txt
       - uses: actions/download-artifact@v4
         with:
           name: reviewed-github-release

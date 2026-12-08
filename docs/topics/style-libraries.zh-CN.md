@@ -12,7 +12,7 @@
 | Open Props | 1.7.23 | [项目](https://github.com/argyleink/open-props) · [文档](https://open-props.style/) | `@laymesh/open-props.css` | 配色、渐变、圆角、阴影、字体、缓动及动画变量 |
 | Animate.css | 4.1.1 | [项目](https://github.com/animate-css/animate.css) · [文档](https://animate.style/) | `@laymesh/animate.css` | 基础类、97 个效果、速度/延迟/重复工具类和关键帧 |
 
-三套原始 CSS、版本、许可证和 SHA-256 由[资源清单](../../crates/laymesh-core/assets/styles/manifest.json)固定。[许可证文件](../../release/THIRD_PARTY_NOTICES.md)随项目保留。`@laymesh/` 是引擎资源名，不是需要自己创建的磁盘目录。
+三套原始 CSS、版本、许可证和 SHA-256 由[资源清单](../../crates/laymesh-core/assets/styles/manifest.json)固定。[许可证文件](../../THIRD_PARTY_NOTICES.md)随项目保留。`@laymesh/` 是引擎资源名，不是需要自己创建的磁盘目录。
 
 ## 读懂最少的五个名字
 

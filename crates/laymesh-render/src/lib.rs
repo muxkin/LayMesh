@@ -11,8 +11,6 @@ mod export_geometry;
 #[cfg(not(feature = "native"))]
 mod gradient_raster;
 pub mod surface3d;
-#[cfg(not(feature = "native"))]
-mod surface_svg;
 pub use export_geometry::{export_format, raster_dimensions};
 #[cfg(feature = "vello-cpu")]
 pub mod raster;
@@ -893,7 +891,7 @@ pub fn render_svg(scene: &Scene) -> Result<String> {
                 .as_array()
                 .is_some_and(|c| c.iter().any(enhanced))
     }
-    #[cfg(feature = "native")]
+    #[cfg(feature = "vello-cpu")]
     if scene.nodes.iter().any(|n| enhanced(n)) {
         let list = to_display_list(scene)?;
         return portable_svg::render_with_mode(
@@ -920,10 +918,6 @@ pub fn render_svg(scene: &Scene) -> Result<String> {
             }),
             false,
         );
-    }
-    #[cfg(not(feature = "native"))]
-    if scene.nodes.iter().any(|n| enhanced(n)) {
-        return surface_svg::render(to_display_list(scene)?, scene.export_dpi);
     }
     svg(scene, true)
 }
@@ -988,8 +982,8 @@ mod export;
 mod jpeg_preview;
 #[cfg(feature = "native")]
 mod native;
-#[cfg(feature = "native")]
-mod pdf;
+#[cfg(feature = "pdf")]
+pub mod pdf;
 pub mod portable_svg;
 #[cfg(any(feature = "native", feature = "portable-export"))]
 pub mod pptx;

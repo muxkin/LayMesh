@@ -19,7 +19,7 @@ use std::{
     sync::Arc,
 };
 use vello_cpu::{Pixmap, RenderContext, Resources};
-#[cfg(feature = "native")]
+#[cfg(feature = "pdf")]
 use vello_cpu::RenderSettings;
 
 pub const MAX_PIXELS: u64 = 100_000_000;
@@ -31,7 +31,7 @@ pub struct RasterFrame {
     pub rgba: Vec<u8>,
 }
 
-#[cfg(feature = "native")]
+#[cfg(feature = "pdf")]
 pub(crate) struct EffectTile {
     pub rect: Rect,
     pub pixels: Arc<image::RgbaImage>,
@@ -521,7 +521,7 @@ pub fn encode_png_rgba(w: u32, h: u32, rgba: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-#[cfg(feature = "native")]
+#[cfg(feature = "pdf")]
 pub(crate) fn effect_tiles(
     list: &DisplayList,
     node: &DrawNode,

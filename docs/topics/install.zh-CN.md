@@ -33,7 +33,7 @@ python -m pip install laymesh
 python -m laymesh --version
 ```
 
-也可按[发布流程](../../release/README.zh-CN.md)构建 wheel，再使用 `python -m pip install /path/to/laymesh-<version>-<tags>.whl` 安装生成的具体文件。请选择匹配操作系统、架构及 Linux glibc 版本的包。[画廊](../gallery/README.zh-CN.md)中的仓库示例需要另行获取，pip 不安装示例目录。
+也可按[发布流程](../../packaging/README.zh-CN.md)构建 wheel，再使用 `python -m pip install /path/to/laymesh-<version>-<tags>.whl` 安装生成的具体文件。请选择匹配操作系统、架构及 Linux glibc 版本的包。[画廊](../gallery/README.zh-CN.md)中的仓库示例需要另行获取，pip 不安装示例目录。
 
 一次安装包含 CLI、原生图表、Python API、Jupyter Magic、NumPy/pandas 数据绑定和 Matplotlib Figure 导入。NumPy、pandas、Matplotlib 与 IPython 都是默认依赖。
 

@@ -5,7 +5,7 @@ import shutil
 
 
 def package(root, destination):
-    source=root/'release/licenses'
+    source=root/'packaging/licenses'
     inventory=json.loads((source/'manifest.json').read_text())
     # Prefer filenames already cited in the human-readable third-party notice.
     preferred=['Matplotlib-3.11.2-LICENSE','GL-Transitions.txt',

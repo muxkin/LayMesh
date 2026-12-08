@@ -7,8 +7,9 @@ license.workspace = true
 crate-type = ["cdylib", "rlib"]
 [dependencies]
 kurbo = "0.13"
-laymesh-render = { path = "../laymesh-render", default-features = false, features = ["portable-export", "vello-cpu"] }
+laymesh-render = { path = "../laymesh-render", default-features = false, features = ["portable-export", "vello-cpu", "pdf"] }
 serde_json.workspace = true
 wasm-bindgen = "0.2"
-svg2pdf = { version = "=0.13.0", default-features = false, features = ["image"] }
-pdf-writer = "=0.12.1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.3", features = ["wasm_js"] }

@@ -141,4 +141,4 @@ The same color_scale can be shared by heatmap, contourf, numeric scatter and col
 
 ### Compatibility and reproduction
 
-Colors now follow Matplotlib 3.11.2, including native reversed LUTs and 8-bit RGB quantization. Older cividis/RdBu output can change. Data and source hashes are committed; ordinary native/WASM builds do not require Python or Matplotlib. To regenerate or verify, install the optional `release/cmap-requirements.txt` and run `python scripts/build-cmaps.py` or append `--check`. Source attribution and the Matplotlib license are included in release notices.
+Colors now follow Matplotlib 3.11.2, including native reversed LUTs and 8-bit RGB quantization. Older cividis/RdBu output can change. Data and source hashes are committed; ordinary native/WASM builds do not require Python or Matplotlib. To regenerate or verify, install the optional `packaging/cmap-requirements.txt` and run `python scripts/build-cmaps.py` or append `--check`. Source attribution and the Matplotlib license are included in release notices.

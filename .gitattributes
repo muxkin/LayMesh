@@ -1,6 +1,6 @@
 * text=auto eol=lf
 # Preserve original third-party license bytes, including upstream whitespace.
-release/licenses/** -text -whitespace
+packaging/licenses/** -text -whitespace
 vendor/fflate/** -text -whitespace
 vendor/gl-transitions/** -text -whitespace
 vendor/headless-tree/** -text -whitespace

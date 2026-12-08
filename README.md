@@ -111,4 +111,4 @@ python -m unittest discover -s python/tests -v
 
 文档站与健康检查：`python scripts/check-docs.py` · `python scripts/build-docs.py`（详见 [site/README.md](site/README.md)）。
 
-LayMesh 采用 [MIT 许可证](LICENSE)；原生依赖、字体和配色许可见 [第三方声明](release/THIRD_PARTY_NOTICES.md)。
+LayMesh 采用 [MIT 许可证](LICENSE)；原生依赖、字体和配色许可见 [第三方声明](THIRD_PARTY_NOTICES.md)。

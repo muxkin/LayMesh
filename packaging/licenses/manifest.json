@@ -1858,18 +1858,6 @@
   },
   {
     "name": "imagesize",
-    "version": "0.13.0",
-    "license": "MIT",
-    "repository": "https://github.com/Roughsketch/imagesize",
-    "texts": [
-      {
-        "file": "imagesize-0.13.0-LICENSE",
-        "sha256": "436637bd4909fde7e14c899e9ff2cdd440b5968df12d431f1651f11db19bc2ef"
-      }
-    ]
-  },
-  {
-    "name": "imagesize",
     "version": "0.14.0",
     "license": "MIT",
     "repository": "https://github.com/Roughsketch/imagesize",
@@ -2027,22 +2015,6 @@
         "file": "krilla-0.8.2-LICENSE_APACHE",
         "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
         "source": "https://raw.githubusercontent.com/LaurenzV/krilla/3ffdf0588cf98050aad6edba51ca70162e1fb5b5/LICENSE_APACHE"
-      }
-    ]
-  },
-  {
-    "name": "kurbo",
-    "version": "0.11.3",
-    "license": "Apache-2.0 OR MIT",
-    "repository": "https://github.com/linebender/kurbo",
-    "texts": [
-      {
-        "file": "kurbo-0.11.3-LICENSE-APACHE",
-        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-      },
-      {
-        "file": "kurbo-0.11.3-LICENSE-MIT",
-        "sha256": "23c23145f6eac25c28cdcc03d38506a5712a9a8cffb5bd5301457f6173ea696e"
       }
     ]
   },
@@ -2469,22 +2441,6 @@
       {
         "file": "ordered-channel-1.2.0-LICENSE",
         "sha256": "2bbfa6228f06ce30f98b4f700b0af8d01bfb457f35a6d5bcb9e4ae1d4996871f"
-      }
-    ]
-  },
-  {
-    "name": "pdf-writer",
-    "version": "0.12.1",
-    "license": "MIT OR Apache-2.0",
-    "repository": "https://github.com/typst/pdf-writer",
-    "texts": [
-      {
-        "file": "pdf-writer-0.12.1-LICENSE-APACHE",
-        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
-      },
-      {
-        "file": "pdf-writer-0.12.1-LICENSE-MIT",
-        "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
       }
     ]
   },
@@ -3226,34 +3182,6 @@
     ]
   },
   {
-    "name": "resvg",
-    "version": "0.47.0",
-    "license": "Apache-2.0 OR MIT",
-    "repository": "https://github.com/linebender/resvg",
-    "texts": [
-      {
-        "file": "resvg-0.47.0-LICENSE-APACHE",
-        "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
-      },
-      {
-        "file": "resvg-0.47.0-LICENSE-MIT",
-        "sha256": "f5d934dc281b44e0003ee461ac740b18b6629a454decd872c774d34e4ee0b21d"
-      }
-    ]
-  },
-  {
-    "name": "rgb",
-    "version": "0.8.53",
-    "license": "MIT",
-    "repository": "https://github.com/kornelski/rust-rgb",
-    "texts": [
-      {
-        "file": "rgb-0.8.53-LICENSE",
-        "sha256": "457b464bc0fba8a3d67d2458569104f5611869f0c1563a1a12d9c51a0bca9261"
-      }
-    ]
-  },
-  {
     "name": "ring",
     "version": "0.17.14",
     "license": "Apache-2.0 AND ISC",
@@ -3854,42 +3782,6 @@
     ]
   },
   {
-    "name": "svg2pdf",
-    "version": "0.13.0",
-    "license": "MIT OR Apache-2.0",
-    "repository": "https://github.com/typst/svg2pdf",
-    "texts": [
-      {
-        "file": "svg2pdf-0.13.0-LICENSE-APACHE",
-        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
-      },
-      {
-        "file": "svg2pdf-0.13.0-LICENSE-MIT",
-        "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
-      },
-      {
-        "file": "svg2pdf-0.13.0-NOTICE",
-        "sha256": "74544feeaa2083014e5c62c4d3eda0e6dfb77f621310b5b602b074df199dcc20"
-      }
-    ]
-  },
-  {
-    "name": "svgtypes",
-    "version": "0.15.3",
-    "license": "Apache-2.0 OR MIT",
-    "repository": "https://github.com/linebender/svgtypes",
-    "texts": [
-      {
-        "file": "svgtypes-0.15.3-LICENSE-APACHE",
-        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-      },
-      {
-        "file": "svgtypes-0.15.3-LICENSE-MIT",
-        "sha256": "f3c9fe731c701ed77fd5fbaac573872af04dc5869385eb9bd5e3c73c42713814"
-      }
-    ]
-  },
-  {
     "name": "svgtypes",
     "version": "0.16.1",
     "license": "Apache-2.0 OR MIT",
@@ -4066,30 +3958,6 @@
       {
         "file": "tiff-0.11.3-LICENSE",
         "sha256": "20c097d0de27e2adc179140a3d542091951a030699c7e1c78655f2a2d08d4e3e"
-      }
-    ]
-  },
-  {
-    "name": "tiny-skia",
-    "version": "0.12.0",
-    "license": "BSD-3-Clause",
-    "repository": "https://github.com/linebender/tiny-skia",
-    "texts": [
-      {
-        "file": "tiny-skia-0.12.0-LICENSE",
-        "sha256": "6d41e05f1d54fe726997cb0334ec539f1dff50600b1d5d90462ec2b392770ced"
-      }
-    ]
-  },
-  {
-    "name": "tiny-skia-path",
-    "version": "0.11.4",
-    "license": "BSD-3-Clause",
-    "repository": "https://github.com/RazrFalcon/tiny-skia/tree/master/path",
-    "texts": [
-      {
-        "file": "tiny-skia-path-0.11.4-LICENSE",
-        "sha256": "6d41e05f1d54fe726997cb0334ec539f1dff50600b1d5d90462ec2b392770ced"
       }
     ]
   },
@@ -4486,22 +4354,6 @@
       {
         "file": "url-2.5.8-LICENSE-MIT",
         "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5"
-      }
-    ]
-  },
-  {
-    "name": "usvg",
-    "version": "0.45.1",
-    "license": "Apache-2.0 OR MIT",
-    "repository": "https://github.com/linebender/resvg",
-    "texts": [
-      {
-        "file": "usvg-0.45.1-LICENSE-APACHE",
-        "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
-      },
-      {
-        "file": "usvg-0.45.1-LICENSE-MIT",
-        "sha256": "f5d934dc281b44e0003ee461ac740b18b6629a454decd872c774d34e4ee0b21d"
       }
     ]
   },

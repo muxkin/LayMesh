@@ -1794,5 +1794,23 @@
   },
   "en/source/tests/skia/user-hardware-summary.json.html": {
     "href": "en/source/tests/render/user-hardware-summary.json.html"
+  },
+  "source/release/README.en.md.html": {
+    "href": "source/packaging/README.en.md.html"
+  },
+  "en/source/release/README.en.md.html": {
+    "href": "en/source/packaging/README.en.md.html"
+  },
+  "source/release/README.zh-CN.md.html": {
+    "href": "source/packaging/README.zh-CN.md.html"
+  },
+  "en/source/release/README.zh-CN.md.html": {
+    "href": "en/source/packaging/README.zh-CN.md.html"
+  },
+  "source/release/THIRD_PARTY_NOTICES.md.html": {
+    "href": "source/THIRD_PARTY_NOTICES.md.html"
+  },
+  "en/source/release/THIRD_PARTY_NOTICES.md.html": {
+    "href": "en/source/THIRD_PARTY_NOTICES.md.html"
   }
 }

@@ -84,7 +84,17 @@ self.onmessage = async ({ data }) => {
       let page = data.pages[i].list ? data.pages[i] : await getPage(i);
       if(data.format === "pptx" && i>0 && page.list.media)page.list={...page.list,media:{...page.list.media,cues:page.list.media.cues.filter(c=>c.scope!=="document")}};
       let bytes;
-      if (["pptx", "pdf", "svg"].includes(data.format)) {
+      if (data.format === "pdf") {
+        clear_resources();
+        try {
+          for (const [id, b] of Object.entries(page.resources))
+            register_resource(id, b);
+          self.postMessage({progress:`正在写入 PDF 第 ${page.number} 页…`});
+          pdfJob.add_list(JSON.stringify(page.list));
+        } finally {
+          clear_resources();
+        }
+      } else if (["pptx", "svg"].includes(data.format)) {
         clear_resources();
         for (const [id, b] of Object.entries(page.resources))
           register_resource(id, b);
@@ -94,7 +104,7 @@ self.onmessage = async ({ data }) => {
             : new VectorJob(
                 JSON.stringify(page.list),
                 options,
-                data.format === "pdf",
+                false,
               );
         try {
           const pptx=data.format === "pptx";
@@ -122,11 +132,7 @@ self.onmessage = async ({ data }) => {
             );
           }
           const result = job.finish();
-          if (data.format === "pdf") {
-            self.postMessage({progress:`正在写入 PDF 第 ${page.number} 页…`});
-            pdfJob.add_page(result,page.list.width,page.list.height);
-          }
-          else if (data.format === "svg")
+          if (data.format === "svg")
             bytes = new TextEncoder().encode(result);
           else {
             pptxDocument.add_page(result,page.list.width,page.list.height);

@@ -33,7 +33,7 @@ python -m pip install laymesh
 python -m laymesh --version
 ```
 
-Alternatively, follow the [release procedure](../../release/README.en.md) to build a wheel, then install that exact `.whl` file with `python -m pip install /path/to/laymesh-<version>-<tags>.whl`. Use the wheel matching your OS, architecture and Linux glibc version. Repository examples are available separately in the [gallery](../gallery/README.en.md); they are not installed by pip.
+Alternatively, follow the [release procedure](../../packaging/README.en.md) to build a wheel, then install that exact `.whl` file with `python -m pip install /path/to/laymesh-<version>-<tags>.whl`. Use the wheel matching your OS, architecture and Linux glibc version. Repository examples are available separately in the [gallery](../gallery/README.en.md); they are not installed by pip.
 
 A single installation provides the CLI, native plots, Python API, Jupyter magics, NumPy/pandas data bindings and Matplotlib Figure import. NumPy, pandas, Matplotlib and IPython are default dependencies.
 

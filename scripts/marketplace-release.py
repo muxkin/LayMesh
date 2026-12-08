@@ -60,7 +60,7 @@ def github_json(path: str) -> dict:
 
 def release_version(files: dict[str, str]) -> str:
     package = json.loads(files["extensions/vscode/package.json"])
-    runtime = json.loads(files["release/runtime.json"])
+    runtime = json.loads(files["packaging/runtime.json"])
     python = tomllib.loads(files["python/pyproject.toml"])["project"]["version"]
     rust = tomllib.loads(files["Cargo.toml"])["workspace"]["package"]["version"]
     version = package["version"]
@@ -73,7 +73,7 @@ def release_version(files: dict[str, str]) -> str:
     return version
 
 
-VERSION_FILES = ["extensions/vscode/package.json", "release/runtime.json", "python/pyproject.toml", "Cargo.toml"]
+VERSION_FILES = ["extensions/vscode/package.json", "packaging/runtime.json", "python/pyproject.toml", "Cargo.toml"]
 
 
 def source(args) -> None:

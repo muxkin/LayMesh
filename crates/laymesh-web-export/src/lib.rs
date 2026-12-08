@@ -1,11 +1,7 @@
 //! Offline export codecs. No filesystem, source execution, or system font access.
 use laymesh_render::{DisplayList, ExportOptions};
-use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref};
 use serde_json::{Value, json};
-use std::{
-    cell::RefCell,
-    collections::{BTreeMap, HashMap},
-};
+use std::{cell::RefCell, collections::BTreeMap};
 use wasm_bindgen::prelude::*;
 fn err(e: impl std::fmt::Display) -> JsValue {
     JsValue::from_str(&e.to_string())
@@ -156,14 +152,13 @@ impl VectorJob {
         .map_err(err)
     }
 }
-/// Incremental full PDF converter. Each SVG tree is dropped after adding its
-/// compressed PDF objects, rather than retaining and parsing a whole deck.
+/// Incremental full PDF exporter powered by the shared pure-Rust Krilla PDF
+/// engine (matching native CLI output: selectable subsetted fonts, ActualText
+/// formula tagging, local high-DPI effect tiles and 16-bit scientific images).
 #[wasm_bindgen]
 pub struct PdfJob {
-    pdf: Option<Pdf>,
-    alloc: Ref,
-    root: Ref,
-    ids: Vec<Ref>,
+    pages: Vec<Vec<u8>>,
+    finished: bool,
     dpi: f64,
 }
 #[wasm_bindgen]
@@ -171,72 +166,30 @@ impl PdfJob {
     #[wasm_bindgen(constructor)]
     pub fn new(raw: &str) -> Result<PdfJob, JsValue> {
         let options = options(raw, "pdf")?;
-        let mut pdf = Pdf::new();
-        let mut alloc = Ref::new(1);
-        let catalog = alloc.bump();
-        let root = alloc.bump();
-        pdf.catalog(catalog).pages(root);
         Ok(Self {
-            pdf: Some(pdf),
-            alloc,
-            root,
-            ids: Vec::new(),
+            pages: Vec::new(),
+            finished: false,
             dpi: options.dpi.unwrap_or(1200.),
         })
     }
-    pub fn add_page(&mut self, svg: &str, width: f64, height: f64) -> Result<(), JsValue> {
-        let pdf = self
-            .pdf
-            .as_mut()
-            .ok_or_else(|| err("PDF already finished"))?;
-        if svg.contains("<filter") {
-            return Err(err("PDF effects must be prepared by the shared renderer"));
+    pub fn add_list(&mut self, raw_list: &str) -> Result<(), JsValue> {
+        if self.finished {
+            return Err(err("PDF already finished"));
         }
-        if ![width, height].iter().all(|v| v.is_finite() && *v > 0.) {
-            return Err(err("Invalid PDF page dimensions"));
-        }
-        let tree =
-            svg2pdf::usvg::Tree::from_str(svg, &svg2pdf::usvg::Options::default()).map_err(err)?;
-        let (chunk, form) = svg2pdf::to_chunk(
-            &tree,
-            svg2pdf::ConversionOptions {
-                embed_text: false,
-                raster_scale: (self.dpi / 96.) as f32,
-                ..Default::default()
-            },
-        )
-        .map_err(err)?;
-        let mut map = HashMap::new();
-        let alloc = &mut self.alloc;
-        let chunk = chunk.renumber(|old| *map.entry(old).or_insert_with(|| alloc.bump()));
-        let form = map[&form];
-        let id = alloc.bump();
-        let content_id = alloc.bump();
-        self.ids.push(id);
-        let (w, h) = ((width * 72. / 25.4) as f32, (height * 72. / 25.4) as f32);
-        let mut page = pdf.page(id);
-        page.parent(self.root)
-            .media_box(Rect::new(0., 0., w, h))
-            .contents(content_id);
-        page.resources().x_objects().pair(Name(b"Page"), form);
-        page.finish();
-        let mut content = Content::new();
-        content
-            .transform([w, 0., 0., h, 0., 0.])
-            .x_object(Name(b"Page"));
-        pdf.stream(content_id, &content.finish());
-        pdf.extend(&chunk);
+        let list = hydrated_list(raw_list)?;
+        let bytes = laymesh_render::pdf::render(&list, self.dpi).map_err(err)?;
+        self.pages.push(bytes);
         Ok(())
     }
     pub fn finish(&mut self) -> Result<Vec<u8>, JsValue> {
-        if self.ids.is_empty() {
+        if self.finished {
+            return Err(err("PDF already finished"));
+        }
+        if self.pages.is_empty() {
             return Err(err("PDF has no pages"));
         }
-        let mut pdf = self.pdf.take().ok_or_else(|| err("PDF already finished"))?;
-        pdf.pages(self.root)
-            .kids(self.ids.iter().copied())
-            .count(self.ids.len() as i32);
-        Ok(pdf.finish())
+        self.finished = true;
+        laymesh_render::pdf::merge(std::mem::take(&mut self.pages)).map_err(err)
     }
 }
 #[wasm_bindgen]
@@ -244,17 +197,8 @@ pub fn export_pdf(pages: &str, raw: &str) -> Result<Vec<u8>, JsValue> {
     let pages: Vec<Value> = serde_json::from_str(pages).map_err(err)?;
     let mut job = PdfJob::new(raw)?;
     for page in pages {
-        job.add_page(
-            page["svg"]
-                .as_str()
-                .ok_or_else(|| err("Missing assembled vector page"))?,
-            page["width"]
-                .as_f64()
-                .ok_or_else(|| err("Missing page width"))?,
-            page["height"]
-                .as_f64()
-                .ok_or_else(|| err("Missing page height"))?,
-        )?;
+        let raw_list = serde_json::to_string(&page).map_err(err)?;
+        job.add_list(&raw_list)?;
     }
     PdfJob::finish(&mut job)
 }

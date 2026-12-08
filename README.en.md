@@ -115,4 +115,4 @@ python -m unittest discover -s python/tests -v
 
 Docs verification and static site build: `python scripts/check-docs.py` and `python scripts/build-docs.py` (see [site/README.en.md](site/README.en.md)).
 
-LayMesh is released under the [MIT License](LICENSE). Third-party dependency, font, and palette licenses are listed in [THIRD_PARTY_NOTICES.md](release/THIRD_PARTY_NOTICES.md).
+LayMesh is released under the [MIT License](LICENSE). Third-party dependency, font, and palette licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -12,7 +12,7 @@ Run an example first, then explore entries and adjust parameters. Libraries ship
 | Open Props | 1.7.23 | [Project](https://github.com/argyleink/open-props) · [Docs](https://open-props.style/) | `@laymesh/open-props.css` | Color, gradient, radius, shadow, font, easing and animation variables |
 | Animate.css | 4.1.1 | [Project](https://github.com/animate-css/animate.css) · [Docs](https://animate.style/) | `@laymesh/animate.css` | Base class, 97 effects, speed/delay/repeat utilities and keyframes |
 
-The [resource manifest](../../crates/laymesh-core/assets/styles/manifest.json) pins original CSS, versions, MIT licenses and SHA-256. [License notices](../../release/THIRD_PARTY_NOTICES.md) are retained. `@laymesh/` names an engine resource; it is not a directory you need to create.
+The [resource manifest](../../crates/laymesh-core/assets/styles/manifest.json) pins original CSS, versions, MIT licenses and SHA-256. [License notices](../../THIRD_PARTY_NOTICES.md) are retained. `@laymesh/` names an engine resource; it is not a directory you need to create.
 
 ## Understand five essential names
 

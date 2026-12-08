@@ -68,10 +68,10 @@ def build(binary=None,extension_dir=None):
  shutil.copy2(ROOT/'LICENSE',extension/'LICENSE')
  stale=extension/'dist/server.cjs'
  if stale.exists():stale.unlink()
- if (ROOT/'release/licenses').is_dir():
+ if (ROOT/'packaging/licenses').is_dir():
   from package_licenses import package
   package(ROOT,extension/'licenses')
- if (ROOT/'release/THIRD_PARTY_NOTICES.md').is_file():shutil.copy2(ROOT/'release/THIRD_PARTY_NOTICES.md',extension/'THIRD_PARTY_NOTICES.md')
+ if (ROOT/'THIRD_PARTY_NOTICES.md').is_file():shutil.copy2(ROOT/'THIRD_PARTY_NOTICES.md',extension/'THIRD_PARTY_NOTICES.md')
  print(f'Built offline Vello WASM preview + native Rust services at {extension} (no npm packages)')
 if __name__=='__main__':
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--binary',type=Path);p.add_argument('--extension-dir',type=Path,help='Stage a platform package separately from the local extension');a=p.parse_args();build(a.binary,a.extension_dir)

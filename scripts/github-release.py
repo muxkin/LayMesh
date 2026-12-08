@@ -39,7 +39,7 @@ def validate_tag(tag: str) -> str:
     sha = run('git', 'rev-parse', f'{tag}^{{commit}}', cwd=ROOT, capture_output=True).stdout.strip()
     if head != sha:
         raise ValueError('Checkout must be the exact tagged commit')
-    if not (ROOT / f'release/notes/{version}.md').is_file():
+    if not (ROOT / f'packaging/notes/{version}.md').is_file():
         raise ValueError('Missing bilingual release notes')
     return version
 
@@ -72,7 +72,7 @@ def publish(tag: str, directory: Path, repo: str) -> None:
             # visible to an Actions token through list/tag lookup endpoints.
             info = json_request(f'repos/{repo}/releases', 'POST', {
                 'tag_name': tag, 'name': f'LayMesh {version}',
-                'body': (ROOT / f'release/notes/{version}.md').read_text(encoding='utf-8'),
+                'body': (ROOT / f'packaging/notes/{version}.md').read_text(encoding='utf-8'),
                 'draft': True, 'prerelease': False,
             })
         elif len(matches) == 1:

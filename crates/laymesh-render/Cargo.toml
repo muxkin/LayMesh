@@ -7,13 +7,11 @@ license.workspace = true
 default = ["native"]
 vello-cpu = ["dep:vello_cpu"]
 png = ["dep:png"]
+pdf = ["vello-cpu", "png", "dep:krilla", "dep:lopdf"]
 native = [
-    "vello-cpu",
+    "pdf",
     "vello_cpu/multithreading",
-    "dep:krilla",
-    "dep:lopdf",
     "dep:jpeg-encoder",
-    "dep:png",
     "dep:ratex-katex-fonts",
     "dep:tiff",
     "dep:webp",
@@ -32,7 +30,6 @@ kurbo = { version = "0.13", features = ["serde"] }
 serde.workspace = true
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "gif", "ico", "pnm", "tga", "webp", "tiff"] }
 usvg = { version = "=0.47.0", default-features = false, features = ["text"] }
-resvg = { version = "=0.47.0", default-features = false, features = ["raster-images"] }
 tiff = { version = "=0.11.3", optional = true }
 webp = { version = "=0.3.1", default-features = false, optional = true }
 roxmltree = "0.21"

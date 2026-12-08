@@ -7,7 +7,7 @@
 需要 Rust 1.93.1、Python 3.11+、wasm32-unknown-unknown 目标及与 Cargo.lock 对应的 wasm-bindgen CLI。在仓库根目录执行：
 
 ```sh
-python -m pip install -r release/docs-requirements.txt
+python -m pip install -r packaging/docs-requirements.txt
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.129 --locked
 python scripts/build-docs.py

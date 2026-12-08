@@ -13,7 +13,7 @@ Release checks reject mismatched Python, Rust, runtime and extension versions. T
 Use a virtual environment, install the pinned tooling, and run from the repository root:
 
 ```sh
-python -m pip install -r release/build-requirements.txt
+python -m pip install -r packaging/build-requirements.txt
 python scripts/check-release.py
 python -m pip install -e "./python" pillow
 python scripts/test-contracts.py
@@ -37,7 +37,7 @@ python -m pip check
 python -m laymesh --version
 python scripts/smoke-python-wheel.py --examples examples
 python -m unittest discover -s python/tests -v
-python -m pip install -r release/jupyter-requirements.txt
+python -m pip install -r packaging/jupyter-requirements.txt
 python scripts/test-python-jupyter.py --installed --output release/verification/jupyter
 ```
 
@@ -64,7 +64,7 @@ The publishing job downloads the exact reviewed artifacts and uploads them witho
 
 Stable version tags trigger five-platform wheel/VSIX builds and audits. The existing PyPI environment approval remains. Successful PyPI upload creates a GitHub Release with bilingual notes, ten reviewed packages and SHA256SUMS. Tags must match all metadata and belong to main. PR and manual workflow runs validate without uploading.
 
-Marketplace automation has been removed. Download the VSIX packages from the Release and upload them through the [Hyacine publisher portal](https://marketplace.visualstudio.com/manage/publishers/Hyacine), or use local `vsce publish --packagePath <reviewed.vsix>`. Credentials stay local. `scripts/marketplace-release.py audit` remains available for package audits. Release retries verify hashes and refuse to overwrite different content; notes live in `release/notes/<version>.md`. Retry only failed publication jobs in the original run (`gh run rerun <run-id> --failed`), so they download the same reviewed artifacts. Do not rebuild and substitute packages for an already uploaded version.
+Marketplace automation has been removed. Download the VSIX packages from the Release and upload them through the [Hyacine publisher portal](https://marketplace.visualstudio.com/manage/publishers/Hyacine), or use local `vsce publish --packagePath <reviewed.vsix>`. Credentials stay local. `scripts/marketplace-release.py audit` remains available for package audits. Release retries verify hashes and refuse to overwrite different content; notes live in `packaging/notes/<version>.md`. Retry only failed publication jobs in the original run (`gh run rerun <run-id> --failed`), so they download the same reviewed artifacts. Do not rebuild and substitute packages for an already uploaded version.
 
 ## Other artifacts
 

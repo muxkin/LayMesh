@@ -23,7 +23,7 @@ The destination is prepared before transition playback; its element timeline sta
 
 Run [demo.laydoc](../../examples/animation/transitions/demo.laydoc) or export it with `laymesh render examples/animation/transitions/demo.laydoc -o demo.html`.
 
-Sources: [GL Transitions](https://github.com/gl-transitions/gl-transitions) and [upstream converter](https://github.com/gl-transitions/gl-transitions/blob/e5056320c2b899c10e67076123a9f3d23e159094/scripts/targets/build-sksl.mjs). Version, SHA-256 hashes and effect licenses are recorded in `vendor/gl-transitions/manifest.json` and `release/licenses/GL-Transitions.txt`; normal builds need no CDN.
+Sources: [GL Transitions](https://github.com/gl-transitions/gl-transitions) and [upstream converter](https://github.com/gl-transitions/gl-transitions/blob/e5056320c2b899c10e67076123a9f3d23e159094/scripts/targets/build-sksl.mjs). Version, SHA-256 hashes and effect licenses are recorded in `vendor/gl-transitions/manifest.json` and `packaging/licenses/GL-Transitions.txt`; normal builds need no CDN.
 
 The CPU fallback downsamples only intermediate frames; endpoints remain full resolution. It can be substantially slower than GPU playback; see the measured limits below.
 

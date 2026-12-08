@@ -7,7 +7,7 @@ Bilingual Markdown, a navigation manifest and an example registry generate the s
 Use Rust 1.93.1, Python 3.11+, the wasm32-unknown-unknown target and wasm-bindgen CLI 0.2.129:
 
 ```sh
-python -m pip install -r release/docs-requirements.txt
+python -m pip install -r packaging/docs-requirements.txt
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.129 --locked
 python scripts/build-docs.py

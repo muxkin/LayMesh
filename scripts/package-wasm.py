@@ -12,5 +12,5 @@ with zipfile.ZipFile(a.output,'w',zipfile.ZIP_DEFLATED) as z:
   licenses=Path(temporary);package(ROOT,licenses)
   for file in sorted(licenses.iterdir()):
    if file.is_file():z.write(file,'licenses/'+file.name)
- z.write(ROOT/'LICENSE','LICENSE');z.write(ROOT/'release/THIRD_PARTY_NOTICES.md','THIRD_PARTY_NOTICES.md');z.write(ROOT/'docs/topics/node-reference.en.md','README.md')
+ z.write(ROOT/'LICENSE','LICENSE');z.write(ROOT/'THIRD_PARTY_NOTICES.md','THIRD_PARTY_NOTICES.md');z.write(ROOT/'docs/topics/node-reference.en.md','README.md')
 print(f'Packaged {a.output.name}: {a.output.stat().st_size/1024**2:.2f} MiB')

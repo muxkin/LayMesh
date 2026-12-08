@@ -227,7 +227,7 @@ struct PdfPainter<'a> {
     images_linear: BTreeMap<String, KrillaImage>,
     images_nearest: BTreeMap<String, KrillaImage>,
     fonts: BTreeMap<String, (KFont, Arc<Vec<u8>>, u32)>,
-    semantic_font: Option<(KFont, Arc<Vec<u8>>)>,
+    semantic_font: Option<(KFont, Arc<Vec<u8>>, u32)>,
     semantic_depth: usize,
     semantic_tags: Vec<(String, Identifier)>,
     effect_pixels: u64,
@@ -290,20 +290,37 @@ impl<'a> PdfPainter<'a> {
         Ok(entry)
     }
 
-    fn semantic_font(&mut self) -> Result<(KFont, Arc<Vec<u8>>)> {
+    fn semantic_font(&mut self) -> Result<Option<(KFont, Arc<Vec<u8>>, u32)>> {
         if let Some(f) = &self.semantic_font {
-            return Ok(f.clone());
+            return Ok(Some(f.clone()));
         }
-        let bytes = Arc::new(
-            ratex_katex_fonts::ttf_bytes("KaTeX_Main-Regular.ttf")
-                .ok_or_else(|| pdf_error("Missing semantic font"))?
-                .into_owned(),
-        );
-        let font = KFont::new(Data::from(bytes.clone()), 0)
-            .ok_or_else(|| pdf_error("Invalid semantic font"))?;
-        let entry = (font, bytes);
-        self.semantic_font = Some(entry.clone());
-        Ok(entry)
+        #[cfg(feature = "native")]
+        {
+            let bytes = Arc::new(
+                ratex_katex_fonts::ttf_bytes("KaTeX_Main-Regular.ttf")
+                    .ok_or_else(|| pdf_error("Missing semantic font"))?
+                    .into_owned(),
+            );
+            let font = KFont::new(Data::from(bytes.clone()), 0)
+                .ok_or_else(|| pdf_error("Invalid semantic font"))?;
+            let entry = (font, bytes, 0);
+            self.semantic_font = Some(entry.clone());
+            return Ok(Some(entry));
+        }
+        #[cfg(not(feature = "native"))]
+        {
+            for r in self.list.resources.values() {
+                if !r.data.is_empty() && (r.mime.starts_with("font/") || r.font_index.is_some()) {
+                    let idx = r.font_index.unwrap_or(0);
+                    if let Some(font) = KFont::new(Data::from(r.data.clone()), idx) {
+                        let entry = (font, r.data.clone(), idx);
+                        self.semantic_font = Some(entry.clone());
+                        return Ok(Some(entry));
+                    }
+                }
+            }
+            Ok(None)
+        }
     }
 
     fn draw_image_rect(
@@ -421,8 +438,10 @@ impl<'a> PdfPainter<'a> {
         if source.is_empty() {
             return Ok(());
         }
-        let (font, font_bytes) = self.semantic_font()?;
-        let face = ttf_parser::Face::parse(&font_bytes, 0)
+        let Some((font, font_bytes, font_index)) = self.semantic_font()? else {
+            return Ok(());
+        };
+        let face = ttf_parser::Face::parse(&font_bytes, font_index)
             .map_err(|_| pdf_error("Invalid semantic font face"))?;
         let upem = face.units_per_em().max(1) as f64;
         let b = node.local_bounds();
@@ -1004,7 +1023,7 @@ impl<'a> PdfPainter<'a> {
     }
 }
 
-pub(crate) fn render(list: &DisplayList, dpi: f64) -> Result<Vec<u8>> {
+pub fn render(list: &DisplayList, dpi: f64) -> Result<Vec<u8>> {
     let width_pt = (list.width * PT_PER_MM) as f32;
     let height_pt = (list.height * PT_PER_MM) as f32;
     let settings = PageSettings::from_wh(width_pt, height_pt)
@@ -1233,7 +1252,7 @@ fn normalize_tounicode_cmaps(doc: &mut Document) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn merge(pages: Vec<Vec<u8>>) -> Result<Vec<u8>> {
+pub fn merge(pages: Vec<Vec<u8>>) -> Result<Vec<u8>> {
     if pages.len() == 1 {
         return Ok(pages.into_iter().next().unwrap());
     }

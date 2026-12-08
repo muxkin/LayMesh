@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: python -m pip install -r release/docs-requirements.txt
+      - run: python -m pip install -r packaging/docs-requirements.txt
       - run: cargo install wasm-bindgen-cli --version 0.2.129 --locked
       - run: python scripts/build-api-reference.py --check
       - run: python scripts/build-gallery-docs.py --check

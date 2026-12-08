@@ -5,7 +5,7 @@ import argparse, hashlib, json, os, platform, re, shutil, subprocess, sys, tempf
 from pathlib import Path
 from native_runtime import check_linux_runtime
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = json.loads((ROOT / "release/runtime.json").read_text())
+CONFIG = json.loads((ROOT / "packaging/runtime.json").read_text())
 def target():
     system={"Linux":"linux","Darwin":"darwin","Windows":"win"}.get(platform.system())
     arch={"x86_64":"x64","AMD64":"x64","arm64":"arm64","aarch64":"arm64"}.get(platform.machine())
@@ -57,12 +57,12 @@ def build(output,binary=None,target_name=None):
         if not name.startswith("win-"): (vendor/"bin"/executable).chmod(0o755)
         # Fonts are compiled only into the math renderer. No text font files or runtime tree.
         licenses=vendor/"licenses"
-        if not (ROOT/"release/licenses/manifest.json").is_file():
+        if not (ROOT/"packaging/licenses/manifest.json").is_file():
             run([sys.executable,ROOT/"scripts/collect-licenses.py"])
         from package_licenses import package
         package(ROOT,licenses)
         shutil.copy2(ROOT/"LICENSE",licenses/"LayMesh-LICENSE")
-        shutil.copy2(ROOT/"release/THIRD_PARTY_NOTICES.md",vendor/"THIRD_PARTY_NOTICES.md")
+        shutil.copy2(ROOT/"THIRD_PARTY_NOTICES.md",vendor/"THIRD_PARTY_NOTICES.md")
         manifest={"engine":"rust","version":version,"rust_version":rust_version,"target":name,"rust_target":spec["rust_target"],"wheel_tag":wheel_tag,"glibc_required":glibc_required,"binary_sha256":sha(binary),"cargo_lock_sha256":sha(ROOT/"Cargo.lock"),"bundled_text_fonts":False,"runtime_downloads":False}
         (vendor/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
         run([sys.executable,"-m","build","--wheel","--no-isolation","--outdir",output],stage)
