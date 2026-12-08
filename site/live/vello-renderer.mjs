@@ -67,13 +67,14 @@ function localBoundsJS(node) {
 function makeSurfaceWrapper(canvas, rasterOnly) {
   let ctx2d = null;
   let staging = null;
+  let stagedUnpresented = false;
   let lastRGBA = null;
   let lastW = 0, lastH = 0;
   const ensureStaging = (w, h) => {
     if (!staging || staging.width !== w || staging.height !== h) {
-      staging = typeof OffscreenCanvas !== 'undefined'
-        ? new OffscreenCanvas(w, h)
-        : Object.assign(document.createElement('canvas'), { width: w, height: h });
+      if (typeof OffscreenCanvas !== 'undefined') staging = new OffscreenCanvas(w, h);
+      else if (typeof document !== 'undefined') staging = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      else return null;
     }
     return staging;
   };
@@ -82,54 +83,95 @@ function makeSurfaceWrapper(canvas, rasterOnly) {
     if (!ctx2d) ctx2d = canvas.getContext('2d');
     return ctx2d;
   };
+  const drawToTarget = (targetCtx, rgba, w, h, clipBounds) => {
+    const img = new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.byteLength), w, h);
+    if (clipBounds) {
+      const s = ensureStaging(w, h);
+      if (s && s.getContext('2d') !== targetCtx) {
+        s.getContext('2d').putImageData(img, 0, 0);
+        targetCtx.save();
+        targetCtx.clearRect(0, 0, w, h);
+        targetCtx.beginPath();
+        targetCtx.rect(clipBounds[0], clipBounds[1], clipBounds[2] - clipBounds[0], clipBounds[3] - clipBounds[1]);
+        targetCtx.clip();
+        targetCtx.drawImage(s, 0, 0);
+        targetCtx.restore();
+        return;
+      }
+      targetCtx.putImageData(img, 0, 0);
+      const left = Math.max(0, Math.floor(clipBounds[0]));
+      const top = Math.max(0, Math.floor(clipBounds[1]));
+      const right = Math.min(w, Math.ceil(clipBounds[2]));
+      const bottom = Math.min(h, Math.ceil(clipBounds[3]));
+      if (top > 0) targetCtx.clearRect(0, 0, w, top);
+      if (bottom < h) targetCtx.clearRect(0, bottom, w, h - bottom);
+      if (left > 0) targetCtx.clearRect(0, top, left, Math.max(0, bottom - top));
+      if (right < w) targetCtx.clearRect(right, top, w - right, Math.max(0, bottom - top));
+    } else {
+      targetCtx.putImageData(img, 0, 0);
+    }
+  };
   return {
     rasterBufferBytes: 0,
     presentationBufferBytes: 0,
-    setPixels(rgba, w, h, clipBounds) {
+    setPixels(rgba, w, h, clipBounds, present = true) {
       lastRGBA = rgba; lastW = w; lastH = h;
       this.rasterBufferBytes = rgba.byteLength;
-      if (rasterOnly || !canvas) return;
+      if (rasterOnly || !canvas) {
+        stagedUnpresented = false;
+        return;
+      }
+      if (!present) {
+        const s = ensureStaging(w, h);
+        if (s) {
+          drawToTarget(s.getContext('2d'), rgba, w, h, clipBounds);
+          stagedUnpresented = true;
+          this.presentationBufferBytes = w * h * 4;
+          return;
+        }
+      }
+      stagedUnpresented = false;
       if (canvas.width !== w) canvas.width = w;
       if (canvas.height !== h) canvas.height = h;
       const ctx = getDisplayCtx();
       if (!ctx) return;
-      const img = new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.byteLength), w, h);
-      if (clipBounds) {
-        const s = ensureStaging(w, h);
-        s.getContext('2d').putImageData(img, 0, 0);
-        ctx.save();
-        ctx.clearRect(0, 0, w, h);
-        ctx.beginPath();
-        ctx.rect(clipBounds[0], clipBounds[1], clipBounds[2] - clipBounds[0], clipBounds[3] - clipBounds[1]);
-        ctx.clip();
-        ctx.drawImage(s, 0, 0);
-        ctx.restore();
-      } else {
-        ctx.putImageData(img, 0, 0);
-      }
+      drawToTarget(ctx, rgba, w, h, clipBounds);
       this.presentationBufferBytes = w * h * 4;
     },
-    getPixels() { return lastRGBA; },
+    getPixels() {
+      if (!rasterOnly && canvas) {
+        if (stagedUnpresented && staging && staging.width && staging.height) {
+          return new Uint8Array(staging.getContext('2d').getImageData(0, 0, staging.width, staging.height).data);
+        }
+        const ctx = getDisplayCtx();
+        if (ctx && canvas.width && canvas.height) {
+          return new Uint8Array(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+        }
+      }
+      return lastRGBA;
+    },
     getSize() { return [lastW, lastH]; },
     beginNative() {
+      stagedUnpresented = false;
       const ctx = getDisplayCtx();
       return ctx;
     },
     nativeSnapshot() {
-      if (!canvas || !canvas.width || !canvas.height) return null;
-      if (typeof canvas.transferToImageBitmap === 'function' && typeof OffscreenCanvas !== 'undefined') {
-        const copy = new OffscreenCanvas(canvas.width, canvas.height);
-        copy.getContext('2d').drawImage(canvas, 0, 0);
+      const source = stagedUnpresented && staging && staging.width && staging.height ? staging : canvas;
+      if (!source || !source.width || !source.height) return null;
+      if (typeof source.transferToImageBitmap === 'function' && typeof OffscreenCanvas !== 'undefined') {
+        const copy = new OffscreenCanvas(source.width, source.height);
+        copy.getContext('2d').drawImage(source, 0, 0);
         return copy.transferToImageBitmap();
       }
       if (typeof OffscreenCanvas !== 'undefined') {
-        const copy = new OffscreenCanvas(canvas.width, canvas.height);
-        copy.getContext('2d').drawImage(canvas, 0, 0);
+        const copy = new OffscreenCanvas(source.width, source.height);
+        copy.getContext('2d').drawImage(source, 0, 0);
         return copy;
       }
       const copy = document.createElement('canvas');
-      copy.width = canvas.width; copy.height = canvas.height;
-      copy.getContext('2d').drawImage(canvas, 0, 0);
+      copy.width = source.width; copy.height = source.height;
+      copy.getContext('2d').drawImage(source, 0, 0);
       return copy;
     },
     makeImageSnapshot() {
@@ -143,8 +185,17 @@ function makeSurfaceWrapper(canvas, rasterOnly) {
       };
     },
     flush() {},
-    flushDrawing() {},
-    dispose() { lastRGBA = null; staging = null; },
+    flushDrawing() {
+      if (!stagedUnpresented || !staging || !canvas) return;
+      stagedUnpresented = false;
+      if (canvas.width !== staging.width) canvas.width = staging.width;
+      if (canvas.height !== staging.height) canvas.height = staging.height;
+      const ctx = getDisplayCtx();
+      if (!ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(staging, 0, 0);
+    },
+    dispose() { lastRGBA = null; staging = null; stagedUnpresented = false; },
   };
 }
 
@@ -431,7 +482,7 @@ export class VelloRenderer {
       ? this.velloSurface.render(viewport[0], viewport[1], viewport[2], viewport[3], width, height, statesJSON)
       : this.velloSurface.render_effects_only(viewport[0], viewport[1], viewport[2], viewport[3], width, height, !!effectsOnly);
 
-    this.surface.setPixels(rgba, width, height, this.clipToPage ? this.pageBounds : null);
+    this.surface.setPixels(rgba, width, height, this.clipToPage ? this.pageBounds : null, present);
     this.frameCount++;
     if (present) this.onPresent?.();
     const rasterMs = performance.now() - start;

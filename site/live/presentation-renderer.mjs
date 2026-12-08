@@ -21,7 +21,7 @@ export class PresentationRenderer {
   }});
  }
  save(){const p=this.pages.get(this.current);if(p)for(const key of pageFields)p.state[key]=this.vello[key];}
- use(id){this.save();const p=this.pages.get(id);if(!p)throw Error('Page is not resident');Object.assign(this.vello,p.state);this.vello.staticTextureBytes=[...this.vello.staticTextures.values()].reduce((n,e)=>n+e.bytes,0);this.current=id;return p;}
+ use(id){const switched=this.current!==id;if(switched&&this.vello.glCompositor){this.vello.velloSurface?.reset_gpu_textures?.();this.vello.glCompositor.clearTextures();}this.save();const p=this.pages.get(id);if(!p)throw Error('Page is not resident');Object.assign(this.vello,p.state);if(switched&&this.vello.glCompositor)this.vello.velloSurface?.reset_gpu_textures?.();this.vello.staticTextureBytes=[...this.vello.staticTextures.values()].reduce((n,e)=>n+e.bytes,0);this.current=id;return p;}
  cost(p){const s=p.state;return p.baseBytes+(s.pictureBytes||0)+[...s.staticTextures.values()].reduce((n,e)=>n+e.bytes,0)+(s.layerTextureBytes||0)+[...p.frames.values()].reduce((n,f)=>n+(f.image?f.width*f.height*4:retainedBytes(f.states)),0);}
  residentBytes(){
   const shared=new Set();let total=0;

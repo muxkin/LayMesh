@@ -133,8 +133,10 @@ cp.execFileSync(binary, [
       await save("pdf", "single.pdf", "current");
       await page.locator("#export").click();
       await page.locator("#export-format").selectOption("png");
-      await page.locator("#export-file").click();
-      await page.locator("#export-cancel").click();
+      await page.evaluate(() => {
+        document.querySelector("#export-file").click();
+        document.querySelector("#export-cancel").click();
+      });
       await page.waitForFunction(
         () =>
           document.querySelector("#export-progress").textContent ===

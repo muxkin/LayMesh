@@ -52,12 +52,17 @@ export async function rasterExportTiles({ renderer, list, resources, node, densi
     // The filter halo stays in Vello. Only a one-pixel assembly overlap is read.
     const snapshot = renderer.surface.makeImageSnapshot();
     let pixels;
-    const ck=renderer.ck;
-    const dest=alphaOnly?ck.Malloc(Uint8Array,rw*rh):null;
     try {
-      pixels = snapshot.readPixels(0, 0, { width: rw, height: rh, colorType: alphaOnly?ck.ColorType.Alpha_8:ck.ColorType.RGBA_8888, alphaType: alphaOnly?ck.AlphaType.Premul:ck.AlphaType.Unpremul, colorSpace: ck.ColorSpace.SRGB },dest||undefined,alphaOnly?rw:undefined);
-      if(dest&&pixels)pixels=pixels.slice();
-    } finally { if(dest)ck.Free(dest); snapshot.delete(); }
+      const rgba = snapshot.readPixels();
+      if (rgba) {
+        if (alphaOnly) {
+          pixels = new Uint8Array(rw * rh);
+          for (let i = 0; i < pixels.length; i++) pixels[i] = rgba[i * 4 + 3];
+        } else {
+          pixels = rgba;
+        }
+      }
+    } finally { snapshot.delete(); }
     if (!pixels) throw Error("无法读取导出特效分块");
     const rect = [bounds[0]+x-1, bounds[1]+y-1, bounds[0]+x+w+1, bounds[1]+y+h+1].map(v => v/density);
     await consume({ pixels, alphaOnly, width: rw, height: rh, rect, surfaceBytes: (rw+2*halo)*(rh+2*halo)*4, renderMs:rendered-started, readbackMs:performance.now()-rendered });

@@ -89,6 +89,7 @@ export class WebGL2LayerCompositor {
         antialias: false,
         depth: false,
         stencil: false,
+        failIfMajorPerformanceCaveat: true,
         powerPreference: 'high-performance',
       });
       if (!gl) return (this._hwSupported = false);
@@ -118,6 +119,7 @@ export class WebGL2LayerCompositor {
         depth: false,
         stencil: false,
         preserveDrawingBuffer: true,
+        failIfMajorPerformanceCaveat: !allowSoftwareGL,
         powerPreference: 'high-performance',
       });
     } catch {

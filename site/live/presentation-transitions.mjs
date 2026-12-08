@@ -171,7 +171,19 @@ export class PageTransitions {
   constructor(renderer) {
     this.vello = renderer;
     this.warmed = new Set();
+    this.effects = new Map();
     this.glRunner = new WebGL2TransitionRunner();
+  }
+  effect(name) {
+    if (!name || name === 'none' || name === 'fade') return null;
+    const entry = transitions[name];
+    if (!entry?.sksl) return null;
+    let handle = this.effects.get(name);
+    if (!handle) {
+      handle = { name, entry };
+      this.effects.set(name, handle);
+    }
+    return handle;
   }
   capture(spec, reverse = false) {
     this.cancel();
@@ -210,7 +222,17 @@ export class PageTransitions {
       this.pending = null;
     }
   }
-  retain() {}
+  retain(keep = new Set()) {
+    const kept = keep instanceof Set ? keep : new Set(keep || []);
+    for (const name of [...this.effects.keys()]) {
+      if (!kept.has(name)) {
+        this.effects.delete(name);
+        const prog = this.glRunner.programs.get(name);
+        if (prog && this.glRunner.gl) this.glRunner.gl.deleteProgram(prog);
+        this.glRunner.programs.delete(name);
+      }
+    }
+  }
   warm(spec) {
     if (spec?.name) this.warmed.add(spec.name);
   }
@@ -386,6 +408,7 @@ export class PageTransitions {
     this.disposed = true;
     this.cancel();
     this.glRunner.dispose();
+    this.effects.clear();
     this.warmed.clear();
   }
 }
