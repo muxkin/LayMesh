@@ -448,33 +448,32 @@ impl Engine {
         let Some(original) = self.objects.get(&original) else {
             return;
         };
-        let name = original
-            .borrow()
-            .node
-            .as_ref()
-            .map(|node| node["id"].clone());
-        let Some(name) = name else { return };
-        let identity = original
-            .borrow()
-            .node
-            .as_ref()
-            .and_then(|n| n.get("_identity"))
-            .cloned();
+        let (name, identity) = {
+            let orig = original.borrow();
+            let Some(node) = orig.node.as_ref() else {
+                return;
+            };
+            (node.id.clone(), node.identity.clone())
+        };
         let object = replayed.object().unwrap();
         let mut object = object.borrow_mut();
         let Some(node) = object.node.as_mut() else {
             return;
         };
-        let old = node["id"].clone();
-        std::sync::Arc::make_mut(node)["id"] = name.clone();
-        if let Some(identity) = &identity {
-            std::sync::Arc::make_mut(node)["_identity"] = identity.clone();
+        let old = node.id.clone();
+        {
+            let m = std::sync::Arc::make_mut(node);
+            m.id = name.clone();
+            if let Some(identity) = &identity {
+                m.identity = Some(identity.clone());
+            }
         }
         for node in &mut container.borrow_mut().nodes {
-            if node["id"] == old {
-                std::sync::Arc::make_mut(node)["id"] = name.clone();
+            if node.id == old {
+                let m = std::sync::Arc::make_mut(node);
+                m.id = name.clone();
                 if let Some(identity) = &identity {
-                    std::sync::Arc::make_mut(node)["_identity"] = identity.clone();
+                    m.identity = Some(identity.clone());
                 }
             }
         }
@@ -839,12 +838,12 @@ impl Engine {
                 owner.borrow_mut().layers.push(("__add".into(), record));
             }
             let rot = num(&a, "rotation", 0.);
-            n["rotation"] = json!(rot);
+            n.rotation = rot;
             let opacity = num(&a, "opacity", 1.);
             if !(0.0..=1.0).contains(&opacity) {
                 return Err(self.error("E_ARG", "opacity 必须在 0–1 之间", l));
             }
-            n["opacity"] = json!(opacity * jnum(&n, "opacity", 1.));
+            n.opacity *= opacity;
             let anc = if connection.is_some() {
                 "start".into()
             } else {
@@ -854,25 +853,30 @@ impl Engine {
                 if !query.is_self_contained() {
                     return Err(self.error("E_ANCHOR", "anchor 选择器只能引用 self", l));
                 }
+                let raw = n.to_json();
                 let point = self.geometry_anchor(
                     a.get("anchor").unwrap(),
-                    Some((&n, owner.borrow().id)),
+                    Some((&raw, owner.borrow().id)),
                     l,
                 )?;
                 [point.point.x, point.point.y]
             } else if matches!(anc.as_str(), "start" | "end") {
-                let q = n["endpoints"][if anc == "start" { 0 } else { 1 }]
-                    .as_array()
+                let q = n
+                    .extra("endpoints")
+                    .and_then(|e| e[if anc == "start" { 0 } else { 1 }].as_array())
                     .ok_or_else(|| self.error("E_LAYOUT", "start/end 需要线段或箭头实例", l))?;
-                let q =
-                    node_transform(&n) * Point::new(q[0].as_f64().unwrap(), q[1].as_f64().unwrap());
+                let q = n.transform() * Point::new(q[0].as_f64().unwrap(), q[1].as_f64().unwrap());
                 [q.x, q.y]
             } else if let Some(name) = anc.strip_prefix("plot_") {
-                let b = &n["plotBounds"];
+                let b = n
+                    .details()
+                    .and_then(|d| d.plot_bounds.as_deref())
+                    .filter(|v| !v.is_null());
                 let f = anchor(name)
-                    .filter(|_| !b.is_null())
+                    .filter(|_| b.is_some())
                     .ok_or_else(|| self.error("E_LAYOUT", "plot 锚点需要原生图表实例", l))?;
-                crate::plot::local_to_parent(
+                let b = b.unwrap();
+                crate::plot::local_to_parent_node(
                     &n,
                     [
                         jnum(b, "x", 0.) + f[0] * jnum(b, "width", 0.),
@@ -883,17 +887,17 @@ impl Engine {
                 if anchor(&anc).is_none() {
                     return Err(self.error("E_LAYOUT", "未知 anchor", l));
                 }
-                node_anchor(&n, &anc)
+                n.anchor(&anc)
             };
-            n["x"] = json!(target[0] + xy[0] - p[0]);
-            n["y"] = json!(target[1] + xy[1] - p[1]);
-            if connection.is_some() && (n["x"].as_f64().is_none() || n["y"].as_f64().is_none()) {
+            n.x = target[0] + xy[0] - p[0];
+            n.y = target[1] + xy[1] - p[1];
+            if connection.is_some() && (!n.x.is_finite() || !n.y.is_finite()) {
                 return Err(self.error("E_LAYOUT", "连接位置需要有限长度", l));
             }
             self.serial += 1;
-            n["id"] = json!(format!("instance-{}", self.serial));
+            n.id = format!("instance-{}", self.serial);
             if let Some(identity) = self.instance_identity() {
-                n["_identity"] = json!(identity);
+                n.identity = Some(identity);
             }
             let n = std::sync::Arc::new(n);
             let node_reads = node_reads.finish();
@@ -925,8 +929,8 @@ impl Engine {
             nodes: vec![],
             layers: Default::default(),
             sealed: true,
-            width: jnum(&n, "width", 0.),
-            height: jnum(&n, "height", 0.),
+            width: n.width,
+            height: n.height,
             node: Some(n.clone()),
             parent: owner.borrow().id,
         };
@@ -934,8 +938,8 @@ impl Engine {
         owner.borrow_mut().nodes.push(n.clone());
         let mut o = owner.borrow_mut();
         if o.kind != "canvas" {
-            o.width = o.width.max(jnum(&n, "x", 0.) + jnum(&n, "width", 0.));
-            o.height = o.height.max(jnum(&n, "y", 0.) + jnum(&n, "height", 0.));
+            o.width = o.width.max(n.x + n.width);
+            o.height = o.height.max(n.y + n.height);
         }
         drop(o);
         let instance = Rc::new(RefCell::new(instance));
@@ -947,7 +951,7 @@ impl Engine {
         def: Rc<RefCell<Object>>,
         placement: &Args,
         parent: &Args,
-    ) -> Result<Json> {
+    ) -> Result<SceneNode> {
         self.materialize_with_line_vector(def, placement, parent, None)
     }
     fn materialize_with_line_vector(
@@ -956,7 +960,7 @@ impl Engine {
         placement: &Args,
         parent: &Args,
         vector: Option<[f64; 2]>,
-    ) -> Result<Json> {
+    ) -> Result<SceneNode> {
         let o = def.borrow();
         let old = std::mem::replace(&mut self.file, o.file.clone());
         let mut explicit = o.args.clone();
@@ -1047,7 +1051,7 @@ impl Engine {
         }
         result
     }
-    fn make_node(&mut self, o: &Object, a: &Args) -> Result<Json> {
+    fn make_node(&mut self, o: &Object, a: &Args) -> Result<SceneNode> {
         let _profile = crate::session::profile("make_node");
         if let Some(state) = crate::session::active() {
             state.borrow_mut().metrics.materialized_nodes += 1;
@@ -1070,7 +1074,7 @@ impl Engine {
         }
         let l = o.loc;
         let size = pair(a, "size", [f64::NAN, f64::NAN], &self.unit, self.dpi);
-        let mut n = match o.kind.as_str() {
+        let mut n: SceneNode = match o.kind.as_str() {
             "text" | "span" | "formula" => {
                 let mut spec = self.text_spec(a, &o.file, l)?;
                 spec["kind"] = json!(o.kind);
@@ -1079,7 +1083,7 @@ impl Engine {
                         spec[key] = json!(value_length(v, "pt", self.dpi).unwrap_or(10. * PT));
                     }
                 }
-                crate::text::layout_text(
+                let mut raw = crate::text::layout_text(
                     &spec,
                     if size[0].is_finite() {
                         Some(size[0])
@@ -1090,7 +1094,11 @@ impl Engine {
                     &mut self.warnings,
                     &o.file,
                     l,
-                )?
+                )?;
+                if o.kind == "text" {
+                    self.decorate_text(&mut raw, a, l)?;
+                }
+                SceneNode::from_json(&raw)
             }
             "image" | "video" => {
                 let src = string(a, "src", "");
@@ -1173,35 +1181,44 @@ impl Engine {
                 } else if h.is_nan() {
                     h = w * ch / cw;
                 }
-                let mut n = base("image", w, h);
+                let mut node = SceneNode::new(NodeKind::Image, w, h);
+                let det = node.details_mut();
                 if o.kind == "video" {
-                    n["mediaId"] = json!(media_id);
-                    n["mediaPosterExplicit"] = json!(a.contains_key("poster"));
+                    det.extra.insert("mediaId".into(), json!(media_id));
+                    det.extra
+                        .insert("mediaPosterExplicit".into(), json!(a.contains_key("poster")));
                     if let Some(c) = a.get("crop").and_then(V::object) {
                         let c = c.borrow();
-                        n["mediaCrop"] =
-                            json!({"offset":nums(&c.args,"offset"),"size":nums(&c.args,"size")});
+                        det.extra.insert(
+                            "mediaCrop".into(),
+                            json!({"offset":nums(&c.args,"offset"),"size":nums(&c.args,"size")}),
+                        );
                     }
                 }
-                n["data"] = asset["data"].clone();
+                det.extra.insert("data".into(), asset["data"].clone());
                 if asset["rasterKey"].is_string() {
-                    n["rasterKey"] = asset["rasterKey"].clone();
+                    det.extra
+                        .insert("rasterKey".into(), asset["rasterKey"].clone());
                 }
                 if asset["sourceJpegHash"].is_string() {
-                    n["sourceJpegHash"] = asset["sourceJpegHash"].clone();
+                    det.extra
+                        .insert("sourceJpegHash".into(), asset["sourceJpegHash"].clone());
                 }
-                n["mime"] = asset["mime"].clone();
-                n["intrinsicWidth"] = json!(cw);
-                n["intrinsicHeight"] = json!(ch);
-                n["fit"] = json!(string(a, "fit", "contain"));
+                det.extra.insert("mime".into(), asset["mime"].clone());
+                det.intrinsic_width = Some(cw);
+                det.intrinsic_height = Some(ch);
+                det.extra
+                    .insert("fit".into(), json!(string(a, "fit", "contain")));
                 if source_image.is_object() {
-                    source_image["crop"]["x"] = json!(jnum(&source_image["crop"], "x", 0.).round());
-                    source_image["crop"]["y"] = json!(jnum(&source_image["crop"], "y", 0.).round());
+                    source_image["crop"]["x"] =
+                        json!(jnum(&source_image["crop"], "x", 0.).round());
+                    source_image["crop"]["y"] =
+                        json!(jnum(&source_image["crop"], "y", 0.).round());
                     source_image["crop"]["width"] = json!(cw);
                     source_image["crop"]["height"] = json!(ch);
-                    n["sourceImage"] = source_image;
+                    det.extra.insert("sourceImage".into(), source_image);
                 }
-                n
+                node
             }
             "group" => {
                 let style_changed = [
@@ -1290,25 +1307,27 @@ impl Engine {
                 }
                 let min_x = children
                     .iter()
-                    .map(|n| node_anchor(n, "top_left")[0])
+                    .map(|n| n.anchor("top_left")[0])
                     .fold(f64::INFINITY, f64::min);
                 let min_y = children
                     .iter()
-                    .map(|n| node_anchor(n, "top_left")[1])
+                    .map(|n| n.anchor("top_left")[1])
                     .fold(f64::INFINITY, f64::min);
                 let max_x = children
                     .iter()
-                    .map(|n| node_anchor(n, "bottom_right")[0])
+                    .map(|n| n.anchor("bottom_right")[0])
                     .fold(f64::NEG_INFINITY, f64::max);
                 let max_y = children
                     .iter()
-                    .map(|n| node_anchor(n, "bottom_right")[1])
+                    .map(|n| n.anchor("bottom_right")[1])
                     .fold(f64::NEG_INFINITY, f64::max);
                 let (content_width, content_height) = (max_x - min_x, max_y - min_y);
-                for n in &mut children {
-                    let n = std::sync::Arc::make_mut(n);
-                    n["x"] = json!(jnum(n, "x", 0.) - min_x);
-                    n["y"] = json!(jnum(n, "y", 0.) - min_y);
+                if min_x != 0. || min_y != 0. {
+                    for n in &mut children {
+                        let n = std::sync::Arc::make_mut(n);
+                        n.x -= min_x;
+                        n.y -= min_y;
+                    }
                 }
                 let (mut w, mut h) = (content_width, content_height);
                 if size[0].is_finite() {
@@ -1317,19 +1336,23 @@ impl Engine {
                 if size[1].is_finite() {
                     h = size[1];
                 }
-                let mut n = base("group", w, h);
-                n["contentWidth"] = json!(content_width);
-                n["contentHeight"] = json!(content_height);
-                n["children"] = json!(children);
-                n
+                let mut g = SceneNode::group(w, h, children);
+                let det = g.details_mut();
+                det.content_width = Some(content_width);
+                det.content_height = Some(content_height);
+                g
             }
-            "plot" => return crate::plot::layout(self, o, a).map(|n| self.css_effects(n, a)),
+            "plot" => {
+                return crate::plot::layout(self, o, a)
+                    .map(|raw| self.css_effects(SceneNode::from_json(&raw), a));
+            }
             "legend" | "colorbar" => {
-                return crate::plot::decoration(self, o, a).map(|n| self.css_effects(n, a));
+                return crate::plot::decoration(self, o, a)
+                    .map(|raw| self.css_effects(SceneNode::from_json(&raw), a));
             }
-            _ => self.shape(o, a, size)?,
+            _ => SceneNode::from_json(&self.shape(o, a, size)?),
         };
-        if jnum(&n, "width", 0.) < 0. || jnum(&n, "height", 0.) < 0. {
+        if n.width < 0. || n.height < 0. {
             return Err(self.error("E_LAYOUT", "尺寸不能为负", l));
         }
         let padding = a
@@ -1353,10 +1376,7 @@ impl Engine {
                 }
             })
             .unwrap_or([0.; 4]);
-        if o.kind == "text" {
-            self.decorate_text(&mut n, a, l)?;
-        }
-        if let Some(config) = self.art_three_d(a, l)? {
+        if let Some(mut config) = self.art_three_d(a, l)? {
             if matches!(o.kind.as_str(), "group" | "plot" | "video") {
                 return Err(self.error(
                     "E_EFFECT",
@@ -1364,31 +1384,36 @@ impl Engine {
                     l,
                 ));
             }
-            n["threeD"] = config;
             if o.kind == "image" {
                 let radius = length(a, "border_radius", 0., &self.unit, self.dpi);
                 let fraction =
                     a.get("border_radius").map(V::json).unwrap_or(Json::Null)["__css_fraction"]
                         .as_f64();
-                n["threeD"]["imageRadii"] = json!(
+                config["imageRadii"] = json!(
                     fraction
-                        .map(|f| [f * jnum(&n, "width", 0.), f * jnum(&n, "height", 0.)])
+                        .map(|f| [f * n.width, f * n.height])
                         .unwrap_or([radius; 2])
                 );
             }
+            n.details_mut().three_d = Some(Box::new(config));
         }
         let effects = self.art_effects(a, l)?;
         if !effects.is_empty() {
-            n["effects"] = json!(
-                effects
-                    .iter()
-                    .filter(|e| e["target"] == "content")
-                    .collect::<Vec<_>>()
-            );
+            let content_effects: Vec<_> = effects
+                .iter()
+                .filter(|e| e["target"] == "content")
+                .cloned()
+                .collect();
+            if !content_effects.is_empty() {
+                n.details_mut().effects = content_effects;
+            }
         }
         crate::arrows::validate_transform(&n, Affine::IDENTITY, self, l)?;
         if let Some(b) = crate::art::decorated_bounds(&n) {
-            n["effectsBounds"] = json!({"x":b.x0,"y":b.y0,"width":b.width(),"height":b.height()});
+            n.details_mut().extra.insert(
+                "effectsBounds".into(),
+                json!({"x":b.x0,"y":b.y0,"width":b.width(),"height":b.height()}),
+            );
         }
         if (a.contains_key("background")
             || a.contains_key("border_color")
@@ -1400,42 +1425,41 @@ impl Engine {
                 "image" | "text" | "formula" | "group" | "plot" | "legend" | "colorbar"
             )
         {
-            let (w, h) = (jnum(&n, "width", 0.), jnum(&n, "height", 0.));
-            n["x"] = json!(padding[3]);
-            n["y"] = json!(padding[0]);
-            let mut g = base(
-                "group",
-                w + padding[1] + padding[3],
-                h + padding[0] + padding[2],
-            );
-            g["contentWidth"] = g["width"].clone();
-            g["contentHeight"] = g["height"].clone();
-            let bg = self.css_box_path(a, jnum(&g, "width", 0.), jnum(&g, "height", 0.), 0.);
-            let mut back = path_node(
+            let (w, h) = (n.width, n.height);
+            n.x = padding[3];
+            n.y = padding[0];
+            let gw = w + padding[1] + padding[3];
+            let gh = h + padding[0] + padding[2];
+            let bg = self.css_box_path(a, gw, gh, 0.);
+            let mut back_raw = path_node(
                 bg,
                 a.get("background").map(V::json).unwrap_or(json!("none")),
                 &string(a, "border_color", "none"),
                 length(a, "border_width", 0., "pt", self.dpi),
             );
-            back["strokeStyle"] =
+            back_raw["strokeStyle"] =
                 self.stroke(a, false, length(a, "border_width", 0., "pt", self.dpi));
-            g["children"] = json!([back, n]);
+            let back = SceneNode::from_json(&back_raw);
+            let mut g = SceneNode::group(gw, gh, vec![std::sync::Arc::new(back), std::sync::Arc::new(n)]);
+            let det = g.details_mut();
+            det.content_width = Some(gw);
+            det.content_height = Some(gh);
             n = g;
         }
         // CSS text shadows use the glyph/content alpha, independently of the
         // historical LayMesh effect stack. CSS lists paint their first layer last.
         if matches!(o.kind.as_str(), "text" | "formula") {
             let css_text = array(a, "text_shadow");
-            let target =
-                if n["kind"] == "group" && n["children"].as_array().is_some_and(|c| c.len() == 2) {
-                    &mut n["children"][1]
+            if !css_text.is_empty() {
+                let target = if n.kind == NodeKind::Group && n.children.len() == 2 {
+                    std::sync::Arc::make_mut(&mut n.children[1])
                 } else {
                     &mut n
                 };
-            let mut stack = target["effects"].as_array().cloned().unwrap_or_default();
-            stack.extend(css_text.iter().rev().map(V::json));
-            if !stack.is_empty() {
-                target["effects"] = json!(stack);
+                target
+                    .details_mut()
+                    .effects
+                    .extend(css_text.iter().rev().map(V::json));
             }
         }
         n = self.css_effects(n, a);
@@ -1445,13 +1469,14 @@ impl Engine {
             .cloned()
             .collect();
         if !object_effects.is_empty() {
-            let mut current = n["effects"].as_array().cloned().unwrap_or_default();
-            current.extend(object_effects);
-            n["effects"] = json!(current);
+            n.details_mut().effects.extend(object_effects);
         }
-        n["opacity"] = json!(num(a, "opacity", 1.));
+        n.opacity = num(a, "opacity", 1.);
         if let Some(b) = crate::art::decorated_bounds(&n) {
-            n["effectsBounds"] = json!({"x":b.x0,"y":b.y0,"width":b.width(),"height":b.height()});
+            n.details_mut().extra.insert(
+                "effectsBounds".into(),
+                json!({"x":b.x0,"y":b.y0,"width":b.width(),"height":b.height()}),
+            );
         }
         Ok(n)
     }
@@ -1462,17 +1487,22 @@ impl Engine {
         let radii = fraction.map(|f| [f * w, f * h]).unwrap_or([radius, radius]);
         crate::geometry_recipe::rounded_box(w, h, radii, inset, 0.0001)
     }
-    fn css_effects(&self, mut n: Json, a: &Args) -> Json {
+    fn css_effects(&self, mut n: SceneNode, a: &Args) -> SceneNode {
         let css_box = array(a, "__css_box_shadows");
         if !css_box.is_empty() {
-            let (w, h) = (jnum(&n, "width", 0.), jnum(&n, "height", 0.));
+            let (w, h) = (n.width, n.height);
             let border = length(a, "border_width", 0., "pt", self.dpi) / 2.;
             let outline = self.css_box_path(a, w, h, 0.);
             let padding_box = self.css_box_path(a, w, h, border);
-            let shadow_node = |inner: bool| {
+            let shadow_node = |inner: bool| -> std::sync::Arc<SceneNode> {
                 let source = if inner { &padding_box } else { &outline };
-                let mut shadow = path_node(source.clone(), json!("none"), "none", 0.);
-                shadow["__css_shadow_layer"] = json!(true);
+                let mut shadow = SceneNode::from_json(&path_node(
+                    source.clone(),
+                    json!("none"),
+                    "none",
+                    0.,
+                ));
+                shadow.css_shadow_layer = true;
                 let mut stack = vec![];
                 for v in css_box.iter().rev() {
                     let mut e = v.json();
@@ -1483,68 +1513,84 @@ impl Engine {
                     e["knockout"] = json!(!inner);
                     stack.push(e);
                 }
-                shadow["effects"] = json!(stack);
-                shadow
+                shadow.details_mut().effects = stack;
+                std::sync::Arc::new(shadow)
             };
             let mut children = vec![shadow_node(false)];
-            let mut after = vec![];
+            let mut after: Vec<std::sync::Arc<SceneNode>> = vec![];
             let has_inner = css_box.iter().any(|v| v.json()["mode"] == "inner");
+            let mut wrapper = SceneNode::new(NodeKind::Group, w, h);
+            if let Some(det) = n.details() {
+                let wdet = wrapper.details_mut();
+                wdet.geometry_recipe = det.geometry_recipe.clone();
+                wdet.plot_bounds = det.plot_bounds.clone();
+                for key in [
+                    "endpoints",
+                    "zeroAngle",
+                    "plotAxes",
+                    "plotDecorations",
+                    "plotProjection",
+                ] {
+                    if let Some(value) = det.extra.get(key) {
+                        wdet.extra.insert(key.into(), value.clone());
+                    }
+                }
+            }
             if !has_inner {
-                after.push(n.clone());
-            } else if n["kind"] == "group"
-                && n["children"].as_array().is_some_and(|c| c.len() == 2)
-                && n["children"][0]["kind"] == "path"
+                after.push(std::sync::Arc::new(n));
+            } else if n.kind == NodeKind::Group
+                && n.children.len() == 2
+                && n.children[0].kind == NodeKind::Path
             {
-                let mut back = n["children"][0].clone();
+                let mut back = n.children[0].as_ref().clone();
                 let mut stroke = back.clone();
-                stroke["__css_duplicate_path"] = json!(true);
-                stroke["fill"] = json!("none");
-                back["strokeColor"] = json!("none");
-                back["strokeWidth"] = json!(0.);
-                back["strokeStyle"] = Json::Null;
-                children.push(back);
-                after.push(stroke);
-                after.push(n["children"][1].clone());
-            } else if n["kind"] == "path" {
+                stroke
+                    .details_mut()
+                    .extra
+                    .insert("__css_duplicate_path".into(), json!(true));
+                stroke.fill = Some(PaintValue::Solid("none".into()));
+                {
+                    let bdet = back.details_mut();
+                    bdet.extra.insert("strokeColor".into(), json!("none"));
+                    bdet.stroke_width = Some(0.);
+                    bdet.stroke_style = None;
+                }
+                children.push(std::sync::Arc::new(back));
+                after.push(std::sync::Arc::new(stroke));
+                after.push(n.children[1].clone());
+            } else if n.kind == NodeKind::Path {
                 let mut back = n.clone();
-                let mut stroke = n.clone();
-                stroke["__css_duplicate_path"] = json!(true);
-                stroke["fill"] = json!("none");
-                stroke["effects"] = Json::Null;
-                back["strokeColor"] = json!("none");
-                back["strokeWidth"] = json!(0.);
-                back["strokeStyle"] = Json::Null;
-                children.push(back);
-                after.push(stroke);
+                let mut stroke = n;
+                stroke
+                    .details_mut()
+                    .extra
+                    .insert("__css_duplicate_path".into(), json!(true));
+                stroke.fill = Some(PaintValue::Solid("none".into()));
+                if let Some(sdet) = stroke.details.as_deref_mut() {
+                    sdet.effects.clear();
+                }
+                {
+                    let bdet = back.details_mut();
+                    bdet.extra.insert("strokeColor".into(), json!("none"));
+                    bdet.stroke_width = Some(0.);
+                    bdet.stroke_style = None;
+                }
+                children.push(std::sync::Arc::new(back));
+                after.push(std::sync::Arc::new(stroke));
             } else {
-                after.push(n.clone());
+                after.push(std::sync::Arc::new(n));
             }
             children.push(shadow_node(true));
             children.extend(after);
-            let mut wrapper = base("group", w, h);
-            for key in [
-                "geometryRecipe",
-                "endpoints",
-                "zeroAngle",
-                "plotBounds",
-                "plotAxes",
-                "plotDecorations",
-                "plotProjection",
-            ] {
-                if let Some(value) = n.get(key) {
-                    wrapper[key] = value.clone();
-                }
-            }
-            wrapper["contentWidth"] = json!(w);
-            wrapper["contentHeight"] = json!(h);
-            wrapper["children"] = json!(children);
+            let wdet = wrapper.details_mut();
+            wdet.content_width = Some(w);
+            wdet.content_height = Some(h);
+            wrapper.children = children;
             n = wrapper;
         }
         let css_drop = array(a, "filter");
         if !css_drop.is_empty() {
-            let mut stack = n["effects"].as_array().cloned().unwrap_or_default();
-            stack.extend(css_drop.iter().map(V::json));
-            n["effects"] = json!(stack);
+            n.details_mut().effects.extend(css_drop.iter().map(V::json));
         }
         n
     }
@@ -1853,11 +1899,11 @@ impl Engine {
                 return Err(self.error("E_FUSE", "实例必须属于当前容器且尚未融合", l));
             }
             let n = o.node.as_ref().unwrap();
-            if jstr(n, "kind", "") != "path" {
+            if n.kind != NodeKind::Path {
                 return Err(self.error("E_FUSE", "仅矢量形状和线条实例可以融合", l));
             }
-            paths.push(visible(n));
-            ids.push(n["id"].clone());
+            paths.push(visible(&n.to_json()));
+            ids.push(n.id.clone());
         }
         let junction = string(&a, "junction", "miter");
         let radius = length(&a, "radius", 0., &self.unit, self.dpi);
@@ -1999,11 +2045,9 @@ impl Engine {
         n["y"] = json!(bounds.y0);
         self.serial += 1;
         n["id"] = json!(format!("fused-{}", self.serial));
-        owner.borrow_mut().nodes.retain(|n| !ids.contains(&n["id"]));
-        owner
-            .borrow_mut()
-            .nodes
-            .push(std::sync::Arc::new(n.clone()));
+        let fused = std::sync::Arc::new(SceneNode::from_json(&n));
+        owner.borrow_mut().nodes.retain(|n| !ids.contains(&n.id));
+        owner.borrow_mut().nodes.push(fused.clone());
         let mut record = a.clone();
         record.insert("__left".into(), V::num(objects[0].borrow().id as f64));
         record.insert("__right".into(), V::num(objects[1].borrow().id as f64));
@@ -2022,7 +2066,7 @@ impl Engine {
         o.parent = owner.borrow().id;
         o.width = bounds.width();
         o.height = bounds.height();
-        o.node = Some(std::sync::Arc::new(n));
+        o.node = Some(fused);
         drop(o);
         Ok(v)
     }

@@ -293,28 +293,37 @@ fn decode(executable: &str, path: &str, args: &[&str], file: &str, loc: Loc) -> 
 impl Engine {
     pub(crate) fn prepare_media_posters(
         &self,
-        nodes: &mut [std::sync::Arc<serde_json::Value>],
+        nodes: &mut [std::sync::Arc<SceneNode>],
     ) -> Result<()> {
         #[cfg(not(target_arch = "wasm32"))]
         if self.host.native {
             fn replace(
-                nodes: &mut [serde_json::Value],
+                nodes: &mut [std::sync::Arc<SceneNode>],
                 target: &str,
                 bytes: &[u8],
                 file: &str,
                 loc: Loc,
             ) -> Result<()> {
-                for n in nodes {
-                    if n["id"] == target && n["mediaPosterExplicit"] != true {
+                for node_arc in nodes {
+                    if !contains(node_arc, target) {
+                        continue;
+                    }
+                    let n = std::sync::Arc::make_mut(node_arc);
+                    if n.id == target && !n.extra_bool("mediaPosterExplicit") {
                         let mut a = crate::assets::load(bytes, "poster.png", file, loc)?;
-                        if let (Some(offset), Some(size)) = (
-                            n["mediaCrop"]["offset"].as_array().cloned(),
-                            n["mediaCrop"]["size"].as_array().cloned(),
-                        ) {
+                        if let Some(mc) = n.extra("mediaCrop").cloned()
+                            && let (Some(offset), Some(size)) = (
+                                mc["offset"].as_array(),
+                                mc["size"].as_array(),
+                            )
+                        {
                             let w = a["width"].as_f64().unwrap_or(1.);
                             let h = a["height"].as_f64().unwrap_or(1.);
-                            n["sourceImage"] = a.clone();
-                            n["sourceImage"]["crop"] = serde_json::json!({"x":(offset[0].as_f64().unwrap()*w).round(),"y":(offset[1].as_f64().unwrap()*h).round(),"width":(size[0].as_f64().unwrap()*w).round(),"height":(size[1].as_f64().unwrap()*h).round()});
+                            let mut source_image = a.clone();
+                            source_image["crop"] = serde_json::json!({"x":(offset[0].as_f64().unwrap()*w).round(),"y":(offset[1].as_f64().unwrap()*h).round(),"width":(size[0].as_f64().unwrap()*w).round(),"height":(size[1].as_f64().unwrap()*h).round()});
+                            n.details_mut()
+                                .extra
+                                .insert("sourceImage".into(), source_image);
                             a = crate::assets::crop_asset(
                                 &a,
                                 [
@@ -327,15 +336,19 @@ impl Engine {
                                 loc,
                             )?;
                         }
+                        let det = n.details_mut();
                         for key in ["data", "mime", "rasterKey", "sourceJpegHash"] {
-                            n[key] = a[key].clone();
+                            det.extra.insert(key.into(), a[key].clone());
                         }
                     }
-                    if let Some(children) = n["children"].as_array_mut() {
-                        replace(children, target, bytes, file, loc)?;
+                    if !n.children.is_empty() {
+                        replace(&mut n.children, target, bytes, file, loc)?;
                     }
                 }
                 Ok(())
+            }
+            fn contains(n: &SceneNode, target: &str) -> bool {
+                n.id == target || n.children.iter().any(|c| contains(c, target))
             }
             for cue in &self.media.cues {
                 if cue.trim_start <= 0. {
@@ -378,21 +391,7 @@ impl Engine {
                         cue.loc,
                     ));
                 }
-                fn contains(n: &serde_json::Value, target: &str) -> bool {
-                    n["id"] == target
-                        || n["children"]
-                            .as_array()
-                            .is_some_and(|a| a.iter().any(|n| contains(n, target)))
-                }
-                for node in nodes.iter_mut().filter(|n| contains(n, target)) {
-                    replace(
-                        std::slice::from_mut(std::sync::Arc::make_mut(node)),
-                        target,
-                        &output.stdout,
-                        &cue.file,
-                        cue.loc,
-                    )?;
-                }
+                replace(nodes, target, &output.stdout, &cue.file, cue.loc)?;
             }
         }
         #[cfg(target_arch = "wasm32")]
@@ -577,8 +576,8 @@ impl Engine {
             (string(&o.args, "__media_id", ""), None)
         } else if let Some(n) = &o.node {
             (
-                jstr(n, "mediaId", "").into(),
-                Some(jstr(n, "id", "").into()),
+                n.extra_str("mediaId").unwrap_or("").into(),
+                Some(n.id.clone()),
             )
         } else {
             return Err(err(

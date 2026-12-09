@@ -189,7 +189,7 @@ fn label(e: &mut Engine, value: &V, style: &Args, size: f64, o: &Object) -> Resu
         // A text()/formula() value owns its typography; plain plot labels inherit plot color.
         parent.remove("color");
         parent.remove("line_color");
-        return e.materialize(obj, &p, &parent);
+        return e.materialize(obj, &p, &parent).map(|n| n.to_json());
     }
     let mut spec = args_json(style);
     spec["font_size"] = json!(size);
@@ -1569,6 +1569,20 @@ pub fn local_to_parent(n: &Json, p: [f64; 2]) -> [f64; 2] {
         jnum(n, "y", 0.) + h / 2. + x * r.sin() + y * r.cos(),
     ]
 }
+pub fn local_to_parent_node(n: &SceneNode, p: [f64; 2]) -> [f64; 2] {
+    let w = n.width;
+    let h = n.height;
+    let det = n.details();
+    let sx = w / det.and_then(|d| d.content_width).unwrap_or(w).max(1e-12);
+    let sy = h / det.and_then(|d| d.content_height).unwrap_or(h).max(1e-12);
+    let r = n.rotation.to_radians();
+    let x = p[0] * sx - w / 2.;
+    let y = p[1] * sy - h / 2.;
+    [
+        n.x + w / 2. + x * r.cos() - y * r.sin(),
+        n.y + h / 2. + x * r.sin() + y * r.cos(),
+    ]
+}
 impl Engine {
     pub fn data_anchor(
         &mut self,
@@ -1584,7 +1598,7 @@ impl Engine {
                 .borrow()
                 .node
                 .as_ref()
-                .is_some_and(|n| n["plotProjection"]["kind"] == "polar")
+                .is_some_and(|n| n.extra("plotProjection").is_some_and(|p| p["kind"] == "polar"))
         {
             self.warn(
                 "W_POLAR_NEGATIVE_RADIUS",

@@ -779,30 +779,30 @@ pub(crate) fn resolved(recipe: &Json, tol: f64) -> BezPath {
 /// Validate the same final-space subdivision budget before any effect, ink
 /// query or renderer can request a magnified silhouette. Ordinary nodes only
 /// pay for a traversal; topology was already checked in the constructor.
-pub(crate) fn validate_transform(n: &Json, parent: Affine, e: &Engine, l: Loc) -> Result<()> {
-    let mut tr = parent * crate::geometry::node_transform(n);
-    if n["kind"] == "group" {
-        tr = tr
-            * Affine::scale_non_uniform(
-                jnum(n, "width", 1.) / jnum(n, "contentWidth", 1.).max(1e-12),
-                jnum(n, "height", 1.) / jnum(n, "contentHeight", 1.).max(1e-12),
-            );
-        for child in n["children"].as_array().into_iter().flatten() {
+pub(crate) fn validate_transform(n: &SceneNode, parent: Affine, e: &Engine, l: Loc) -> Result<()> {
+    let mut tr = parent * n.transform();
+    let det = n.details();
+    if n.kind == NodeKind::Group {
+        let cw = det.and_then(|d| d.content_width).unwrap_or(1.).max(1e-12);
+        let ch = det.and_then(|d| d.content_height).unwrap_or(1.).max(1e-12);
+        tr = tr * Affine::scale_non_uniform(n.width / cw, n.height / ch);
+        for child in &n.children {
             validate_transform(child, tr, e, l)?;
         }
-    } else if n["geometryRecipe"]["kind"] == "arrow" {
-        tr = tr
-            * Affine::scale_non_uniform(
-                jnum(n, "width", 1.) / jnum(n, "intrinsicWidth", 1.),
-                jnum(n, "height", 1.) / jnum(n, "intrinsicHeight", 1.),
-            );
+    } else if let Some(recipe) = det
+        .and_then(|d| d.geometry_recipe.as_deref())
+        .filter(|r| r["kind"] == "arrow")
+    {
+        let iw = det.and_then(|d| d.intrinsic_width).unwrap_or(1.);
+        let ih = det.and_then(|d| d.intrinsic_height).unwrap_or(1.);
+        tr = tr * Affine::scale_non_uniform(n.width / iw, n.height / ih);
         let [a, b, c, d, _, _] = tr.as_coeffs();
         let scale = ((a + d).hypot(b - c) + (a - d).hypot(b + c)) / 2.;
         if !scale.is_finite() {
             return Err(e.error("E_ARROW", "箭头变换必须有限", l));
         }
         if scale > 1. + 1e-12 {
-            silhouette(&n["geometryRecipe"], 0.0001 / scale, false)
+            silhouette(recipe, 0.0001 / scale, false)
                 .map_err(|message| e.error("E_LIMIT", message, l))?;
         }
     }

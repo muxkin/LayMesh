@@ -848,7 +848,7 @@ impl Engine {
             let n = o
                 .node
                 .as_deref()
-                .cloned()
+                .map(SceneNode::to_json)
                 .unwrap_or_else(|| base("rect", o.width, o.height));
             (n, if o.kind == "canvas" { o.id } else { o.parent })
         } else {

@@ -1,11 +1,11 @@
 //! Retain completed vector-node derivations independently of their placement.
 use super::*;
-use crate::model::{Args, Object, V};
+use crate::model::{Args, NodeKind, Object, PaintValue, SceneNode, StrokeSpec, V};
 use serde_json::{Value as J, json};
 type StyleReadsMap = BTreeMap<String, Rc<crate::style::StyleRead>>;
 #[derive(Clone)]
 pub(crate) struct CachedNode {
-    value: Arc<J>,
+    value: Arc<SceneNode>,
     bytes: usize,
     used: u64,
     steps: usize,
@@ -18,46 +18,21 @@ pub(crate) struct NodeCache {
     pub frames: Vec<StyleReadsMap>,
     bytes: usize,
     tick: u64,
-    bounds: HashMap<usize, (std::sync::Weak<J>, Option<kurbo::Rect>)>,
-    typed: HashMap<usize, (std::sync::Weak<J>, Arc<crate::scene_ir::SceneNode>)>,
+    bounds: HashMap<usize, (std::sync::Weak<SceneNode>, Option<kurbo::Rect>)>,
 }
 impl NodeCache {
     pub fn bytes(&self) -> usize {
-        self.bytes + self.bounds.len() * 128 + self.typed.len() * 64
+        self.bytes + self.bounds.len() * 128
     }
     pub fn prune_bounds(&mut self) {
         self.bounds.retain(|_, (node, _)| node.strong_count() > 0);
-        self.typed.retain(|_, (node, _)| node.strong_count() > 0);
     }
     pub fn retain(&mut self, live: &std::collections::HashSet<super::lifetime::Key>) {
         self.values
             .retain(|key, _| live.contains(&super::lifetime::Key::Node(key.clone())));
         self.bounds.retain(|_, (node, _)| node.strong_count() > 0);
-        self.typed.retain(|_, (node, _)| node.strong_count() > 0);
         self.bytes = self.values.values().map(|v| v.bytes).sum();
     }
-}
-
-/// Convert a cached or fresh legacy JSON node to an `Arc<SceneNode>`, preserving
-/// pointer identity (`Arc::ptr_eq`) across incremental compiles when a session is active.
-pub(crate) fn to_scene_node(node: &Arc<J>) -> Arc<crate::scene_ir::SceneNode> {
-    if let Some(state) = active() {
-        let key = Arc::as_ptr(node) as usize;
-        let weak = Arc::downgrade(node);
-        if let Some((old, typed)) = state.borrow().nodes.typed.get(&key) {
-            if old.ptr_eq(&weak) {
-                return Arc::clone(typed);
-            }
-        }
-        let typed = Arc::new(crate::scene_ir::SceneNode::from_json(node));
-        state
-            .borrow_mut()
-            .nodes
-            .typed
-            .insert(key, (weak, Arc::clone(&typed)));
-        return typed;
-    }
-    Arc::new(crate::scene_ir::SceneNode::from_json(node))
 }
 pub(crate) fn key(engine: &Engine, o: &Object, args: &Args) -> Option<String> {
     if o.kind == "group" && o.cache_identity != 0 {
@@ -68,14 +43,10 @@ pub(crate) fn key(engine: &Engine, o: &Object, args: &Args) -> Option<String> {
         // Public names of unbound instances still follow legacy allocation
         // order. Replaying a graph may rebase those names without changing its
         // semantic identity or any geometry.
-        fn names(n: &J, output: &mut Vec<String>) {
-            if let Some(name) = n["id"].as_str() {
-                output.push(name.into());
-            }
-            if let Some(a) = n["children"].as_array() {
-                for n in a {
-                    names(n, output);
-                }
+        fn names(n: &SceneNode, output: &mut Vec<String>) {
+            output.push(n.id.clone());
+            for child in &n.children {
+                names(child, output);
             }
         }
         let mut rebound = vec![];
@@ -177,7 +148,7 @@ fn paint_independent(o: &Object, args: &Args) -> bool {
             )
         })
 }
-fn repaint(node: &mut J, engine: &Engine, o: &Object, args: &Args) -> Option<usize> {
+fn repaint(node: &mut SceneNode, engine: &Engine, o: &Object, args: &Args) -> Option<usize> {
     let mut updates = 0;
     if o.kind == "group" {
         // Wrappers with their own geometry are separate derivations. A plain
@@ -198,12 +169,12 @@ fn repaint(node: &mut J, engine: &Engine, o: &Object, args: &Args) -> Option<usi
         }) {
             return None;
         }
-        let children = node.get_mut("children")?.as_array_mut()?;
-        if children.len() != o.layers.len() {
+        if node.children.len() != o.layers.len() {
             return None;
         }
-        let mut paints: HashMap<String, (Args, J, J, J)> = HashMap::new();
-        for (child, (operation, placement)) in children.iter_mut().zip(o.layers.iter()) {
+        let mut paints: HashMap<String, (Args, Option<PaintValue>, Option<Box<StrokeSpec>>, f64)> =
+            HashMap::new();
+        for (child_arc, (operation, placement)) in node.children.iter_mut().zip(o.layers.iter()) {
             if operation == "__fuse" {
                 return None;
             }
@@ -243,20 +214,24 @@ fn repaint(node: &mut J, engine: &Engine, o: &Object, args: &Args) -> Option<usi
                 ])
                 .to_string()
             });
+            let child = Arc::make_mut(child_arc);
             if let Some((computed, fill, stroke, opacity)) =
                 paint_key.as_ref().and_then(|key| paints.get(key))
             {
+                let cur_stroke = child.details().and_then(|d| d.stroke_style.as_ref());
                 updates += usize::from(
-                    child["fill"] != *fill
-                        || child["strokeStyle"] != *stroke
-                        || child["opacity"] != *opacity,
+                    child.fill != *fill
+                        || cur_stroke != stroke.as_ref()
+                        || child.opacity != *opacity,
                 );
-                child["fill"] = fill.clone();
-                child["strokeStyle"] = stroke.clone();
-                child["opacity"] = json!(
-                    crate::model::num(placement, "opacity", 1.)
-                        * crate::model::num(computed, "opacity", 1.)
-                );
+                child.fill = fill.clone();
+                if let Some(st) = stroke {
+                    child.details_mut().stroke_style = Some(st.clone());
+                } else if let Some(det) = child.details.as_deref_mut() {
+                    det.stroke_style = None;
+                }
+                child.opacity = crate::model::num(placement, "opacity", 1.)
+                    * crate::model::num(computed, "opacity", 1.);
                 continue;
             }
             let mut computed = super::queries::without_recording(|| {
@@ -291,18 +266,16 @@ fn repaint(node: &mut J, engine: &Engine, o: &Object, args: &Args) -> Option<usi
                     key,
                     (
                         computed.clone(),
-                        child["fill"].clone(),
-                        child["strokeStyle"].clone(),
-                        child["opacity"].clone(),
+                        child.fill.clone(),
+                        child.details().and_then(|d| d.stroke_style.clone()),
+                        child.opacity,
                     ),
                 );
             }
-            child["opacity"] = json!(
-                crate::model::num(placement, "opacity", 1.)
-                    * crate::model::num(&computed, "opacity", 1.)
-            );
+            child.opacity = crate::model::num(placement, "opacity", 1.)
+                * crate::model::num(&computed, "opacity", 1.);
         }
-        node["opacity"] = json!(crate::model::num(args, "opacity", 1.));
+        node.opacity = crate::model::num(args, "opacity", 1.);
         return Some(updates);
     }
     if !paint_independent(o, args) {
@@ -321,28 +294,49 @@ fn repaint(node: &mut J, engine: &Engine, o: &Object, args: &Args) -> Option<usi
         "pt",
         engine.dpi,
     );
-    let fill = args
-        .get("fill")
-        .or_else(|| args.get("background"))
-        .map(V::json)
-        .unwrap_or(json!("none"));
-    let stroke = engine.stroke(args, line, width);
-    let opacity = json!(crate::model::num(args, "opacity", 1.));
-    if node["fill"] != fill || node["strokeStyle"] != stroke || node["opacity"] != opacity {
-        node["fill"] = fill;
-        node["strokeStyle"] = stroke;
-        node["opacity"] = opacity;
+    let fill = Some(PaintValue::from_json(
+        &args
+            .get("fill")
+            .or_else(|| args.get("background"))
+            .map(V::json)
+            .unwrap_or(json!("none")),
+    ));
+    let stroke_json = engine.stroke(args, line, width);
+    let stroke: Option<Box<StrokeSpec>> = serde_json::from_value(stroke_json).ok().map(Box::new);
+    let opacity = crate::model::num(args, "opacity", 1.);
+    let cur_stroke = node.details().and_then(|d| d.stroke_style.as_ref());
+    if node.fill != fill || cur_stroke != stroke.as_ref() || node.opacity != opacity {
+        node.fill = fill;
+        if let Some(st) = stroke {
+            node.details_mut().stroke_style = Some(st);
+        } else if let Some(det) = node.details.as_deref_mut() {
+            det.stroke_style = None;
+        }
+        node.opacity = opacity;
         updates += 1;
     }
-    if let Some(recipe) = node.get_mut("geometryRecipe") {
+    if let Some(recipe) = node
+        .details
+        .as_deref_mut()
+        .and_then(|d| d.geometry_recipe.as_deref_mut())
+    {
         super::geometry::rebase_recipe(recipe, args);
     }
     Some(updates)
 }
-pub(crate) fn materialized(key: &str, engine: &mut Engine, o: &Object, args: &Args) -> Option<J> {
+pub(crate) fn materialized(
+    key: &str,
+    engine: &mut Engine,
+    o: &Object,
+    args: &Args,
+) -> Option<SceneNode> {
     if let Some(mut node) = get(key, engine) {
         if o.kind != "group" {
-            if let Some(recipe) = node.get_mut("geometryRecipe") {
+            if let Some(recipe) = node
+                .details
+                .as_deref_mut()
+                .and_then(|d| d.geometry_recipe.as_deref_mut())
+            {
                 super::geometry::rebase_recipe(recipe, args);
             }
         }
@@ -393,11 +387,11 @@ pub(crate) fn materialized(key: &str, engine: &mut Engine, o: &Object, args: &Ar
     );
     Some(node)
 }
-pub(crate) fn get(key: &str, engine: &mut Engine) -> Option<J> {
+pub(crate) fn get(key: &str, engine: &mut Engine) -> Option<SceneNode> {
     let _profile = super::profile("retained_node_copy");
     get_shared(key, engine).map(|v| v.as_ref().clone())
 }
-pub(crate) fn get_shared(key: &str, engine: &mut Engine) -> Option<Arc<J>> {
+pub(crate) fn get_shared(key: &str, engine: &mut Engine) -> Option<Arc<SceneNode>> {
     let state = active()?;
     let value = state.borrow().nodes.values.get(key)?.clone();
     if engine.steps + value.steps > 1_000_000 {
@@ -458,7 +452,7 @@ pub(crate) fn style_reads(key: Option<&str>) -> StyleReads {
 }
 pub(crate) fn put(
     key: String,
-    value: &J,
+    value: &SceneNode,
     steps: usize,
     allocations: usize,
     styles: StyleReadsMap,
@@ -473,28 +467,9 @@ pub(crate) fn put(
         engine,
     );
 }
-/// Charge retained JSON directly. Serializing a group just to estimate its
-/// cache size would re-encode every unchanged path on a new placement.
-fn retained_bytes(value: &J) -> usize {
-    std::mem::size_of::<J>()
-        + match value {
-            J::String(text) => text.capacity(),
-            J::Array(values) => {
-                values.iter().map(retained_bytes).sum::<usize>()
-                    + (values.capacity() - values.len()) * std::mem::size_of::<J>()
-            }
-            J::Object(values) => values
-                .iter()
-                .map(|(key,value)|
-            // Include the owned key and a conservative map-node overhead.
-            key.capacity()+std::mem::size_of::<String>()+64+retained_bytes(value))
-                .sum(),
-            _ => 0,
-        }
-}
 pub(crate) fn put_shared(
     key: String,
-    value: Arc<J>,
+    value: Arc<SceneNode>,
     steps: usize,
     allocations: usize,
     styles: StyleReadsMap,
@@ -506,7 +481,7 @@ pub(crate) fn put_shared(
         return;
     }
     let bytes = key.len()
-        + retained_bytes(&value)
+        + value.approx_bytes()
         + styles.values().map(|r| r.bytes()).sum::<usize>()
         + 256;
     let entry = CachedNode {
@@ -524,7 +499,7 @@ pub(crate) fn put_shared(
     state.nodes.bytes += bytes;
     state.lifetime.touch(super::lifetime::Key::Node(key_copy));
 }
-pub(crate) fn detach_for_rename(key: &str, value: &Arc<J>) -> Option<CachedNode> {
+pub(crate) fn detach_for_rename(key: &str, value: &Arc<SceneNode>) -> Option<CachedNode> {
     let state = active()?;
     let mut state = state.borrow_mut();
     if !state
@@ -538,10 +513,10 @@ pub(crate) fn detach_for_rename(key: &str, value: &Arc<J>) -> Option<CachedNode>
     let mut entry = state.nodes.values.remove(key)?;
     state.nodes.bytes -= entry.bytes;
     // Release the cache's Arc so the caller can rename the unique scene value.
-    entry.value = Arc::new(J::Null);
+    entry.value = Arc::new(SceneNode::new(NodeKind::Group, 0., 0.));
     Some(entry)
 }
-pub(crate) fn renamed(key: &str, value: &Arc<J>, detached: Option<CachedNode>) {
+pub(crate) fn renamed(key: &str, value: &Arc<SceneNode>, detached: Option<CachedNode>) {
     if let Some(state) = active() {
         let mut state = state.borrow_mut();
         if let Some(mut entry) = detached {
@@ -604,7 +579,7 @@ pub(crate) fn placement_key(
     )
 }
 
-pub(crate) fn decorated_bounds(node: &Arc<J>) -> Option<kurbo::Rect> {
+pub(crate) fn decorated_bounds(node: &Arc<SceneNode>) -> Option<kurbo::Rect> {
     let Some(state) = active() else {
         return crate::art::decorated_bounds(node);
     };

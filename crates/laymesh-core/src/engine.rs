@@ -277,12 +277,8 @@ impl Engine {
             }
         }
         let canvas_style = self.styled("canvas", &c.args, &Args::new())?;
-        let mut raw_nodes = c.nodes.clone();
-        self.prepare_media_posters(&mut raw_nodes)?;
-        let nodes: Vec<std::sync::Arc<SceneNode>> = raw_nodes
-            .iter()
-            .map(crate::session::nodes::to_scene_node)
-            .collect();
+        let mut nodes = c.nodes.clone();
+        self.prepare_media_posters(&mut nodes)?;
         crate::asset_cache::retain_nodes(&nodes);
         let mut animation = self.compile_animation(&nodes)?;
         if self.media.cues.iter().any(|cue| cue.scope == "page") {
@@ -349,13 +345,6 @@ impl Engine {
         Ok(scene)
     }
     fn collect_object_sources(&self, scene: &Scene) -> ObjectSources {
-        fn json_key(node: &Json) -> Option<String> {
-            if let Some(identity) = node["_identity"].as_str() {
-                Some(format!("id:{identity}"))
-            } else {
-                node["id"].as_str().map(|name| format!("name:{name}"))
-            }
-        }
         fn collect_visible_keys(node: &SceneNode, keys: &mut BTreeSet<String>) {
             keys.insert(node.source_key());
             // Plot internals are generated drawing geometry. Only the placed
@@ -378,7 +367,7 @@ impl Engine {
             if object.kind != "instance" || object.loc.line == 0 {
                 continue;
             }
-            let Some(key) = object.node.as_deref().and_then(json_key) else {
+            let Some(key) = object.node.as_deref().map(SceneNode::source_key) else {
                 continue;
             };
             if keys.remove(&key) {
@@ -530,7 +519,7 @@ impl Engine {
                 let value = self.eval(e, scope)?;
                 if let Some(instance) = value.object().filter(|o| o.borrow().kind == "instance") {
                     self.unnamed_instances += 1;
-                    let name = json!(format!("@{}", self.unnamed_instances));
+                    let name = format!("@{}", self.unnamed_instances);
                     self.rename_instance(&mut instance.borrow_mut(), name);
                 }
             }
@@ -605,7 +594,7 @@ impl Engine {
                 } else {
                     format!("{n}#{count}")
                 };
-                self.rename_instance(&mut o, json!(name));
+                self.rename_instance(&mut o, name);
             }
         }
         if !Environment::set(scope, n.to_string(), v) {
@@ -613,11 +602,11 @@ impl Engine {
         }
         Ok(())
     }
-    fn rename_instance(&self, instance: &mut Object, name: Json) {
+    fn rename_instance(&self, instance: &mut Object, name: String) {
         let Some(mut node) = instance.node.take() else {
             return;
         };
-        let old = node["id"].clone();
+        let old = node.id.clone();
         // Release the cache's duplicate handle before assigning a new binding
         // name. Other snapshots still retain normal copy-on-write protection.
         let detached = if old != name {
@@ -632,19 +621,22 @@ impl Engine {
             let mut renamed = false;
             if let Some(owner) = self.objects.get(&instance.parent) {
                 let mut owner = owner.borrow_mut();
-                if let Some(target) = owner.nodes.iter_mut().rev().find(|n| n["id"] == old) {
+                if let Some(target) = owner.nodes.iter_mut().rev().find(|n| n.id == old) {
                     // Release the parent's duplicate handle before changing
                     // only the instance header. Immutable cached snapshots,
                     // when present, still trigger Arc's copy-on-write.
-                    let previous = std::mem::replace(target, std::sync::Arc::new(Json::Null));
+                    let previous = std::mem::replace(
+                        target,
+                        std::sync::Arc::new(SceneNode::new(NodeKind::Group, 0., 0.)),
+                    );
                     drop(previous);
-                    std::sync::Arc::make_mut(&mut node)["id"] = name.clone();
+                    std::sync::Arc::make_mut(&mut node).id = name.clone();
                     *target = node.clone();
                     renamed = true;
                 }
             }
             if !renamed {
-                std::sync::Arc::make_mut(&mut node)["id"] = name;
+                std::sync::Arc::make_mut(&mut node).id = name;
             }
         }
         if let Some(key) = &instance.placed_key {
@@ -1109,10 +1101,11 @@ impl Engine {
                 .node
                 .as_ref()
                 .ok_or_else(|| self.error("E_LAYOUT", "端点需要线段或箭头实例", l))?;
-            let q = n["endpoints"][if p == "start" { 0 } else { 1 }]
-                .as_array()
+            let q = n
+                .extra("endpoints")
+                .and_then(|e| e[if p == "start" { 0 } else { 1 }].as_array())
                 .ok_or_else(|| self.error("E_LAYOUT", "端点需要线段或箭头实例", l))?;
-            let xy = crate::geometry::node_transform(n)
+            let xy = n.transform()
                 * kurbo::Point::new(q[0].as_f64().unwrap(), q[1].as_f64().unwrap());
             return Ok(V::Anchor {
                 owner: o.parent,
@@ -1132,7 +1125,7 @@ impl Engine {
                 return Err(self.error("E_LAYOUT", "组内定位只能以组的 top_left 原点为目标", l));
             }
             let xy = if let Some(n) = &o.node {
-                node_anchor(n, p)
+                n.anchor(p)
             } else {
                 [f[0] * o.width, f[1] * o.height]
             };
@@ -1148,12 +1141,15 @@ impl Engine {
         }
         if p.starts_with("plot_") {
             if let Some(n) = &o.node {
-                let b = &n["plotBounds"];
+                let b = n
+                    .details()
+                    .and_then(|d| d.plot_bounds.as_deref())
+                    .filter(|v| v.is_object());
                 if let Some(f) = anchor(&p[5..]) {
-                    if !b.is_object() {
+                    let Some(b) = b else {
                         return Err(self.error("E_LAYOUT", "plot 锚点需要原生图表实例", l));
-                    }
-                    let xy = crate::plot::local_to_parent(
+                    };
+                    let xy = crate::plot::local_to_parent_node(
                         n,
                         [
                             jnum(b, "x", 0.) + f[0] * jnum(b, "width", 0.),

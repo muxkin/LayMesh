@@ -835,11 +835,16 @@ pub(crate) fn css_config(s: &str, file: &str, l: Loc, unit: &str, dpi: f64) -> R
 }
 
 /// Conservative decorated occupancy; regular layout and anchor dimensions stay unchanged.
-pub(crate) fn decorated_bounds(n: &Json) -> Option<Rect> {
-    let active = n["threeD"].is_object()
-        || n.get("artText").is_some()
-        || n["effects"].as_array().is_some_and(|a| !a.is_empty());
-    let mut b = if let Some(s) = n.get("subjectBounds") {
+pub(crate) fn decorated_bounds(n: &SceneNode) -> Option<Rect> {
+    let det = n.details();
+    let three_d = det
+        .and_then(|d| d.three_d.as_deref())
+        .filter(|v| v.is_object());
+    let effects = det.map(|d| d.effects.as_slice()).unwrap_or(&[]);
+    let active = three_d.is_some()
+        || det.and_then(|d| d.art_text.as_ref()).is_some()
+        || !effects.is_empty();
+    let mut b = if let Some(s) = n.extra("subjectBounds") {
         Rect::new(
             jnum(s, "x", 0.),
             jnum(s, "y", 0.),
@@ -847,33 +852,38 @@ pub(crate) fn decorated_bounds(n: &Json) -> Option<Rect> {
             jnum(s, "y", 0.) + jnum(s, "height", 0.),
         )
     } else {
-        Rect::new(0., 0., jnum(n, "width", 0.), jnum(n, "height", 0.))
+        Rect::new(0., 0., n.width, n.height)
     };
-    let stroke_pad = jnum(&n["strokeStyle"], "width", 0.) * 2.;
+    let stroke_pad = det
+        .and_then(|d| d.stroke_style.as_deref())
+        .map(|s| s.width)
+        .unwrap_or(0.)
+        * 2.;
     b = b.inflate(stroke_pad, stroke_pad);
     let mut any = active;
-    if n["kind"] == "group" {
-        let sx = jnum(n, "width", 0.) / jnum(n, "contentWidth", jnum(n, "width", 1.)).max(1e-12);
-        let sy = jnum(n, "height", 0.) / jnum(n, "contentHeight", jnum(n, "height", 1.)).max(1e-12);
-        for child in n["children"].as_array().into_iter().flatten() {
+    if n.kind == NodeKind::Group {
+        let cw = det.and_then(|d| d.content_width).unwrap_or(n.width);
+        let ch = det.and_then(|d| d.content_height).unwrap_or(n.height);
+        let sx = n.width / cw.max(1e-12);
+        let sy = n.height / ch.max(1e-12);
+        for child in &n.children {
             if let Some(cb) = decorated_bounds(child) {
                 any = true;
                 b = b.union(Affine::scale_non_uniform(sx, sy).transform_rect_bbox(cb));
             }
         }
     }
-    let sx = if n["kind"] == "group" {
-        jnum(n, "width", 1.) / jnum(n, "contentWidth", 1.).max(1e-12)
+    let sx = if n.kind == NodeKind::Group {
+        n.width / det.and_then(|d| d.content_width).unwrap_or(1.).max(1e-12)
     } else {
         1.
     };
-    let sy = if n["kind"] == "group" {
-        jnum(n, "height", 1.) / jnum(n, "contentHeight", 1.).max(1e-12)
+    let sy = if n.kind == NodeKind::Group {
+        n.height / det.and_then(|d| d.content_height).unwrap_or(1.).max(1e-12)
     } else {
         1.
     };
-    if n["threeD"].is_object() {
-        let cfg = &n["threeD"];
+    if let Some(cfg) = three_d {
         let center = b.center();
         let depth = jnum(cfg, "depth", 2.);
         let mut projected = None::<Rect>;
@@ -905,7 +915,7 @@ pub(crate) fn decorated_bounds(n: &Json) -> Option<Rect> {
         }
     }
     let subject = b;
-    for e in n["effects"].as_array().into_iter().flatten() {
+    for e in effects {
         if e["mode"] == "inner" || e["kind"] == "soft_edge" {
             continue;
         }
@@ -930,7 +940,7 @@ pub(crate) fn decorated_bounds(n: &Json) -> Option<Rect> {
         let dy = xy.and_then(|v| v[1].as_f64()).unwrap_or(0.);
         b = b.union(subject.inflate(pad * sx, pad * sy) + kurbo::Vec2::new(dx * sx, dy * sy));
     }
-    any.then(|| crate::geometry::node_transform(n).transform_rect_bbox(b))
+    any.then(|| n.transform().transform_rect_bbox(b))
 }
 
 fn jnum_index(v: &Json, i: usize) -> f64 {

@@ -2,7 +2,7 @@
 //! The map contains identities/sizes only; the records remain the owners.
 use super::*;
 use crate::geometry_query::{Query, Step};
-use crate::model::{Args, Object, V};
+use crate::model::{Args, Object, SceneNode, V};
 use serde_json::Value as J;
 pub(crate) type Blocks = BTreeMap<(u8, usize), usize>;
 #[derive(Default)]
@@ -40,11 +40,11 @@ impl Footprint {
             self.value(value);
         }
     }
-    fn json(&mut self, value: &Arc<J>) {
+    fn scene_node(&mut self, value: &Arc<SceneNode>) {
         self.block(
             3,
             Arc::as_ptr(value) as usize,
-            json_bytes(value) + 64,
+            value.approx_bytes() + 64,
             |_| {},
         );
     }
@@ -70,12 +70,12 @@ impl Footprint {
                     64 + o.origin_dependencies.capacity() * std::mem::size_of::<(u64, u64)>(),
                     |_| {},
                 );
-                this.owned += o.nodes.capacity() * std::mem::size_of::<Arc<J>>();
+                this.owned += o.nodes.capacity() * std::mem::size_of::<Arc<SceneNode>>();
                 for node in &o.nodes {
-                    this.json(node);
+                    this.scene_node(node);
                 }
                 if let Some(node) = &o.node {
-                    this.json(node);
+                    this.scene_node(node);
                 }
                 if let Some(key) = &o.placed_key {
                     this.owned += key.len() + 64;

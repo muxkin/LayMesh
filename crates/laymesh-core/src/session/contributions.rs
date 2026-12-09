@@ -217,21 +217,21 @@ impl Copy<'_> {
                     .collect::<Option<_>>()?
             };
             fn node(
-                n: &Arc<serde_json::Value>,
+                n: &Arc<crate::model::SceneNode>,
                 start: usize,
                 target: usize,
                 names: &BTreeMap<String, String>,
-            ) -> Arc<serde_json::Value> {
+            ) -> Arc<crate::model::SceneNode> {
                 if start == target && names.is_empty() {
                     return n.clone();
                 }
                 fn name(
-                    value: &serde_json::Value,
+                    value: &crate::model::SceneNode,
                     start: usize,
                     target: usize,
                     names: &BTreeMap<String, String>,
                 ) -> Option<String> {
-                    let name = value["id"].as_str()?;
+                    let name = value.id.as_str();
                     names.get(name).cloned().or_else(|| {
                         name.strip_prefix("instance-")
                             .and_then(|s| s.parse::<usize>().ok())
@@ -240,31 +240,26 @@ impl Copy<'_> {
                     })
                 }
                 fn changed(
-                    n: &serde_json::Value,
+                    n: &crate::model::SceneNode,
                     start: usize,
                     target: usize,
                     names: &BTreeMap<String, String>,
                 ) -> bool {
                     name(n, start, target, names).is_some()
-                        || n["children"]
-                            .as_array()
-                            .is_some_and(|a| a.iter().any(|n| changed(n, start, target, names)))
+                        || n.children.iter().any(|c| changed(c, start, target, names))
                 }
                 fn rebase(
-                    n: &mut serde_json::Value,
+                    n: &mut crate::model::SceneNode,
                     start: usize,
                     target: usize,
                     names: &BTreeMap<String, String>,
                 ) {
                     if let Some(value) = name(n, start, target, names) {
-                        n["id"] = serde_json::json!(value);
+                        n.id = value;
                     }
-                    if let Some(a) = n
-                        .get_mut("children")
-                        .and_then(serde_json::Value::as_array_mut)
-                    {
-                        for n in a {
-                            rebase(n, start, target, names);
+                    for child in &mut n.children {
+                        if changed(child, start, target, names) {
+                            rebase(Arc::make_mut(child), start, target, names);
                         }
                     }
                 }

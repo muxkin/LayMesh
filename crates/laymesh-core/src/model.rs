@@ -168,12 +168,12 @@ pub struct Object {
     pub file: String,
     pub loc: Loc,
     pub id: usize,
-    pub nodes: Vec<Arc<Json>>,
+    pub nodes: Vec<Arc<SceneNode>>,
     pub layers: Shared<Vec<(String, Args)>>,
     pub sealed: bool,
     pub width: f64,
     pub height: f64,
-    pub node: Option<Arc<Json>>,
+    pub node: Option<Arc<SceneNode>>,
     pub parent: usize,
 }
 impl V {

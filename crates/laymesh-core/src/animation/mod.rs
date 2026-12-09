@@ -389,7 +389,7 @@ impl Engine {
         let id = instance
             .node
             .as_ref()
-            .and_then(|n| n["id"].as_str())
+            .map(|n| n.id.as_str())
             .ok_or_else(|| fail("Missing target instance".into()))?;
         let Some(&(count, node)) = node_index.get(id) else {
             return Err(fail("Target must identify exactly one placed instance on this page; animate the placed group when reusing a component".into()));
