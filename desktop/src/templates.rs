@@ -85,9 +85,13 @@ xs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 y1 = [0.10, 0.16, 0.42, 0.78, 0.54, 0.36, 0.68, 0.91, 0.62, 0.28, 0.14]
 y2 = [0.08, 0.12, 0.25, 0.56, 0.72, 0.48, 0.44, 0.76, 0.80, 0.42, 0.18]
 
-plt = plot(size=(152mm, 70mm), x=axis(range=(0, 10), label="Frequency ω / ω₀"), y=axis(range=(0, 1.05), label="Normalized amplitude"))
-plt.line(x=xs, y=y1, color="#10a47f", stroke_width=1.8pt, label="η = 0.2")
-plt.line(x=xs, y=y2, color="#d4ab73", stroke_width=1.8pt, label="η = 0.5")
+plt = plot(
+  size=(152mm, 70mm),
+  x=axis(range=(0, 10), label="Frequency ω / ω₀"),
+  y=axis(range=(0, 1.05), label="Normalized amplitude"),
+)
+plt.line(x=xs, y=y1, line_color="#10a47f", line_width=1.8pt, label="η = 0.2")
+plt.line(x=xs, y=y2, line_color="#d4ab73", line_width=1.8pt, label="η = 0.5")
 plt.legend(position="top_right")
 page.add(plt, offset=(14mm, 28mm))
 "##;
@@ -100,10 +104,10 @@ page = canvas(size=(210mm, 140mm), background="#f6f4eb")
 page.add(text("RESEARCH PLATE · MULTI-PANEL FIGURE", font_size=8pt, color="#10a47f"), offset=(12mm, 8mm))
 page.add(text("Coupled field topology and spectral evolution", font_size=15pt, font_weight=700, color="#163b33"), offset=(12mm, 14mm))
 
-panel_a = rect(size=(90mm, 48mm), fill="#ffffff", stroke="#d7ddd8", stroke_width=0.4mm, border_radius=2.5mm)
-panel_b = rect(size=(90mm, 48mm), fill="#ffffff", stroke="#d7ddd8", stroke_width=0.4mm, border_radius=2.5mm)
-panel_c = rect(size=(90mm, 48mm), fill="#ffffff", stroke="#d7ddd8", stroke_width=0.4mm, border_radius=2.5mm)
-panel_d = rect(size=(90mm, 48mm), fill="#ffffff", stroke="#d7ddd8", stroke_width=0.4mm, border_radius=2.5mm)
+panel_a = rect(size=(90mm, 48mm), fill="#ffffff", border_color="#d7ddd8", border_width=0.4mm, border_radius=2.5mm)
+panel_b = rect(size=(90mm, 48mm), fill="#ffffff", border_color="#d7ddd8", border_width=0.4mm, border_radius=2.5mm)
+panel_c = rect(size=(90mm, 48mm), fill="#ffffff", border_color="#d7ddd8", border_width=0.4mm, border_radius=2.5mm)
+panel_d = rect(size=(90mm, 48mm), fill="#ffffff", border_color="#d7ddd8", border_width=0.4mm, border_radius=2.5mm)
 
 a = page.add(panel_a, offset=(12mm, 28mm))
 b = page.add(panel_b, target=a.top_right, offset=(6mm, 0mm))
@@ -111,10 +115,22 @@ c = page.add(panel_c, target=a.bottom_left, offset=(0mm, 6mm))
 d = page.add(panel_d, target=c.top_right, offset=(6mm, 0mm))
 
 page.add(text("A  Free-energy potential", font_size=9pt, font_weight=700, color="#163b33"), target=a.top_left, offset=(4mm, 4mm))
-page.add(formula(r"F(q) = U(q) - T S(q)", font_size=14pt, color="#0f766e"), target=a.center, offset=(-24mm, -4mm))
+page.add(formula(r"F(q) = U(q) - T S(q)", font_size=14pt, color="#0f766e"), anchor=center, target=a.center, offset=(0mm, 4mm))
+
+pb = plot(size=(82mm, 34mm), x=axis(range=(0, 6)), y=axis(range=(0, 1.2)))
+pb.line(x=[0, 1, 2, 3, 4, 5, 6], y=[0.1, 0.35, 0.72, 0.95, 0.88, 0.62, 0.40], line_color="#10a47f", line_width=1.4pt)
 page.add(text("B  Dispersion relation", font_size=9pt, font_weight=700, color="#163b33"), target=b.top_left, offset=(4mm, 4mm))
+page.add(pb, target=b.top_left, offset=(4mm, 11mm))
+
+pc = plot(size=(82mm, 34mm), x=axis(range=(0, 5)), y=axis(range=(0, 1.0)))
+pc.scatter(x=[0.6, 1.4, 2.2, 3.1, 4.0, 4.6], y=[0.22, 0.48, 0.61, 0.78, 0.71, 0.86], marker_fill="#d4ab73", marker_size=2.2mm)
 page.add(text("C  Phase coherence", font_size=9pt, font_weight=700, color="#163b33"), target=c.top_left, offset=(4mm, 4mm))
+page.add(pc, target=c.top_left, offset=(4mm, 11mm))
+
+pd = plot(size=(82mm, 34mm), x=axis(range=(0, 5)), y=axis(range=(0, 1.1)))
+pd.bar(positions=[1, 2, 3, 4], values=[0.42, 0.76, 0.94, 0.63], fill="#163b33")
 page.add(text("D  Relaxation scaling", font_size=9pt, font_weight=700, color="#163b33"), target=d.top_left, offset=(4mm, 4mm))
+page.add(pd, target=d.top_left, offset=(4mm, 11mm))
 "##;
             fs::write(dir.join("plate.lay"), src).map_err(|e| e.to_string())?;
             Ok("plate.lay".into())
@@ -129,27 +145,40 @@ doc.add(page(src="slides/01-cover.lay", id="cover", name="研究概览", transit
 doc.add(page(src="slides/02-method.lay", id="method", name="能量景观", transition=transition(name="cube", duration=650ms)))
 doc.add(page(src="slides/03-outlook.lay", id="outlook", name="总结与展望", transition=transition(name="fade", duration=500ms)))
 "##;
-            let s1 = r##"page = canvas(size=(320mm, 180mm), background="#102925")
-notes("1. 开场介绍研究背景与核心问题。\n2. 强调毫米级物理排版与 4K 硬件加速演示。")
+            let s1 = r##""""
+1. 开场介绍研究背景与核心问题。
+2. 强调毫米级物理排版与 4K 硬件加速演示。
+"""
+page = canvas(size=(320mm, 180mm), background="#102925")
 page.add(text("FIELD STUDIES / 2026", font_size=10pt, color="#66dbb4"), offset=(26mm, 28mm))
 page.add(text("Field Atlas", font_size=46pt, font_weight=700, color="#f6f4eb"), offset=(26mm, 46mm))
 page.add(text("Computational landscapes in materials science", font_size=16pt, color="#a7d8c9"), offset=(26mm, 84mm))
 page.add(rect(size=(64mm, 1.5mm), fill="#10a47f"), offset=(26mm, 102mm))
 page.add(text("LayMesh Desktop · 4K Presentation Deck", font_size=11pt, color="#82b3a5"), offset=(26mm, 146mm))
 "##;
-            let s2 = r##"page = canvas(size=(320mm, 180mm), background="#f6f4eb")
-notes("1. 结合公式说明双参数自由能模型。\n2. 按住画布拖动可使用激光笔或荧光笔标注重点。")
+            let s2 = r##""""
+1. 结合公式说明双参数自由能模型。
+2. 按住画布拖动可使用激光笔或荧光笔标注重点。
+"""
+page = canvas(size=(320mm, 180mm), background="#f6f4eb")
 page.add(text("02 / METHODOLOGY", font_size=10pt, color="#10a47f"), offset=(24mm, 20mm))
 page.add(text("Energy landscape", font_size=32pt, font_weight=700, color="#163b33"), offset=(24mm, 32mm))
 page.add(formula(r"F(q) = U(q) - T S(q)", font_size=22pt, color="#0d9472"), offset=(24mm, 78mm))
 xs = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 ys = [0.2, 0.45, 0.82, 0.65, 0.40, 0.72, 0.94, 0.58, 0.25]
-plt = plot(size=(140mm, 92mm), x_label="Order parameter q", y_label="F / F₀")
-plt.line(xs, ys, color="#10a47f", stroke_width=2.2pt, label="Coupled mode")
+plt = plot(
+  size=(140mm, 92mm),
+  x=axis(range=(0, 8), label="Order parameter q"),
+  y=axis(range=(0, 1.05), label="F / F₀"),
+)
+plt.line(x=xs, y=ys, line_color="#10a47f", line_width=2.2pt, label="Coupled mode")
+plt.legend(position="top_right")
 page.add(plt, offset=(154mm, 44mm))
 "##;
-            let s3 = r##"page = canvas(size=(320mm, 180mm), background="#102925")
-notes("总结三点核心贡献，开放现场提问；按 G 键可随时调出全页网格跳回任意页。")
+            let s3 = r##""""
+总结三点核心贡献，开放现场提问；按 G 键可随时调出全页网格跳回任意页。
+"""
+page = canvas(size=(320mm, 180mm), background="#102925")
 page.add(text("03 / OUTLOOK", font_size=10pt, color="#66dbb4"), offset=(26mm, 28mm))
 page.add(text("Questions & Discussion", font_size=36pt, font_weight=700, color="#f6f4eb"), offset=(26mm, 54mm))
 page.add(text("Thank you for listening.", font_size=16pt, color="#a7d8c9"), offset=(26mm, 92mm))
@@ -162,23 +191,43 @@ page.add(text("Thank you for listening.", font_size=16pt, color="#a7d8c9"), offs
         }
         "live-dashboard" => {
             let src = r##"# 动态实时数据看板
-page = canvas(size=(320mm, 180mm), background="#0f1216")
+page = canvas(size=(320mm, 180mm), background="#0f1216", stylesheet="@laymesh/animate.css")
 page.add(text("LIVE TELEMETRY / LAYMESH", font_size=9pt, color="#66dbb4"), offset=(18mm, 14mm))
 page.add(text("Real-time Signal Dashboard", font_size=22pt, font_weight=700, color="#e8ecef"), offset=(18mm, 24mm))
 
-c1 = page.add(rect(size=(88mm, 46mm), fill="#151921", stroke="#243040", stroke_width=0.4mm, border_radius=4mm), offset=(18mm, 44mm))
-c2 = page.add(rect(size=(88mm, 46mm), fill="#151921", stroke="#243040", stroke_width=0.4mm, border_radius=4mm), target=c1.top_right, offset=(10mm, 0mm))
-c3 = page.add(rect(size=(88mm, 46mm), fill="#151921", stroke="#243040", stroke_width=0.4mm, border_radius=4mm), target=c2.top_right, offset=(10mm, 0mm))
+c1 = page.add(rect(size=(88mm, 46mm), fill="#151921", border_color="#243040", border_width=0.4mm, border_radius=4mm), offset=(18mm, 44mm))
+c2 = page.add(rect(size=(88mm, 46mm), fill="#151921", border_color="#243040", border_width=0.4mm, border_radius=4mm), target=c1.top_right, offset=(10mm, 0mm))
+c3 = page.add(rect(size=(88mm, 46mm), fill="#151921", border_color="#243040", border_width=0.4mm, border_radius=4mm), target=c2.top_right, offset=(10mm, 0mm))
 
+v1 = page.add(text("0.842 a.u.", font_size=22pt, font_weight=700, color="#34d399"), target=c1.top_left, offset=(8mm, 20mm))
+v2 = page.add(text("8.2 ms", font_size=22pt, font_weight=700, color="#e8ecef"), target=c2.top_left, offset=(8mm, 20mm))
+v3 = page.add(text("4K · 120Hz", font_size=22pt, font_weight=700, color="#e6b675"), target=c3.top_left, offset=(8mm, 20mm))
 page.add(text("AMPLITUDE", font_size=8pt, color="#82909c"), target=c1.top_left, offset=(8mm, 8mm))
-page.add(text("0.842 a.u.", font_size=22pt, font_weight=700, color="#34d399"), target=c1.top_left, offset=(8mm, 20mm))
 page.add(text("FRAME BUDGET", font_size=8pt, color="#82909c"), target=c2.top_left, offset=(8mm, 8mm))
-page.add(text("8.2 ms", font_size=22pt, font_weight=700, color="#e8ecef"), target=c2.top_left, offset=(8mm, 20mm))
 page.add(text("RESOLUTION", font_size=8pt, color="#82909c"), target=c3.top_left, offset=(8mm, 8mm))
-page.add(text("4K · 120Hz", font_size=22pt, font_weight=700, color="#e6b675"), target=c3.top_left, offset=(8mm, 20mm))
 
-bar = page.add(rect(size=(284mm, 62mm), fill="#151921", stroke="#243040", stroke_width=0.4mm, border_radius=4mm), offset=(18mm, 102mm))
-page.add(text("Harmonic spectrum sweep", font_size=10pt, color="#aab3bd"), target=bar.top_left, offset=(8mm, 7mm))
+bar = page.add(rect(size=(284mm, 62mm), fill="#151921", border_color="#243040", border_width=0.4mm, border_radius=4mm), offset=(18mm, 102mm))
+page.add(text("Harmonic spectrum sweep", font_size=10pt, color="#aab3bd"), target=bar.top_left, offset=(8mm, 6mm))
+
+sig = plot(
+  size=(268mm, 42mm),
+  x=axis(range=(0, 10)),
+  y=axis(range=(0, 1.1)),
+  style=plot_style(color="#82909c", line_color="#334155", grid_color="#1e293b"),
+)
+sig.line(
+  x=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  y=[0.24, 0.62, 0.41, 0.88, 0.55, 0.94, 0.68, 0.79, 0.46, 0.72, 0.58],
+  line_color="#34d399",
+  line_width=1.8pt,
+)
+chart_inst = page.add(sig, target=bar.top_left, offset=(8mm, 16mm))
+
+intro = page.step(name="KPI Entrance")
+intro.animate(v1, class="animate__animated animate__fadeInUp", duration=450ms)
+intro.animate(v2, class="animate__animated animate__fadeInUp", duration=450ms, delay=120ms, start="with-previous")
+intro.animate(v3, class="animate__animated animate__fadeInUp", duration=450ms, delay=240ms, start="with-previous")
+intro.animate(chart_inst, class="animate__animated animate__fadeIn", duration=550ms, delay=280ms, start="with-previous")
 "##;
             fs::write(dir.join("dashboard.lay"), src).map_err(|e| e.to_string())?;
             Ok("dashboard.lay".into())
@@ -188,7 +237,7 @@ page.add(text("Harmonic spectrum sweep", font_size=10pt, color="#aab3bd"), targe
 page = canvas(size=(210mm, 297mm), background="#e6d3bd")
 page.add(text("VECTOR STUDIES / 2026", font_size=9pt, color="#5f4a37"), offset=(20mm, 22mm))
 page.add(text("Form &\nField", font_size=54pt, font_weight=700, color="#231c15"), offset=(20mm, 40mm))
-page.add(ellipse(size=(110mm, 110mm), fill=radial_gradient(stops=[(0, "#10a47f"), (1, "#163b33")]), opacity=0.92), offset=(78mm, 130mm))
+page.add(ellipse(size=(110mm, 110mm), fill=radial_gradient(stops=[(0, "#10a47f"), (1, "#163b33")])), offset=(78mm, 130mm), opacity=0.92)
 page.add(rect(size=(170mm, 0.6mm), fill="#231c15"), offset=(20mm, 258mm))
 page.add(text("LAYMESH DESKTOP · MILLIMETRE PRECISION", font_size=8.5pt, color="#3d3126"), offset=(20mm, 266mm))
 "##;
@@ -236,5 +285,70 @@ pub fn create_from_template(
         let dir = Path::new(&target_path);
         let entry_name = write_template_files(&template_id, dir)?;
         open_path_internal(&app, &state, &dir.join(entry_name))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use laymesh_render::workspace_compiler::{CompileOutcome, WorkspaceCompiler};
+    use std::{
+        collections::BTreeMap,
+        sync::{Arc, atomic::AtomicU64},
+    };
+
+    #[test]
+    fn all_builtin_templates_compile_cleanly() {
+        let root = std::env::temp_dir().join(format!("laymesh-tpl-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let compiler = WorkspaceCompiler::new();
+        let latest_gen = Arc::new(AtomicU64::new(0));
+
+        for tpl in catalog() {
+            let dir = root.join(&tpl.id);
+            let entry_name = write_template_files(&tpl.id, &dir)
+                .unwrap_or_else(|e| panic!("write_template_files({}) failed: {e}", tpl.id));
+            let entry = dir.join(&entry_name);
+            let gen_id = latest_gen.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            let outcome = compiler
+                .compile_entry(&entry, BTreeMap::new(), latest_gen.clone(), gen_id)
+                .unwrap_or_else(|e| panic!("compile_entry({}) failed: {e}", tpl.id));
+            let CompileOutcome::Ready(out) = outcome else {
+                panic!("template {} unexpectedly cancelled", tpl.id);
+            };
+            assert!(
+                out.error.is_none(),
+                "template '{}' failed to compile: {:?}",
+                tpl.id,
+                out.error
+            );
+            assert!(
+                !out.pages.is_empty(),
+                "template '{}' produced 0 pages",
+                tpl.id
+            );
+            for p in &out.pages {
+                let non_font_warnings: Vec<_> = p
+                    .warnings
+                    .iter()
+                    .filter(|w| w.code != "W_FONT")
+                    .collect();
+                assert!(
+                    non_font_warnings.is_empty(),
+                    "template '{}' page '{}' emitted warnings: {:?}",
+                    tpl.id,
+                    p.meta.name,
+                    non_font_warnings
+                );
+            }
+            if tpl.id == "academic-deck" {
+                assert_eq!(out.pages.len(), 3);
+                assert!(out.pages.iter().all(|p| p.meta.speaker_notes.is_some()));
+            }
+            if tpl.id == "live-dashboard" {
+                assert!(out.pages[0].meta.has_animation);
+            }
+        }
+        let _ = fs::remove_dir_all(&root);
     }
 }
