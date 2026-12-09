@@ -478,9 +478,12 @@ async function loadFontsLazy() {
   systemFonts.value = await invoke('list_system_fonts').catch(() => []);
 }
 
-async function refreshMonitors() {
+async function refreshMonitors(preserveSelection = false) {
   const list = await invoke('get_monitors').catch(() => []);
   monitors.value = list;
+  if (preserveSelection && selectedMonitor.value >= 0 && selectedMonitor.value < list.length) {
+    return;
+  }
   const external = list.find((m) => !m.primary);
   if (external) selectedMonitor.value = external.index;
   else selectedMonitor.value = 0;
@@ -497,7 +500,7 @@ async function startPresentation(arg = true) {
     return;
   }
   try {
-    await refreshMonitors();
+    await refreshMonitors(true);
     const res = await invoke('open_audience', {
       monitorIndex: selectedMonitor.value,
       fullscreen,

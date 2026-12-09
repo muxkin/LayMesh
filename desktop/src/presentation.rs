@@ -134,7 +134,14 @@ pub async fn identify_monitors(app: AppHandle) -> Result<usize, String> {
     Ok(count)
 }
 
-fn position_audience_window(
+async fn settle_ms(ms: u64) {
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+    })
+    .await;
+}
+
+async fn position_audience_window(
     app: &AppHandle,
     audience: &tauri::WebviewWindow,
     monitor_index: usize,
@@ -153,26 +160,41 @@ fn position_audience_window(
             .cloned()
             .unwrap_or_else(|| format!("Monitor {}", monitor_index + 1));
         if fullscreen {
+            // If switching monitors while already fullscreen, detach cleanly first so
+            // GTK3 / Windows re-apply fullscreen bounds on the new monitor.
+            if audience.is_fullscreen().unwrap_or(false) {
+                let _ = audience.set_fullscreen(false);
+                settle_ms(50).await;
+            }
+            // Move to target monitor while hidden/windowed and let cross-monitor
+            // WM_DPICHANGED settle BEFORE entering fullscreen.
             let _ = audience.set_position(PhysicalPosition::new(pos.x, pos.y));
+            settle_ms(30).await;
             let _ = audience.show();
-            if audience
-                .set_fullscreen_on_monitor(PhysicalPosition::new(pos.x as f64, pos.y as f64))
-                .is_ok()
-            {
-                (
-                    Some(name),
-                    Some((pos.x, pos.y)),
-                    "set_fullscreen_on_monitor".to_string(),
-                )
+            let _ = audience.set_focus();
+            settle_ms(30).await;
+
+            // Use monitor center (not top-left edge) so find_monitor_for_position
+            // never misses due to 1px DPI rounding across Windows / Linux / macOS.
+            let center = PhysicalPosition::new(
+                pos.x as f64 + (sz.width as f64) * 0.5,
+                pos.y as f64 + (sz.height as f64) * 0.5,
+            );
+            let _ = audience.set_fullscreen_on_monitor(center);
+            settle_ms(100).await;
+
+            let method = if audience.is_fullscreen().unwrap_or(false) {
+                "set_fullscreen_on_monitor".to_string()
             } else {
+                // set_fullscreen_on_monitor is fire-and-forget and silently no-ops
+                // if monitor lookup misses; verify actual state and fall back.
+                let _ = audience.set_position(PhysicalPosition::new(pos.x, pos.y));
                 let _ = audience.set_size(PhysicalSize::new(sz.width, sz.height));
                 let _ = audience.set_fullscreen(true);
-                (
-                    Some(name),
-                    Some((pos.x, pos.y)),
-                    "set_fullscreen_fallback".to_string(),
-                )
-            }
+                settle_ms(80).await;
+                "set_fullscreen_fallback".to_string()
+            };
+            (Some(name), Some((pos.x, pos.y)), method)
         } else {
             let _ = audience.set_fullscreen(false);
             let _ = audience.set_position(PhysicalPosition::new(pos.x, pos.y));
@@ -182,7 +204,10 @@ fn position_audience_window(
         }
     } else {
         let _ = audience.show();
+        let _ = audience.set_focus();
+        settle_ms(30).await;
         let _ = audience.set_fullscreen(fullscreen);
+        settle_ms(80).await;
         (None, None, "set_fullscreen_fallback".to_string())
     };
     Ok(res)
@@ -260,14 +285,15 @@ pub async fn open_audience(
     };
 
     let (monitor_name, monitor_pos, method) =
-        position_audience_window(&app, &audience, monitor_index, fullscreen)?;
-    let _ = audience.show();
+        position_audience_window(&app, &audience, monitor_index, fullscreen).await?;
     let is_fullscreen = audience.is_fullscreen().unwrap_or(false);
 
-    // On multi-monitor, keep presenter console focused; on single-monitor, focus audience so keys work immediately!
+    // On multi-monitor, return focus to presenter console only AFTER audience fullscreen
+    // has settled (so Windows DWM / taskbar keeps audience fullscreen on the target monitor).
     if let Some(main_win) = app.get_webview_window("main") {
         let count = main_win.available_monitors().map(|v| v.len()).unwrap_or(1);
         if count > 1 {
+            settle_ms(60).await;
             let _ = main_win.set_focus();
         } else {
             let _ = audience.set_focus();
@@ -339,7 +365,7 @@ pub async fn presentation_command(
                 cmd.monitor_index.unwrap_or(0)
             };
             let fs = cmd.fullscreen.unwrap_or(true);
-            let _ = position_audience_window(&app, &aud, m_idx, fs)?;
+            let _ = position_audience_window(&app, &aud, m_idx, fs).await?;
             let mut p = state.presentation.lock().unwrap();
             p.monitor_index = m_idx;
             p.fullscreen = fs;
