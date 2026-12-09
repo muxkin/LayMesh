@@ -19,20 +19,45 @@ pub(crate) struct NodeCache {
     bytes: usize,
     tick: u64,
     bounds: HashMap<usize, (std::sync::Weak<J>, Option<kurbo::Rect>)>,
+    typed: HashMap<usize, (std::sync::Weak<J>, Arc<crate::scene_ir::SceneNode>)>,
 }
 impl NodeCache {
     pub fn bytes(&self) -> usize {
-        self.bytes + self.bounds.len() * 128
+        self.bytes + self.bounds.len() * 128 + self.typed.len() * 64
     }
     pub fn prune_bounds(&mut self) {
         self.bounds.retain(|_, (node, _)| node.strong_count() > 0);
+        self.typed.retain(|_, (node, _)| node.strong_count() > 0);
     }
     pub fn retain(&mut self, live: &std::collections::HashSet<super::lifetime::Key>) {
         self.values
             .retain(|key, _| live.contains(&super::lifetime::Key::Node(key.clone())));
         self.bounds.retain(|_, (node, _)| node.strong_count() > 0);
+        self.typed.retain(|_, (node, _)| node.strong_count() > 0);
         self.bytes = self.values.values().map(|v| v.bytes).sum();
     }
+}
+
+/// Convert a cached or fresh legacy JSON node to an `Arc<SceneNode>`, preserving
+/// pointer identity (`Arc::ptr_eq`) across incremental compiles when a session is active.
+pub(crate) fn to_scene_node(node: &Arc<J>) -> Arc<crate::scene_ir::SceneNode> {
+    if let Some(state) = active() {
+        let key = Arc::as_ptr(node) as usize;
+        let weak = Arc::downgrade(node);
+        if let Some((old, typed)) = state.borrow().nodes.typed.get(&key) {
+            if old.ptr_eq(&weak) {
+                return Arc::clone(typed);
+            }
+        }
+        let typed = Arc::new(crate::scene_ir::SceneNode::from_json(node));
+        state
+            .borrow_mut()
+            .nodes
+            .typed
+            .insert(key, (weak, Arc::clone(&typed)));
+        return typed;
+    }
+    Arc::new(crate::scene_ir::SceneNode::from_json(node))
 }
 pub(crate) fn key(engine: &Engine, o: &Object, args: &Args) -> Option<String> {
     if o.kind == "group" && o.cache_identity != 0 {

@@ -1,5 +1,9 @@
 #![cfg(feature = "native")]
-use laymesh_core::{asset_cache, engine::compile_source, model::Host};
+use laymesh_core::{
+    asset_cache,
+    engine::compile_source,
+    model::{Host, SceneNode},
+};
 use laymesh_render::{ExportOptions, config, preview_assets, raster_policy as policy};
 use serde_json::json;
 fn node(image: image::DynamicImage) -> serde_json::Value {
@@ -18,7 +22,7 @@ fn scene(n: serde_json::Value) -> laymesh_core::model::Scene {
         Host::default(),
     )
     .unwrap();
-    s.nodes = vec![n.into()];
+    s.nodes = vec![SceneNode::from_json_arc(&n)];
     asset_cache::retain_nodes(&s.nodes);
     drop(pixels);
     s
@@ -135,15 +139,22 @@ fn pdf_content_choice_depth_alpha_direct_jpeg_and_downsample() {
         ..Default::default()
     };
     let optimized = policy::pdf_scene(&s, &opts).unwrap();
-    assert_eq!(optimized.nodes[0]["mime"], "image/jpeg");
-    assert_eq!(optimized.nodes[0]["intrinsicWidth"], 100);
+    assert_eq!(optimized.nodes[0].extra_str("mime"), Some("image/jpeg"));
+    assert_eq!(
+        optimized.nodes[0].details().and_then(|d| d.intrinsic_width),
+        Some(100.)
+    );
     let opts = ExportOptions {
         pdf_downsample: Some(false),
         ..opts
     };
     assert_eq!(
-        policy::pdf_scene(&s, &opts).unwrap().nodes[0]["intrinsicWidth"],
-        1024
+        policy::pdf_scene(&s, &opts)
+            .unwrap()
+            .nodes[0]
+            .details()
+            .and_then(|d| d.intrinsic_width),
+        Some(1024.)
     );
     let pdf = laymesh_render::render_export(&s, "pdf", &opts).unwrap();
     assert!(String::from_utf8_lossy(&pdf).contains("/DCTDecode"));
@@ -155,8 +166,8 @@ fn pdf_content_choice_depth_alpha_direct_jpeg_and_downsample() {
     ));
     let lines = scene(node(white));
     assert_eq!(
-        policy::pdf_scene(&lines, &opts).unwrap().nodes[0]["mime"],
-        "image/png"
+        policy::pdf_scene(&lines, &opts).unwrap().nodes[0].extra_str("mime"),
+        Some("image/png")
     );
     let high = scene(node(image::DynamicImage::ImageLuma16(
         image::ImageBuffer::from_pixel(80, 40, image::Luma([32000u16])),
@@ -166,8 +177,8 @@ fn pdf_content_choice_depth_alpha_direct_jpeg_and_downsample() {
         ..opts.clone()
     };
     assert_eq!(
-        policy::pdf_scene(&high, &forced).unwrap().nodes[0]["mime"],
-        "image/png"
+        policy::pdf_scene(&high, &forced).unwrap().nodes[0].extra_str("mime"),
+        Some("image/png")
     );
     let pdf = laymesh_render::render_export(&high, "pdf", &forced).unwrap();
     assert!(String::from_utf8_lossy(&pdf).contains("/BitsPerComponent 16"));
@@ -180,8 +191,9 @@ fn pdf_content_choice_depth_alpha_direct_jpeg_and_downsample() {
             }
         )
         .unwrap()
-        .nodes[0]["mime"],
-        "image/jpeg"
+        .nodes[0]
+            .extra_str("mime"),
+        Some("image/jpeg")
     );
     let alpha = scene(node(image::DynamicImage::ImageRgba8(
         image::RgbaImage::from_pixel(80, 40, image::Rgba([255, 0, 0, 128])),
@@ -198,40 +210,48 @@ fn pdf_content_choice_depth_alpha_direct_jpeg_and_downsample() {
     assert!(String::from_utf8_lossy(&pdf).contains("/DCTDecode"));
     let gray = scene(node(image::DynamicImage::ImageLuma8(photo().to_luma8())));
     let optimized = policy::pdf_scene(&gray, &opts).unwrap();
-    assert_eq!(optimized.nodes[0]["mime"], "image/jpeg");
+    assert_eq!(optimized.nodes[0].extra_str("mime"), Some("image/jpeg"));
     let encoded = base64::engine::general_purpose::STANDARD
-        .decode(optimized.nodes[0]["data"].as_str().unwrap())
+        .decode(optimized.nodes[0].extra_str("data").unwrap())
         .unwrap();
     assert_eq!(
         image::load_from_memory(&encoded).unwrap().color(),
         image::ColorType::L8
     );
     let jpeg = policy::jpeg(&photo(), 77).unwrap();
-    asset_cache::register_jpeg(s.nodes[0]["rasterKey"].as_str().unwrap(), &jpeg);
-    std::sync::Arc::make_mut(&mut s.nodes[0])["sourceJpegHash"] = json!(asset_cache::digest(&jpeg));
+    asset_cache::register_jpeg(s.nodes[0].extra_str("rasterKey").unwrap(), &jpeg);
+    std::sync::Arc::make_mut(&mut s.nodes[0])
+        .details_mut()
+        .extra
+        .insert("sourceJpegHash".into(), json!(asset_cache::digest(&jpeg)));
     let optimized = policy::pdf_scene(&s, &forced).unwrap();
     use base64::Engine;
     assert_eq!(
         base64::engine::general_purpose::STANDARD
-            .decode(optimized.nodes[0]["data"].as_str().unwrap())
+            .decode(optimized.nodes[0].extra_str("data").unwrap())
             .unwrap(),
         jpeg
     );
-    std::sync::Arc::make_mut(&mut s.nodes[0])["sourceJpegHash"] = json!("other-source");
+    std::sync::Arc::make_mut(&mut s.nodes[0])
+        .details_mut()
+        .extra
+        .insert("sourceJpegHash".into(), json!("other-source"));
     assert_ne!(
         base64::engine::general_purpose::STANDARD
             .decode(
-                policy::pdf_scene(&s, &forced).unwrap().nodes[0]["data"]
-                    .as_str()
+                policy::pdf_scene(&s, &forced).unwrap().nodes[0]
+                    .extra_str("data")
                     .unwrap()
             )
             .unwrap(),
         jpeg
     );
     let mut grouped = s.clone();
-    grouped.nodes = vec![
-        json!({"kind":"group","width":50.8,"height":25.4,"contentWidth":25.4,"contentHeight":12.7,"children":s.nodes}).into(),
-    ];
+    let mut group = SceneNode::group(50.8, 25.4, s.nodes);
+    let d = group.details_mut();
+    d.content_width = Some(25.4);
+    d.content_height = Some(12.7);
+    grouped.nodes = vec![std::sync::Arc::new(group)];
     let optimized = policy::pdf_scene(
         &grouped,
         &ExportOptions {
@@ -240,7 +260,12 @@ fn pdf_content_choice_depth_alpha_direct_jpeg_and_downsample() {
         },
     )
     .unwrap();
-    assert_eq!(optimized.nodes[0]["children"][0]["intrinsicWidth"], 200);
+    assert_eq!(
+        optimized.nodes[0].children[0]
+            .details()
+            .and_then(|d| d.intrinsic_width),
+        Some(200.)
+    );
 }
 #[test]
 fn configuration_precedence_and_changed_defaults() {

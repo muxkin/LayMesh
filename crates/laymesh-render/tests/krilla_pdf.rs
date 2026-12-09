@@ -1,5 +1,9 @@
 #![cfg(feature = "native")]
-use laymesh_core::{asset_cache, engine::compile_source, model::Host};
+use laymesh_core::{
+    asset_cache,
+    engine::compile_source,
+    model::{Host, SceneNode},
+};
 use laymesh_render::{ExportOptions, PdfDocument, render_pdf};
 use lopdf::{Document, Object};
 use serde_json::json;
@@ -65,9 +69,9 @@ fn pdf_preserves_exact_16bit_color_and_alpha_samples() {
             Host::default(),
         )
         .unwrap();
-        scene.nodes = vec![
-            json!({"kind":"image","mime":"image/png","rasterKey":asset_cache::insert(image),"width":70.,"height":50.,"intrinsicWidth":7,"intrinsicHeight":5,"fit":"contain","x":0,"y":0}).into(),
-        ];
+        scene.nodes = vec![SceneNode::from_json_arc(
+            &json!({"kind":"image","mime":"image/png","rasterKey":asset_cache::insert(image),"width":70.,"height":50.,"intrinsicWidth":7,"intrinsicHeight":5,"fit":"contain","x":0,"y":0}),
+        )];
         let bytes = render_pdf(&scene).unwrap();
         let doc = Document::load_mem(&bytes).unwrap();
         let images: Vec<_> = doc

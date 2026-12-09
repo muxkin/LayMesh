@@ -57,7 +57,8 @@ fn decorated_text_keeps_vectors_and_span_overrides() {
     .unwrap();
     assert!(pdf.starts_with(b"%PDF"));
     assert!(pdf.len() > 1000);
-    let runs = s.nodes[0]["runs"].as_array().unwrap();
+    let node = s.nodes[0].to_json();
+    let runs = node["runs"].as_array().unwrap();
     assert!(
         runs.iter()
             .any(|r| r["strokeStyle"]["width"].as_f64().unwrap_or(0.) > 0.3)
@@ -70,7 +71,7 @@ fn upright_arc_and_perspective_reject_invalid_geometry() {
  p.add(text("ARC",font_family="DejaVu Sans",font_size=30pt,warp=text_warp("arc",angle=40deg)),offset=(10mm,10mm))"##,
     );
     // Counter winding survives the warp: the A must remain upright.
-    let n = &s.nodes[0];
+    let n = s.nodes[0].to_json();
     let paths = n["runs"].as_array().unwrap();
     let a = kurbo::BezPath::from_svg(paths[0]["d"].as_str().unwrap()).unwrap();
     assert!(kurbo::Shape::bounding_box(&a).height() > 5.);
@@ -78,8 +79,9 @@ fn upright_arc_and_perspective_reject_invalid_geometry() {
         r##"p=canvas(size=(100mm,40mm))
 p.add(text("ARC",font_family="DejaVu Sans",font_size=30pt,text_fill="#000000"))"##,
     );
+    let plain_node = plain.nodes[0].to_json();
     let original =
-        kurbo::BezPath::from_svg(plain.nodes[0]["runs"][0]["d"].as_str().unwrap()).unwrap();
+        kurbo::BezPath::from_svg(plain_node["runs"][0]["d"].as_str().unwrap()).unwrap();
     assert!(
         kurbo::Shape::area(&a) * kurbo::Shape::area(&original) > 0.,
         "Arc must preserve glyph orientation"
@@ -111,7 +113,7 @@ fn lcss_group_scaling_and_overflow_preserve_layout() {
  p.add(g,size=(60mm,30mm),offset=(0mm,5mm))"##,
     );
     assert!(s.warnings.iter().any(|w| w.code == "W_EFFECT_OVERFLOW"));
-    assert_eq!(s.nodes[0]["width"], 60.);
+    assert_eq!(s.nodes[0].width, 60.);
     let svg = render_svg(&s).unwrap();
     assert!(svg.contains("gradientUnits='userSpaceOnUse'"));
     assert!(svg.contains("feGaussianBlur"));
@@ -141,7 +143,10 @@ fn transparent_image_contours_and_missing_chinese_glyphs_are_preserved() {
         r##"p=canvas(size=(80mm,30mm))
     p.add(text("中文 AV fi",font_family="DejaVu Sans",font_size=20pt,text_fill="#0000ff",warp=text_warp("wave",amplitude=1mm)),offset=(8mm,8mm))"##,
     );
-    assert_eq!(cn.nodes[0]["artText"], "中文 AV fi");
+    assert_eq!(
+        cn.nodes[0].details().and_then(|d| d.art_text.as_deref()),
+        Some("中文 AV fi")
+    );
     assert!(render_svg(&cn).unwrap().contains("中文 AV fi"));
     assert!(render_png(&cn, 100.).unwrap().len() > 100);
 }

@@ -59,8 +59,9 @@ page.add(g,offset=(0,20))
         host(),
     )
     .unwrap();
-    let large = children(&children(&scene.nodes[0])[0]);
-    let small = children(&scene.nodes[1]);
+    let nodes = scene.nodes_json();
+    let large = children(&children(&nodes[0])[0]);
+    let small = children(&nodes[1]);
     assert_eq!(large[0]["id"], "a");
     assert_eq!(large[1]["id"], "b");
     assert_eq!(small[0]["id"], "a");
@@ -110,7 +111,8 @@ page.add(parent)
         host(),
     )
     .unwrap();
-    let nodes = children(&children(&scene.nodes[0])[0]);
+    let root = scene.nodes[0].to_json();
+    let nodes = children(&children(&root)[0]);
     for i in 0..2 {
         let point = &nodes[0]["endpoints"][i];
         let q = node_transform(&nodes[0])
@@ -139,7 +141,8 @@ page.add(parent)
         host(),
     )
     .unwrap();
-    let nodes = children(&children(&scene.nodes[0])[0]);
+    let root = scene.nodes[0].to_json();
+    let nodes = children(&children(&root)[0]);
     assert_eq!(nodes.len(), 2);
     assert_eq!(nodes[0]["id"], "f");
     close(jnum(&nodes[1], "x", 0.), jnum(&nodes[0], "width", 0.));
@@ -160,7 +163,8 @@ parent=group(class="grow")
 parent.add(g)
 page.add(parent)
 "##, "/fixtures/main.lay", host()).unwrap();
-    let nodes = children(&children(&scene.nodes[0])[0]);
+    let root = scene.nodes[0].to_json();
+    let nodes = children(&children(&root)[0]);
     let bounds = &nodes[0]["plotBounds"];
     let q = laymesh_core::plot::local_to_parent(
         &nodes[0],
@@ -185,10 +189,6 @@ page.add(rect(size=(2,2)))"#,
         host(),
     )
     .unwrap();
-    let ids: Vec<_> = scene
-        .nodes
-        .iter()
-        .map(|n| n["id"].as_str().unwrap())
-        .collect();
+    let ids: Vec<_> = scene.nodes.iter().map(|n| n.id.as_str()).collect();
     assert_eq!(ids, ["a", "a#2", "a#3", "@1", "@2"]);
 }

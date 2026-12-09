@@ -130,8 +130,9 @@ fn legend_marker_hatch_and_default_layout_have_physical_contracts() {
         (",gap=3 mm,padding=2 mm,sample_gap=5 mm", 3., 2., 5.),
     ] {
         let s = scenario(options);
+        let root = s.nodes[0].to_json();
         assert!(
-            legend_contract(legend(&s.nodes[0]), gap, padding, sample_gap),
+            legend_contract(legend(&root), gap, padding, sample_gap),
             "{options}"
         );
         exports(&s);
@@ -140,7 +141,8 @@ fn legend_marker_hatch_and_default_layout_have_physical_contracts() {
 #[test]
 fn legend_contract_rejects_missing_marker_hatch_and_old_spacing_defaults() {
     let s = scenario(",gap=3 mm");
-    let original = legend(&s.nodes[0]);
+    let root = s.nodes[0].to_json();
+    let original = legend(&root);
     assert!(legend_contract(original, 3., 3., 3.));
     let mut missing_marker = original.clone();
     missing_marker["children"]
@@ -220,8 +222,8 @@ fn axis_color_contract_rejects_black_text_and_line_color_leaking_into_explicit_t
 p.line(x=[0,1],y=[0,1])
 page.add(p)"#
         ));
-        let p = &s.nodes[0];
-        assert!(axis_colors(p, wanted));
+        let p = s.nodes[0].to_json();
+        assert!(axis_colors(&p, wanted));
         fn recolor(n: &mut J, color: &str) {
             for r in n["runs"].as_array_mut().into_iter().flatten() {
                 if r["kind"] == "glyph" {
@@ -233,7 +235,7 @@ page.add(p)"#
             }
         }
         let mut bad = p.clone();
-        recolor(std::sync::Arc::make_mut(&mut bad), wrong);
+        recolor(&mut bad, wrong);
         assert!(!axis_colors(&bad, wanted));
     }
 }

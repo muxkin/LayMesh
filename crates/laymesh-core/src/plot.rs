@@ -2394,8 +2394,8 @@ a=page.add(p)
 page.add(rect(size=(1 mm,1 mm)),anchor=center,target=a.data(x=8,y=50))"##;
         let scene =
             crate::engine::compile_source(source, "/fixture/test.lay", Host::default()).unwrap();
-        near(jnum(&scene.nodes[1], "x", 0.) + 0.5, 42.);
-        near(jnum(&scene.nodes[1], "y", 0.) + 0.5, 36.);
+        near(scene.nodes[1].x + 0.5, 42.);
+        near(scene.nodes[1].y + 0.5, 36.);
         assert!(!scene.warnings.is_empty());
     }
     #[test]
@@ -2409,11 +2409,11 @@ page.add(rect(size=(1 mm,1 mm)),anchor=center,target=a.axis(name="Strength",anch
         let s =
             crate::engine::compile_source(source, "/fixture/test.lay", Host::default()).unwrap();
         near(
-            (jnum(&s.nodes[1], "x", 0.) + 0.5 - 50.).hypot(jnum(&s.nodes[1], "y", 0.) + 0.5 - 45.),
+            (s.nodes[1].x + 0.5 - 50.).hypot(s.nodes[1].y + 0.5 - 45.),
             7.5,
         );
-        near(jnum(&s.nodes[2], "x", 0.) + 0.5, 50.);
-        near(jnum(&s.nodes[2], "y", 0.) + 0.5, 15.);
+        near(s.nodes[2].x + 0.5, 50.);
+        near(s.nodes[2].y + 0.5, 15.);
     }
     #[test]
     fn imported_plot_style_resolves_font_next_to_its_module() {
@@ -2503,19 +2503,37 @@ page.add(p)"##,
                 "/fixture/page.lay",
             )
             .unwrap();
-        fn nodes<'a>(n: &'a Json, v: &mut Vec<&'a Json>) {
+        fn nodes<'a>(n: &'a SceneNode, v: &mut Vec<&'a SceneNode>) {
             v.push(n);
-            for c in n["children"].as_array().into_iter().flatten() {
+            for c in &n.children {
                 nodes(c, v);
             }
         }
         let mut all = vec![];
         nodes(&scene.nodes[0], &mut all);
-        assert!(all.iter().any(|n| n["strokeStyle"]["color"] == "#ff0000"));
-        assert!(all.iter().any(|n| n["strokeStyle"]["color"] == "#123456"));
-        assert!(all.iter().any(|n| n["markerFill"] == "#0000ff"));
-        assert!(all.iter().any(|n| n["fill"] == "#abcdef"));
-        assert!(all.iter().any(|n| n["fill"] == "#fedcba"));
+        assert!(all.iter().any(|n| n
+            .details()
+            .and_then(|d| d.stroke_style.as_deref())
+            .is_some_and(|s| s.color == "#ff0000")));
+        assert!(all.iter().any(|n| n
+            .details()
+            .and_then(|d| d.stroke_style.as_deref())
+            .is_some_and(|s| s.color == "#123456")));
+        assert!(all.iter().any(|n| n
+            .details()
+            .and_then(|d| d.points.as_deref())
+            .and_then(|p| p.marker_fill.as_deref())
+            == Some("#0000ff")));
+        assert!(all.iter().any(|n| n
+            .fill
+            .as_ref()
+            .and_then(PaintValue::as_str)
+            == Some("#abcdef")));
+        assert!(all.iter().any(|n| n
+            .fill
+            .as_ref()
+            .and_then(PaintValue::as_str)
+            == Some("#fedcba")));
     }
     #[test]
     fn plotting_errors_retain_layer_and_placement_locations() {

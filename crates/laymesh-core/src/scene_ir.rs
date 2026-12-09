@@ -129,16 +129,22 @@ pub struct StrokeSpec {
     pub cap: String,
     #[serde(default = "default_join")]
     pub join: String,
-    #[serde(default = "default_miter")]
-    pub miter: f64,
+    #[serde(default = "default_miter", rename = "miterLimit")]
+    pub miter_limit: f64,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dash: Vec<f64>,
-    #[serde(default)]
-    pub offset: f64,
+    #[serde(default, rename = "dashOffset")]
+    pub dash_offset: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub compound: Option<String>,
     #[serde(flatten, default, skip_serializing_if = "BTreeMap::is_empty")]
     pub extra: BTreeMap<String, Json>,
+}
+
+impl StrokeSpec {
+    pub fn to_json(&self) -> Json {
+        serde_json::to_value(self).unwrap_or(Json::Null)
+    }
 }
 
 fn default_stroke_color() -> String {
@@ -433,6 +439,35 @@ impl SceneNode {
             .or_else(|| (!self.id.is_empty()).then_some(self.id.as_str()))
     }
 
+    /// Source-mapping key matching `ObjectSources` (`id:<identity>` or `name:<id>`).
+    pub fn source_key(&self) -> String {
+        if let Some(identity) = &self.identity {
+            format!("id:{identity}")
+        } else {
+            format!("name:{}", self.id)
+        }
+    }
+
+    pub fn extra(&self, key: &str) -> Option<&Json> {
+        self.details().and_then(|d| d.extra.get(key))
+    }
+
+    pub fn extra_str(&self, key: &str) -> Option<&str> {
+        self.extra(key).and_then(Json::as_str)
+    }
+
+    pub fn extra_bool(&self, key: &str) -> bool {
+        self.extra(key).and_then(Json::as_bool).unwrap_or(false)
+    }
+
+    pub fn extra_f64(&self, key: &str) -> Option<f64> {
+        self.extra(key).and_then(Json::as_f64)
+    }
+
+    pub fn from_json_arc(v: &Json) -> Arc<Self> {
+        Arc::new(Self::from_json(v))
+    }
+
     /// Local-to-parent affine transform (rotation about node center).
     pub fn transform(&self) -> Affine {
         let (w, h) = (self.width, self.height);
@@ -627,7 +662,9 @@ impl SceneNode {
                     }
                 }
                 "strokeStyle" => {
-                    if let Ok(spec) = serde_json::from_value::<StrokeSpec>(val.clone()) {
+                    if val.is_null() {
+                        // Explicit null strokeStyle is equivalent to absent.
+                    } else if let Ok(spec) = serde_json::from_value::<StrokeSpec>(val.clone()) {
                         det.stroke_style = Some(Box::new(spec));
                     } else {
                         det.extra.insert(k.clone(), val.clone());
@@ -1013,25 +1050,24 @@ mod tests {
 
         let mut json_bytes_total = 0usize;
         let mut typed_bytes_total = 0usize;
-        let mut typed_nodes = Vec::with_capacity(scene.nodes.len());
 
-        for raw in &scene.nodes {
-            json_bytes_total += json_bytes(raw);
-            let typed = SceneNode::from_json(raw);
+        for typed in &scene.nodes {
             typed_bytes_total += typed.approx_bytes();
-            let back = typed.to_json();
+            let raw = typed.to_json();
+            json_bytes_total += json_bytes(&raw);
+            let roundtripped = SceneNode::from_json(&raw);
+            let back = roundtripped.to_json();
             let raw_norm: serde_json::Value =
-                serde_json::from_str(&serde_json::to_string(raw.as_ref()).unwrap()).unwrap();
+                serde_json::from_str(&serde_json::to_string(&raw).unwrap()).unwrap();
             let back_norm: serde_json::Value =
                 serde_json::from_str(&serde_json::to_string(&back).unwrap()).unwrap();
             assert_eq!(back_norm["kind"], raw_norm["kind"]);
             assert_eq!(back_norm["id"], raw_norm["id"]);
             assert_eq!(back_norm["width"], raw_norm["width"]);
             assert_eq!(back_norm["height"], raw_norm["height"]);
-            typed_nodes.push(Arc::new(typed));
         }
 
-        let idx = SceneNode::index_ids(&typed_nodes);
+        let idx = SceneNode::index_ids(&scene.nodes);
         assert!(!idx.is_empty());
         println!(
             "[scene_ir] size_of::<SceneNode>()={}B | complex-dashboard.lay ({} top-level, {} IDs): Json={:.1} KiB -> SceneNode={:.1} KiB ({:.1}% reduction)",

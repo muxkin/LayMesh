@@ -36,7 +36,8 @@ fn parts(p: &J) -> Vec<&J> {
 fn title_multiplier_rows_use_measured_boxes_and_physical_gap() {
     for line in 1..=3 {
         let s = scene(LABELS, line);
-        let p = &s.nodes[0];
+        let p = s.nodes[0].to_json();
+        let p = &p;
         let t = title(p);
         let f = factor(p, "\\times 10^{-6}");
         near(num(t, "x") + num(t, "width") / 2., 70.);
@@ -60,8 +61,9 @@ fn offsets_move_only_the_named_title_or_multiplier() {
             .enumerate()
         {
             let s = scene(LABELS, base_line + index + 1);
-            let p = &s.nodes[0];
-            let b = &base.nodes[0];
+            let p = s.nodes[0].to_json();
+            let b = base.nodes[0].to_json();
+            let (p, b) = (&p, &b);
             assert_eq!(p["plotBounds"], b["plotBounds"]);
             assert_eq!(data(p), data(b));
             for (i, (new, old)) in parts(p).iter().zip(parts(b)).enumerate() {
@@ -78,7 +80,8 @@ fn offsets_move_only_the_named_title_or_multiplier() {
 #[test]
 fn overlapping_offsets_warn_per_placement_and_preserve_positions() {
     let base = scene(LABELS, 14);
-    let b = &base.nodes[0];
+    let b = base.nodes[0].to_json();
+    let b = &b;
     for axis in ["x", "y"] {
         let mut c = capture(LABELS, 14);
         let src = c["source"].as_str().unwrap();
@@ -124,19 +127,14 @@ fn overlapping_offsets_warn_per_placement_and_preserve_positions() {
             .collect::<Vec<_>>();
         assert_eq!(warnings.len(), 2);
         assert_ne!(warnings[0].loc.line, warnings[1].loc.line);
+        let sn = s.nodes_json();
         if axis == "x" {
-            assert_eq!(title(&s.nodes[0]), title(b));
-            near(
-                num(factor(&s.nodes[0], "\\times 10^{-6}"), "x"),
-                num(title(b), "x"),
-            );
-            near(
-                num(factor(&s.nodes[0], "\\times 10^{-6}"), "y"),
-                num(f, "y"),
-            );
+            assert_eq!(title(&sn[0]), title(b));
+            near(num(factor(&sn[0], "\\times 10^{-6}"), "x"), num(title(b), "x"));
+            near(num(factor(&sn[0], "\\times 10^{-6}"), "y"), num(f, "y"));
         }
-        assert_eq!(s.nodes[0]["children"], s.nodes[1]["children"]);
-        assert_eq!(s.nodes[0]["plotBounds"], b["plotBounds"]);
+        assert_eq!(sn[0]["children"], sn[1]["children"]);
+        assert_eq!(sn[0]["plotBounds"], b["plotBounds"]);
     }
 }
 fn geometry(n: &J) -> J {
@@ -161,7 +159,8 @@ fn decorated_neighboring_panels_anchors_rotations_and_group_scaling_stay_fixed()
     let a = scene(LABELS, 17);
     let b = scene(LABELS, 18);
     for s in [&a, &b] {
-        let (l, r) = (&s.nodes[0], &s.nodes[1]);
+        let sn = s.nodes_json();
+        let (l, r) = (&sn[0], &sn[1]);
         near(num(l, "width") / num(r, "width"), 2.);
         near(num(l, "height") / num(r, "height"), 2.);
         near(num(l, "rotation"), -10.);
@@ -171,8 +170,8 @@ fn decorated_neighboring_panels_anchors_rotations_and_group_scaling_stay_fixed()
         exports(s);
     }
     assert_eq!(
-        a.nodes.iter().map(|n| geometry(n)).collect::<Vec<_>>(),
-        b.nodes.iter().map(|n| geometry(n)).collect::<Vec<_>>()
+        a.nodes_json().iter().map(geometry).collect::<Vec<_>>(),
+        b.nodes_json().iter().map(geometry).collect::<Vec<_>>()
     );
 }
 #[test]
@@ -180,11 +179,14 @@ fn automatic_rows_grow_margins_but_fixed_areas_warn_without_resizing() {
     let a = scene(LABELS, 19);
     let b = scene(LABELS, 20);
     assert!(a.warnings.is_empty() && b.warnings.is_empty());
-    assert!(num(&a.nodes[0]["plotBounds"], "height") > num(&b.nodes[0]["plotBounds"], "height"));
+    assert!(
+        num(&a.nodes[0].to_json()["plotBounds"], "height")
+            > num(&b.nodes[0].to_json()["plotBounds"], "height")
+    );
     for line in [21, 22] {
         let s = scene(LABELS, line);
         assert_eq!(
-            s.nodes[0]["plotBounds"],
+            s.nodes[0].to_json()["plotBounds"],
             json!({"x":30.,"y":20.,"width":80.,"height":50.})
         );
         assert!(
@@ -204,16 +206,12 @@ fn automatic_rows_grow_margins_but_fixed_areas_warn_without_resizing() {
 fn log_axes_title_offsets_preserve_data_and_reject_malformed_values() {
     let a = scene(LABELS, 24);
     let b = scene(LABELS, 25);
-    assert_eq!(data(&a.nodes[0]), data(&b.nodes[0]));
+    let a0 = a.nodes[0].to_json();
+    let b0 = b.nodes[0].to_json();
+    assert_eq!(data(&a0), data(&b0));
     assert_eq!(a.nodes[1], b.nodes[1]);
-    near(
-        num(title(&b.nodes[0]), "x") - num(title(&a.nodes[0]), "x"),
-        -2.,
-    );
-    near(
-        num(title(&b.nodes[0]), "y") - num(title(&a.nodes[0]), "y"),
-        1.,
-    );
+    near(num(title(&b0), "x") - num(title(&a0), "x"), -2.);
+    near(num(title(&b0), "y") - num(title(&a0), "y"), 1.);
     for line in 26..=30 {
         failure(LABELS, line);
     }

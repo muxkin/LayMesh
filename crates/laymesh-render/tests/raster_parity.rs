@@ -2,7 +2,7 @@
 //! Samples physical interiors and boundaries, rather than matching antialiasing implementation details.
 use laymesh_core::{
     Loc,
-    model::{Scene, base},
+    model::{Scene, SceneNode, base},
     text::{FontSystem, formula, layout_text},
 };
 use laymesh_render::{render_pdf, render_png, render_svg};
@@ -90,7 +90,7 @@ fn scene(nodes: Vec<Json>) -> Scene {
         layout_dpi: 96.,
         canvas_unit: "mm".into(),
         export_dpi: 144.,
-        nodes: nodes.into_iter().map(Into::into).collect(),
+        nodes: nodes.iter().map(SceneNode::from_json_arc).collect(),
         warnings: vec![],
         speaker_notes: None,
         fonts: Default::default(),
@@ -141,7 +141,12 @@ fn absolute_point_alpha_checker_rejects_repeated_multiplication() {
     // Fault injection at the shared scene boundary: reproduce the former
     // scalar-by-array multiplication, then exercise both real exporters.
     let mut old = original.clone();
-    std::sync::Arc::make_mut(&mut old.nodes[0])["pointOpacities"] = json!([0.25, 0.125]);
+    std::sync::Arc::make_mut(&mut old.nodes[0])
+        .details_mut()
+        .points
+        .as_mut()
+        .unwrap()
+        .point_opacities = vec![0.25, 0.125];
     for r in all_rasters(&old) {
         assert!(
             !correct_alpha(&r),
@@ -274,10 +279,12 @@ fn image_fill_loads_definition_relative_assets_and_hatch_keeps_physical_units() 
         b"export texture=image_fill(src=\"photo.png\",fit=stretch)".to_vec(),
     );
     let s=compile_source("import {texture} from \"parts/paint.lay\"\npage=canvas(size=(50.8,25.4),background=\"#ffffff\")\npage.add(rect(size=(20,20),fill=texture),offset=(2,2))\npage.add(rect(size=(20,20),fill=hatch(pattern=\"dots\",spacing=0.5cm,line_width=4pt)),offset=(26,2))","/main.lay",host).unwrap();
-    assert_eq!(s.nodes[0]["fill"]["kind"], "image_fill");
-    assert_eq!(s.nodes[0]["fill"]["width"], 32);
-    assert_eq!(s.nodes[1]["fill"]["spacing"], 5);
-    assert!((s.nodes[1]["fill"]["line_width"].as_f64().unwrap() - 4. * 25.4 / 72.).abs() < 1e-10);
+    let n0 = s.nodes[0].to_json();
+    let n1 = s.nodes[1].to_json();
+    assert_eq!(n0["fill"]["kind"], "image_fill");
+    assert_eq!(n0["fill"]["width"], 32);
+    assert_eq!(n1["fill"]["spacing"], 5);
+    assert!((n1["fill"]["line_width"].as_f64().unwrap() - 4. * 25.4 / 72.).abs() < 1e-10);
     let svg = render_svg(&s).unwrap();
     assert!(svg.contains("<image"));
     for image in all_rasters(&s) {
@@ -332,14 +339,14 @@ fn normalized_icc_pixels_have_the_same_colors_in_svg_png_and_pdf() {
         .unwrap();
     let mut old = scene.clone();
     use base64::Engine as _;
-    std::sync::Arc::make_mut(&mut old.nodes[0])["data"] =
-        json!(base64::engine::general_purpose::STANDARD.encode(raw));
+    let n0 = std::sync::Arc::make_mut(&mut old.nodes[0]).details_mut();
+    n0.extra.insert(
+        "data".into(),
+        json!(base64::engine::general_purpose::STANDARD.encode(raw)),
+    );
     // Replacing the pixels also invalidates the reference to the original
     // normalized pixels; otherwise PDF correctly retains the original image.
-    std::sync::Arc::make_mut(&mut old.nodes[0])
-        .as_object_mut()
-        .unwrap()
-        .remove("rasterKey");
+    n0.extra.remove("rasterKey");
     for image in all_rasters(&old) {
         assert!(
             !correct_color(&image),
@@ -418,7 +425,7 @@ fn image_alpha_crop_and_paint_composite_consistently_in_svg_png_and_pdf() {
         }
         // The intermediate image really contains alpha, rather than an opaque color match.
         let bytes = base64::engine::general_purpose::STANDARD
-            .decode(scene.nodes[1]["data"].as_str().unwrap())
+            .decode(scene.nodes[1].extra_str("data").unwrap())
             .unwrap();
         let pixels = image::load_from_memory(&bytes).unwrap().into_rgba8();
         assert_eq!(pixels[(0, 0)][3], 128);

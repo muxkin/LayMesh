@@ -612,46 +612,105 @@ fn preserve_jpeg(value: &mut Json) {
     }
 }
 #[cfg(feature = "native")]
-fn normalize_caps(nodes: &mut [Json]) {
-    for n in nodes {
-        let raster_subject =
-            n["threeD"].is_object() || n["effects"].as_array().is_some_and(|e| !e.is_empty());
-        if !raster_subject && n["kind"] == "image" && n["sourceImage"].is_object() {
-            let source = n["sourceImage"].clone();
-            for key in ["data", "mime", "rasterKey", "sourceJpegHash", "crop"] {
-                n[key] = source[key].clone();
+fn preserve_jpeg_map(extra: &mut std::collections::BTreeMap<String, Json>) {
+    let key = extra
+        .get("rasterKey")
+        .and_then(Json::as_str)
+        .map(str::to_owned);
+    let hash = extra
+        .get("sourceJpegHash")
+        .and_then(Json::as_str)
+        .map(str::to_owned);
+    if let (Some(key), Some(hash)) = (key, hash) {
+        if let Some(bytes) = laymesh_core::asset_cache::source_jpeg(&key) {
+            if laymesh_core::asset_cache::digest(&bytes) == hash {
+                extra.insert("mime".into(), Json::String("image/jpeg".into()));
+                extra.insert(
+                    "data".into(),
+                    Json::String(base64::engine::general_purpose::STANDARD.encode(&*bytes)),
+                );
             }
-            n["intrinsicWidth"] = source["width"].clone();
-            n["intrinsicHeight"] = source["height"].clone();
         }
-        if !raster_subject {
-            preserve_jpeg(n);
+    }
+}
+#[cfg(feature = "native")]
+fn normalize_caps(nodes: &mut [std::sync::Arc<SceneNode>]) {
+    for node_arc in nodes {
+        let needs_check = {
+            let n = node_arc.as_ref();
+            n.kind == NodeKind::Image
+                || matches!(n.fill, Some(PaintValue::Complex(_)))
+                || n.details()
+                    .is_some_and(|d| d.endpoint_recipe.is_some() || d.extra.contains_key("rasterKey"))
+                || !n.children.is_empty()
+        };
+        if !needs_check {
+            continue;
         }
-        if n["fill"].is_object() {
-            preserve_jpeg(&mut n["fill"]);
+        let n = std::sync::Arc::make_mut(node_arc);
+        let raster_subject = n.details().is_some_and(|d| {
+            d.three_d.as_deref().is_some_and(Json::is_object) || !d.effects.is_empty()
+        });
+        if !raster_subject
+            && n.kind == NodeKind::Image
+            && let Some(source) = n.extra("sourceImage").filter(|v| v.is_object()).cloned()
+        {
+            let det = n.details_mut();
+            for key in ["data", "mime", "rasterKey", "sourceJpegHash", "crop"] {
+                det.extra.insert(key.into(), source[key].clone());
+            }
+            if let Some(w) = source["width"].as_f64() {
+                det.intrinsic_width = Some(w);
+            }
+            if let Some(h) = source["height"].as_f64() {
+                det.intrinsic_height = Some(h);
+            }
+        }
+        if !raster_subject
+            && let Some(det) = n.details.as_deref_mut()
+        {
+            preserve_jpeg_map(&mut det.extra);
+        }
+        if let Some(PaintValue::Complex(fill)) = &mut n.fill {
+            preserve_jpeg(fill);
         }
         // The display list physically crops PNGs for raster/PDF edge sampling. PPTX
         // retains the original resource and maps this crop to DrawingML.
-        if !raster_subject && n["kind"] == "image" && n["crop"].is_object() {
-            n["_pptxKeepSourceCrop"] = Json::Bool(true);
-        }
-        let r = &n["endpointRecipe"];
-        if r.is_object()
-            && !r["start_head"].is_object()
-            && !r["end_head"].is_object()
-            && r["start_cap"] == r["end_cap"]
-            // DrawingML applies the cap to every dash. Endpoint-only caps
-            // with a different dash-body cap must retain the exact outline.
-            && (n["strokeStyle"]["dash"].as_array().is_none_or(|d| d.is_empty())
-                || r["start_cap"] == n["strokeStyle"]["cap"])
-            && n["zeroAngle"].is_null()
+        if !raster_subject
+            && n.kind == NodeKind::Image
+            && n.extra("crop").is_some_and(Json::is_object)
         {
-            let cap = r["start_cap"].clone();
-            n["strokeStyle"]["cap"] = cap;
-            n.as_object_mut().unwrap().remove("endpointRecipe");
+            n.details_mut()
+                .extra
+                .insert("_pptxKeepSourceCrop".into(), Json::Bool(true));
         }
-        if let Some(children) = n["children"].as_array_mut() {
-            normalize_caps(children);
+        let can_simplify_cap = n.details().and_then(|det| {
+            let r = det.endpoint_recipe.as_deref()?;
+            if r.is_object()
+                && !r["start_head"].is_object()
+                && !r["end_head"].is_object()
+                && r["start_cap"] == r["end_cap"]
+                // DrawingML applies the cap to every dash. Endpoint-only caps
+                // with a different dash-body cap must retain the exact outline.
+                && det.stroke_style.as_deref().is_none_or(|st| {
+                    st.dash.is_empty() || r["start_cap"].as_str() == Some(st.cap.as_str())
+                })
+                && det.extra.get("zeroAngle").is_none_or(Json::is_null)
+            {
+                r["start_cap"].as_str().map(str::to_owned)
+            } else {
+                None
+            }
+        });
+        if let Some(cap) = can_simplify_cap {
+            let det = n.details_mut();
+            if let Some(st) = det.stroke_style.as_deref_mut() {
+                st.cap = cap;
+            }
+            det.endpoint_recipe = None;
+        }
+        if !n.children.is_empty() {
+            normalize_caps(&mut n.children);
         }
     }
 }
@@ -671,9 +730,7 @@ pub fn render_pptx(scene: &Scene, options: &ExportOptions) -> Result<(Vec<u8>, V
     }
     .validate("pptx")?;
     let mut lowered = scene.clone();
-    for node in &mut lowered.nodes {
-        normalize_caps(std::slice::from_mut(std::sync::Arc::make_mut(node)));
-    }
+    normalize_caps(&mut lowered.nodes);
     let list = to_display_list(&lowered)?;
     render_pptx_list(&list, dpi, &mut |list, rect, w, h| {
         let frame = raster::render_region(list, rect, w, h)?;

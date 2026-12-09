@@ -644,10 +644,10 @@ fn mixed_lengths_and_layout_pixels_keep_physical_inspection_dimensions() {
         assert_eq!(page["layout_dpi"], dpi);
         assert_eq!(page["width"], 100.);
         assert_eq!(page["height"], 80.);
-        assert_eq!(scene.nodes[0]["x"], 20.);
-        assert_eq!(scene.nodes[0]["y"], 10.);
-        assert!((scene.nodes[0]["width"].as_f64().unwrap() - 25.4).abs() < 1e-8);
-        assert!((scene.nodes[0]["height"].as_f64().unwrap() - 25.4).abs() < 1e-8);
+        assert_eq!(scene.nodes[0].x, 20.);
+        assert_eq!(scene.nodes[0].y, 10.);
+        assert!((scene.nodes[0].width - 25.4).abs() < 1e-8);
+        assert!((scene.nodes[0].height - 25.4).abs() < 1e-8);
     }
 }
 

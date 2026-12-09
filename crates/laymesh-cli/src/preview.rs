@@ -19,23 +19,18 @@ use std::{
     },
 };
 
-fn selected_object<'a>(nodes: impl Iterator<Item = &'a Value>, path: &[&str]) -> Option<&'a Value> {
+fn selected_object<'a>(
+    nodes: impl Iterator<Item = &'a laymesh_core::model::SceneNode>,
+    path: &[&str],
+) -> Option<&'a laymesh_core::model::SceneNode> {
     let (key, rest) = path.split_first()?;
     nodes
-        .filter(|node| {
-            if let Some(identity) = node["_identity"].as_str() {
-                key.strip_prefix("id:") == Some(identity)
-            } else {
-                node["id"]
-                    .as_str()
-                    .is_some_and(|name| key.strip_prefix("name:") == Some(name))
-            }
-        })
+        .filter(|node| node.source_key() == *key)
         .find_map(|node| {
             if rest.is_empty() {
                 Some(node)
             } else {
-                selected_object(node["children"].as_array()?.iter(), rest)
+                selected_object(node.children.iter().map(Arc::as_ref), rest)
             }
         })
 }
@@ -137,8 +132,8 @@ pub fn serve() -> io::Result<()> {
                         .map(Value::as_str)
                         .collect::<Option<Vec<_>>>()?;
                     selected_object(scene.nodes.iter().map(Arc::as_ref), &path)
+                        .map(|node| preview_geometry_bounds(&node.to_json()))
                 })
-                .map(preview_geometry_bounds)
                 .unwrap_or_default();
             let _ = sender.send(json!({"id":request["id"],"bounds":bounds}));
             continue;

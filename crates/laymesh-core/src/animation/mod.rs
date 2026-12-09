@@ -253,31 +253,14 @@ impl Engine {
     }
     pub(crate) fn compile_animation(
         &mut self,
-        nodes: &[std::sync::Arc<serde_json::Value>],
+        nodes: &[std::sync::Arc<SceneNode>],
     ) -> Result<Option<Animation>> {
         if self.animation_steps.is_empty() {
             return Ok(None);
         }
         // Index all placed node IDs once across the scene (O(N)) instead of rescanning
         // the whole tree on every clip × 4 timeline variants (O(4 * clips * N)).
-        fn index_nodes<'a>(
-            nodes: impl IntoIterator<Item = &'a serde_json::Value>,
-            index: &mut std::collections::HashMap<&'a str, (usize, &'a serde_json::Value)>,
-        ) {
-            for n in nodes {
-                if let Some(id) = n["id"].as_str() {
-                    index
-                        .entry(id)
-                        .and_modify(|(count, _)| *count += 1)
-                        .or_insert((1, n));
-                }
-                if let Some(children) = n["children"].as_array() {
-                    index_nodes(children, index);
-                }
-            }
-        }
-        let mut node_index = std::collections::HashMap::new();
-        index_nodes(nodes.iter().map(|n| n.as_ref()), &mut node_index);
+        let node_index = SceneNode::index_ids(nodes);
         let target_cache = std::cell::RefCell::new(std::collections::HashMap::<
             usize,
             (Vec<css::Element>, values::Context, String),
@@ -299,7 +282,7 @@ impl Engine {
     }
     fn compile_timeline(
         &self,
-        node_index: &std::collections::HashMap<&str, (usize, &serde_json::Value)>,
+        node_index: &std::collections::HashMap<&str, (usize, &SceneNode)>,
         target_cache: &std::cell::RefCell<
             std::collections::HashMap<usize, (Vec<css::Element>, values::Context, String)>,
         >,
@@ -389,7 +372,7 @@ impl Engine {
     fn compile_clip(
         &self,
         spec: &ClipSpec,
-        node_index: &std::collections::HashMap<&str, (usize, &serde_json::Value)>,
+        node_index: &std::collections::HashMap<&str, (usize, &SceneNode)>,
         target_cache: &std::cell::RefCell<
             std::collections::HashMap<usize, (Vec<css::Element>, values::Context, String)>,
         >,
@@ -414,8 +397,8 @@ impl Engine {
         if count != 1 {
             return Err(fail("Target must identify exactly one placed instance on this page; animate the placed group when reusing a component".into()));
         }
-        let size = [jnum(node, "width", 0.), jnum(node, "height", 0.)];
-        let base_opacity = jnum(node, "opacity", 1.);
+        let size = [node.width, node.height];
+        let base_opacity = node.opacity;
         let (mut chain, ctx, target_file) =
             if let Some(cached) = target_cache.borrow().get(&spec.target).cloned() {
                 cached

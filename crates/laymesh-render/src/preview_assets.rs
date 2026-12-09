@@ -307,24 +307,34 @@ pub fn frame(
         Ok(())
     }
     fn visit(
-        n: &mut Json,
+        node_arc: &mut std::sync::Arc<SceneNode>,
         dir: &Path,
         s: &PreviewSettings,
         r: &mut HashMap<String, Json>,
         t: &mut HashMap<String, ImageTask>,
     ) -> Result<()> {
-        if n["kind"] == "image" {
-            image(n, dir, s, r, t)?;
+        let is_img = node_arc.kind == NodeKind::Image;
+        let has_img_fill = matches!(
+            &node_arc.fill,
+            Some(PaintValue::Complex(v)) if v["mime"].is_string()
+        );
+        let has_children = !node_arc.children.is_empty();
+        if !is_img && !has_img_fill && !has_children {
+            return Ok(());
         }
-        for key in ["fill", "stroke"] {
-            if n[key]["mime"].is_string() {
-                image(&mut n[key], dir, s, r, t)?;
-            }
+        let n = std::sync::Arc::make_mut(node_arc);
+        if is_img {
+            let mut raw = n.to_json();
+            image(&mut raw, dir, s, r, t)?;
+            *n = SceneNode::from_json(&raw);
         }
-        if let Some(children) = n["children"].as_array_mut() {
-            for child in children {
-                visit(child, dir, s, r, t)?;
-            }
+        if let Some(PaintValue::Complex(fill)) = &mut n.fill
+            && fill["mime"].is_string()
+        {
+            image(fill, dir, s, r, t)?;
+        }
+        for child in &mut n.children {
+            visit(child, dir, s, r, t)?;
         }
         Ok(())
     }
@@ -332,13 +342,7 @@ pub fn frame(
     let mut tasks = HashMap::new();
     let mut scene = scene.clone();
     for node in &mut scene.nodes {
-        visit(
-            std::sync::Arc::make_mut(node),
-            directory,
-            settings,
-            &mut resources,
-            &mut tasks,
-        )?;
+        visit(node, directory, settings, &mut resources, &mut tasks)?;
     }
     if scene.background["mime"].is_string() {
         image(

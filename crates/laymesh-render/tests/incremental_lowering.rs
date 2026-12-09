@@ -103,7 +103,7 @@ fn native_retained_patches_preserve_external_fonts_and_image_derivatives() {
                 image::Rgba(color),
             ));
             let key = laymesh_core::asset_cache::insert(image);
-            scene.nodes.push(Arc::new(serde_json::json!({"kind":"image","id":"photo","_identity":"photo","mime":"image/png","rasterKey":key,"width":25.4,"height":12.7,"intrinsicWidth":16,"intrinsicHeight":8,"fit":"contain","x":revision,"y":10})));
+            scene.nodes.push(laymesh_core::model::SceneNode::from_json_arc(&serde_json::json!({"kind":"image","id":"photo","_identity":"photo","mime":"image/png","rasterKey":key,"width":25.4,"height":12.7,"intrinsicWidth":16,"intrinsicHeight":8,"fit":"contain","x":revision,"y":10})));
         }
         let (expected, _) = preview_assets::display_frame(&scene, &directory, &settings).unwrap();
         if let Some((previous_scene, previous)) = &baseline {

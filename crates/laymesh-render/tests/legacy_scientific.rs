@@ -2,7 +2,7 @@
 //! Scientific plot contracts ported from all fourteen original tests.
 use laymesh_core::{
     engine::compile_source,
-    model::{Host, Scene, jnum},
+    model::{Host, NodeKind, Scene, SceneNode, jnum},
 };
 use laymesh_render::{render_pdf, render_png, render_svg};
 use serde_json::{Value, json};
@@ -195,7 +195,8 @@ fn hollow_points_retain_outer_size_and_individual_opacity_in_png_pdf() {
 #[test]
 fn line_errorbar_legend_samples_share_marker_paint_and_order() {
     let s = scene(2);
-    let p = &s.nodes[0];
+    let p = s.nodes[0].to_json();
+    let p = &p;
     let batches: Vec<_> = descendants(data(p))
         .into_iter()
         .filter(|n| n["kind"] == "points")
@@ -244,7 +245,8 @@ fn line_errorbar_legend_samples_share_marker_paint_and_order() {
 #[test]
 fn polygon_marker_ink_stays_within_size_and_errorbar_directions() {
     let s = scene(3);
-    let p = &s.nodes[0];
+    let p = s.nodes[0].to_json();
+    let p = &p;
     assert_eq!(
         children(legend(p))
             .iter()
@@ -277,14 +279,16 @@ fn polygon_marker_ink_stays_within_size_and_errorbar_directions() {
         }
     }
 }
-fn legacy_points(n: &mut Value) {
-    if n["kind"] == "points" {
-        for k in ["markerFill", "markerStroke", "markerStrokeWidth"] {
-            n.as_object_mut().unwrap().remove(k);
+fn legacy_points(n: &mut SceneNode) {
+    if n.kind == NodeKind::Points {
+        if let Some(pts) = n.details.as_mut().and_then(|d| d.points.as_mut()) {
+            pts.marker_fill = None;
+            pts.marker_stroke = None;
+            pts.marker_stroke_width = None;
         }
     }
-    for c in n["children"].as_array_mut().into_iter().flatten() {
-        legacy_points(c);
+    for c in &mut n.children {
+        legacy_points(std::sync::Arc::make_mut(c));
     }
 }
 #[test]
@@ -305,8 +309,9 @@ fn legacy_solid_point_defaults_match_all_three_exports() {
 #[test]
 fn rich_labels_keep_module_fonts_formula_sizes_and_pdf_sources() {
     let s = scene(5);
-    let a = &s.nodes[0];
-    let b = &s.nodes[1];
+    let nodes = s.nodes_json();
+    let a = &nodes[0];
+    let b = &nodes[1];
     assert_eq!(a["plotBounds"], b["plotBounds"]);
     assert_eq!(data(a), data(b));
     let rich: Vec<_> = descendants(a)
@@ -330,14 +335,8 @@ page.add(formula(source=r"\alpha_2",font_size=12pt))"#,
             Host::default(),
         )
         .unwrap();
-        near(
-            f["width"].as_f64().unwrap(),
-            expected.nodes[0]["width"].as_f64().unwrap(),
-        );
-        near(
-            f["height"].as_f64().unwrap(),
-            expected.nodes[0]["height"].as_f64().unwrap(),
-        );
+        near(f["width"].as_f64().unwrap(), expected.nodes[0].width);
+        near(f["height"].as_f64().unwrap(), expected.nodes[0].height);
     }
     assert!(formulas(a).contains(&"\\beta^2"));
     assert!(exports(&s).contains("data-latex-source"));
@@ -350,24 +349,26 @@ page.add(formula(source=r"\alpha_2",font_size=12pt))"#,
 fn scientific_offset_labels_preserve_domains_and_physical_anchors() {
     let scenes = [scene(6), scene(7)];
     for s in &scenes {
-        let p = &s.nodes[0];
+        let p = s.nodes[0].to_json();
+        let p = &p;
         let content = texts(p);
         for label in ["−1.23×10^-3", "0", "1.00×10^-2", "1.0", "2.0"] {
             assert!(content.contains(&label), "{label}: {content:?}");
         }
         assert!(formulas(p).contains(&"\\times 10^{6}"));
         assert_eq!(p["plotAxes"]["y"]["domain"], json!([0., 2000000.]));
-        near(jnum(&s.nodes[1], "y", 0.) + 0.5, 45.);
-        near(jnum(&s.nodes[1], "x", 0.) + 0.5, 30. + 80. * 0.002 / 0.013);
+        near(s.nodes[1].y + 0.5, 45.);
+        near(s.nodes[1].x + 0.5, 30. + 80. * 0.002 / 0.013);
         exports(s);
     }
     assert_eq!(
-        scenes[0].nodes[0]["plotBounds"],
-        scenes[1].nodes[0]["plotBounds"]
+        scenes[0].nodes[0].to_json()["plotBounds"],
+        scenes[1].nodes[0].to_json()["plotBounds"]
     );
     assert_eq!(scenes[0].nodes[1], scenes[1].nodes[1]);
     let f = |s: &Scene| {
-        children(&s.nodes[0])
+        let n0 = s.nodes[0].to_json();
+        children(&n0)
             .iter()
             .find(|n| n["kind"] == "formula")
             .unwrap()
@@ -382,14 +383,16 @@ fn scientific_offset_labels_preserve_domains_and_physical_anchors() {
 fn extreme_finite_scientific_ticks_and_explicit_exponents() {
     for (line, exponent) in [(8, -300), (9, 300)] {
         let s = scene(line);
-        assert!(formulas(&s.nodes[0]).contains(&format!("\\times 10^{{{exponent}}}").as_str()));
+        let n0 = s.nodes[0].to_json();
+        assert!(formulas(&n0).contains(&format!("\\times 10^{{{exponent}}}").as_str()));
         exports(&s);
     }
 }
 #[test]
 fn scientific_format_preserves_accounting_and_exponent_padding() {
     let s = scene(10);
-    let p = &s.nodes[0];
+    let p = s.nodes[0].to_json();
+    let p = &p;
     let content = texts(p);
     assert!(content.contains(&"(1.00×10^0)"));
     assert!(content.contains(&"1.00×10^000000"));
@@ -400,8 +403,9 @@ fn every_colorbar_side_keeps_fixed_data_and_normalization() {
     let mut reference = None;
     for line in 11..=16 {
         let s = scene(line);
-        let a = &s.nodes[0];
-        let b = &s.nodes[1];
+        let nodes = s.nodes_json();
+        let a = &nodes[0];
+        let b = &nodes[1];
         assert_eq!(
             a["plotBounds"],
             json!({"x":40.,"y":30.,"width":60.,"height":50.})
@@ -448,10 +452,11 @@ fn every_colorbar_side_keeps_fixed_data_and_normalization() {
 }
 #[test]
 fn side_colorbars_reserve_margins_manual_bars_warn_per_instance() {
-    let unadorned = scene(17).nodes[0]["plotBounds"].clone();
+    let unadorned = scene(17).nodes[0].to_json()["plotBounds"].clone();
     for line in 18..=22 {
         let s = scene(line);
-        let p = &s.nodes[0];
+        let p = s.nodes[0].to_json();
+        let p = &p;
         if line == 22 {
             assert_eq!(p["plotBounds"], unadorned);
             let w: Vec<_> = s
@@ -482,7 +487,8 @@ fn side_colorbars_reserve_margins_manual_bars_warn_per_instance() {
 fn multiline_colorbar_labels_and_pixels_match_heatmap_normalization() {
     for line in [23, 24] {
         let s = scene(line);
-        let p = &s.nodes[0];
+        let p = s.nodes[0].to_json();
+        let p = &p;
         let b = bar(p);
         assert_eq!(
             p["plotBounds"],
@@ -511,7 +517,8 @@ fn multiline_colorbar_labels_and_pixels_match_heatmap_normalization() {
 #[test]
 fn plot_labels_and_manual_colorbar_follow_nested_rotation_and_scale() {
     let s = scene(25);
-    let g = &s.nodes[0];
+    let g = s.nodes[0].to_json();
+    let g = &g;
     let p = &children(g)[0];
     let dot = &children(g)[1];
     assert_eq!(
@@ -535,6 +542,7 @@ fn plot_labels_and_manual_colorbar_follow_nested_rotation_and_scale() {
 fn decorations_leave_fixed_adjacent_panels_and_anchors_unchanged() {
     let a = scene(26);
     let b = scene(27);
+    let (an, bn) = (a.nodes_json(), b.nodes_json());
     for i in 0..2 {
         for key in [
             "x",
@@ -545,8 +553,8 @@ fn decorations_leave_fixed_adjacent_panels_and_anchors_unchanged() {
             "plotBounds",
             "plotAxes",
         ] {
-            assert!(a.nodes[i].get(key).is_some());
-            assert_eq!(a.nodes[i][key], b.nodes[i][key], "{key}");
+            assert!(an[i].get(key).is_some());
+            assert_eq!(an[i][key], bn[i][key], "{key}");
         }
     }
     assert_eq!(a.nodes[2..], b.nodes[2..]);
@@ -560,10 +568,11 @@ fn scientific_and_colorbar_errors_are_located_and_overflow_keeps_geometry() {
         assert_eq!(e.loc.line, if line <= 34 { 3 } else { 5 });
     }
     let s = scene(46);
+    let n0 = s.nodes[0].to_json();
     assert_eq!(
-        s.nodes[0]["plotBounds"],
+        n0["plotBounds"],
         json!({"x":10.,"y":10.,"width":50.,"height":35.})
     );
     assert!(s.warnings.iter().any(|w| w.code == "W_PLOT_LAYOUT"));
-    near(jnum(&bar(&s.nodes[0]), "width", 0.), 150.);
+    near(jnum(&bar(&n0), "width", 0.), 150.);
 }

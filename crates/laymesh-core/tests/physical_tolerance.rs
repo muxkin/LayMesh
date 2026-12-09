@@ -100,7 +100,8 @@ page.add(p)"#, "/polar-precision.lay",Host::default()).unwrap();
         }
     }
     let mut recipes = vec![];
-    collect(&scene.nodes[0], &mut recipes);
+    let root = scene.nodes[0].to_json();
+    collect(&root, &mut recipes);
     assert!(
         recipes.len() >= 3,
         "data, grid/ring and clipping boundary must retain recipes"
@@ -161,8 +162,8 @@ page.add(p)"#, "/polar-hatch.lay",Host::default()).unwrap();
             .flatten()
             .find_map(find)
     }
-    let node =
-        find(&scene.nodes[0]).expect("polar hatches retain source region and physical pattern");
+    let root = scene.nodes[0].to_json();
+    let node = find(&root).expect("polar hatches retain source region and physical pattern");
     let transform = Affine::rotate(0.41) * Affine::scale_non_uniform(1000., 3000.);
     let actual = resolved_path(node, transform);
     let original = transform * BezPath::from_svg(node["d"].as_str().unwrap()).unwrap();

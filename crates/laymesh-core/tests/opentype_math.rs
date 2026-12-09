@@ -247,7 +247,7 @@ fn module_relative_paths_and_in_memory_family_names_work_without_system_fonts() 
         br#"export label=formula(r"\frac{a}{b}",math_font="./font.otf")"#.to_vec(),
     );
     let s=compile_source("import {label} from \"./module/label.lay\"\npage=canvas(size=(60mm,40mm))\npage.add(label)","/main.lay",h).unwrap();
-    assert_eq!(s.nodes[0]["mathFont"], "XITS Math");
+    assert_eq!(s.nodes[0].extra_str("mathFont"), Some("XITS Math"));
     let mut fonts = FontSystem::new(false);
     fonts.register_font("/xits.otf", FONTS[2].1.to_vec());
     let n = formula(
@@ -266,7 +266,8 @@ fn inline_math_inherits_the_selected_math_font_and_keeps_a_shared_baseline() {
         r#"page=canvas(size=(100mm,40mm),math_font="./fonts/2.otf",font_family="./text.ttf")
 page.add(text(spans=[span("A "),formula(r"\frac{x}{2}"),span(" B")],font_size=12pt))"#,
     );
-    let runs = s.nodes[0]["runs"].as_array().unwrap();
+    let node = s.nodes[0].to_json();
+    let runs = node["runs"].as_array().unwrap();
     let math = runs.iter().find(|v| v["kind"] == "formula").unwrap();
     assert_eq!(math["mathFont"], "XITS Math");
     let baseline = runs[0]["baseline"].as_f64().unwrap();
@@ -276,7 +277,7 @@ page.add(text(spans=[span("A "),formula(r"\frac{x}{2}"),span(" B")],font_size=12
 page.add(text("A $x^2$ B",math_font="./fonts/1.otf",font_family="./text.ttf",font_size=12pt))"#,
     );
     assert!(
-        s.nodes[0]["runs"]
+        s.nodes[0].to_json()["runs"]
             .as_array()
             .unwrap()
             .iter()
@@ -291,7 +292,7 @@ fn lcss_math_font_paths_are_relative_to_the_stylesheet() {
         br#"formula { math_font: "../fonts/2.otf"; }"#.to_vec(),
     );
     let s=compile_source("page=canvas(size=(50mm,40mm),stylesheet=\"./styles/theme.lcss\")\npage.add(formula(\"x\"))","/main.lay",h).unwrap();
-    assert_eq!(s.nodes[0]["mathFont"], "XITS Math");
+    assert_eq!(s.nodes[0].extra_str("mathFont"), Some("XITS Math"));
 }
 #[test]
 fn registering_replacement_font_bytes_invalidates_the_math_face_cache() {
@@ -558,9 +559,10 @@ fn raw_dsl_strings_preserve_nested_mhchem_math_islands() {
     let s = compile(&format!(
         "page=canvas(size=(120mm,40mm))\npage.add(formula(r\"{source}\",math_font=\"/fonts/2.otf\"))"
     ));
-    assert_eq!(s.nodes[0]["source"], source);
+    let node = s.nodes[0].to_json();
+    assert_eq!(node["source"], source);
     assert!(
-        !glyphs(&s.nodes[0])
+        !glyphs(&node)
             .iter()
             .any(|v| v["mathCodepoint"] == 0x1D459_u32)
     ); // no literal italic l from "left"

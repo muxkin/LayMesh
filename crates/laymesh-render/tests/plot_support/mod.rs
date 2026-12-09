@@ -69,10 +69,16 @@ pub fn walk<'a>(n: &'a J, out: &mut Vec<&'a J>) {
         walk(c, out)
     }
 }
-pub fn all(s: &Scene) -> Vec<&J> {
+pub fn all(s: &Scene) -> Vec<J> {
+    fn collect_owned(n: &J, out: &mut Vec<J>) {
+        out.push(n.clone());
+        for c in n["children"].as_array().into_iter().flatten() {
+            collect_owned(c, out);
+        }
+    }
     let mut out = vec![];
-    for n in &s.nodes {
-        walk(n, &mut out)
+    for n in s.nodes_json() {
+        collect_owned(&n, &mut out);
     }
     out
 }
@@ -275,8 +281,9 @@ pub fn source(body: &str) -> Scene {
     compile_source(&format!("page=canvas(size=(180 mm,150 mm),background=\"#ffffff\")\ns=plot_style(font_family=\"/font.ttf\")\n{body}"),"/test.lay",h).unwrap()
 }
 pub fn matrices_same(a: &Scene, b: &Scene) {
-    assert_eq!(a.nodes.len(), b.nodes.len());
-    for (a, b) in a.nodes.iter().zip(&b.nodes) {
+    let (a, b) = (a.nodes_json(), b.nodes_json());
+    assert_eq!(a.len(), b.len());
+    for (a, b) in a.iter().zip(&b) {
         for k in [
             "x",
             "y",

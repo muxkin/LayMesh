@@ -292,6 +292,35 @@ pub(crate) fn stroke(s: &Json) -> Result<Option<Stroke>> {
             .collect(),
     }))
 }
+pub(crate) fn stroke_from_spec(s: &StrokeSpec) -> Result<Option<Stroke>> {
+    if s.color == "none" || s.width <= 0. {
+        return Ok(None);
+    }
+    let mut color = rgba(&s.color)?;
+    color[3] *= s.opacity;
+    Ok(Some(Stroke {
+        width: s.width,
+        rgba: color,
+        cap: s.cap.clone(),
+        join: s.join.clone(),
+        miter: s.miter_limit,
+        offset: s.dash_offset,
+        dash: s.dash.clone(),
+    }))
+}
+fn resolved_scene_path(n: &SceneNode, transform: Affine) -> BezPath {
+    let det = n.details();
+    let has_recipe = det
+        .and_then(|d| d.geometry_recipe.as_deref())
+        .is_some_and(Json::is_object);
+    let [a, b, c, d, _, _] = transform.as_coeffs();
+    let magnification = ((a + d).hypot(b - c) + (a - d).hypot(b + c)) / 2.;
+    if !has_recipe || magnification <= 1. + 1e-12 {
+        return transform
+            * BezPath::from_svg(det.and_then(|d| d.d.as_deref()).unwrap_or("")).unwrap_or_default();
+    }
+    laymesh_core::geometry::resolved_path(&n.to_json(), transform)
+}
 pub(crate) fn path_node(
     path: BezPath,
     fill: Paint,
@@ -356,6 +385,13 @@ impl Builder<'_> {
                 family: font.map(|f| f.family.clone()),
             });
         id
+    }
+    fn paint_value(&mut self, p: Option<&PaintValue>, bbox: Rect) -> Result<Paint> {
+        match p {
+            None => Ok(Paint::None),
+            Some(PaintValue::Solid(s)) => solid(s),
+            Some(PaintValue::Complex(v)) => self.paint(v, bbox),
+        }
     }
     fn paint(&mut self, p: &Json, bbox: Rect) -> Result<Paint> {
         let bbox = if let Some(b) = p["paintBox"].as_array().filter(|v| v.len() == 4) {
@@ -700,6 +736,31 @@ impl Builder<'_> {
         }
     }
     fn glyph(&mut self, n: &Json) -> Result<DrawNode> {
+        self.glyph_run(
+            jstr(n, "content", ""),
+            jnum(n, "x", 0.),
+            jnum(n, "baseline", 0.),
+            jnum(n, "width", 0.),
+            jnum(n, "fontSize", 3.),
+            jstr(n, "fontFamily", ""),
+            jnum(n, "fontWeight", 400.) as u16,
+            n["fontItalic"].as_bool().unwrap_or(false),
+            jstr(n, "color", "#000000"),
+        )
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn glyph_run(
+        &mut self,
+        content: &str,
+        x: f64,
+        baseline: f64,
+        width: f64,
+        size: f64,
+        key: &str,
+        weight: u16,
+        italic: bool,
+        color: &str,
+    ) -> Result<DrawNode> {
         use std::collections::HashMap;
         use std::sync::{Arc, LazyLock, Mutex};
 
@@ -715,7 +776,6 @@ impl Builder<'_> {
         static GLYPH_OUTLINE_CACHE: LazyLock<Mutex<HashMap<(String, u16), Arc<BezPath>>>> =
             LazyLock::new(|| Mutex::new(HashMap::new()));
 
-        let key = jstr(n, "fontFamily", "");
         let font = self
             .scene
             .fonts
@@ -728,8 +788,7 @@ impl Builder<'_> {
             self.font_resources.insert(key.into(), id.clone());
             id
         };
-        let text = jstr(n, "content", "").to_owned();
-        let size = jnum(n, "fontSize", 3.);
+        let text = content.to_owned();
         let run_key = (resource.clone(), text.clone(), size.to_bits());
 
         let cached_run = GLYPH_RUN_CACHE.lock().unwrap().get(&run_key).cloned();
@@ -782,15 +841,15 @@ impl Builder<'_> {
             size,
             glyphs: run.glyphs.clone(),
             outlines: run.outlines.clone(),
-            color: rgba(jstr(n, "color", "#000000"))?,
+            color: rgba(color)?,
             family: font.family.clone(),
-            weight: jnum(n, "fontWeight", 400.) as u16,
-            italic: n["fontItalic"].as_bool().unwrap_or(false),
-            width: jnum(n, "width", 0.),
+            weight,
+            italic,
+            width,
             ascent: run.ascent,
             descent: run.descent,
         });
-        result.transform = Affine::translate((jnum(n, "x", 0.), jnum(n, "baseline", 0.)));
+        result.transform = Affine::translate((x, baseline));
         Ok(result)
     }
     fn image(&mut self, n: &Json) -> Result<DrawNode> {
@@ -1012,51 +1071,47 @@ impl Builder<'_> {
                 result.transform = Affine::translate((jnum(n, "x", 0.), jnum(n, "y", 0.)));
                 Ok(result)
             }
-            _ => self.node(n, parent, false),
+            _ => self.node(&SceneNode::from_json(n), parent, false),
         }
     }
-    fn node(&mut self, n: &Json, parent: Affine, path_anchors: bool) -> Result<DrawNode> {
-        let transform = parent * laymesh_core::geometry::node_transform(n);
-        let w = jnum(n, "width", 0.);
-        let h = jnum(n, "height", 0.);
-        let mut result = match jstr(n, "kind", "") {
-            "group" => {
-                let sx = if jnum(n, "contentWidth", 0.) > 0. {
-                    w / jnum(n, "contentWidth", w)
-                } else {
-                    1.
-                };
-                let sy = if jnum(n, "contentHeight", 0.) > 0. {
-                    h / jnum(n, "contentHeight", h)
-                } else {
-                    1.
-                };
+    fn node(&mut self, n: &SceneNode, parent: Affine, path_anchors: bool) -> Result<DrawNode> {
+        let local_tr = n.transform();
+        let transform = parent * local_tr;
+        let w = n.width;
+        let h = n.height;
+        let det = n.details();
+        let mut result = match &n.kind {
+            NodeKind::Group => {
+                let cw = det.and_then(|d| d.content_width).unwrap_or(0.);
+                let ch = det.and_then(|d| d.content_height).unwrap_or(0.);
+                let sx = if cw > 0. { w / cw } else { 1. };
+                let sy = if ch > 0. { h / ch } else { 1. };
                 let scale = Affine::scale_non_uniform(sx, sy);
-                let clip = if n["clipPath"].is_object() {
-                    let mut p = laymesh_core::geometry::resolved_path(&n["clipPath"], transform);
+                let clip = if let Some(cp) = det
+                    .and_then(|d| d.clip_path.as_deref())
+                    .filter(|v| v.is_object())
+                {
+                    let mut p = laymesh_core::geometry::resolved_path(cp, transform);
                     if transform.determinant().abs() > 1e-30 {
                         p = transform.inverse() * p;
                     }
                     Some(Clip {
                         path: p,
-                        even_odd: n["clipPath"]["fillRule"] == "evenodd",
+                        even_odd: cp["fillRule"] == "evenodd",
                     })
-                } else if n["clip"].is_object() {
-                    let c = &n["clip"];
-                    let x = jnum(c, "x", 0.);
-                    let y = jnum(c, "y", 0.);
+                } else if let Some(c) = det.and_then(|d| d.clip) {
                     Some(Clip {
-                        path: Rect::new(x, y, x + jnum(c, "width", w), y + jnum(c, "height", h))
-                            .to_path(0.001),
+                        path: Rect::new(c.x, c.y, c.x + c.width, c.y + c.height).to_path(0.001),
                         even_odd: false,
                     })
                 } else {
                     None
                 };
-                let mut children = Vec::new();
+                let mut children = Vec::with_capacity(n.children.len());
                 // The chart's generated curves and decorations have no individual source anchors.
-                let child_path_anchors = path_anchors && n.get("plotBounds").is_none();
-                for child in n["children"].as_array().into_iter().flatten() {
+                let child_path_anchors =
+                    path_anchors && det.and_then(|d| d.plot_bounds.as_ref()).is_none();
+                for child in &n.children {
                     children.push(self.node(child, transform * scale, child_path_anchors)?);
                 }
                 let mut content = DrawNode::new(DrawKind::Group {
@@ -1067,25 +1122,58 @@ impl Builder<'_> {
                 content.transform = scale;
                 DrawNode::group(vec![content])
             }
-            "text" => {
-                let mut children = Vec::new();
-                for r in n["runs"].as_array().into_iter().flatten() {
-                    children.push(self.item(r, transform)?);
+            NodeKind::Text => {
+                let runs = det.map(|d| d.runs.as_slice()).unwrap_or(&[]);
+                let mut children = Vec::with_capacity(runs.len());
+                for r in runs {
+                    match r {
+                        TextRun::Glyph {
+                            content,
+                            x,
+                            baseline,
+                            width,
+                            font_size,
+                            font_family,
+                            font_weight,
+                            font_italic,
+                            color,
+                            ..
+                        } => {
+                            children.push(self.glyph_run(
+                                content,
+                                *x,
+                                *baseline,
+                                *width,
+                                *font_size,
+                                font_family,
+                                *font_weight,
+                                *font_italic,
+                                color,
+                            )?);
+                        }
+                        TextRun::Raw(raw) => {
+                            children.push(self.item(raw, transform)?);
+                        }
+                    }
                 }
                 let mut text = DrawNode::group(children);
-                text.semantic = n["artText"].as_str().map(str::to_owned);
+                text.semantic = det.and_then(|d| d.art_text.clone());
                 text
             }
-            "formula" => {
-                let mut local = n.clone();
+            NodeKind::Formula => {
+                let mut local = n.to_json();
                 local["x"] = json!(0.);
                 local["y"] = json!(0.);
                 self.item(&local, transform)?
             }
-            "path" => {
-                if n["endpointRecipe"].is_object() {
+            NodeKind::Path => {
+                if det
+                    .and_then(|d| d.endpoint_recipe.as_deref())
+                    .is_some_and(Json::is_object)
+                {
+                    let raw = n.to_json();
                     let mut children = Vec::new();
-                    for layer in laymesh_core::endpoints::layers(n, transform).map_err(error)? {
+                    for layer in laymesh_core::endpoints::layers(&raw, transform).map_err(error)? {
                         let mut child = path_node(
                             transform.inverse() * layer.path,
                             solid(&layer.color)?,
@@ -1097,47 +1185,48 @@ impl Builder<'_> {
                     }
                     DrawNode::group(children)
                 } else {
-                    let sx = if jnum(n, "intrinsicWidth", 0.) > 0. {
-                        w / jnum(n, "intrinsicWidth", w)
-                    } else {
-                        1.
-                    };
-                    let sy = if jnum(n, "intrinsicHeight", 0.) > 0. {
-                        h / jnum(n, "intrinsicHeight", h)
-                    } else {
-                        1.
-                    };
+                    let iw = det.and_then(|d| d.intrinsic_width).unwrap_or(0.);
+                    let ih = det.and_then(|d| d.intrinsic_height).unwrap_or(0.);
+                    let sx = if iw > 0. { w / iw } else { 1. };
+                    let sy = if ih > 0. { h / ih } else { 1. };
                     let scale = Affine::scale_non_uniform(sx, sy);
                     let final_tr = transform * scale;
-                    let mut path = laymesh_core::geometry::resolved_path(n, final_tr);
+                    let mut path = resolved_scene_path(n, final_tr);
                     if final_tr.determinant().abs() > 1e-30 {
                         path = final_tr.inverse() * path;
                     }
-                    let st = &n["strokeStyle"];
-                    let compound = matches!(jstr(st, "compound", "single"), "double" | "triple");
-                    let fill = self.paint(&n["fill"], path.bounding_box())?;
+                    let st = det.and_then(|d| d.stroke_style.as_deref());
+                    let compound = st
+                        .and_then(|s| s.compound.as_deref())
+                        .is_some_and(|c| matches!(c, "double" | "triple"));
+                    let outline_d = det.and_then(|d| d.outline_d.as_deref());
+                    let fill = self.paint_value(n.fill.as_ref(), path.bounding_box())?;
                     let mut children = vec![path_node(
                         path.clone(),
                         fill,
-                        if compound || n["outlineD"].is_string() {
+                        if compound || outline_d.is_some() {
                             None
+                        } else if let Some(spec) = st {
+                            stroke_from_spec(spec)?
                         } else {
-                            stroke(st)?
+                            None
                         },
-                        n["fillRule"] == "evenodd",
+                        det.and_then(|d| d.fill_rule.as_deref()) == Some("evenodd"),
                     )];
-                    if compound || n["outlineD"].is_string() {
-                        let outline = if let Some(d) = n["outlineD"].as_str() {
+                    if compound || outline_d.is_some() {
+                        let outline = if let Some(d) = outline_d {
                             BezPath::from_svg(d).map_err(|_| error("无效描边轮廓"))?
                         } else {
+                            let st_json = st.map(StrokeSpec::to_json).unwrap_or(Json::Null);
                             final_tr.inverse()
                                 * laymesh_core::geometry::compound_outline_transformed(
-                                    &path, st, final_tr,
+                                    &path, &st_json, final_tr,
                                 )
                         };
-                        let mut child =
-                            path_node(outline, solid(jstr(st, "color", "#000000"))?, None, true);
-                        child.opacity = jnum(st, "opacity", 1.);
+                        let stroke_color = st.map(|s| s.color.as_str()).unwrap_or("#000000");
+                        let stroke_opacity = st.map(|s| s.opacity).unwrap_or(1.);
+                        let mut child = path_node(outline, solid(stroke_color)?, None, true);
+                        child.opacity = stroke_opacity;
                         children.push(child);
                     }
                     let mut result = DrawNode::group(children);
@@ -1145,100 +1234,149 @@ impl Builder<'_> {
                     result
                 }
             }
-            "rect" | "ellipse" => {
-                let path = if n["kind"] == "ellipse" {
+            NodeKind::Rect | NodeKind::Ellipse => {
+                let path = if n.kind == NodeKind::Ellipse {
                     kurbo::Ellipse::new((w / 2., h / 2.), (w / 2., h / 2.), 0.).to_path(0.001)
                 } else {
                     Rect::new(0., 0., w, h)
-                        .to_rounded_rect(jnum(n, "radius", 0.))
+                        .to_rounded_rect(det.and_then(|d| d.radius).unwrap_or(0.))
                         .to_path(0.001)
+                };
+                let stroke_color = det.and_then(|d| d.stroke.as_deref()).unwrap_or("none");
+                let stroke_width = det.and_then(|d| d.stroke_width).unwrap_or(0.);
+                let rect_stroke = if stroke_color == "none" || stroke_width <= 0. {
+                    None
+                } else {
+                    Some(Stroke {
+                        width: stroke_width,
+                        rgba: rgba(stroke_color)?,
+                        cap: "butt".into(),
+                        join: "miter".into(),
+                        miter: 4.,
+                        offset: 0.,
+                        dash: Vec::new(),
+                    })
                 };
                 path_node(
                     path,
-                    self.paint(&n["fill"], Rect::new(0., 0., w, h))?,
-                    stroke(
-                        &json!({"color":jstr(n,"stroke","none"),"width":jnum(n,"strokeWidth",0.)}),
-                    )?,
+                    self.paint_value(n.fill.as_ref(), Rect::new(0., 0., w, h))?,
+                    rect_stroke,
                     false,
                 )
             }
-            "image" => self.image(n)?,
-            "points" => {
+            NodeKind::Image => {
+                let raw = n.to_json();
+                self.image(&raw)?
+            }
+            NodeKind::Points => {
                 let mut children = Vec::new();
-                for (i, xy) in n["positions"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .collect::<Vec<_>>()
-                    .chunks_exact(2)
-                    .enumerate()
-                {
-                    let x = xy[0].as_f64().unwrap_or(0.);
-                    let y = xy[1].as_f64().unwrap_or(0.);
-                    let size = n["markerSizes"][i]
-                        .as_f64()
-                        .unwrap_or(jnum(n, "markerSize", 2.));
-                    let stroke_color = jstr(n, "stroke", jstr(n, "markerStroke", "none"));
+                if let Some(pts) = det.and_then(|d| d.points.as_deref()) {
+                    let default_size = pts.marker_size.unwrap_or(2.);
+                    let stroke_color = det
+                        .and_then(|d| d.stroke.as_deref())
+                        .or(pts.marker_stroke.as_deref())
+                        .unwrap_or("none");
                     let sw = if stroke_color == "none" {
                         0.
                     } else {
-                        jnum(n, "strokeWidth", jnum(n, "markerStrokeWidth", 0.))
+                        det.and_then(|d| d.stroke_width)
+                            .or(pts.marker_stroke_width)
+                            .unwrap_or(0.)
                     };
-                    let r = (size - sw).max(0.) / 2.;
-                    let path = marker(jstr(n, "marker", "circle"), x, y, r);
-                    let fill = n["markerFills"][i].as_str().unwrap_or(jstr(
-                        n,
-                        "markerFill",
-                        jstr(n, "fill", jstr(n, "color", "#000000")),
-                    ));
-                    let mut child = path_node(
-                        path,
-                        solid(fill)?,
-                        stroke(&json!({"color":stroke_color,"width":sw,"join":"round"}))?,
-                        false,
-                    );
-                    child.opacity =
-                        n["pointOpacities"][i]
-                            .as_f64()
-                            .unwrap_or(jnum(n, "pointOpacity", 1.));
-                    children.push(child);
+                    let pt_stroke = if stroke_color == "none" || sw <= 0. {
+                        None
+                    } else {
+                        Some(Stroke {
+                            width: sw,
+                            rgba: rgba(stroke_color)?,
+                            cap: "butt".into(),
+                            join: "round".into(),
+                            miter: 4.,
+                            offset: 0.,
+                            dash: Vec::new(),
+                        })
+                    };
+                    let marker_kind = pts.marker.as_deref().unwrap_or("circle");
+                    let default_fill = pts
+                        .marker_fill
+                        .as_deref()
+                        .or_else(|| n.fill.as_ref().and_then(PaintValue::as_str))
+                        .or_else(|| n.extra_str("color"))
+                        .unwrap_or("#000000");
+                    let default_opacity = pts.point_opacity.unwrap_or(1.);
+                    children.reserve(pts.positions.len() / 2);
+                    for (i, xy) in pts.positions.chunks_exact(2).enumerate() {
+                        let x = xy[0];
+                        let y = xy[1];
+                        let size = pts.marker_sizes.get(i).copied().unwrap_or(default_size);
+                        let r = (size - sw).max(0.) / 2.;
+                        let path = marker(marker_kind, x, y, r);
+                        let fill = pts
+                            .marker_fills
+                            .get(i)
+                            .map(String::as_str)
+                            .unwrap_or(default_fill);
+                        let mut child = path_node(path, solid(fill)?, pt_stroke.clone(), false);
+                        child.opacity = pts
+                            .point_opacities
+                            .get(i)
+                            .copied()
+                            .unwrap_or(default_opacity);
+                        children.push(child);
+                    }
                 }
                 DrawNode::group(children)
             }
-            kind => return Err(error(format!("未知绘制对象：{kind}"))),
+            NodeKind::Other(kind) => return Err(error(format!("未知绘制对象：{kind}"))),
         };
-        if n["threeD"].is_object() && result.transform != Affine::IDENTITY {
+        let three_d = det
+            .and_then(|d| d.three_d.as_deref())
+            .filter(|v| v.is_object());
+        if three_d.is_some() && result.transform != Affine::IDENTITY {
             result = DrawNode::group(vec![result]);
         }
         let intrinsic_transform = result.transform;
-        result.transform = laymesh_core::geometry::node_transform(n) * result.transform;
-        result.opacity *= jnum(n, "opacity", 1.);
-        result.name = jstr(n, "id", "").into();
-        result.hint = if n["geometryRecipe"].is_object() {
-            n["geometryRecipe"].clone()
+        result.transform = local_tr * result.transform;
+        result.opacity *= n.opacity;
+        result.name = n.id.clone();
+        result.hint = if let Some(recipe) = det
+            .and_then(|d| d.geometry_recipe.as_deref())
+            .filter(|v| v.is_object())
+        {
+            recipe.clone()
         } else {
-            json!({"kind":n["kind"],"radius":n["radius"]})
+            json!({"kind": n.kind.as_str(), "radius": det.and_then(|d| d.radius)})
         };
-        result.hint["logicalKind"] = n["kind"].clone();
-        if n["mediaId"].is_string() {
-            result.hint["mediaId"] = n["mediaId"].clone();
-            result.hint["mediaPosterExplicit"] = n["mediaPosterExplicit"].clone();
-            result.hint["mediaCrop"] = n["mediaCrop"].clone();
-            result.hint["mediaPosterCropped"] =
-                json!(n["sourceImage"].is_object() && !n["crop"].is_object());
-            result.hint["mediaPosterSize"] =
-                json!([n["sourceImage"]["width"], n["sourceImage"]["height"]]);
+        result.hint["logicalKind"] = json!(n.kind.as_str());
+        if let Some(media_id) = n.extra("mediaId").filter(|v| v.is_string()) {
+            result.hint["mediaId"] = media_id.clone();
+            result.hint["mediaPosterExplicit"] = n
+                .extra("mediaPosterExplicit")
+                .cloned()
+                .unwrap_or(Json::Null);
+            result.hint["mediaCrop"] = n.extra("mediaCrop").cloned().unwrap_or(Json::Null);
+            let source_img = n.extra("sourceImage");
+            let crop = n.extra("crop");
+            result.hint["mediaPosterCropped"] = json!(
+                source_img.is_some_and(Json::is_object) && !crop.is_some_and(Json::is_object)
+            );
+            result.hint["mediaPosterSize"] = json!([
+                source_img.map(|s| s["width"].clone()).unwrap_or(Json::Null),
+                source_img.map(|s| s["height"].clone()).unwrap_or(Json::Null),
+            ]);
             result.hint["mediaBounds"] = if let DrawKind::Image { rect, .. } = &result.kind {
                 json!([rect.x0, rect.y0, rect.x1, rect.y1])
             } else {
-                json!([0., 0., jnum(n, "width", 0.), jnum(n, "height", 0.)])
+                json!([0., 0., w, h])
             };
         }
         if self.scene.animation.is_some() {
-            result.hint["animationLayout"] =
-                json!(laymesh_core::geometry::node_transform(n).as_coeffs());
-            result.hint["animationSize"] = json!([jnum(n, "width", 0.), jnum(n, "height", 0.)]);
-            result.hint["plotBounds"] = n["plotBounds"].clone();
+            result.hint["animationLayout"] = json!(local_tr.as_coeffs());
+            result.hint["animationSize"] = json!([w, h]);
+            result.hint["plotBounds"] = det
+                .and_then(|d| d.plot_bounds.as_deref())
+                .cloned()
+                .unwrap_or(Json::Null);
         }
         if let DrawKind::Group { children, .. } = &mut result.kind {
             for child in children {
@@ -1248,110 +1386,96 @@ impl Builder<'_> {
                 }
             }
         }
-        if n["kind"] == "path"
+        if n.kind == NodeKind::Path
             && laymesh_core::animation::draw::eligible(n)
             && self.scene.animation.as_ref().is_some_and(|a| {
-                fn targets<'a>(
-                    nodes: impl IntoIterator<Item = &'a Json>,
-                    id: &str,
-                    child: &str,
-                ) -> bool {
-                    nodes.into_iter().any(|n| {
-                        (n["id"] == id && contains(n, child))
-                            || n["children"]
-                                .as_array()
-                                .is_some_and(|cs| targets(cs, id, child))
+                fn targets(nodes: &[std::sync::Arc<SceneNode>], id: &str, child: &str) -> bool {
+                    nodes.iter().any(|n| {
+                        (n.id == id && contains(n, child)) || targets(&n.children, id, child)
                     })
                 }
-                fn contains(n: &Json, id: &str) -> bool {
-                    n["id"] == id
-                        || n["children"]
-                            .as_array()
-                            .is_some_and(|cs| cs.iter().any(|c| contains(c, id)))
+                fn contains(n: &SceneNode, id: &str) -> bool {
+                    n.id == id || n.children.iter().any(|c| contains(c, id))
                 }
                 [&a.normal, &a.reduced, &a.print, &a.print_reduced]
                     .iter()
                     .any(|t| {
                         t.steps.iter().flat_map(|s| &s.clips).any(|c| {
                             c.tracks.iter().any(|t| t.property == "-laymesh-draw")
-                                && targets(
-                                    self.scene.nodes.iter().map(|n| n.as_ref()),
-                                    &c.target,
-                                    &result.name,
-                                )
+                                && targets(&self.scene.nodes, &c.target, &result.name)
                         })
                     })
             })
         {
-            let sx = if jnum(n, "intrinsicWidth", 0.) > 0. {
-                w / jnum(n, "intrinsicWidth", w)
-            } else {
-                1.
-            };
-            let sy = if jnum(n, "intrinsicHeight", 0.) > 0. {
-                h / jnum(n, "intrinsicHeight", h)
-            } else {
-                1.
-            };
+            let iw = det.and_then(|d| d.intrinsic_width).unwrap_or(0.);
+            let ih = det.and_then(|d| d.intrinsic_height).unwrap_or(0.);
+            let sx = if iw > 0. { w / iw } else { 1. };
+            let sy = if ih > 0. { h / ih } else { 1. };
             let tr = transform * Affine::scale_non_uniform(sx, sy);
             if tr.determinant().abs() > 1e-30 {
-                let path = laymesh_core::geometry::resolved_path(n, tr);
-                let container = if n["endpointRecipe"].is_object() {
+                let path = resolved_scene_path(n, tr);
+                let endpoint_recipe = det.and_then(|d| d.endpoint_recipe.as_deref());
+                let container = if endpoint_recipe.is_some_and(Json::is_object) {
                     transform
                 } else {
                     tr
                 };
+                let stroke_style_json = det
+                    .and_then(|d| d.stroke_style.as_deref())
+                    .map(StrokeSpec::to_json)
+                    .unwrap_or(Json::Null);
                 result.hint["drawGeometry"] = json!({"d":path.to_svg(),
                     "transform":tr.as_coeffs(), "container":container.as_coeffs(),
-                    "strokeStyle":n["strokeStyle"], "endpointRecipe":n["endpointRecipe"]});
+                    "strokeStyle":stroke_style_json,
+                    "endpointRecipe":endpoint_recipe.cloned().unwrap_or(Json::Null)});
             }
         }
-        result.effects = n["effects"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|e| {
-                let mut color = rgba(jstr(e, "color", "#000000"))?;
-                color[3] *= jnum(e, "opacity", 0.5);
-                Ok(Effect {
-                    reflection: if e["kind"] == "reflection" {
-                        Some(Reflection {
-                            distance: jnum(e, "distance", 1.),
-                            length: jnum(e, "length", 0.5),
-                            opacity: jnum(e, "opacity", 0.4),
-                            fade: jnum(e, "fade", 1.),
-                        })
-                    } else {
-                        None
-                    },
-                    soft_edge: if e["kind"] == "soft_edge" {
-                        Some(jnum(e, "radius", 1.))
-                    } else {
-                        None
-                    },
-                    inner: e["mode"] == "inner",
-                    blur: jnum(e, "blur", 1.),
-                    spread: jnum(e, "spread", 0.),
-                    offset: pair(&e["offset"], [0., 0.]),
-                    rgba: color,
-                    source_path: e["sourcePath"]
-                        .as_str()
-                        .map(BezPath::from_svg)
-                        .transpose()
-                        .map_err(|e| error(format!("Invalid CSS shadow box: {e}")))?,
-                    knockout: e["knockout"].as_bool().unwrap_or(false),
+        if let Some(effects) = det.map(|d| d.effects.as_slice()).filter(|e| !e.is_empty()) {
+            result.effects = effects
+                .iter()
+                .map(|e| {
+                    let mut color = rgba(jstr(e, "color", "#000000"))?;
+                    color[3] *= jnum(e, "opacity", 0.5);
+                    Ok(Effect {
+                        reflection: if e["kind"] == "reflection" {
+                            Some(Reflection {
+                                distance: jnum(e, "distance", 1.),
+                                length: jnum(e, "length", 0.5),
+                                opacity: jnum(e, "opacity", 0.4),
+                                fade: jnum(e, "fade", 1.),
+                            })
+                        } else {
+                            None
+                        },
+                        soft_edge: if e["kind"] == "soft_edge" {
+                            Some(jnum(e, "radius", 1.))
+                        } else {
+                            None
+                        },
+                        inner: e["mode"] == "inner",
+                        blur: jnum(e, "blur", 1.),
+                        spread: jnum(e, "spread", 0.),
+                        offset: pair(&e["offset"], [0., 0.]),
+                        rgba: color,
+                        source_path: e["sourcePath"]
+                            .as_str()
+                            .map(BezPath::from_svg)
+                            .transpose()
+                            .map_err(|e| error(format!("Invalid CSS shadow box: {e}")))?,
+                        knockout: e["knockout"].as_bool().unwrap_or(false),
+                    })
                 })
-            })
-            .collect::<Result<Vec<_>>>()?;
-        if let Some(identity) = n.get("_identity") {
+                .collect::<Result<Vec<_>>>()?;
+        }
+        if let Some(identity) = &n.identity {
             if !result.hint.is_object() {
                 result.hint = json!({});
             }
-            result.hint["_identity"] = identity.clone();
+            result.hint["_identity"] = json!(identity);
         }
-        if n["threeD"].is_object() {
+        if let Some(three_d) = three_d {
             result.hint["surface3d"] =
-                serde_json::to_value(crate::surface3d::prepare(&result, &n["threeD"])?)
+                serde_json::to_value(crate::surface3d::prepare(&result, three_d)?)
                     .map_err(|e| error(e.to_string()))?;
         }
         if self.profile.includes_anchor_hints() && !result.name.is_empty() {
@@ -1365,20 +1489,26 @@ impl Builder<'_> {
                 result.hint["anchorIntrinsicInverse"] =
                     json!(intrinsic_transform.inverse().as_coeffs());
             }
-            if n["endpoints"].is_array() {
-                result.hint["anchorEndpoints"] = n["endpoints"].clone();
+            if let Some(endpoints) = n.extra("endpoints").filter(|v| v.is_array()) {
+                result.hint["anchorEndpoints"] = endpoints.clone();
             }
-            if path_anchors
-                && n["__css_shadow_layer"] != true
-                && n["__css_duplicate_path"] != true
-                && let Some(geometry) = laymesh_core::geometry_query::preview_path_anchors(n)
+            let need_path_anchors =
+                path_anchors && !n.css_shadow_layer && !n.extra_bool("__css_duplicate_path");
+            let plot = det
+                .and_then(|d| d.plot_bounds.as_deref())
+                .filter(|v| v.is_object());
+            let raw_lazy = (need_path_anchors || plot.is_some()).then(|| n.to_json());
+            if need_path_anchors
+                && let Some(raw) = raw_lazy.as_ref()
+                && let Some(geometry) = laymesh_core::geometry_query::preview_path_anchors(raw)
             {
                 result.hint["anchorGeometry"] = geometry;
             }
-            let plot = &n["plotBounds"];
-            if plot.is_object() {
-                let sx = w / jnum(n, "contentWidth", w).max(1e-12);
-                let sy = h / jnum(n, "contentHeight", h).max(1e-12);
+            if let Some(plot) = plot {
+                let cw = det.and_then(|d| d.content_width).unwrap_or(w);
+                let ch = det.and_then(|d| d.content_height).unwrap_or(h);
+                let sx = w / cw.max(1e-12);
+                let sy = h / ch.max(1e-12);
                 let x = jnum(plot, "x", 0.);
                 let y = jnum(plot, "y", 0.);
                 result.hint["anchorPlot"] = json!([
@@ -1387,7 +1517,9 @@ impl Builder<'_> {
                     (x + jnum(plot, "width", 0.)) * sx,
                     (y + jnum(plot, "height", 0.)) * sy,
                 ]);
-                if let Some(axes) = laymesh_core::preview_chart_anchors::chart_anchors(n) {
+                if let Some(raw) = raw_lazy.as_ref()
+                    && let Some(axes) = laymesh_core::preview_chart_anchors::chart_anchors(raw)
+                {
                     result.hint["anchorChart"] = axes;
                 }
             }
@@ -1617,27 +1749,20 @@ fn lower_reusing<'a>(
             .zip(drawing.nodes.iter().skip(background))
             .enumerate()
         {
-            let key = n
-                .get("_identity")
-                .or_else(|| n.get("id"))
-                .and_then(Json::as_str);
-            if let Some(key) = key {
+            if let Some(key) = n.effective_key() {
                 previous_nodes.insert(key, (n, draw, i + background));
             }
         }
     }
     enum NodeSlot<'a, 'b> {
         Reused(Cow<'a, DrawNode>),
-        Pending(&'b Json),
+        Pending(&'b SceneNode),
     }
     let mut slots = Vec::with_capacity(scene.nodes.len());
     let mut pending_count = 0usize;
     let base_idx = nodes.len();
     for n in &scene.nodes {
-        let key = n
-            .get("_identity")
-            .or_else(|| n.get("id"))
-            .and_then(Json::as_str);
+        let key = n.effective_key();
         if let Some((old, draw, index)) = key.and_then(|key| previous_nodes.get(key)) {
             if std::sync::Arc::ptr_eq(old, n) {
                 slots.push(NodeSlot::Reused(Cow::Borrowed(*draw)));
@@ -1684,7 +1809,7 @@ fn lower_reusing<'a>(
             .map(|(k, (id, _))| (k.clone(), id.clone()))
             .collect();
 
-        let pending_items: Vec<(usize, &Json)> = slots
+        let pending_items: Vec<(usize, &SceneNode)> = slots
             .iter()
             .enumerate()
             .filter_map(|(idx, s)| match s {

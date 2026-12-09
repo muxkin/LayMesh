@@ -3,7 +3,7 @@
 use laymesh_core::{
     Loc,
     engine::{Engine, compile_source},
-    model::{Args, Host, V},
+    model::{Args, Host, PaintValue, V},
 };
 fn loc() -> Loc {
     Loc {
@@ -70,7 +70,8 @@ page.add(card(),offset=(10mm,10mm))"#,
         "{:?}",
         scene.warnings
     );
-    let children = scene.nodes[0]["children"].as_array().unwrap();
+    let root = scene.nodes[0].to_json();
+    let children = root["children"].as_array().unwrap();
     assert_eq!(children[0]["fill"]["kind"], "linearGradient");
     assert_eq!(children[0]["geometryRecipe"]["radius"], 5.);
     for run in children[1]["runs"].as_array().unwrap() {
@@ -111,13 +112,25 @@ fn module_rules_do_not_leak_and_external_rules_override_module_defaults() {
         .insert("/theme.lcss".into(), b"rect {border-color:blue;}".to_vec());
     let source = "import {card} from \"./parts/module.lay\"\npage=canvas(size=(60,40),stylesheet=\"./theme.lcss\")\npage.add(card())\npage.add(rect(size=(10,10),class=\"local\"),offset=(12,0))";
     let s = compile_source(source, "/main.lay", h.clone()).unwrap();
-    assert_eq!(s.nodes[0]["fill"], "#ff0000");
-    assert_eq!(s.nodes[1]["fill"], "none");
+    assert_eq!(
+        s.nodes[0].fill.as_ref().and_then(PaintValue::as_str),
+        Some("#ff0000")
+    );
+    assert_eq!(
+        s.nodes[1].fill.as_ref().and_then(PaintValue::as_str),
+        Some("none")
+    );
     h.files
         .insert("/theme.lcss".into(), b"rect {fill:blue;}".to_vec());
     let s = compile_source(source, "/main.lay", h).unwrap();
-    assert_eq!(s.nodes[0]["fill"], "#0000ff");
-    assert_eq!(s.nodes[1]["fill"], "#0000ff");
+    assert_eq!(
+        s.nodes[0].fill.as_ref().and_then(PaintValue::as_str),
+        Some("#0000ff")
+    );
+    assert_eq!(
+        s.nodes[1].fill.as_ref().and_then(PaintValue::as_str),
+        Some("#0000ff")
+    );
 }
 #[test]
 fn imported_styles_keep_scope_relative_font_paths_and_declaration_locations() {
@@ -187,8 +200,20 @@ fn variable_cycles_invalid_selectors_and_trailing_junk_are_recovered() {
 fn nested_groups_are_restyled_for_placement_ancestry() {
     let source = "style { group.outer {--ink:#ff0000;} group.outer rect {fill:var(--ink);} group.outer > rect {fill:#0000ff;} }\npage=canvas(size=(60,40))\ninner=group()\ninner.add(rect(size=(10,10)))\nouter=group(class=\"outer\")\nouter.add(inner)\nouter.add(rect(size=(10,10)),offset=(12,0))\npage.add(outer)";
     let s = compile_source(source, "/main.lay", Host::default()).unwrap();
-    assert_eq!(s.nodes[0]["children"][0]["children"][0]["fill"], "#ff0000");
-    assert_eq!(s.nodes[0]["children"][1]["fill"], "#0000ff");
+    assert_eq!(
+        s.nodes[0].children[0].children[0]
+            .fill
+            .as_ref()
+            .and_then(PaintValue::as_str),
+        Some("#ff0000")
+    );
+    assert_eq!(
+        s.nodes[0].children[1]
+            .fill
+            .as_ref()
+            .and_then(PaintValue::as_str),
+        Some("#0000ff")
+    );
 }
 
 #[test]

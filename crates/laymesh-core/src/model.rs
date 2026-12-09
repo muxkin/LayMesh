@@ -444,6 +444,10 @@ pub struct FontAsset {
     pub index: u32,
     pub family: String,
 }
+pub use crate::scene_ir::{
+    ClipRect, NodeDetails, NodeKind, PaintValue, PointsData, SceneNode, StrokeSpec, TextRun,
+};
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Scene {
@@ -463,12 +467,18 @@ pub struct Scene {
     #[serde(default = "default_canvas_unit")]
     pub canvas_unit: String,
     pub export_dpi: f64,
-    pub nodes: Vec<Arc<Json>>,
+    pub nodes: Vec<Arc<SceneNode>>,
     pub warnings: Vec<Diagnostic>,
     #[serde(default)]
     pub fonts: BTreeMap<String, FontAsset>,
     #[serde(skip)]
     pub font_requests: Vec<Json>,
+}
+impl Scene {
+    /// Materialize the scene's node tree in the canonical JSON wire schema.
+    pub fn nodes_json(&self) -> Vec<Json> {
+        self.nodes.iter().map(|n| n.to_json()).collect()
+    }
 }
 fn default_canvas_unit() -> String {
     "mm".into()

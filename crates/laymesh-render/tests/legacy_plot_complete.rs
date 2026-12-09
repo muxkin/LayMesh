@@ -1,9 +1,9 @@
 #![cfg(feature = "native")]
 mod plot_support;
-use laymesh_core::model::Scene;
+use laymesh_core::model::{NodeKind, Scene, SceneNode};
 use laymesh_render::render_pdf;
 use plot_support::*;
-use serde_json::{Value as J, json};
+use serde_json::json;
 fn anchor_probes(line: usize, probes: &[&str]) -> Scene {
     let mut c = capture(COMPLETE, line);
     let mut s = c["source"].as_str().unwrap().to_owned();
@@ -19,17 +19,18 @@ fn anchor_probes(line: usize, probes: &[&str]) -> Scene {
 #[test]
 fn independent_axis_segments_retain_millimetres_offsets_and_anchors() {
     let s = scene(COMPLETE, 1);
-    let p = &s.nodes[0];
+    let nodes = s.nodes_json();
+    let p = &nodes[0];
     assert_eq!(
         p["plotBounds"],
         json!({"x":20.,"y":10.,"width":60.,"height":52.})
     );
-    assert_eq!(p["plotBounds"], s.nodes[3]["plotBounds"]);
-    assert_eq!(p["plotAxes"], s.nodes[3]["plotAxes"]);
-    near(num(&s.nodes[1], "x") + 0.5, 42.);
-    near(num(&s.nodes[1], "y") + 0.5, 34.);
-    near(num(&s.nodes[2], "x") + 0.5, 88.);
-    near(num(&s.nodes[2], "y") + 0.5, 62.);
+    assert_eq!(p["plotBounds"], nodes[3]["plotBounds"]);
+    assert_eq!(p["plotAxes"], nodes[3]["plotAxes"]);
+    near(s.nodes[1].x + 0.5, 42.);
+    near(s.nodes[1].y + 0.5, 34.);
+    near(s.nodes[2].x + 0.5, 88.);
+    near(s.nodes[2].y + 0.5, 62.);
     let segments = p["plotAxes"]["y"]["segments"].as_array().unwrap();
     assert_eq!(
         segments
@@ -62,7 +63,8 @@ fn broken_axis_render_keeps_other_axes_and_true_error_endcaps() {
         assert_eq!(r.pixel(32., 38.), [255, 0, 0]);
     }
     let s = scene(COMPLETE, 3);
-    let paths = paths(data(&s.nodes[0]));
+    let n0 = s.nodes[0].to_json();
+    let paths = paths(data(&n0));
     assert_eq!(paths.len(), 2);
     for p in paths {
         assert_eq!(p["d"].as_str().unwrap().matches('M').count(), 2);
@@ -71,9 +73,9 @@ fn broken_axis_render_keeps_other_axes_and_true_error_endcaps() {
 #[test]
 fn reversed_symlog_custom_ticks_and_named_autodomains() {
     let s = scene(COMPLETE, 4);
-    let p = &s.nodes[0];
+    let p = s.nodes[0].to_json();
     assert!(
-        descendants(p)
+        descendants(&p)
             .iter()
             .any(|n| n["kind"] == "formula" && num(n, "rotation") == 30.)
     );
@@ -93,19 +95,18 @@ fn reversed_symlog_custom_ticks_and_named_autodomains() {
         .rev()
         .zip([[90., 40.], [90., 65.], [20., 65.]])
     {
-        near(num(n, "x") + 0.5, x);
-        near(num(n, "y") + 0.5, y);
+        near(n.x + 0.5, x);
+        near(n.y + 0.5, y);
     }
     exports(&s);
     let a = scene(COMPLETE, 5);
     let b = scene(COMPLETE, 6);
-    assert_eq!(a.nodes[0]["plotAxes"], b.nodes[0]["plotAxes"]);
-    assert_eq!(a.nodes[0]["plotBounds"], b.nodes[0]["plotBounds"]);
-    assert_eq!(a.nodes[0]["plotAxes"]["y"]["domain"], json!([-0.1, 2.1]));
-    assert_eq!(
-        a.nodes[0]["plotAxes"]["temp"]["domain"],
-        json!([160., 1040.])
-    );
+    let a0 = a.nodes[0].to_json();
+    let b0 = b.nodes[0].to_json();
+    assert_eq!(a0["plotAxes"], b0["plotAxes"]);
+    assert_eq!(a0["plotBounds"], b0["plotBounds"]);
+    assert_eq!(a0["plotAxes"]["y"]["domain"], json!([-0.1, 2.1]));
+    assert_eq!(a0["plotAxes"]["temp"]["domain"], json!([160., 1040.]));
 }
 #[test]
 fn invalid_breaks_bindings_statistics_colors_have_located_errors() {
@@ -113,18 +114,18 @@ fn invalid_breaks_bindings_statistics_colors_have_located_errors() {
         failure(COMPLETE, line);
     }
     let s = scene(COMPLETE, 46);
-    assert!(s.nodes[0]["plotAxes"].get("__proto__").is_some());
+    assert!(s.nodes[0].to_json()["plotAxes"].get("__proto__").is_some());
 }
 #[test]
 fn repeated_plots_and_group_scaling_preserve_anchor_transforms() {
     let s = scene(COMPLETE, 18);
-    let g = &s.nodes[0];
+    let g = s.nodes[0].to_json();
     let p = &g["children"][0];
     let dot = &g["children"][1];
     near(num(dot, "x") + 1., num(p, "x") + 55. - (34. - 45.));
     near(num(dot, "y") + 1., num(p, "y") + 45. + (42. - 55.));
-    near(num(g, "width") / num(g, "contentWidth"), 2.);
-    near(num(g, "height") / num(g, "contentHeight"), 2.);
+    near(num(&g, "width") / num(&g, "contentWidth"), 2.);
+    near(num(&g, "height") / num(&g, "contentHeight"), 2.);
     let inspected = laymesh_language::inspect::inspect_scene(&s);
     assert_eq!(inspected["plots"].as_array().unwrap().len(), 2);
     let m = inspected["plots"][0]["page_transform"].as_array().unwrap();
@@ -149,8 +150,8 @@ fn all_statistical_layers_keep_missing_degenerate_and_excluded_warnings() {
 #[test]
 fn shared_scales_preserve_per_point_paints_sizes_opacity_and_standalone_nodes() {
     let s = scene(COMPLETE, 20);
-    let p = &s.nodes[0];
-    let point = points(data(p))[0];
+    let p = s.nodes[0].to_json();
+    let point = points(data(&p))[0];
     assert_eq!(point["markerSizes"], json!([2., 3., 4.]));
     assert_eq!(
         point["markerFills"],
@@ -167,7 +168,8 @@ fn shared_scales_preserve_per_point_paints_sizes_opacity_and_standalone_nodes() 
 #[test]
 fn nonuniform_contour_coordinates_and_missing_cell_masks() {
     let s = scene(COMPLETE, 21);
-    let pp = paths(data(&s.nodes[0]));
+    let n0 = s.nodes[0].to_json();
+    let pp = paths(data(&n0));
     assert!(!pp.is_empty());
     for p in pp {
         for q in vertices(p) {
@@ -177,7 +179,8 @@ fn nonuniform_contour_coordinates_and_missing_cell_masks() {
     assert!(render_pdf(&s).unwrap().len() > 1000);
     let s = scene(COMPLETE, 22);
     assert!(s.warnings.iter().any(|w| w.message.contains("缺失")));
-    assert!(data(&s.nodes[0])["children"].as_array().unwrap().is_empty());
+    let n0 = s.nodes[0].to_json();
+    assert!(data(&n0)["children"].as_array().unwrap().is_empty());
 }
 #[test]
 fn filled_contour_alpha_does_not_accumulate() {
@@ -195,14 +198,16 @@ fn legacy_schema_solid_points_export() {
     for version in [4, 5, 6] {
         let mut s = s.clone();
         s.schema_version = version;
-        fn strip(n: &mut J) {
-            if n["kind"] == "points" {
-                for k in ["markerFill", "markerStroke", "markerStrokeWidth"] {
-                    n.as_object_mut().unwrap().remove(k);
+        fn strip(n: &mut SceneNode) {
+            if n.kind == NodeKind::Points {
+                if let Some(pts) = n.details.as_mut().and_then(|d| d.points.as_mut()) {
+                    pts.marker_fill = None;
+                    pts.marker_stroke = None;
+                    pts.marker_stroke_width = None;
                 }
             }
-            for c in n["children"].as_array_mut().into_iter().flatten() {
-                strip(c)
+            for c in &mut n.children {
+                strip(std::sync::Arc::make_mut(c));
             }
         }
         for n in &mut s.nodes {
@@ -227,7 +232,8 @@ fn per_point_alpha_size_and_stroke_fit_final_bounds_in_png_pdf() {
 #[test]
 fn filled_layers_and_errors_split_only_at_bound_axes() {
     let s = scene(COMPLETE, 25);
-    let groups = data(&s.nodes[0])["children"].as_array().unwrap();
+    let n0 = s.nodes[0].to_json();
+    let groups = data(&n0)["children"].as_array().unwrap();
     assert_eq!(groups.len(), 26);
     assert_eq!(
         groups[18..22]
@@ -241,7 +247,8 @@ fn filled_layers_and_errors_split_only_at_bound_axes() {
 #[test]
 fn transformed_break_lengths_reversed_axis_min_max_semantics() {
     let s = scene(COMPLETE, 27);
-    let r = &s.nodes[0]["plotAxes"]["x"]["segments"][0]["range"];
+    let n0 = s.nodes[0].to_json();
+    let r = &n0["plotAxes"]["x"]["segments"][0]["range"];
     near((r[1].as_f64().unwrap() - r[0].as_f64().unwrap()).abs(), 29.);
     let s = anchor_probes(
         27,
@@ -252,20 +259,20 @@ fn transformed_break_lengths_reversed_axis_min_max_semantics() {
         ],
     );
     let n = s.nodes.len();
-    near(num(&s.nodes[n - 3], "x") + 0.5, 51.);
+    near(s.nodes[n - 3].x + 0.5, 51.);
     for (i, [x, y]) in [[80., 62.], [20., 62.]].iter().enumerate() {
-        near(num(&s.nodes[n - 2 + i], "x") + 0.5, *x);
-        near(num(&s.nodes[n - 2 + i], "y") + 0.5, *y);
+        near(s.nodes[n - 2 + i].x + 0.5, *x);
+        near(s.nodes[n - 2 + i].y + 0.5, *y);
     }
 }
 #[test]
 fn automatic_margins_enclose_added_axes_and_rotated_rich_ticks() {
     let s = scene(COMPLETE, 28);
-    let p = &s.nodes[0];
+    let p = s.nodes[0].to_json();
     assert!(num(&p["plotBounds"], "y") > 10.);
-    assert!(num(p, "height") - num(&p["plotBounds"], "y") - num(&p["plotBounds"], "height") > 10.);
+    assert!(num(&p, "height") - num(&p["plotBounds"], "y") - num(&p["plotBounds"], "height") > 10.);
     assert!(!s.warnings.iter().any(|w| w.message.contains("空间不足")));
-    within(p);
+    within(&p);
 }
 #[test]
 fn all_color_norms_and_colorbar_sides_export() {
@@ -292,10 +299,11 @@ fn four_named_sides_offsets_tick_color_and_anchor_positions() {
             .rev()
             .zip([[45., 60.], [105., 29.], [105., 97.], [115., 60.]])
     {
-        near(num(n, "x") + 0.5, x);
-        near(num(n, "y") + 0.5, y);
+        near(n.x + 0.5, x);
+        near(n.y + 0.5, y);
     }
-    assert!(texts(&s.nodes[0]).iter().any(|n| {
+    let n0 = s.nodes[0].to_json();
+    assert!(texts(&n0).iter().any(|n| {
         n["runs"]
             .as_array()
             .unwrap()
@@ -315,21 +323,24 @@ fn standalone_decorations_preserve_pdf_text_and_formula_source() {
 #[test]
 fn histogram_auto_bins_exclude_missing_weights() {
     let s = scene(COMPLETE, 48);
-    assert_eq!(s.nodes[0]["plotAxes"]["x"]["domain"], json!([0., 1.]));
+    assert_eq!(s.nodes[0].to_json()["plotAxes"]["x"]["domain"], json!([0., 1.]));
     assert!(s.warnings.iter().any(|w| w.message.contains("缺失权重")));
 }
 
 #[test]
 fn default_ticks_and_text_paints_match_original_axis_and_lcss_contracts() {
     let s = scene(COMPLETE, 1);
-    assert_eq!(texts(&s.nodes[0]).len(), 24);
+    let n0 = s.nodes[0].to_json();
+    assert_eq!(texts(&n0).len(), 24);
     for value in ["5", "85", "95"] {
-        assert!(texts(&s.nodes[0]).iter().any(|n| n["content"] == value));
+        assert!(texts(&n0).iter().any(|n| n["content"] == value));
     }
     let s = scene(COMPLETE, 27);
-    assert!(texts(&s.nodes[0]).iter().any(|n| n["content"] == "1k"));
+    let n0 = s.nodes[0].to_json();
+    assert!(texts(&n0).iter().any(|n| n["content"] == "1k"));
     let s = scene(COMPLETE, 20);
-    for n in texts(&s.nodes[2]) {
+    let n2 = s.nodes[2].to_json();
+    for n in texts(&n2) {
         assert!(
             n["runs"]
                 .as_array()
@@ -341,7 +352,8 @@ fn default_ticks_and_text_paints_match_original_axis_and_lcss_contracts() {
     }
     for (line, expected) in [(10, "#245447"), (100, "#444444")] {
         let s = scene("cases-1044744.jsonl", line);
-        assert!(texts(&s.nodes[0]).iter().any(|n| {
+        let n0 = s.nodes[0].to_json();
+        assert!(texts(&n0).iter().any(|n| {
             n["runs"]
                 .as_array()
                 .unwrap()
@@ -350,8 +362,8 @@ fn default_ticks_and_text_paints_match_original_axis_and_lcss_contracts() {
         }));
     }
     let s = scene("cases-1044744.jsonl", 89);
-    let p = &s.nodes[1];
-    for n in texts(p).iter().filter(|n| n["content"] != "Experiment") {
+    let p = s.nodes[1].to_json();
+    for n in texts(&p).iter().filter(|n| n["content"] != "Experiment") {
         assert!(
             n["runs"]
                 .as_array()
@@ -361,7 +373,8 @@ fn default_ticks_and_text_paints_match_original_axis_and_lcss_contracts() {
                 .all(|r| r["color"] == "#245447")
         );
     }
-    assert_eq!(text(p, "Experiment")["runs"][0]["color"], "#222222");
+    assert_eq!(text(&p, "Experiment")["runs"][0]["color"], "#222222");
     let s = scene("cases-1044744.jsonl", 83);
-    assert!(texts(&s.nodes[0]).iter().any(|n| n["content"] == "1.2"));
+    let n0 = s.nodes[0].to_json();
+    assert!(texts(&n0).iter().any(|n| n["content"] == "1.2"));
 }

@@ -178,34 +178,60 @@ fn encode_pdf(node: &mut Json, transform: kurbo::Affine, options: &ExportOptions
     Ok(())
 }
 pub fn pdf_scene(scene: &Scene, options: &ExportOptions) -> Result<Scene> {
-    fn visit(n: &mut Json, parent: kurbo::Affine, o: &ExportOptions) -> Result<()> {
-        let transform = parent * laymesh_core::geometry::node_transform(n);
-        if n["kind"] == "image" && n["mime"] != "image/svg+xml" {
-            encode_pdf(n, transform, o)?;
+    fn visit(
+        node_arc: &mut std::sync::Arc<SceneNode>,
+        parent: kurbo::Affine,
+        o: &ExportOptions,
+    ) -> Result<()> {
+        let is_raster_image = node_arc.kind == NodeKind::Image
+            && node_arc.extra_str("mime") != Some("image/svg+xml");
+        let has_raster_fill = matches!(
+            &node_arc.fill,
+            Some(PaintValue::Complex(v)) if v["mime"].is_string() && v["mime"] != "image/svg+xml"
+        );
+        let has_children = !node_arc.children.is_empty();
+        if !is_raster_image && !has_raster_fill && !has_children {
+            return Ok(());
         }
-        for key in ["fill", "stroke"] {
-            if n[key]["mime"].is_string() && n[key]["mime"] != "image/svg+xml" {
-                let mut t = n[key].clone();
+        let transform = parent * node_arc.transform();
+        if is_raster_image || has_raster_fill {
+            let n = std::sync::Arc::make_mut(node_arc);
+            if is_raster_image {
+                let mut raw = n.to_json();
+                encode_pdf(&mut raw, transform, o)?;
+                *n = SceneNode::from_json(&raw);
+            }
+            if let Some(PaintValue::Complex(fill)) = &mut n.fill
+                && fill["mime"].is_string()
+                && fill["mime"] != "image/svg+xml"
+            {
+                let mut t = (**fill).clone();
                 t["intrinsicWidth"] = t["width"].clone();
                 t["intrinsicHeight"] = t["height"].clone();
-                t["width"] = n["width"].clone();
-                t["height"] = n["height"].clone();
+                t["width"] = json!(n.width);
+                t["height"] = json!(n.height);
                 encode_pdf(&mut t, transform, o)?;
-                n[key] = t;
+                **fill = t;
             }
         }
-        let transform = if n["kind"] == "group" {
-            transform
-                * kurbo::Affine::scale_non_uniform(
-                    jnum(n, "width", 1.) / jnum(n, "contentWidth", 1.).max(1e-12),
-                    jnum(n, "height", 1.) / jnum(n, "contentHeight", 1.).max(1e-12),
-                )
-        } else {
-            transform
-        };
-        if let Some(children) = n["children"].as_array_mut() {
-            for child in children {
-                visit(child, transform, o)?;
+        if has_children {
+            let child_tr = if node_arc.kind == NodeKind::Group {
+                let cw = node_arc
+                    .details()
+                    .and_then(|d| d.content_width)
+                    .unwrap_or(1.)
+                    .max(1e-12);
+                let ch = node_arc
+                    .details()
+                    .and_then(|d| d.content_height)
+                    .unwrap_or(1.)
+                    .max(1e-12);
+                transform * kurbo::Affine::scale_non_uniform(node_arc.width / cw, node_arc.height / ch)
+            } else {
+                transform
+            };
+            for child in &mut std::sync::Arc::make_mut(node_arc).children {
+                visit(child, child_tr, o)?;
             }
         }
         Ok(())
@@ -218,11 +244,7 @@ pub fn pdf_scene(scene: &Scene, options: &ExportOptions) -> Result<Scene> {
     let options = &effective;
     let mut optimized = scene.clone();
     for node in &mut optimized.nodes {
-        visit(
-            std::sync::Arc::make_mut(node),
-            kurbo::Affine::IDENTITY,
-            options,
-        )?;
+        visit(node, kurbo::Affine::IDENTITY, options)?;
     }
     if optimized.background["mime"].is_string() && optimized.background["mime"] != "image/svg+xml" {
         let mut paint = optimized.background.clone();
@@ -333,7 +355,7 @@ pub fn pdf_warnings(
     if options.pdf_image_compression.as_deref() != Some("jpeg") {
         return Ok(warnings);
     }
-    fn visit(n: &Json, o: &ExportOptions, w: &mut Vec<laymesh_core::Diagnostic>) -> Result<()> {
+    fn visit_json(n: &Json, o: &ExportOptions, w: &mut Vec<laymesh_core::Diagnostic>) -> Result<()> {
         if (n["kind"] == "image" || n["kind"] == "imagePaint") && n["mime"] != "image/svg+xml" {
             let image = pixels(n)?;
             let high = matches!(
@@ -358,14 +380,20 @@ pub fn pdf_warnings(
                 ));
             }
         }
-        for key in ["fill", "stroke"] {
-            if n[key]["mime"].is_string() {
-                let mut p = n[key].clone();
-                p["kind"] = json!("imagePaint");
-                visit(&p, o, w)?;
-            }
+        Ok(())
+    }
+    fn visit(n: &SceneNode, o: &ExportOptions, w: &mut Vec<laymesh_core::Diagnostic>) -> Result<()> {
+        if n.kind == NodeKind::Image && n.extra_str("mime") != Some("image/svg+xml") {
+            visit_json(&n.to_json(), o, w)?;
         }
-        for child in n["children"].as_array().into_iter().flatten() {
+        if let Some(PaintValue::Complex(fill)) = &n.fill
+            && fill["mime"].is_string()
+        {
+            let mut p = (**fill).clone();
+            p["kind"] = json!("imagePaint");
+            visit_json(&p, o, w)?;
+        }
+        for child in &n.children {
             visit(child, o, w)?;
         }
         Ok(())
@@ -376,7 +404,7 @@ pub fn pdf_warnings(
     if scene.background["mime"].is_string() {
         let mut p = scene.background.clone();
         p["kind"] = json!("imagePaint");
-        visit(&p, options, &mut warnings)?;
+        visit_json(&p, options, &mut warnings)?;
     }
     Ok(warnings)
 }

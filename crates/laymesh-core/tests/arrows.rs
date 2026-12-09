@@ -80,7 +80,8 @@ page.add(rect(size=(1,1)),target=connected.centerline.start)
 page.add(rect(size=(1,1)),target=connected.centerline.end)
 "##
                 ));
-                let ns = &s.nodes[s.nodes.len() - 5..];
+                let nodes = s.nodes_json();
+                let ns = &nodes[nodes.len() - 5..];
                 close(point(&ns[0], 0), start);
                 close(point(&ns[0], 1), end);
                 for (n, expected) in ns[1..].iter().zip([start, end, start, end]) {
@@ -108,14 +109,15 @@ fn every_template_single_anchor_survives_scaling_rotation_and_material_reuse() {
                 let s = scene(&format!(
                     "material={template},shaft_width=3mm,head_size=(7mm,9mm))\noriginal=page.add(material)\ntarget_box=page.add(rect(size=(10,10)),offset=(110,55))\nx=page.add(material,anchor={anchor},target=target_box.middle_left,size=(80,40),rotation={rotation}deg)\npage.add(rect(size=(1,1)),target=x.centerline.{anchor})\npage.add(material)"
                 ));
-                close(point(&s.nodes[2], endpoint), Point::new(110., 60.));
+                let nodes = s.nodes_json();
+                close(point(&nodes[2], endpoint), Point::new(110., 60.));
                 close(
-                    Point::new(jnum(&s.nodes[3], "x", 0.), jnum(&s.nodes[3], "y", 0.)),
+                    Point::new(s.nodes[3].x, s.nodes[3].y),
                     Point::new(110., 60.),
                 );
                 // Ordinary placement must not retain a previous instance's fit.
                 for key in ["d", "width", "height", "endpoints", "geometryRecipe"] {
-                    assert_eq!(s.nodes[0][key], s.nodes[4][key], "{template}: {key}");
+                    assert_eq!(nodes[0][key], nodes[4][key], "{template}: {key}");
                 }
             }
         }
@@ -147,8 +149,9 @@ page.add(g,offset=(0,95))
             include_bytes!("../../../tests/fonts/DejaVuSans.ttf").to_vec(),
         );
         let s = compile_source(&source, "/reflow.lay", host).unwrap();
-        let large = &s.nodes[0]["children"][0]["children"];
-        let small = &s.nodes[1]["children"];
+        let nodes = s.nodes_json();
+        let large = &nodes[0]["children"][0]["children"];
+        let small = &nodes[1]["children"];
         assert!(jnum(&large[0], "width", 0.) > jnum(&small[0], "width", 0.));
         for ns in [large, small] {
             let start = node_transform(&ns[0])
@@ -206,7 +209,7 @@ fn namespace_templates_are_closed_single_materials() {
         "arrow.path(path=path(commands=[move_to(0,0),cubic_to(20,0,20,25,50,25)]))",
     ] {
         let s = scene(&format!("page.add({expr})"));
-        let n = &s.nodes[0];
+        let n = s.nodes[0].to_json();
         let p = BezPath::from_svg(n["d"].as_str().unwrap()).unwrap();
         assert_eq!(
             p.elements()
@@ -240,15 +243,13 @@ fn signed_arc_connections_and_centerline_queries() {
         let s = scene(&format!(
             "a=page.add(arrow.arc({config}),start=(20,40),end=(60,40))\npage.add(rect(size=(1,1)),target=a.centerline.start)\npage.add(rect(size=(1,1)),target=a.centerline.end)\npage.add(rect(size=(1,1)),target=a.centerline.at(fraction=0.5))"
         ));
-        close(point(&s.nodes[0], 0), Point::new(20., 40.));
-        close(point(&s.nodes[0], 1), Point::new(60., 40.));
+        let n0 = s.nodes[0].to_json();
+        close(point(&n0, 0), Point::new(20., 40.));
+        close(point(&n0, 1), Point::new(60., 40.));
         for (i, p) in [(1, Point::new(20., 40.)), (2, Point::new(60., 40.))] {
-            close(
-                Point::new(jnum(&s.nodes[i], "x", 0.), jnum(&s.nodes[i], "y", 0.)),
-                p,
-            );
+            close(Point::new(s.nodes[i].x, s.nodes[i].y), p);
         }
-        let y = jnum(&s.nodes[3], "y", 0.);
+        let y = s.nodes[3].y;
         assert!(
             if config.contains('-') {
                 y > 40.
@@ -271,34 +272,36 @@ fn widths_heads_styles_and_connections_do_not_mutate_materials() {
  page.add(rect(size=(1,1)),target=x.centerline.end)
  "##,
     );
-    close(point(&s.nodes[0], 0), Point::new(23., 22.));
-    close(point(&s.nodes[0], 1), Point::new(91., 32.));
-    close(point(&s.nodes[1], 0), Point::new(10., 70.));
-    close(point(&s.nodes[1], 1), Point::new(60., 70.));
-    assert_eq!(s.nodes[0]["fill"], "#123456");
-    assert_eq!(s.nodes[0]["strokeStyle"]["color"], "#ffffff");
+    let nodes = s.nodes_json();
+    close(point(&nodes[0], 0), Point::new(23., 22.));
+    close(point(&nodes[0], 1), Point::new(91., 32.));
+    close(point(&nodes[1], 0), Point::new(10., 70.));
+    close(point(&nodes[1], 1), Point::new(60., 70.));
+    assert_eq!(nodes[0]["fill"], "#123456");
+    assert_eq!(nodes[0]["strokeStyle"]["color"], "#ffffff");
     assert_eq!(
-        s.nodes[0]["geometryRecipe"]["widths"],
+        nodes[0]["geometryRecipe"]["widths"],
         serde_json::json!([[0., 2.], [0.4, 6.], [1., 3.]])
     );
-    assert_eq!(s.nodes[0]["opacity"], 0.5);
+    assert_eq!(s.nodes[0].opacity, 0.5);
 }
 #[test]
 fn custom_centerline_preserves_source_segments_and_transforms() {
     let s = scene(
         "p=path(commands=[move_to(0,0),quad_to(20,0,30,20),cubic_to(40,40,60,10,80,20)])\na=page.add(arrow.path(path=p,shaft_width=(2,5)),start=(15,25),end=(135,75))\npage.add(rect(size=(1,1)),target=a.centerline.segments[0].controls[0])\npage.add(rect(size=(1,1)),target=a.centerline.end)",
     );
-    close(point(&s.nodes[0], 0), Point::new(15., 25.));
-    close(point(&s.nodes[0], 1), Point::new(135., 75.));
+    let n0 = s.nodes[0].to_json();
+    close(point(&n0, 0), Point::new(15., 25.));
+    close(point(&n0, 1), Point::new(135., 75.));
     assert_eq!(
-        s.nodes[0]["geometryRecipe"]["centerline"]
+        n0["geometryRecipe"]["centerline"]
             .as_array()
             .unwrap()
             .len(),
         3
     );
     assert_eq!(
-        s.nodes[0]["geometryRecipe"]["widths"],
+        n0["geometryRecipe"]["widths"],
         serde_json::json!([[0., 2.], [1., 5.]])
     );
 }
@@ -333,7 +336,8 @@ fn group_replay_and_scaled_endpoint_aliases_follow_centerline() {
     let s = scene(
         "g=group()\na=g.add(rect(size=(10,10)),offset=(5,5))\nb=g.add(rect(size=(10,10)),offset=(60,30))\nc=g.add(arrow.arc(sweep_angle=90deg),start=a.middle_right,end=b.middle_left)\ng.add(rect(size=(1,1)),target=c.centerline.end)\npage.add(g,size=(140,60),rotation=15deg)\npage.add(g,offset=(0,80))\nx=page.add(arrow(length=40),size=(80,20),offset=(100,110))\npage.add(rect(size=(1,1)),target=x.end)\npage.add(rect(size=(1,1)),target=x.centerline.end)",
     );
-    for g in &s.nodes[..2] {
+    let nodes = s.nodes_json();
+    for g in &nodes[..2] {
         let ns = g["children"].as_array().unwrap();
         let expected = Point::new(jnum(&ns[1], "x", 0.), jnum(&ns[1], "y", 0.) + 5.);
         close(point(&ns[2], 1), expected);
@@ -343,17 +347,17 @@ fn group_replay_and_scaled_endpoint_aliases_follow_centerline() {
         );
     }
     close(
-        Point::new(jnum(&s.nodes[3], "x", 0.), jnum(&s.nodes[3], "y", 0.)),
-        Point::new(jnum(&s.nodes[4], "x", 0.), jnum(&s.nodes[4], "y", 0.)),
+        Point::new(s.nodes[3].x, s.nodes[3].y),
+        Point::new(s.nodes[4].x, s.nodes[4].y),
     );
 }
 #[test]
 fn retained_circle_offsets_obey_final_physical_tolerance() {
     let s =
         scene("page.add(arrow.arc(radius=30,sweep_angle=180deg,shaft_width=4,head_size=(6,8)))");
-    let n = &s.nodes[0];
+    let n = s.nodes[0].to_json();
     let tr = Affine::rotate(0.4) * Affine::scale_non_uniform(200., 80.);
-    let p = resolved_path(n, tr);
+    let p = resolved_path(&n, tr);
     let o = &n["geometryRecipe"]["origin"];
     let origin = Point::new(o[0].as_f64().unwrap(), o[1].as_f64().unwrap());
     use kurbo::ParamCurveNearest;
@@ -382,13 +386,13 @@ fn only_identifiable_legacy_calls_migrate() {
             .starts_with("line(")
     );
     let s = scene("function arrow(foo) { return rect(size=(foo,foo)) }\npage.add(arrow(12))");
-    assert_eq!(s.nodes[0]["width"], 12.);
+    assert_eq!(s.nodes[0].width, 12.);
 }
 
 #[test]
 fn measured_shaft_width_interpolates_after_excluding_heads() {
     let s = scene("page.add(arrow(length=80,shaft_width=[(0,2),(0.5,6),(1,4)],head_size=(12,10)))");
-    let n = &s.nodes[0];
+    let n = s.nodes[0].to_json();
     let o = &n["geometryRecipe"]["origin"];
     let p = Affine::translate((o[0].as_f64().unwrap(), o[1].as_f64().unwrap()))
         * BezPath::from_svg(n["d"].as_str().unwrap()).unwrap();
@@ -411,13 +415,14 @@ fn sharp_templates_and_css_profiles_have_valid_silhouettes() {
     let s = scene(
         "style { arrow.curve { shaft-width:[(0,2mm),(0.5,5mm),(1,3mm)];head-size:8mm 10mm;fill:#123456; } }\na=arrow.arc(radius=30,sweep_angle=180deg,class=\"curve\")\npage.add(a)\npage.add(a,shaft_width=4mm)",
     );
-    assert_eq!(s.nodes[0]["fill"], "#123456");
+    let nodes = s.nodes_json();
+    assert_eq!(nodes[0]["fill"], "#123456");
     assert_eq!(
-        s.nodes[0]["geometryRecipe"]["widths"],
+        nodes[0]["geometryRecipe"]["widths"],
         serde_json::json!([[0., 2.], [0.5, 5.], [1., 3.]])
     );
     assert_eq!(
-        s.nodes[1]["geometryRecipe"]["widths"],
+        nodes[1]["geometryRecipe"]["widths"],
         serde_json::json!([[0., 4.], [1., 4.]])
     );
 }
@@ -427,8 +432,8 @@ fn centerline_lengths_use_source_geometry_and_query_space() {
         "a=page.add(arrow.arc(radius=30,sweep_angle=180deg),size=(80,40))\nb=page.add(rect(size=(a.centerline.in_space(space=\"local\").length,1)))\npage.add(rect(size=(a.centerline.length,1)),offset=(0,10))",
     );
     let expected = 30. * (std::f64::consts::PI - (6_f64 / 30.).atan()) + 6.;
-    assert!((jnum(&s.nodes[1], "width", 0.) - expected).abs() < 1e-6);
-    assert!(jnum(&s.nodes[2], "width", 0.) > jnum(&s.nodes[1], "width", 0.));
+    assert!((s.nodes[1].width - expected).abs() < 1e-6);
+    assert!(s.nodes[2].width > s.nodes[1].width);
 }
 
 fn segment_ends(s: &Value) -> (Point, Point, kurbo::Vec2, kurbo::Vec2) {
@@ -526,15 +531,14 @@ fn curved_heads_are_centered_on_necks_and_follow_body_tangents() {
             let s = scene(&format!(
                 "page.add(arrow.arc(radius=15,start_angle=160deg,sweep_angle={sweep}deg,shaft_width=(4,3),heads={heads},start_head_size=(7,9),end_head_size=(8,10)))"
             ));
-            assert_centered_heads(&s.nodes[0]);
+            assert_centered_heads(&s.nodes[0].to_json());
         }
         let s = scene(&format!(
             "curve=path(commands=[move_to(0,20),cubic_to(18,20,10,0,28,0),cubic_to(44,0,36,20,54,20)])\npage.add(arrow.path(path=curve,shaft_width=[(0,2),(0.5,6),(1,3)],heads={heads},head_size=(8,10)))"
         ));
-        assert_centered_heads(&s.nodes[0]);
-        let segments = s.nodes[0]["geometryRecipe"]["centerline"]
-            .as_array()
-            .unwrap();
+        let n0 = s.nodes[0].to_json();
+        assert_centered_heads(&n0);
+        let segments = n0["geometryRecipe"]["centerline"].as_array().unwrap();
         let i = usize::from(heads != "end");
         let first = segment_ends(&segments[i]);
         let last = segment_ends(&segments[i + 1]);
@@ -557,7 +561,7 @@ fn total_arc_sweep_includes_unequal_tangent_heads() {
             let s = scene(&format!(
                 "a=page.add(arrow.arc(radius=30,start_angle=25deg,sweep_angle={sweep}deg,heads={heads},start_head_size=(7,9),end_head_size=(11,12)))\npage.add(rect(size=(a.centerline.length,1)))"
             ));
-            let n = &s.nodes[0];
+            let n = s.nodes[0].to_json();
             let segments = n["geometryRecipe"]["centerline"].as_array().unwrap();
             let h0 = if heads == "end" { 0_f64 } else { 7. };
             let h1 = if heads == "start" { 0_f64 } else { 11. };
@@ -575,7 +579,7 @@ fn total_arc_sweep_includes_unequal_tangent_heads() {
                 segment_ends(segments.last().unwrap()).1,
                 c + kurbo::Vec2::new(end.cos(), end.sin()) * 30_f64.hypot(h1),
             );
-            assert!((jnum(&s.nodes[1], "width", 0.) - (30. * beta + h0 + h1)).abs() < 1e-6);
+            assert!((s.nodes[1].width - (30. * beta + h0 + h1)).abs() < 1e-6);
         }
     }
 }
@@ -595,9 +599,9 @@ fn arc_connections_solve_head_aware_chords_and_new_semicircle_boundary() {
                 "page.add(arrow.arc({config},heads=both,start_head_size=(7,9),end_head_size=(11,12)),start=(12,25),end=({},25))",
                 12. + distance
             ));
-            let n = &s.nodes[0];
-            close(point(n, 0), Point::new(12., 25.));
-            close(point(n, 1), Point::new(12. + distance, 25.));
+            let n = s.nodes[0].to_json();
+            close(point(&n, 0), Point::new(12., 25.));
+            close(point(&n, 1), Point::new(12. + distance, 25.));
             assert!(
                 (n["geometryRecipe"]["centerline"][1]["radii"][0]
                     .as_f64()
@@ -606,7 +610,7 @@ fn arc_connections_solve_head_aware_chords_and_new_semicircle_boundary() {
                     .abs()
                     < 1e-6
             );
-            assert_centered_heads(n);
+            assert_centered_heads(&n);
         }
     }
     for sign in [1., -1.] {
@@ -615,8 +619,9 @@ fn arc_connections_solve_head_aware_chords_and_new_semicircle_boundary() {
             "page.add(arrow.arc(radius={},heads=both,start_head_size=(7,9),end_head_size=(11,12)),start=(0,0),end=({d},0))",
             sign * radius
         ));
-        close(point(&s.nodes[0], 1), Point::new(d, 0.));
-        let actual = s.nodes[0]["geometryRecipe"]["centerline"][1]["sweep"]
+        let n0 = s.nodes[0].to_json();
+        close(point(&n0, 1), Point::new(d, 0.));
+        let actual = n0["geometryRecipe"]["centerline"][1]["sweep"]
             .as_f64()
             .unwrap();
         assert!(
@@ -642,10 +647,11 @@ fn connected_custom_paths_keep_physical_heads_and_larger_positive_scale() {
         let s = scene(&format!(
             "p=path(commands=[move_to(0,0),quad_to(0,20,30,20)])\na=arrow.path(path=p,heads={heads},shaft_width=(1,2),start_head_size=(7,9),end_head_size=(11,12))\npage.add(a,start=(15,20),end=(120,65))\npage.add(a,anchor=start,offset=(5,100))"
         ));
-        close(point(&s.nodes[0], 0), Point::new(15., 20.));
-        close(point(&s.nodes[0], 1), Point::new(120., 65.));
-        close(point(&s.nodes[1], 0), Point::new(5., 100.));
-        for n in &s.nodes {
+        let nodes = s.nodes_json();
+        close(point(&nodes[0], 0), Point::new(15., 20.));
+        close(point(&nodes[0], 1), Point::new(120., 65.));
+        close(point(&nodes[1], 0), Point::new(5., 100.));
+        for n in &nodes {
             assert_centered_heads(n);
         }
     }
@@ -654,9 +660,9 @@ fn connected_custom_paths_keep_physical_heads_and_larger_positive_scale() {
     let s = scene(
         "p=path(commands=[move_to(0,0),cubic_to(-10,0,40,10,30,10)])\npage.add(arrow.path(path=p,shaft_width=0.01,head_size=(10,0.04)),start=(0,0),end=(5,0))",
     );
-    let n = &s.nodes[0];
-    close(point(n, 1), Point::new(5., 0.));
-    assert_centered_heads(n);
+    let n = s.nodes[0].to_json();
+    close(point(&n, 1), Point::new(5., 0.));
+    assert_centered_heads(&n);
     let body = &n["geometryRecipe"]["centerline"][0];
     let tr = Affine::new(std::array::from_fn(|i| {
         body["transform"][i].as_f64().unwrap()
@@ -689,9 +695,9 @@ fn major_arc_solver_selects_larger_radius_branch() {
     let s = scene(
         "page.add(arrow.arc(sweep_angle=350deg,shaft_width=0.1,head_size=(8,0.2)),start=(0,0),end=(6,0))",
     );
-    let n = &s.nodes[0];
-    close(point(n, 1), Point::new(6., 0.));
-    assert_centered_heads(n);
+    let n = s.nodes[0].to_json();
+    close(point(&n, 1), Point::new(6., 0.));
+    assert_centered_heads(&n);
     let sine = 350_f64.to_radians().sin();
     let u = 36. - sine * sine * 64.;
     let expected =

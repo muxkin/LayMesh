@@ -842,44 +842,39 @@ fn compute_deps_fingerprint(
 
 pub fn extract_hit_boxes(scene: &Scene, sources: &ObjectSources) -> Vec<HitBox> {
     fn walk(
-        node: &serde_json::Value,
+        node: &laymesh_core::model::SceneNode,
         ox: f64,
         oy: f64,
         sources: &ObjectSources,
         out: &mut Vec<HitBox>,
     ) {
-        let x = ox + node["x"].as_f64().unwrap_or(0.0);
-        let y = oy + node["y"].as_f64().unwrap_or(0.0);
-        let w = node["width"].as_f64().unwrap_or(0.0);
-        let h = node["height"].as_f64().unwrap_or(0.0);
-        let key = if let Some(identity) = node["_identity"].as_str() {
-            Some(format!("id:{identity}"))
-        } else {
-            node["id"].as_str().map(|name| format!("name:{name}"))
-        };
-        if let Some(k) = key.as_deref() {
-            if let Some(src) = sources.get(k) {
-                if w > 0.0 && h > 0.0 && src.line > 0 {
-                    out.push(HitBox {
-                        x,
-                        y,
-                        width: w,
-                        height: h,
-                        kind: node["kind"].as_str().unwrap_or("object").to_string(),
-                        label: node["id"]
-                            .as_str()
-                            .filter(|s| !s.is_empty())
-                            .unwrap_or_else(|| node["kind"].as_str().unwrap_or("object"))
-                            .to_string(),
-                        file: src.file.clone(),
-                        line: src.line,
-                        column: src.column,
-                    });
-                }
+        let x = ox + node.x;
+        let y = oy + node.y;
+        let w = node.width;
+        let h = node.height;
+        let key = node.source_key();
+        if let Some(src) = sources.get(&key) {
+            if w > 0.0 && h > 0.0 && src.line > 0 {
+                let kind = node.kind.as_str();
+                out.push(HitBox {
+                    x,
+                    y,
+                    width: w,
+                    height: h,
+                    kind: kind.to_string(),
+                    label: if !node.id.is_empty() {
+                        node.id.clone()
+                    } else {
+                        kind.to_string()
+                    },
+                    file: src.file.clone(),
+                    line: src.line,
+                    column: src.column,
+                });
             }
         }
-        if node.get("plotBounds").is_none() {
-            for child in node["children"].as_array().into_iter().flatten() {
+        if node.details().and_then(|d| d.plot_bounds.as_ref()).is_none() {
+            for child in &node.children {
                 walk(child, x, y, sources, out);
             }
         }

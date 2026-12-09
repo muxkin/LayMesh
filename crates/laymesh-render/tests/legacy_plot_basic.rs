@@ -2,6 +2,7 @@
 //! Every behavioral assertion in tests/plot.test.mjs at 78db22d, using its original inputs.
 mod plot_support;
 use base64::Engine;
+use laymesh_core::model::{NodeKind, SceneNode};
 use laymesh_render::{render_pdf, render_svg};
 use plot_support::*;
 use serde_json::{Value as J, json};
@@ -90,7 +91,8 @@ fn axis_domains(n: &J) -> J {
 #[test]
 fn basic_ticks_grids_and_log_coordinates_follow_physical_directions() {
     let sc = s(1);
-    let p = &sc.nodes[0];
+    let p = sc.nodes[0].to_json();
+    let p = &p;
     bounds(p, [20., 10., 60., 40.]);
     let nodes = children(p);
     let grid = nodes.iter().find(|n| n["id"] == "plot-grid").unwrap();
@@ -135,7 +137,8 @@ fn basic_ticks_grids_and_log_coordinates_follow_physical_directions() {
 fn basic_scientific_style_preserves_both_panels_and_annotation_geometry() {
     let scenarios = [s(2), s(3)];
     for (i, sc) in scenarios.iter().enumerate() {
-        let [a, b, da, db] = sc.nodes.as_slice() else {
+        let nodes = sc.nodes_json();
+        let [a, b, da, db] = nodes.as_slice() else {
             panic!()
         };
         for p in [a, b] {
@@ -175,12 +178,11 @@ fn basic_scientific_style_preserves_both_panels_and_annotation_geometry() {
             }
         }
     }
+    let s0 = scenarios[0].nodes_json();
+    let s1 = scenarios[1].nodes_json();
     for i in 0..2 {
-        geometry_equal(data(&scenarios[0].nodes[i]), data(&scenarios[1].nodes[i]));
-        assert_eq!(
-            scenarios[0].nodes[i]["plotAxes"],
-            scenarios[1].nodes[i]["plotAxes"]
-        );
+        geometry_equal(data(&s0[i]), data(&s1[i]));
+        assert_eq!(s0[i]["plotAxes"], s1[i]["plotAxes"]);
     }
     assert_eq!(scenarios[0].nodes[2..], scenarios[1].nodes[2..]);
 }
@@ -195,7 +197,8 @@ fn basic_manual_legend_is_row_major_and_warns_for_every_placement() {
         .collect();
     assert_eq!(warnings.len(), 2);
     assert_ne!(warnings[0].loc.line, warnings[1].loc.line);
-    let p = &sc.nodes[0];
+    let p = sc.nodes[0].to_json();
+    let p = &p;
     let (a, b, c) = (
         legend_text(p, "A"),
         legend_text(p, "B"),
@@ -207,14 +210,16 @@ fn basic_manual_legend_is_row_major_and_warns_for_every_placement() {
     let l = legend(p);
     near(num(l, "x"), num(&p["plotBounds"], "x") - 30.);
     near(num(l, "y"), num(&p["plotBounds"], "y") - 20.);
-    assert_eq!(plain.nodes[0]["plotBounds"], p["plotBounds"]);
-    geometry_equal(data(&plain.nodes[0]), data(p));
+    let plain0 = plain.nodes[0].to_json();
+    assert_eq!(plain0["plotBounds"], p["plotBounds"]);
+    geometry_equal(data(&plain0), data(p));
 }
 #[test]
 fn basic_empty_ticks_hidden_labels_zero_lengths_and_outward_minor_ticks() {
     for row in 6..=8 {
         let sc = s(row);
-        let p = &sc.nodes[0];
+        let p = sc.nodes[0].to_json();
+        let p = &p;
         assert!(texts(p).is_empty());
         bounds(p, [20., 10., 60., 40.]);
         let lines = axis_lines(p);
@@ -231,20 +236,23 @@ fn basic_empty_ticks_hidden_labels_zero_lengths_and_outward_minor_ticks() {
 fn basic_unpainted_shapes_and_transparent_legend_do_not_leak_pdf_paths() {
     let mut actual = s(9);
     let mut expected = actual.clone();
-    let l = legend(&actual.nodes[0]);
+    let n0 = actual.nodes[0].to_json();
+    let l = legend(&n0);
     let invisible = children(l)[0].clone();
-    fn remove(n: &mut J) {
-        if let Some(c) = n["children"].as_array_mut() {
-            c.retain(|n| {
-                !(n["kind"] == "path" && n["fill"] == "none" && n["strokeStyle"]["color"] == "none")
-            });
-            for n in c {
-                remove(n)
-            }
+    fn remove(n: &mut SceneNode) {
+        n.children.retain(|n| {
+            !(n.kind == NodeKind::Path
+                && n.fill.as_ref().and_then(|f| f.as_str()) == Some("none")
+                && n.details()
+                    .and_then(|d| d.stroke_style.as_deref())
+                    .is_some_and(|s| s.color == "none"))
+        });
+        for n in &mut n.children {
+            remove(std::sync::Arc::make_mut(n));
         }
     }
     remove(std::sync::Arc::make_mut(&mut expected.nodes[0]));
-    let mut path = paths(data(&actual.nodes[0]))[0].clone();
+    let mut path = paths(data(&n0))[0].clone();
     path["fill"] = json!("none");
     path["strokeStyle"]["color"] = json!("none");
     let mut rect = invisible.clone();
@@ -255,9 +263,14 @@ fn basic_unpainted_shapes_and_transparent_legend_do_not_leak_pdf_paths() {
     ellipse["kind"] = json!("ellipse");
     ellipse["x"] = json!(5.);
     ellipse["y"] = json!(5.);
-    actual
-        .nodes
-        .splice(0..0, [rect.into(), ellipse.into(), path.into()]);
+    actual.nodes.splice(
+        0..0,
+        [
+            SceneNode::from_json_arc(&rect),
+            SceneNode::from_json_arc(&ellipse),
+            SceneNode::from_json_arc(&path),
+        ],
+    );
     assert_eq!(
         pdf_raster(&actual, 144.).bytes,
         pdf_raster(&expected, 144.).bytes
@@ -278,7 +291,8 @@ fn basic_invalid_scientific_options_keep_every_parameter_case_located() {
 #[test]
 fn basic_locked_area_labels_colorbar_and_style_survive_outer_frame_changes() {
     let sc = s(31);
-    let [a, b, c] = sc.nodes.as_slice() else {
+    let nodes = sc.nodes_json();
+    let [a, b, c] = nodes.as_slice() else {
         panic!()
     };
     assert_eq!(c["height"], 80.);
@@ -311,17 +325,16 @@ fn basic_locked_area_labels_colorbar_and_style_survive_outer_frame_changes() {
     }
     assert_eq!(a["plotBounds"], before);
     let sc = s(32);
-    assert_eq!(sc.nodes[0]["plotBounds"], sc.nodes[1]["plotBounds"]);
-    assert_eq!(
-        paths(data(&sc.nodes[0]))[0]["d"],
-        paths(data(&sc.nodes[1]))[0]["d"]
-    );
+    let nodes = sc.nodes_json();
+    assert_eq!(nodes[0]["plotBounds"], nodes[1]["plotBounds"]);
+    assert_eq!(paths(data(&nodes[0]))[0]["d"], paths(data(&nodes[1]))[0]["d"]);
 }
 #[test]
 fn basic_auto_log_and_changed_ranges_attach_annotations_to_the_same_data() {
     for row in [33, 34] {
         let sc = s(row);
-        let [a, b, da, db] = sc.nodes.as_slice() else {
+        let nodes = sc.nodes_json();
+        let [a, b, da, db] = nodes.as_slice() else {
             panic!()
         };
         for (p, d) in [(a, da), (b, db)] {
@@ -344,16 +357,17 @@ fn basic_auto_log_and_changed_ranges_attach_annotations_to_the_same_data() {
     let mut positions = vec![];
     for (row, max) in [(35, 2.), (36, 4.)] {
         let sc = s(row);
-        positions.push(num(&sc.nodes[1], "x") + 0.5);
-        near(num(&sc.nodes[1], "y") + 0.5, 30.);
-        assert_eq!(sc.nodes[0]["plotAxes"]["x"]["domain"], json!([0., max]));
+        positions.push(sc.nodes[1].x + 0.5);
+        near(sc.nodes[1].y + 0.5, 30.);
+        assert_eq!(sc.nodes[0].to_json()["plotAxes"]["x"]["domain"], json!([0., max]));
     }
     assert_eq!(positions, [50., 35.]);
 }
 #[test]
 fn basic_rotations_group_scaling_and_arrow_tip_attachments_preserve_anchors() {
     let sc = s(37);
-    let [a, tl, br, center, tip, marker, line] = sc.nodes.as_slice() else {
+    let nodes = sc.nodes_json();
+    let [a, tl, br, center, tip, marker, line] = nodes.as_slice() else {
         panic!()
     };
     near(num(a, "x"), -15.);
@@ -385,10 +399,10 @@ fn basic_rotations_group_scaling_and_arrow_tip_attachments_preserve_anchors() {
     near(actual[0], 40. - 10. * angle.cos() - 5. * angle.sin());
     near(actual[1], 70. - 10. * angle.sin() + 5. * angle.cos());
     let sc = s(38);
-    let g = &sc.nodes[0];
+    let g = sc.nodes[0].to_json();
     let (p, d) = (&g["children"][0], &g["children"][1]);
-    near(num(g, "width") / num(g, "contentWidth"), 1.2);
-    near(num(g, "height") / num(g, "contentHeight"), 1.2);
+    near(num(&g, "width") / num(&g, "contentWidth"), 1.2);
+    near(num(&g, "height") / num(&g, "contentHeight"), 1.2);
     near(num(d, "x") + 1., num(p, "x") + 50.);
     near(num(d, "y") + 1., num(p, "y") + 30.);
     assert!(render_svg(&sc).unwrap().contains("rotate(15"));
@@ -452,10 +466,11 @@ fn basic_cached_placements_warn_independently_without_changing_data() {
         assert!(amount.chars().all(|c| c.is_ascii_digit() || c == '.'));
         assert!(amount.parse::<f64>().unwrap() > 0.);
     }
-    for p in &sc.nodes {
+    let nodes = sc.nodes_json();
+    for p in &nodes {
         bounds(p, [20., 10., 60., 40.]);
     }
-    geometry_equal(data(&sc.nodes[0]), data(&sc.nodes[2]));
+    geometry_equal(data(&nodes[0]), data(&nodes[2]));
 }
 #[test]
 fn basic_overflow_tiny_and_crowded_areas_keep_complete_labels_and_geometry() {
@@ -466,7 +481,7 @@ fn basic_overflow_tiny_and_crowded_areas_keep_complete_labels_and_geometry() {
         (59, [20., 10., 1., 1.], "不超过 2 mm"),
     ] {
         let sc = s(row);
-        bounds(&sc.nodes[0], b);
+        bounds(&sc.nodes[0].to_json(), b);
         assert!(
             sc.warnings
                 .iter()
@@ -491,6 +506,7 @@ fn basic_overflow_tiny_and_crowded_areas_keep_complete_labels_and_geometry() {
             "{phrase}"
         );
     }
+    let n0 = sc.nodes[0].to_json();
     for label in [
         "Long horizontal label",
         "Long vertical label",
@@ -500,20 +516,21 @@ fn basic_overflow_tiny_and_crowded_areas_keep_complete_labels_and_geometry() {
         "1.75",
     ] {
         assert!(
-            texts(&sc.nodes[0]).iter().any(|n| n["content"] == label),
+            texts(&n0).iter().any(|n| n["content"] == label),
             "{label}"
         );
     }
-    bounds(&sc.nodes[0], [25., 10., 15., 10.]);
+    bounds(&n0, [25., 10., 15., 10.]);
     let sc = s(61);
     assert!(!sc.warnings.iter().any(|w| w.code == "W_PLOT_LAYOUT"));
-    assert!(texts(&sc.nodes[0]).len() < 12);
+    assert!(texts(&sc.nodes[0].to_json()).len() < 12);
 }
 #[test]
 fn basic_native_reflow_keeps_units_clips_marker_size_and_export_dimensions() {
     let sc = s(62);
     assert_eq!(sc.schema_version, 8);
-    let (a, b) = (&sc.nodes[0], &sc.nodes[1]);
+    let nodes = sc.nodes_json();
+    let (a, b) = (&nodes[0], &nodes[1]);
     assert_eq!(b["height"], 60.);
     assert_eq!(b["width"], 100.);
     let (da, db) = (data(a), data(b));
@@ -577,7 +594,8 @@ fn basic_missing_data_preserves_gaps_order_and_log_error_coordinates() {
             .count(),
         3
     );
-    let d = data(&sc.nodes[0]);
+    let n0 = sc.nodes[0].to_json();
+    let d = data(&n0);
     assert_eq!(
         paths(&d["children"][0])
             .iter()
@@ -596,19 +614,21 @@ fn basic_missing_data_preserves_gaps_order_and_log_error_coordinates() {
     assert_eq!(p.len(), 3);
     assert!(p[0][0] > p[1][0] && p[1][0] > p[2][0]);
     let sc = s(64);
-    let d = data(&sc.nodes[0]);
+    let n0 = sc.nodes[0].to_json();
+    let d = data(&n0);
     near(pos(d)[1][0], num(d, "width") / 2.);
     assert!(
         paths(&d["children"][1])
             .iter()
             .any(|n| n["d"].as_str().unwrap().contains('M'))
     );
-    assert!(texts(&sc.nodes[0]).iter().any(|n| n["content"] == "10.0"));
+    assert!(texts(&n0).iter().any(|n| n["content"] == "10.0"));
 }
 #[test]
 fn basic_heatmap_pixels_orientation_transparency_and_colorbar_remain_exact() {
     let sc = s(65);
-    let (a, b) = (data(&sc.nodes[0]), data(&sc.nodes[1]));
+    let nodes = sc.nodes_json();
+    let (a, b) = (data(&nodes[0]), data(&nodes[1]));
     assert_eq!(a["children"][0]["children"][0]["kind"], "image");
     assert_eq!(a["children"][0]["children"][0]["interpolation"], "nearest");
     let bytes = base64::engine::general_purpose::STANDARD
@@ -648,7 +668,7 @@ fn basic_heatmap_pixels_orientation_transparency_and_colorbar_remain_exact() {
     );
     assert!(pdf_text(&sc).contains("Value"));
     let image = raster(&sc, 254.);
-    let area = &sc.nodes[0]["plotBounds"];
+    let area = &nodes[0]["plotBounds"];
     for (fx, fy, expected) in [
         (0.12, 0.12, 170),
         (0.38, 0.38, 170),
@@ -671,7 +691,7 @@ fn basic_snapshots_frozen_definitions_shadowing_modules_and_large_paths() {
     let sc = s(66);
     assert_eq!(sc.nodes.len(), 3);
     assert_eq!(
-        paths(data(&sc.nodes[0]))[0]["d"]
+        paths(data(&sc.nodes[0].to_json()))[0]["d"]
             .as_str()
             .unwrap()
             .matches('L')
@@ -685,10 +705,10 @@ fn basic_snapshots_frozen_definitions_shadowing_modules_and_large_paths() {
             .contains("已经放置的图表")
     );
     let sc = s(68);
-    assert!(is_rect(&sc.nodes[0]));
+    assert!(is_rect(&sc.nodes[0].to_json()));
     assert_eq!(s(69).nodes.len(), 1);
     assert_eq!(
-        paths(data(&s(70).nodes[0]))[0]["d"]
+        paths(data(&s(70).nodes[0].to_json()))[0]["d"]
             .as_str()
             .unwrap()
             .matches('L')
@@ -728,7 +748,8 @@ fn basic_invalid_data_layout_and_resources_keep_all_original_error_phrases() {
 #[test]
 fn basic_clipping_and_coincident_scatter_alpha_match_png_and_pdf() {
     let sc = s(83);
-    let area = &sc.nodes[0]["plotBounds"];
+    let n0 = sc.nodes[0].to_json();
+    let area = &n0["plotBounds"];
     for r in [raster(&sc, 254.), pdf_raster(&sc, 254.)] {
         assert_eq!(
             r.pixel(

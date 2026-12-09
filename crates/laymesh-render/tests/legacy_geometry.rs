@@ -4,7 +4,7 @@
 use kurbo::Shape;
 use laymesh_core::{
     engine::compile_source,
-    model::{Host, Scene, jnum},
+    model::{Host, NodeKind, Scene},
 };
 use laymesh_render::{render_pdf, render_png, render_svg};
 use serde_json::Value;
@@ -129,23 +129,24 @@ fn arrows_trim_shafts_in_all_five_directions() {
     {
         let s = compile(i + 1).unwrap();
         let n = &s.nodes[0];
-        let end = &n["endpoints"][1];
+        let nj = n.to_json();
+        let end = &nj["endpoints"][1];
         let (tx, ty) = (
-            jnum(n, "x", 0.) + end[0].as_f64().unwrap(),
-            jnum(n, "y", 0.) + end[1].as_f64().unwrap(),
+            n.x + end[0].as_f64().unwrap(),
+            n.y + end[1].as_f64().unwrap(),
         );
         let len = dx.hypot(dy);
         let (ux, uy) = (dx / len, dy / len);
         // Historical arrow sources are explicitly migrated; the new recipe
         // retains the full centerline and independent fixed-size decoration.
-        assert_eq!(n["endpointRecipe"]["end_head"]["shape"], "triangle");
-        assert!(n["endpointRecipe"]["end_head"]["size"][0].as_f64().unwrap() >= 7.99);
-        assert!(laymesh_core::geometry::visible(n).elements().len() > 3);
+        assert_eq!(nj["endpointRecipe"]["end_head"]["shape"], "triangle");
+        assert!(nj["endpointRecipe"]["end_head"]["size"][0].as_f64().unwrap() >= 7.99);
+        assert!(laymesh_core::geometry::visible(&nj).elements().len() > 3);
         let raster = Raster::new(&s, 300.);
         assert_eq!(
             raster.at(tx - ux * 0.6 - uy * 0.8, ty - uy * 0.6 + ux * 0.8),
             [255; 3],
-            "direction {i}: {n}"
+            "direction {i}: {nj}"
         );
         assert!(raster.at(tx - ux * 2., ty - uy * 2.)[0] > 150);
         vector_exports(&s);
@@ -155,26 +156,27 @@ fn arrows_trim_shafts_in_all_five_directions() {
 fn short_arrows_keep_the_tip_anchor_without_a_shaft() {
     let s = compile(6).unwrap();
     let n = &s.nodes[0];
-    let layers = laymesh_core::endpoints::layers(n, kurbo::Affine::IDENTITY).unwrap();
+    let nj = n.to_json();
+    let layers = laymesh_core::endpoints::layers(&nj, kurbo::Affine::IDENTITY).unwrap();
     assert_eq!(layers.len(), 1);
     assert!(layers[0].path.bounding_box().width() > 2.);
-    assert_eq!(n["endpoints"][1], serde_json::json!([2., 0.]));
-    close(jnum(&s.nodes[1], "x", 0.), 6.5);
-    close(jnum(&s.nodes[1], "y", 0.), 9.5);
+    assert_eq!(nj["endpoints"][1], serde_json::json!([2., 0.]));
+    close(s.nodes[1].x, 6.5);
+    close(s.nodes[1].y, 9.5);
     assert!(Raster::new(&s, 300.).at(6.3, 10.)[0] > 150);
 }
 #[test]
 fn capped_dashed_and_compound_arrow_ink_stops_behind_heads() {
     let s = compile(7).unwrap();
     assert_eq!(s.nodes.len(), 3);
-    for n in &s.nodes {
+    for n in s.nodes_json() {
         assert_eq!(n["endpointRecipe"]["end_head"]["shape"], "triangle")
     }
     assert_eq!(
-        s.nodes[1]["strokeStyle"]["dash"],
+        s.nodes[1].to_json()["strokeStyle"]["dash"],
         serde_json::json!([2., 1.])
     );
-    assert_eq!(s.nodes[2]["strokeStyle"]["compound"], "double");
+    assert_eq!(s.nodes[2].to_json()["strokeStyle"]["compound"], "double");
     let r = Raster::new(&s, 300.);
     for y in [10., 23., 36.] {
         assert_eq!(r.at(37.4, y + 0.7), [255; 3])
@@ -185,7 +187,7 @@ fn capped_dashed_and_compound_arrow_ink_stops_behind_heads() {
 fn fused_arrows_preserve_trimmed_shafts_and_intact_heads() {
     let s = compile(8).unwrap();
     assert_eq!(s.nodes.len(), 1);
-    assert_eq!(s.nodes[0]["kind"], "path");
+    assert_eq!(s.nodes[0].kind, NodeKind::Path);
     let r = Raster::new(&s, 300.);
     assert_eq!(r.at(46.4, 15.8), [255; 3]);
     assert!(r.at(45., 15.)[0] > 150);
@@ -194,10 +196,10 @@ fn fused_arrows_preserve_trimmed_shafts_and_intact_heads() {
 #[test]
 fn round_fuse_fillets_are_symmetric_continuous_and_monotone() {
     let s = compile(9).unwrap();
-    let n = s.nodes.iter().find(|n| n["id"] == "joined").unwrap();
-    assert_eq!(n["kind"], "path");
-    for (key, value) in [("x", 16.), ("y", 35.), ("width", 71.), ("height", 21.)] {
-        close(jnum(n, key, 0.), value)
+    let n = s.nodes.iter().find(|n| n.id == "joined").unwrap();
+    assert_eq!(n.kind, NodeKind::Path);
+    for (actual, value) in [(n.x, 16.), (n.y, 35.), (n.width, 71.), (n.height, 21.)] {
+        close(actual, value)
     }
     let r = Raster::new(&s, 300.);
     let mut edges = vec![];
@@ -224,7 +226,7 @@ fn angled_and_touching_round_joins_preserve_remote_holes() {
     let r = Raster::new(&s, 300.);
     assert_eq!(r.at(18., 26.), [255; 3]);
     assert!(r.at(47., 27.8)[0] < 100);
-    assert_eq!(s.nodes[0]["kind"], "path");
+    assert_eq!(s.nodes[0].kind, NodeKind::Path);
     let s = compile(11).unwrap();
     let r = Raster::new(&s, 300.);
     assert!(r.at(22.5, 19.)[0] < 100);
@@ -237,8 +239,8 @@ fn sloped_fusions_remain_connected_for_all_shapes_and_directions() {
         for (i, dy) in [-12., 0., 12.].into_iter().enumerate() {
             let s = compile(12 + shape * 3 + i).unwrap();
             assert_eq!(s.nodes.len(), 1);
-            assert_eq!(s.nodes[0]["kind"], "path");
-            assert!(jnum(&s.nodes[0], "x", 0.) + jnum(&s.nodes[0], "width", 0.) > 69.);
+            assert_eq!(s.nodes[0].kind, NodeKind::Path);
+            assert!(s.nodes[0].x + s.nodes[0].width > 69.);
             let r = Raster::new(&s, 300.);
             for x in [46., 50., 60., 68.] {
                 assert!(
@@ -275,7 +277,10 @@ fn hollow_frames_keep_holes_and_connect_both_anchors_for_all_seams() {
         for junction in 0..3 {
             let s = compile(27 + group * 3 + junction).unwrap();
             assert_eq!(s.nodes.len(), 1);
-            assert_eq!(s.nodes[0]["fillRule"], "evenodd");
+            assert_eq!(
+                s.nodes[0].details().and_then(|d| d.fill_rule.as_deref()),
+                Some("evenodd")
+            );
             let r = Raster::new(&s, 300.);
             let join_y = if group == 0 { 35. } else { 24. };
             assert_eq!(r.at(22., 35.), [255; 3]);

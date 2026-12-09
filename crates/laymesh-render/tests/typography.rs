@@ -37,7 +37,8 @@ narrow=page.add(body,size=(22 mm,auto),offset=(3 mm,3 mm))
 wide=page.add(body,size=(55 mm,auto),target=narrow.bottom_left,offset=(0 mm,2 mm))
 "##,
     );
-    let (a, b) = (&s.nodes[0], &s.nodes[1]);
+    let nodes = s.nodes_json();
+    let (a, b) = (&nodes[0], &nodes[1]);
     assert_eq!(a["width"], 22.);
     assert_eq!(b["width"], 55.);
     assert!(jnum(a, "height", 0.) > jnum(b, "height", 0.));
@@ -68,8 +69,9 @@ page.add(a)
 b=text(size=(20 mm,auto),content="one two three four five six",font_family="./font.ttc",font_size=8 pt,align=justify)
 page.add(b,offset=(0 mm,10 mm))"#,
     );
-    assert!(jnum(&s.nodes[0]["runs"][0], "x", 0.) > 0.);
-    let runs = s.nodes[1]["runs"].as_array().unwrap();
+    let nodes = s.nodes_json();
+    assert!(jnum(&nodes[0]["runs"][0], "x", 0.) > 0.);
+    let runs = nodes[1]["runs"].as_array().unwrap();
     let last = runs.last().unwrap()["baseline"].clone();
     let first = runs.iter().find(|r| r["baseline"] == last).unwrap();
     assert_eq!(first["x"], 0.);
@@ -92,7 +94,10 @@ fn selected_ttc_and_otc_faces_survive_all_exports() {
         };
         let first = make(first);
         let second_scene = make(second);
-        assert_eq!(second_scene.nodes[0]["runs"][0]["fontFace"], second);
+        assert_eq!(
+            second_scene.nodes[0].to_json()["runs"][0]["fontFace"],
+            second
+        );
         let font = second_scene.fonts.values().next().unwrap();
         assert!(!font.data.starts_with(b"ttcf"));
         if ext == "otc" {
@@ -119,11 +124,9 @@ fn imported_span_paths_keep_defining_module_and_warning_locations() {
     );
     h.files.insert("/fixture/parts/title.lay".into(),b"export function title() { return text(spans=[span(\"A\",font_family=[\"./local.ttc#LayMeshTestSecond\"])],font_size=10 pt) }".to_vec());
     let s=compile_source("page=canvas(size=(40 mm,20 mm))\nimport {title} from \"./parts/title.lay\"\npage.add(title())","/fixture/main.lay",h).unwrap();
-    assert_eq!(
-        s.nodes[0]["runs"][0]["fontPath"],
-        "/fixture/parts/local.ttc"
-    );
-    assert_eq!(s.nodes[0]["runs"][0]["fontFace"], "LayMeshTestSecond");
+    let n0 = s.nodes[0].to_json();
+    assert_eq!(n0["runs"][0]["fontPath"], "/fixture/parts/local.ttc");
+    assert_eq!(n0["runs"][0]["fontFace"], "LayMeshTestSecond");
     assert!(s.warnings.is_empty());
 }
 #[test]
@@ -131,7 +134,7 @@ fn missing_glyphs_are_located_vector_boxes_in_all_exports() {
     let s=compile_source("page=canvas(size=(60 mm,20 mm))\na=text(content=\"A\u{10ffff}\u{10ffff}\u{10fffe}\",font_size=12 pt)\npage.add(a)","/no-fonts/main.lay",Host::default()).unwrap();
     assert!(s.fonts.is_empty());
     assert_eq!(
-        s.nodes[0]["runs"]
+        s.nodes[0].to_json()["runs"]
             .as_array()
             .unwrap()
             .iter()
@@ -160,7 +163,8 @@ fn font_stack_order_and_span_override_are_preserved() {
 a=text(spans=[span("A e\u0301"),span("B",font_family=["LayMesh Test Second","LayMesh Test First"])],font_family=["LayMesh Test First","DejaVu Sans","LayMesh Test Second"],font_size=12 pt)
 page.add(a)"#,
     );
-    let runs = s.nodes[0]["runs"].as_array().unwrap();
+    let n0 = s.nodes[0].to_json();
+    let runs = n0["runs"].as_array().unwrap();
     assert_eq!(runs[0]["fontSystemFamily"], "LayMesh Test First");
     assert_eq!(
         runs.last().unwrap()["fontSystemFamily"],
@@ -227,7 +231,7 @@ fn span_returned_from_another_module_keeps_its_font_origin() {
     h.files.insert("/fixture/parts/label.lay".into(),b"export function label() { return span(\"A\",font_family=[\"./local.ttc#LayMeshTestSecond\"]) }".to_vec());
     let s=compile_source("page=canvas(size=(40 mm,20 mm))\nimport {label} from \"./parts/label.lay\"\npage.add(text(spans=[label()],font_size=10 pt))","/fixture/main.lay",h).unwrap();
     assert_eq!(
-        s.nodes[0]["runs"][0]["fontPath"],
+        s.nodes[0].to_json()["runs"][0]["fontPath"],
         "/fixture/parts/local.ttc"
     );
     assert!(s.warnings.is_empty());
@@ -246,7 +250,7 @@ fn missing_font_and_nonmatching_weight_warn_without_stopping_exports() {
             .iter()
             .any(|w| w.code == "W_FONT" && w.message.contains("字重") && w.loc.line == 2)
     );
-    assert_eq!(s.nodes[0]["runs"][0]["kind"], "glyph");
+    assert_eq!(s.nodes[0].to_json()["runs"][0]["kind"], "glyph");
     assert!(render_svg(&s).unwrap().contains("<text"));
     assert!(render_png(&s, 144.).unwrap().len() > 100);
     assert!(render_pdf(&s).unwrap().len() > 1000);

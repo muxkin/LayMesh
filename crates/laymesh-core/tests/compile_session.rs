@@ -381,8 +381,8 @@ fn line_changes_and_anonymous_insertion_preserve_geometry_and_object_identity() 
     let edited = source.replace("page.add(path", "page.add(rect(size=(2,2)))\npage.add(path");
     compare(&mut session, &edited, 3);
     let new = session.snapshot("/main.lay").unwrap().1;
-    assert_eq!(old.nodes[0]["_identity"], new.nodes[1]["_identity"]);
-    assert_eq!(old.nodes[1]["_identity"], new.nodes[2]["_identity"]);
+    assert_eq!(old.nodes[0].identity, new.nodes[1].identity);
+    assert_eq!(old.nodes[1].identity, new.nodes[2].identity);
     assert_eq!(session.metrics().rebuilt_geometry, 1);
 }
 

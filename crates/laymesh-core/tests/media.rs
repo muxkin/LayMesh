@@ -54,7 +54,7 @@ fn finite_media_can_define_a_page_timeline() {
     assert_eq!(s.media.assets.len(), 2);
     assert_eq!(s.media.cues[0].trim_start, 0.5);
     assert_eq!(s.animation.unwrap().normal.duration, 2.);
-    assert!(s.nodes[0]["mediaId"].is_string());
+    assert!(s.nodes[0].extra_str("mediaId").is_some());
 }
 #[test]
 fn step_and_click_bindings_remain_distinct() {
@@ -131,7 +131,10 @@ fn explicit_posters_do_not_replace_the_shared_material_poster() {
             .poster
             .is_empty()
     );
-    assert_ne!(scene.nodes[0]["rasterKey"], scene.nodes[1]["rasterKey"]);
+    assert_ne!(
+        scene.nodes[0].extra("rasterKey"),
+        scene.nodes[1].extra("rasterKey")
+    );
 }
 #[test]
 fn background_music_is_shared_across_lazy_pages() {

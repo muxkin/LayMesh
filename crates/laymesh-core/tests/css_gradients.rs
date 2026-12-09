@@ -256,7 +256,7 @@ fn background_lists_keep_color_and_repeat_shorter_longhands() {
     assert!(backgrounds::shorthand("red,linear-gradient(red,blue)", ctx, "black").is_err());
     let src = "p=canvas(size=(100mm,60mm))\nstyle{.a{background-color:white;background-image:linear-gradient(red,transparent),linear-gradient(blue,transparent);background-size:20mm 10mm;background-position:right bottom;background-repeat:no-repeat}.a{background-size:-1mm}}\np.add(rect(size=(100mm,60mm),class=\"a\"))";
     let scene = compile_source(src, "/gradient.lay", Host::default()).unwrap();
-    let fill = &scene.nodes[0]["fill"];
+    let fill = scene.nodes[0].fill.as_ref().unwrap().to_json();
     let bg: backgrounds::Background = serde_json::from_value(fill["background"].clone()).unwrap();
     assert_eq!(bg.color, "#ffffff");
     assert_eq!(bg.layers.len(), 2);
@@ -274,8 +274,9 @@ fn background_lists_keep_color_and_repeat_shorter_longhands() {
 fn constructors_return_reusable_paints() {
     let src = "p=canvas(size=(40mm,20mm))\ng=gradient(css=\"repeating-conic-gradient(red 0deg 90deg,blue 90deg 180deg)\")\np.add(rect(size=(20mm,20mm),fill=g))\np.add(ellipse(size=(20mm,20mm),fill=conic_gradient([(0,\"#f00\"),(1,\"#00f\")],angle=.25turn)),offset=(20mm,0mm))";
     let scene = compile_source(src, "/dsl.lay", Host::default()).unwrap();
-    assert!(scene.nodes[0]["fill"]["gradient"].is_object());
-    assert!((scene.nodes[1]["fill"]["angle"].as_f64().unwrap() - 90.).abs() < 1e-6);
+    let nodes = scene.nodes_json();
+    assert!(nodes[0]["fill"]["gradient"].is_object());
+    assert!((nodes[1]["fill"]["angle"].as_f64().unwrap() - 90.).abs() < 1e-6);
 }
 
 #[test]

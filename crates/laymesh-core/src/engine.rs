@@ -277,8 +277,13 @@ impl Engine {
             }
         }
         let canvas_style = self.styled("canvas", &c.args, &Args::new())?;
-        let mut nodes = c.nodes.clone();
-        self.prepare_media_posters(&mut nodes)?;
+        let mut raw_nodes = c.nodes.clone();
+        self.prepare_media_posters(&mut raw_nodes)?;
+        let nodes: Vec<std::sync::Arc<SceneNode>> = raw_nodes
+            .iter()
+            .map(crate::session::nodes::to_scene_node)
+            .collect();
+        crate::asset_cache::retain_nodes(&nodes);
         let mut animation = self.compile_animation(&nodes)?;
         if self.media.cues.iter().any(|cue| cue.scope == "page") {
             let mut a = animation.take().unwrap_or_default();
@@ -309,7 +314,6 @@ impl Engine {
             }
             animation = Some(a);
         }
-        crate::asset_cache::retain_nodes(&nodes);
         let scene = Scene {
             speaker_notes: self.speaker_notes.clone(),
             media: self.media.clone(),
@@ -345,21 +349,19 @@ impl Engine {
         Ok(scene)
     }
     fn collect_object_sources(&self, scene: &Scene) -> ObjectSources {
-        fn key(node: &Json) -> Option<String> {
+        fn json_key(node: &Json) -> Option<String> {
             if let Some(identity) = node["_identity"].as_str() {
                 Some(format!("id:{identity}"))
             } else {
                 node["id"].as_str().map(|name| format!("name:{name}"))
             }
         }
-        fn collect_visible_keys(node: &Json, keys: &mut BTreeSet<String>) {
-            if let Some(key) = key(node) {
-                keys.insert(key);
-            }
+        fn collect_visible_keys(node: &SceneNode, keys: &mut BTreeSet<String>) {
+            keys.insert(node.source_key());
             // Plot internals are generated drawing geometry. Only the placed
             // plot and any containing authored group have source locations.
-            if node.get("plotBounds").is_none() {
-                for child in node["children"].as_array().into_iter().flatten() {
+            if node.details().and_then(|d| d.plot_bounds.as_ref()).is_none() {
+                for child in &node.children {
                     collect_visible_keys(child, keys);
                 }
             }
@@ -376,7 +378,7 @@ impl Engine {
             if object.kind != "instance" || object.loc.line == 0 {
                 continue;
             }
-            let Some(key) = object.node.as_deref().and_then(key) else {
+            let Some(key) = object.node.as_deref().and_then(json_key) else {
                 continue;
             };
             if keys.remove(&key) {
@@ -1868,7 +1870,10 @@ mod preview_image_tests {
             .files
             .insert("/image.png".into(), png([0, 0, 255]));
         let scene = compile_source(source, "/main.lay", engine.host.clone()).unwrap();
-        assert_ne!(scene.nodes[0]["rasterKey"], first["rasterKey"]);
+        assert_ne!(
+            scene.nodes[0].extra("rasterKey"),
+            Some(&first["rasterKey"])
+        );
     }
 }
 
@@ -1905,7 +1910,7 @@ add(rect(size=(96px, 20mm)), target=first.bottom_right)
             assert_eq!(scene.nodes.len(), explicit.nodes.len());
             for (actual, expected) in scene.nodes.iter().zip(&explicit.nodes) {
                 let mut actual = actual.as_ref().clone();
-                actual.as_object_mut().unwrap().remove("_identity");
+                actual.identity = None;
                 assert_eq!(&actual, expected.as_ref());
             }
         }

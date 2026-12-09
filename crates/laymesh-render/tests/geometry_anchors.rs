@@ -1,9 +1,6 @@
 #![cfg(feature = "native")]
 mod plot_support;
-use laymesh_core::{
-    engine::compile_source,
-    model::{Host, jnum},
-};
+use laymesh_core::{engine::compile_source, model::Host};
 use laymesh_render::render_svg;
 use plot_support::{pdf_raster, raster};
 
@@ -32,7 +29,7 @@ page.add(line(dx=5mm,dy=0mm,line_color="#0000ff",line_width=0.6mm),anchor=self.p
     for rendered in [raster(&scene, 508.), pdf_raster(&scene, 508.)] {
         for (index, expected) in samples {
             let node = &scene.nodes[index];
-            let pixel = rendered.pixel(jnum(node, "x", 0.) + 0.5, jnum(node, "y", 0.) + 0.5);
+            let pixel = rendered.pixel(node.x + 0.5, node.y + 0.5);
             assert!(
                 pixel
                     .iter()

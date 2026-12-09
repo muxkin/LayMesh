@@ -3,7 +3,7 @@
 //! Captures supply source and immutable resources, never the expected answer.
 use laymesh_core::{
     engine::compile_source,
-    model::{Host, Scene, jnum},
+    model::{Host, NodeKind, Scene, jnum},
 };
 use laymesh_render::{render_pdf, render_png, render_svg};
 use serde_json::{Value, json};
@@ -42,7 +42,7 @@ fn close(a: f64, b: f64) {
     assert!((a - b).abs() < 1e-6, "{a} != {b}");
 }
 fn ids(s: &Scene) -> Vec<&str> {
-    s.nodes.iter().map(|n| n["id"].as_str().unwrap()).collect()
+    s.nodes.iter().map(|n| n.id.as_str()).collect()
 }
 fn png(s: &Scene, dpi: f64) -> (png::OutputInfo, Vec<u8>, Option<png::PixelDimensions>) {
     let mut reader = png::Decoder::new(Cursor::new(render_png(s, dpi).unwrap()))
@@ -100,6 +100,7 @@ fn legacy_reused_images_preserve_crop_size_anchors_order_and_opacity() {
     let s = scene("1044526", 1);
     assert_eq!(s.schema_version, 8);
     assert_eq!(s.nodes.len(), 2);
+    let nodes = s.nodes_json();
     for (i, values) in [[8., 12., 80., 40., 32., 1.], [92., 12., 40., 40., 16., 0.5]]
         .iter()
         .enumerate()
@@ -108,7 +109,7 @@ fn legacy_reused_images_preserve_crop_size_anchors_order_and_opacity() {
             .iter()
             .zip(values)
         {
-            close(jnum(&s.nodes[i], k, 1.), *v);
+            close(jnum(&nodes[i], k, 1.), *v);
         }
     }
     let svg = render_svg(&s).unwrap();
@@ -128,16 +129,16 @@ fn legacy_reused_images_preserve_crop_size_anchors_order_and_opacity() {
 fn legacy_bare_placements_and_group_anchors() {
     let s = scene("1044526", 2);
     assert_eq!(ids(&s), ["@1", "named", "@2", "@4"]);
-    assert_eq!(s.nodes[2]["x"], 90.);
-    assert_eq!(s.nodes[2]["y"], 12.);
-    assert_eq!(s.nodes[3]["children"][0]["id"], "@3");
+    assert_eq!(s.nodes[2].x, 90.);
+    assert_eq!(s.nodes[2].y, 12.);
+    assert_eq!(s.nodes[3].children[0].id, "@3");
     located("1044526", &[(3, "E_STATEMENT")], Some(2));
     for (row, right) in [(6, 22.), (7, 32.)] {
         let s = scene("1044526", row);
-        assert_eq!(s.nodes[1]["x"], right);
-        assert_eq!(s.nodes[2]["width"], 23.);
-        assert_eq!(s.nodes[2]["x"], 77.);
-        assert_eq!(s.nodes[2]["children"][1]["x"], 13.);
+        assert_eq!(s.nodes[1].x, right);
+        assert_eq!(s.nodes[2].width, 23.);
+        assert_eq!(s.nodes[2].x, 77.);
+        assert_eq!(s.nodes[2].children[1].x, 13.);
     }
 }
 #[test]
@@ -152,7 +153,7 @@ fn legacy_canvas_background_and_physical_output_dimensions() {
     assert!(pdf(&s).contains("/MediaBox"));
     located("1044526", &[(5, "E_COLOR")], Some(1));
     let mut s = scene("1044526", 8);
-    close(jnum(&s.nodes[0], "width", 0.), 25.4);
+    close(s.nodes[0].width, 25.4);
     assert!(
         render_svg(&s)
             .unwrap()
@@ -172,7 +173,7 @@ fn legacy_canvas_background_and_physical_output_dimensions() {
     let (i, _, dims) = png(&s, 300.);
     assert_eq!((i.width, i.height), (2126, 1417));
     assert!((dims.unwrap().xppu as f64 * 0.0254 - 300.).abs() <= 1.);
-    close(jnum(&s.nodes[0], "width", 0.), 25.4);
+    close(s.nodes[0].width, 25.4);
     s.width = 1.;
     s.height = 3.;
     s.nodes.clear();
@@ -189,8 +190,8 @@ fn legacy_svg_input_and_body_text_stay_vector_and_all_image_formats_load() {
     no_images(&s);
     for row in 10..=14 {
         let s = scene("1044526", row);
-        assert_eq!(s.nodes[0]["kind"], "image");
-        assert!(!s.nodes[0]["data"].as_str().unwrap().is_empty());
+        assert_eq!(s.nodes[0].kind, NodeKind::Image);
+        assert!(!s.nodes[0].extra_str("data").unwrap().is_empty());
     }
 }
 #[test]
@@ -217,7 +218,8 @@ fn legacy_asset_and_syntax_failures_keep_diagnostics() {
 #[test]
 fn legacy_ordered_font_stacks_cover_chinese_and_combining_graphemes() {
     let s = scene("1044527", 1);
-    let runs = s.nodes[0]["runs"].as_array().unwrap();
+    let n0 = s.nodes[0].to_json();
+    let runs = n0["runs"].as_array().unwrap();
     assert_eq!(runs[0]["fontSystemFamily"], "DejaVu Sans");
     assert!(
         runs.iter()
@@ -234,7 +236,8 @@ fn legacy_ordered_font_stacks_cover_chinese_and_combining_graphemes() {
 #[test]
 fn legacy_missing_glyphs_are_vector_boxes_and_import_paths_and_lists_are_checked() {
     let s = scene("1044527", 2);
-    let runs = s.nodes[0]["runs"].as_array().unwrap();
+    let n0 = s.nodes[0].to_json();
+    let runs = n0["runs"].as_array().unwrap();
     assert_eq!(
         runs.iter()
             .map(|r| r["content"].as_str().unwrap_or(""))
@@ -251,7 +254,7 @@ fn legacy_missing_glyphs_are_vector_boxes_and_import_paths_and_lists_are_checked
             < s.warnings[0].message.find("U+10FFFE").unwrap()
     );
     assert_eq!(s.warnings[0].loc.line, 2);
-    assert!(jnum(&s.nodes[0], "width", 0.) > 0.);
+    assert!(s.nodes[0].width > 0.);
     for bytes in [
         render_svg(&s).unwrap().into_bytes(),
         render_pdf(&s).unwrap(),
@@ -262,7 +265,7 @@ fn legacy_missing_glyphs_are_vector_boxes_and_import_paths_and_lists_are_checked
     let s = scene("1044527", 3);
     let file = capture("1044527", 3)["file"].as_str().unwrap().to_owned();
     assert_eq!(
-        s.nodes[0]["runs"][0]["fontPath"],
+        s.nodes[0].to_json()["runs"][0]["fontPath"],
         PathBuf::from(file)
             .parent()
             .unwrap()
@@ -288,7 +291,8 @@ fn legacy_missing_glyphs_are_vector_boxes_and_import_paths_and_lists_are_checked
 fn legacy_rich_spans_reflow_with_color_and_measured_alignment() {
     let s = scene("1044611", 1);
     assert_eq!(s.schema_version, 8);
-    let (a, b) = (&s.nodes[0], &s.nodes[1]);
+    let nodes = s.nodes_json();
+    let (a, b) = (&nodes[0], &nodes[1]);
     assert_eq!(a["width"], 22.);
     assert_eq!(b["width"], 55.);
     assert!(jnum(a, "height", 0.) > jnum(b, "height", 0.));
@@ -313,8 +317,9 @@ fn legacy_rich_spans_reflow_with_color_and_measured_alignment() {
     let (i, _, _) = png(&s, 144.);
     assert_eq!((i.width, i.height), (510, 397));
     let s = scene("1044611", 3);
-    assert!(jnum(&s.nodes[0]["runs"][0], "x", 0.) > 0.);
-    let runs = s.nodes[1]["runs"].as_array().unwrap();
+    let nodes = s.nodes_json();
+    assert!(jnum(&nodes[0]["runs"][0], "x", 0.) > 0.);
+    let runs = nodes[1]["runs"].as_array().unwrap();
     let first = &runs[0]["baseline"];
     let last = &runs.last().unwrap()["baseline"];
     assert_ne!(first, last);
@@ -329,7 +334,7 @@ fn legacy_rich_spans_reflow_with_color_and_measured_alignment() {
 #[test]
 fn legacy_unavailable_fonts_warn_and_ttc_otc_faces_are_embedded_correctly() {
     let s = scene("1044611", 2);
-    assert!(s.nodes.iter().all(|n| {
+    assert!(s.nodes_json().iter().all(|n| {
         n["kind"] == "text"
             && n["runs"]
                 .as_array()
@@ -347,7 +352,8 @@ fn legacy_unavailable_fonts_warn_and_ttc_otc_faces_are_embedded_correctly() {
         (6, 7, "LayMeshOTFSecond", "LayMesh OTF Second", "font/otf"),
     ] {
         let s = scene("1044611", second);
-        let r = &s.nodes[0]["runs"][0];
+        let n0 = s.nodes[0].to_json();
+        let r = &n0["runs"][0];
         assert_eq!(r["fontFace"], name);
         if second == 4 {
             assert_eq!(r["fontSystemFamily"], family);
@@ -374,7 +380,7 @@ fn legacy_unavailable_fonts_warn_and_ttc_otc_faces_are_embedded_correctly() {
     let s = scene("1044611", 8);
     let file = capture("1044611", 8)["file"].as_str().unwrap().to_owned();
     assert_eq!(
-        s.nodes[0]["runs"][0]["fontPath"],
+        s.nodes[0].to_json()["runs"][0]["fontPath"],
         PathBuf::from(file)
             .parent()
             .unwrap()
@@ -404,13 +410,13 @@ fn with_pdf(s: &Scene, check: impl FnOnce(&std::path::Path)) {
 fn legacy_formulas_keep_vectors_source_selection_and_following_terms() {
     let s = scene("1044611", 9);
     assert!(
-        s.nodes[0]["runs"]
+        s.nodes[0].to_json()["runs"]
             .as_array()
             .unwrap()
             .iter()
             .any(|r| r["kind"] == "formula")
     );
-    assert_eq!(s.nodes[1]["kind"], "formula");
+    assert_eq!(s.nodes[1].kind, NodeKind::Formula);
     let svg = render_svg(&s).unwrap();
     assert!(svg.contains(r#"data-latex-source="\frac{a}{\sqrt{b^2}}""#));
     assert!(svg.contains("<path "));
@@ -459,13 +465,14 @@ fn legacy_formulas_keep_vectors_source_selection_and_following_terms() {
     let (i, _, _) = png(&s, 144.);
     assert_eq!(i.width, 425);
     let s = scene("1044611", 10);
-    for n in &s.nodes {
+    let nodes = s.nodes_json();
+    for n in &nodes {
         assert_eq!(n["kind"], "formula");
         assert!(jnum(n, "width", 0.) > 4.);
         assert!(n["items"].as_array().unwrap().len() >= 4);
     }
-    assert_eq!(s.nodes[0]["source"], "I-I_0");
-    assert_eq!(s.nodes[1]["source"], r"t\;(\mathrm{s})");
+    assert_eq!(nodes[0]["source"], "I-I_0");
+    assert_eq!(nodes[1]["source"], r"t\;(\mathrm{s})");
     assert!(
         render_svg(&s)
             .unwrap()
@@ -478,14 +485,14 @@ fn legacy_formulas_keep_vectors_source_selection_and_following_terms() {
 fn legacy_formula_failures_and_math_font_mapping_are_located() {
     located("1044611", &[(11, "E_FORMULA"), (14, "E_FORMULA")], Some(2));
     let s = scene("1044611", 12);
-    assert_eq!(s.nodes[0]["mathFont"], "ratex-katex");
+    assert_eq!(s.nodes[0].extra_str("mathFont"), Some("ratex-katex"));
     assert!(
         s.warnings
             .iter()
             .any(|w| w.code == "W_FONT" && w.loc.line == 2)
     );
     let s = scene("1044611", 13);
-    assert_eq!(s.nodes[0]["kind"], "formula");
+    assert_eq!(s.nodes[0].kind, NodeKind::Formula);
     assert!(render_png(&s, 96.).unwrap().len() > 100);
 }
 #[test]
@@ -493,18 +500,19 @@ fn legacy_vector_presets_holes_gradients_dashes_and_selectable_spans() {
     let s = scene("1044977", 1);
     assert_eq!(s.schema_version, 8);
     assert_eq!(s.nodes.len(), 9);
+    let nodes = s.nodes_json();
     assert!(
-        s.nodes[..8].iter().all(|n| n["kind"] == "path"),
+        nodes[..8].iter().all(|n| n["kind"] == "path"),
         "{:?}",
-        s.nodes[..8]
+        nodes[..8]
             .iter()
             .map(|n| (&n["kind"], &n["strokeStyle"], &n["children"]))
             .collect::<Vec<_>>()
     );
-    assert_eq!(s.nodes[0]["fillRule"], "evenodd");
-    assert_eq!(s.nodes[0]["strokeStyle"]["dash"], json!([2., 1., 0.5, 1.]));
+    assert_eq!(nodes[0]["fillRule"], "evenodd");
+    assert_eq!(nodes[0]["strokeStyle"]["dash"], json!([2., 1., 0.5, 1.]));
     assert_eq!(
-        s.nodes[8]["runs"]
+        nodes[8]["runs"]
             .as_array()
             .unwrap()
             .iter()
@@ -541,12 +549,18 @@ fn legacy_fuse_replaces_only_selected_instances_and_remains_reusable() {
     let b = scene("1044977", 3);
     let c = scene("1044977", 4);
     assert_eq!(ids(&a), ["spare", "merged", "after"]);
-    assert_eq!(a.nodes[0]["kind"], "path");
-    assert_eq!(a.nodes[0]["geometryRecipe"]["kind"], "rect");
-    assert_eq!(a.nodes[1]["kind"], "path");
-    assert_eq!(c.nodes[1]["kind"], "path");
-    assert_ne!(a.nodes[1]["d"], b.nodes[1]["d"]);
-    assert_ne!(a.nodes[1]["d"], c.nodes[1]["d"]);
+    assert_eq!(a.nodes[0].kind, NodeKind::Path);
+    assert_eq!(a.nodes[0].to_json()["geometryRecipe"]["kind"], "rect");
+    assert_eq!(a.nodes[1].kind, NodeKind::Path);
+    assert_eq!(c.nodes[1].kind, NodeKind::Path);
+    assert_ne!(
+        a.nodes[1].details().and_then(|d| d.d.as_deref()),
+        b.nodes[1].details().and_then(|d| d.d.as_deref())
+    );
+    assert_ne!(
+        a.nodes[1].details().and_then(|d| d.d.as_deref()),
+        c.nodes[1].details().and_then(|d| d.d.as_deref())
+    );
     assert_ne!(render_png(&a, 96.).unwrap(), render_png(&c, 96.).unwrap());
     for s in [&a, &b, &c] {
         all_exports(s);
@@ -555,12 +569,7 @@ fn legacy_fuse_replaces_only_selected_instances_and_remains_reusable() {
     assert_eq!(s.nodes.len(), 2);
     for n in &s.nodes {
         assert_eq!(
-            n["children"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|n| n["id"].as_str().unwrap())
-                .collect::<Vec<_>>(),
+            n.children.iter().map(|n| n.id.as_str()).collect::<Vec<_>>(),
             ["joint"]
         );
     }
@@ -568,7 +577,7 @@ fn legacy_fuse_replaces_only_selected_instances_and_remains_reusable() {
     for row in [6, 7] {
         let s = scene("1044977", row);
         assert_eq!(s.nodes.len(), 1);
-        assert_eq!(s.nodes[0]["kind"], "path");
+        assert_eq!(s.nodes[0].kind, NodeKind::Path);
         assert!(render_png(&s, 96.).unwrap().len() > 100);
     }
 }
@@ -592,16 +601,17 @@ fn legacy_fuse_and_path_errors_keep_codes_files_and_locations() {
 #[test]
 fn legacy_reusable_compound_outlines_keep_opacity_paths_and_dpi() {
     let s = scene("1044558", 1);
-    assert_eq!(s.nodes.len(), 4);
+    let nodes = s.nodes_json();
+    assert_eq!(nodes.len(), 4);
     assert_eq!(
-        s.nodes[..3]
+        nodes[..3]
             .iter()
             .map(|n| n["strokeStyle"]["compound"].as_str().unwrap())
             .collect::<Vec<_>>(),
         ["double", "double", "triple"]
     );
-    assert_eq!(s.nodes[0]["strokeStyle"]["opacity"], 0.7);
-    let outlines: Vec<_> = s.nodes[..3]
+    assert_eq!(nodes[0]["strokeStyle"]["opacity"], 0.7);
+    let outlines: Vec<_> = nodes[..3]
         .iter()
         .map(|n| {
             laymesh_core::geometry::compound_outline(
@@ -613,7 +623,7 @@ fn legacy_reusable_compound_outlines_keep_opacity_paths_and_dpi() {
         .collect();
     assert_eq!(outlines[0], outlines[1]);
     assert!(outlines.iter().all(|d| d.contains('M')));
-    assert!(s.nodes[3].get("outlineD").is_none());
+    assert!(nodes[3].get("outlineD").is_none());
     let svg = render_svg(&s).unwrap();
     assert!(svg.contains("fill-opacity=\"0.7\""));
     assert!(svg.contains("fill-rule=\"evenodd\""));
@@ -644,12 +654,13 @@ fn legacy_double_outline_has_a_transparent_gap() {
 fn legacy_dashes_and_compound_outlines_survive_fusion() {
     let s = scene("1044558", 3);
     assert_eq!(ids(&s), ["@1", "@2", "spare", "merged"]);
-    assert_eq!(s.nodes[0]["strokeStyle"]["dash"], json!([0.01, 1.5]));
-    assert_eq!(s.nodes[0]["strokeStyle"]["cap"], "round");
-    assert_eq!(s.nodes[0]["strokeStyle"]["opacity"], 0.5);
-    assert_eq!(s.nodes[1]["strokeStyle"]["dash"], json!([4., 2., 0.01, 2.]));
-    assert_eq!(s.nodes[2]["kind"], "path");
-    let n = &s.nodes[3];
+    let nodes = s.nodes_json();
+    assert_eq!(nodes[0]["strokeStyle"]["dash"], json!([0.01, 1.5]));
+    assert_eq!(nodes[0]["strokeStyle"]["cap"], "round");
+    assert_eq!(nodes[0]["strokeStyle"]["opacity"], 0.5);
+    assert_eq!(nodes[1]["strokeStyle"]["dash"], json!([4., 2., 0.01, 2.]));
+    assert_eq!(nodes[2]["kind"], "path");
+    let n = &nodes[3];
     assert!(
         !laymesh_core::geometry::compound_outline(
             &kurbo::BezPath::from_svg(n["d"].as_str().unwrap()).unwrap(),
@@ -663,7 +674,7 @@ fn legacy_dashes_and_compound_outlines_survive_fusion() {
 #[test]
 fn legacy_module_borders_and_invalid_styles_keep_diagnostics() {
     let s = scene("1044558", 4);
-    assert_eq!(s.nodes[0]["strokeStyle"]["compound"], "double");
+    assert_eq!(s.nodes[0].to_json()["strokeStyle"]["compound"], "double");
     located(
         "1044558",
         &[

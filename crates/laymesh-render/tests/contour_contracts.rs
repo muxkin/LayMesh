@@ -2,10 +2,10 @@
 mod plot_support;
 use laymesh_core::{
     engine::compile_source,
-    model::{Host, Scene},
+    model::{Host, NodeKind, Scene, SceneNode},
 };
 use plot_support::*;
-use serde_json::{Value as J, json};
+use serde_json::Value as J;
 fn fixtures() -> J {
     serde_json::from_str(include_str!(
         "../../../tests/fixtures/contour-contracts.json"
@@ -26,7 +26,8 @@ fn build(c: &J) -> Scene {
     .unwrap()
 }
 fn semantics(s: &Scene, c: &J) -> bool {
-    let pp = paths(data(&s.nodes[0]));
+    let root = s.nodes[0].to_json();
+    let pp = paths(data(&root));
     if let Some(count) = c["data_path_count"].as_u64() {
         if pp.len() != count as usize {
             return false;
@@ -82,22 +83,21 @@ fn contour_contracts_reject_missing_geometry_and_changed_opacity() {
     let f = fixtures();
     let c = &f["cases"][0];
     let mut s = build(c);
-    let data = std::sync::Arc::make_mut(&mut s.nodes[0])["children"]
-        .as_array_mut()
-        .unwrap()
+    let data = std::sync::Arc::make_mut(&mut s.nodes[0])
+        .children
         .iter_mut()
-        .find(|n| n["id"] == "plot-data")
+        .find(|n| n.id == "plot-data")
         .unwrap();
-    data["children"] = json!([]);
+    std::sync::Arc::make_mut(data).children.clear();
     assert!(!semantics(&s, c));
     let c = &f["cases"][2];
     let mut s = build(c);
-    fn mutate(n: &mut J) {
-        if n["kind"] == "path" && n["fill"] == "#000000" {
-            n["opacity"] = json!(1.);
+    fn mutate(n: &mut SceneNode) {
+        if n.kind == NodeKind::Path && n.fill.as_ref().and_then(|f| f.as_str()) == Some("#000000") {
+            n.opacity = 1.;
         }
-        for ch in n["children"].as_array_mut().into_iter().flatten() {
-            mutate(ch)
+        for ch in &mut n.children {
+            mutate(std::sync::Arc::make_mut(ch));
         }
     }
     mutate(std::sync::Arc::make_mut(&mut s.nodes[0]));

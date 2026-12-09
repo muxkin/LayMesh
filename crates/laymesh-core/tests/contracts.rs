@@ -3,7 +3,7 @@ use kurbo::{Point, Shape};
 use laymesh_core::{
     engine::compile_source,
     geometry::visible,
-    model::{Host, Scene, jnum},
+    model::{Host, NodeKind, PaintValue, Scene},
 };
 fn scene(source: &str) -> Scene {
     compile_source(source, "/fixtures/main.lay", Host::default()).unwrap()
@@ -18,42 +18,46 @@ fn physical_units_and_default_typographic_units() {
     );
     close(s.width, 150.);
     close(s.height, 100.);
-    close(jnum(&s.nodes[0], "width", 0.), 20.);
+    close(s.nodes[0].width, 20.);
     close(
-        s.nodes[0]["strokeStyle"]["width"].as_f64().unwrap(),
+        s.nodes[0]
+            .details()
+            .and_then(|d| d.stroke_style.as_ref())
+            .unwrap()
+            .width,
         25.4 / 72.,
     );
-    close(jnum(&s.nodes[1], "x", 0.), 50.8);
-    close(jnum(&s.nodes[1], "y", 0.), 20.);
+    close(s.nodes[1].x, 50.8);
+    close(s.nodes[1].y, 20.);
 }
 #[test]
 fn independent_material_instances_keep_natural_auto_and_anchors() {
     let s = scene(
         "page=canvas(size=(100,80))\nbox=rect(size=(10,10),fill=\"#f00\")\na=page.add(box,size=(30,auto))\nb=page.add(box,target=a.top_right,offset=(2,0))\ng=group()\none=g.add(box)\ntwo=g.add(box,target=one.top_right,offset=(3,0))\npage.add(g,target=page.bottom_right,anchor=bottom_right)",
     );
-    close(jnum(&s.nodes[0], "height", 0.), 10.);
-    close(jnum(&s.nodes[1], "x", 0.), 32.);
-    close(jnum(&s.nodes[2], "width", 0.), 23.);
-    close(jnum(&s.nodes[2], "x", 0.), 77.);
-    close(jnum(&s.nodes[2], "y", 0.), 70.);
+    close(s.nodes[0].height, 10.);
+    close(s.nodes[1].x, 32.);
+    close(s.nodes[2].width, 23.);
+    close(s.nodes[2].x, 77.);
+    close(s.nodes[2].y, 70.);
 }
 #[test]
 fn signed_line_endpoints_follow_rotation() {
     let s = scene(
         "page=canvas(size=(100,80))\na=page.add(line(dx=-20,dy=0),rotation=90deg,offset=(30,30))\npage.add(rect(size=(1,1)),target=a.start)\npage.add(rect(size=(1,1)),target=a.end)",
     );
-    close(jnum(&s.nodes[1], "x", 0.), 30.);
-    close(jnum(&s.nodes[1], "y", 0.), 50.);
-    close(jnum(&s.nodes[2], "x", 0.), 30.);
-    close(jnum(&s.nodes[2], "y", 0.), 30.);
+    close(s.nodes[1].x, 30.);
+    close(s.nodes[1].y, 50.);
+    close(s.nodes[2].x, 30.);
+    close(s.nodes[2].y, 30.);
 }
 #[test]
 fn lexical_functions_control_flow_and_dimensional_arithmetic() {
     let s = scene(
         "function twice(v,factor=2){return v*factor}\npage=canvas(size=(100,70),layout_dpi=100)\nn=0\nfor i in range(4){if i==1{continue}\nn=n+i}\nwhile n<8{n=n+1\nif n==7{break}}\ngap=twice(2mm)\npage.add(rect(size=(gap+10px,n)))",
     );
-    close(jnum(&s.nodes[0], "width", 0.), 6.54);
-    close(jnum(&s.nodes[0], "height", 0.), 7.);
+    close(s.nodes[0].width, 6.54);
+    close(s.nodes[0].height, 7.);
 }
 #[test]
 fn unsafe_calls_and_execution_limits_have_diagnostics() {
@@ -154,7 +158,7 @@ fn recursive_calls_report_limits_on_a_small_stack() {
                 assert_eq!(error.code, "E_LIMIT");
             }
             let result = scene("page=canvas(size=(100,100))\nfunction count(n){if n==0{return 1}\nreturn count(n-1)+1}\nwidth=count(63)\npage.add(rect(size=(width,1)))");
-            close(jnum(&result.nodes[0], "width", 0.), 64.);
+            close(result.nodes[0].width, 64.);
             let error = compile_source("page=canvas(size=(100,100))\nfunction count(n){if n==0{return 1}\nreturn count(n-1)+1}\nx=count(64)", "/recursion.lay", Host::default()).unwrap_err();
             assert_eq!(error.code, "E_LIMIT");
         })
@@ -167,10 +171,13 @@ fn inline_styles_cascade_inherit_and_keep_physical_padding() {
     let s = scene(
         "style { text { border:1pt solid #111111; } .note {border-color:#ff0000;} text.note {border:2pt solid #004488;} }\npage=canvas(size=(30,30))\npage.add(text(\"A\",class=\"note\",padding=2mm,background=\"#fff\"))",
     );
-    let b = &s.nodes[0]["children"][0];
-    assert_eq!(b["strokeStyle"]["color"], "#004488");
-    close(b["strokeStyle"]["width"].as_f64().unwrap(), 2. * 25.4 / 72.);
-    close(jnum(&s.nodes[0]["children"][1], "x", 0.), 2.);
+    let b = s.nodes[0].children[0]
+        .details()
+        .and_then(|d| d.stroke_style.as_ref())
+        .unwrap();
+    assert_eq!(b.color, "#004488");
+    close(b.width, 2. * 25.4 / 72.);
+    close(s.nodes[0].children[1].x, 2.);
 }
 #[test]
 fn image_crop_recalculates_auto_aspect() {
@@ -180,9 +187,9 @@ fn image_crop_recalculates_auto_aspect() {
         include_bytes!("../../../examples/assets/photo.png").to_vec(),
     );
     let s=compile_source("page=canvas(size=(180,120))\np=image(\"photo.png\")\na=page.add(p,size=(80,auto))\npage.add(p,size=(40,auto),crop=box(offset=(0.5,0),size=(0.5,1)),target=a.top_right)","/fixtures/main.lay",h).unwrap();
-    close(jnum(&s.nodes[0], "height", 0.), 40.);
-    close(jnum(&s.nodes[1], "height", 0.), 40.);
-    close(jnum(&s.nodes[1], "x", 0.), 80.);
+    close(s.nodes[0].height, 40.);
+    close(s.nodes[1].height, 40.);
+    close(s.nodes[1].x, 80.);
 }
 #[test]
 fn fused_hollow_shapes_preserve_holes() {
@@ -190,7 +197,7 @@ fn fused_hollow_shapes_preserve_holes() {
         "page=canvas(size=(80,50))\na=page.add(ring(outer_radius=10,inner_radius=5,fill=\"#f00\"),offset=(10,10))\nb=page.add(rect(size=(10,10),fill=\"#f00\"),offset=(40,15))\nf=page.fuse(a,b,bridge_width=3,fill=\"#f00\")",
     );
     assert_eq!(s.nodes.len(), 1);
-    let p = visible(&s.nodes[0]);
+    let p = visible(&s.nodes[0].to_json());
     assert_eq!(p.winding(Point::new(20., 20.)), 0);
     assert_ne!(p.winding(Point::new(11., 20.)), 0);
     assert_ne!(p.winding(Point::new(45., 20.)), 0);
@@ -230,7 +237,7 @@ fn module_imports_are_relative_and_exported() {
         h.clone(),
     )
     .unwrap();
-    close(jnum(&s.nodes[0], "width", 0.), 6.);
+    close(s.nodes[0].width, 6.);
 
     // Python-style imports: plain, aliased, and parenthesized multi-line with trailing comma.
     for source in [
@@ -239,7 +246,7 @@ fn module_imports_are_relative_and_exported() {
         "from './sub/part.lay' import (\n    card as tile,\n)\npage=canvas(size=(20,20))\npage.add(tile())",
     ] {
         let py = compile_source(source, "/fixtures/main.lay", h.clone()).unwrap();
-        close(jnum(&py.nodes[0], "width", 0.), 6.);
+        close(py.nodes[0].width, 6.);
     }
     // `from` remains usable as a plain variable name when not followed by a string module path.
     let var = compile_source(
@@ -248,7 +255,7 @@ fn module_imports_are_relative_and_exported() {
         h,
     )
     .unwrap();
-    close(jnum(&var.nodes[0], "width", 0.), 5.);
+    close(var.nodes[0].width, 5.);
 }
 
 #[test]
@@ -306,7 +313,7 @@ fn json_and_csv_reject_invalid_or_lossy_data() {
     );
     let source = "page=canvas(size=(20,20))\nd=table(src=\"data.csv\")\npage.add(rect(size=(d[\"x\"][0],d[\"x\"][1])))";
     let s = compile_source(source, "/main.lay", host).unwrap();
-    close(jnum(&s.nodes[0], "width", 0.), 2.);
+    close(s.nodes[0].width, 2.);
 }
 
 #[test]
@@ -314,10 +321,11 @@ fn negative_group_bounds_and_path_resizing_match_visible_geometry() {
     let s = scene(
         "page=canvas(size=(100,100))\ng=group()\ng.add(rect(size=(4,6)),offset=(-10,-20))\npage.add(g)\np=path(commands=[move_to(0,0),line_to(4,0),line_to(4,6),close()],fill=\"#ff0000\")\npage.add(p,size=(40,12))",
     );
-    close(jnum(&s.nodes[0], "width", 0.), 4.);
-    close(jnum(&s.nodes[0], "height", 0.), 6.);
-    close(visible(&s.nodes[1]).bounding_box().width(), 40.);
-    close(visible(&s.nodes[1]).bounding_box().height(), 12.);
+    close(s.nodes[0].width, 4.);
+    close(s.nodes[0].height, 6.);
+    let p_json = s.nodes[1].to_json();
+    close(visible(&p_json).bounding_box().width(), 40.);
+    close(visible(&p_json).bounding_box().height(), 12.);
 }
 
 #[test]
@@ -334,18 +342,25 @@ outer=group(class="red")
 outer.add(g)
 page.add(outer,size=(34,14))"##,
     );
-    let group = &s.nodes[0]["children"][0];
-    assert_eq!(group["children"].as_array().unwrap().len(), 2);
-    assert_eq!(group["children"][0]["fill"], "#00ff00");
-    close(visible(&s.nodes[0]).bounding_box().width(), 34.);
-    close(visible(&s.nodes[0]).bounding_box().height(), 14.);
+    let group = &s.nodes[0].children[0];
+    assert_eq!(group.children.len(), 2);
+    assert_eq!(
+        group.children[0].fill.as_ref().and_then(PaintValue::as_str),
+        Some("#00ff00")
+    );
+    let root_json = s.nodes[0].to_json();
+    close(visible(&root_json).bounding_box().width(), 34.);
+    close(visible(&root_json).bounding_box().height(), 14.);
 }
 
 #[test]
 fn analytic_curve_recipes_survive_large_anisotropic_group_scales() {
     use laymesh_core::geometry::visible_transformed;
     let s = scene("page=canvas(size=(100,100))\npage.add(ellipse(size=(2,2),fill=\"#ff0000\"))");
-    let p = visible_transformed(&s.nodes[0], kurbo::Affine::scale_non_uniform(500., 200.));
+    let p = visible_transformed(
+        &s.nodes[0].to_json(),
+        kurbo::Affine::scale_non_uniform(500., 200.),
+    );
     let mut max_error: f64 = 0.;
     kurbo::flatten(p.iter(), 0.0001, |e| {
         if let kurbo::PathEl::LineTo(q) = e {
@@ -363,7 +378,7 @@ fn fused_circles_retain_analytic_sources_for_later_scaling() {
     let s = scene(
         "page=canvas(size=(30,10))\na=page.add(ring(outer_radius=1,inner_radius=0.5,fill=\"#f00\"))\nb=page.add(ring(outer_radius=1,inner_radius=0.5,fill=\"#f00\"),offset=(10,0))\npage.fuse(a,b,bridge_width=0.2,fill=\"#f00\",border_width=0)",
     );
-    let path = visible_transformed(&s.nodes[0], kurbo::Affine::scale(1000.));
+    let path = visible_transformed(&s.nodes[0].to_json(), kurbo::Affine::scale(1000.));
     let mut points = 0;
     kurbo::flatten(path.iter(), 0.0001, |e| {
         if let kurbo::PathEl::LineTo(p) = e {
@@ -392,6 +407,12 @@ page.fuse(a,b,bridge_width=2,fill="#f00")"##,
     close(s.width, 76.2);
     close(s.height, 50.8);
     assert_eq!(s.nodes.len(), 1);
-    assert_eq!(s.nodes[0]["kind"], "path");
-    assert_eq!(s.nodes[0]["strokeStyle"]["color"], "none");
+    assert_eq!(s.nodes[0].kind, NodeKind::Path);
+    assert_eq!(
+        s.nodes[0]
+            .details()
+            .and_then(|d| d.stroke_style.as_ref())
+            .map(|st| st.color.as_str()),
+        Some("none")
+    );
 }

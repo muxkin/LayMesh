@@ -193,9 +193,9 @@ fn pointed_head_clips_wide_strokes_and_preserves_original_endpoints() {
             let s = scene(&format!(
                 "a=page.add(line(length=40mm,line_width={width}mm,start_head=head(shape=\"{shape}\",size=(8mm,6mm),border_width=0.3mm),end_head=head(shape=\"{shape}\",size=(8mm,6mm),border_width=0.3mm)),offset=(10mm,20mm))\npage.add(rect(size=(1,1)),target=a.path.start)\npage.add(rect(size=(1,1)),target=a.path.end)"
             ));
-            assert_eq!(s.nodes[1]["x"], 10.);
-            assert_eq!(s.nodes[2]["x"], 50.);
-            let ink = laymesh_core::geometry::visible(&s.nodes[0]);
+            assert_eq!(s.nodes[1].x, 10.);
+            assert_eq!(s.nodes[2].x, 50.);
+            let ink = laymesh_core::geometry::visible(&s.nodes[0].to_json());
             for x in [10.2, 49.8] {
                 assert_eq!(
                     ink.winding(Point::new(x, 20.7)),
@@ -219,10 +219,10 @@ fn clipping_keeps_earlier_self_crossings_and_original_node_joins() {
     let s = scene(
         "page.add(polyline(points=[(0mm,0mm),(40mm,0mm),(40mm,10mm),(0mm,10mm),(0mm,0.4mm),(40mm,0.4mm)],line_width=2mm,end_head=head(size=(8mm,6mm))),offset=(10mm,20mm))\npage.add(polyline(points=[(0mm,0mm),(32mm,0mm),(40mm,0mm)],line_width=2mm,start_head=head(size=(8mm,6mm)),end_head=head(size=(8mm,6mm))),offset=(10mm,40mm))",
     );
-    let ink = laymesh_core::geometry::visible(&s.nodes[0]);
+    let ink = laymesh_core::geometry::visible(&s.nodes[0].to_json());
     // The earlier traversal next to the final tip retains its own stroke.
     assert_ne!(ink.winding(Point::new(49.8, 19.5)), 0);
-    let ink = laymesh_core::geometry::visible(&s.nodes[1]);
+    let ink = laymesh_core::geometry::visible(&s.nodes[1].to_json());
     for x in [41.9, 42., 42.1] {
         assert_ne!(ink.winding(Point::new(x, 40.7)), 0);
     }
@@ -234,22 +234,19 @@ fn curved_centered_heads_keep_a_full_width_connection() {
     let s = scene(
         "page.add(path(commands=[move_to(0mm,8mm),cubic_to(c1x=12mm,c1y=-4mm,c2x=32mm,c2y=20mm,x=47mm,y=8mm)],border_color=\"#000\",border_width=1.5mm,start_head=head(shape=\"dot\",size=(3mm,3mm)),end_head=head(shape=\"dot\",size=(3mm,3mm))),offset=(10mm,20mm))",
     );
-    let n = &s.nodes[0];
+    let n = s.nodes[0].to_json();
     let mut raw = n.clone();
-    std::sync::Arc::make_mut(&mut raw)
-        .as_object_mut()
-        .unwrap()
-        .remove("endpointRecipe");
+    raw.as_object_mut().unwrap().remove("endpointRecipe");
     let mut expected = laymesh_core::geometry::visible(&raw);
     let p = BezPath::from_svg(n["d"].as_str().unwrap()).unwrap();
-    let tr = laymesh_core::geometry::node_transform(n);
+    let tr = laymesh_core::geometry::node_transform(&n);
     let first = p.elements().first().unwrap().end_point().unwrap();
     let last = p.elements().last().unwrap().end_point().unwrap();
     for point in [first, last] {
         let head = tr * kurbo::Circle::new(point, 1.5).to_path(0.00001);
         expected = laymesh_core::geometry::union(&expected, &head);
     }
-    let actual = laymesh_core::geometry::visible_transformed(n, Affine::IDENTITY);
+    let actual = laymesh_core::geometry::visible_transformed(&n, Affine::IDENTITY);
     assert!(
         (expected.area().abs() - actual.area().abs()).abs() < 0.004,
         "expected {} actual {}",

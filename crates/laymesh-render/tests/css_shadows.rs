@@ -66,7 +66,7 @@ fn front_first_layers_negative_spread_and_inner_shadows() {
 fn css_blur_half_radius_pdf_vectors_and_export_dpi_independence() {
     let source = "p=canvas(size=(40mm,30mm),layout_dpi=192)\nstyle {.a{background-color:red;box-shadow:2mm 0 24px blue;box-shadow-blur:2mm}}\np.add(rect(size=(24px,24px),class=\"a\"),offset=(10mm,8mm))";
     let scene = compile_source(source, "/css.lay", Host::default()).unwrap();
-    assert_eq!(scene.nodes[0]["width"], 3.175);
+    assert_eq!(scene.nodes[0].width, 3.175);
     let svg = render_svg(&scene).unwrap();
     assert!(svg.contains("stdDeviation='1'"));
     for dpi in [96., 192.] {
@@ -125,7 +125,7 @@ fn text_and_drop_shadow_use_content_alpha_and_distinct_blur_units() {
         r##"rect(size=(12mm,12mm),fill="#ff0000",border_color="#000000",border_width=1mm,effects=[shadow(blur=3mm)],class="a")"##,
     );
     // A standard outer shadow preserves the original fill/stroke effect source.
-    let original = &scene.nodes[0]["children"][2];
+    let original = scene.nodes[0].children[2].to_json();
     assert_eq!(original["kind"], "path");
     assert_eq!(original["strokeStyle"]["color"], "#000000");
     assert_eq!(original["effects"][0]["blur"], 3.);

@@ -120,7 +120,13 @@ fn module_animation_defaults_are_scoped_and_entry_theme_can_override_them() {
     h.files.insert("/card.lay".into(), b"style{@keyframes reveal{from{opacity:0}to{opacity:1}} .local{animation:reveal 1s both; background:red}}\nexport function card(){return rect(size=(10,10),class=\"local\")}".to_vec());
     let source = "import {card} from \"card.lay\"\np=canvas(size=(30,20))\nstyle{.local{animation-duration:2s;background:blue}}\na=p.add(card())\ns=p.step()\ns.animate(a)";
     let s = compile_source(source, "/main.lay", h.clone()).unwrap();
-    assert_eq!(s.nodes[0]["fill"], "#0000ff");
+    assert_eq!(
+        s.nodes[0]
+            .fill
+            .as_ref()
+            .and_then(laymesh_core::model::PaintValue::as_str),
+        Some("#0000ff")
+    );
     assert_eq!(s.animation.unwrap().normal.steps[0].duration, 2.);
     let s = compile_source(
         &format!("{source}\nb=p.add(rect(size=(10,10),class=\"local\"))\ns.animate(b)"),

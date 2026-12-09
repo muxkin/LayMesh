@@ -58,8 +58,15 @@ fn main() {
                     .push(json!({"node_count_old":old.len(),"node_count_new":scene.nodes.len()}));
             }
             for (i, (a, b)) in old.iter().zip(&scene.nodes).enumerate() {
-                for key in ["x", "y", "width", "height", "rotation", "opacity"] {
-                    let (x, y) = (a[key].as_f64().unwrap_or(0.), b[key].as_f64().unwrap_or(0.));
+                for (key, y) in [
+                    ("x", b.x),
+                    ("y", b.y),
+                    ("width", b.width),
+                    ("height", b.height),
+                    ("rotation", b.rotation),
+                    ("opacity", b.opacity),
+                ] {
+                    let x = a[key].as_f64().unwrap_or(0.);
                     if (x - y).abs() > 0.001 {
                         differences
                             .push(json!({"node":i,"id":a["id"],"field":key,"old":x,"new":y}));

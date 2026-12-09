@@ -43,19 +43,20 @@ fn geometry_free_definitions_and_inline_connections_are_valid() {
     let s = scene(
         "unused=line()\nwire=line(line_width=0.5pt,end_head=head(shape=\"open\"))\na=page.add(wire,start=(10,20),end=(50,30))\npage.add(line(),start=(80,40),end=(60,10))\npage.add(rect(size=(1,1)),target=a.path.start)\npage.add(rect(size=(1,1)),target=a.end)",
     );
-    let [start, end] = endpoints(&s.nodes[0]);
+    let nodes = s.nodes_json();
+    let [start, end] = endpoints(&nodes[0]);
     close(start, Point::new(10., 20.));
     close(end, Point::new(50., 30.));
-    close(endpoints(&s.nodes[1])[1], Point::new(60., 10.));
+    close(endpoints(&nodes[1])[1], Point::new(60., 10.));
     close(
-        Point::new(jnum(&s.nodes[2], "x", 0.), jnum(&s.nodes[2], "y", 0.)),
+        Point::new(jnum(&nodes[2], "x", 0.), jnum(&nodes[2], "y", 0.)),
         start,
     );
     close(
-        Point::new(jnum(&s.nodes[3], "x", 0.), jnum(&s.nodes[3], "y", 0.)),
+        Point::new(jnum(&nodes[3], "x", 0.), jnum(&nodes[3], "y", 0.)),
         end,
     );
-    assert_eq!(s.nodes[0]["endpointRecipe"]["end_head"]["shape"], "open");
+    assert_eq!(nodes[0]["endpointRecipe"]["end_head"]["shape"], "open");
 }
 
 #[test]
@@ -69,13 +70,14 @@ page.add(wire,anchor="start",offset=(5,6))
 page.add(wire,start=(10,50),end=(90,50))
 "##,
     );
-    close(endpoints(&s.nodes[0])[0], Point::new(40., 30.));
-    close(endpoints(&s.nodes[0])[1], Point::new(10., 10.));
-    close(endpoints(&s.nodes[1])[0], Point::new(5., 6.));
-    close(endpoints(&s.nodes[1])[1], Point::new(5., 26.));
-    assert_eq!(s.nodes[0]["strokeStyle"]["color"], "#0000ff");
-    assert_eq!(s.nodes[1]["strokeStyle"]["color"], "#cc0000");
-    assert_eq!(s.nodes[0]["opacity"], 0.4);
+    let nodes = s.nodes_json();
+    close(endpoints(&nodes[0])[0], Point::new(40., 30.));
+    close(endpoints(&nodes[0])[1], Point::new(10., 10.));
+    close(endpoints(&nodes[1])[0], Point::new(5., 6.));
+    close(endpoints(&nodes[1])[1], Point::new(5., 26.));
+    assert_eq!(nodes[0]["strokeStyle"]["color"], "#0000ff");
+    assert_eq!(nodes[1]["strokeStyle"]["color"], "#cc0000");
+    assert_eq!(s.nodes[0].opacity, 0.4);
 }
 
 #[test]
@@ -90,11 +92,12 @@ page.add(wire,start=(-2mm,-3mm),end=(5mm,6mm))"#,
         host(),
     )
     .unwrap();
-    close(endpoints(&s.nodes[0])[0], Point::new(13., 24.));
-    close(endpoints(&s.nodes[0])[1], Point::new(49., 24.));
-    close(endpoints(&s.nodes[1])[0], Point::new(80., 70.));
-    close(endpoints(&s.nodes[1])[1], Point::new(80., 30.));
-    close(endpoints(&s.nodes[2])[0], Point::new(-2., -3.));
+    let nodes = s.nodes_json();
+    close(endpoints(&nodes[0])[0], Point::new(13., 24.));
+    close(endpoints(&nodes[0])[1], Point::new(49., 24.));
+    close(endpoints(&nodes[1])[0], Point::new(80., 70.));
+    close(endpoints(&nodes[1])[1], Point::new(80., 30.));
+    close(endpoints(&nodes[2])[0], Point::new(-2., -3.));
 }
 
 #[test]
@@ -106,8 +109,9 @@ page.add(line(),start=a.path.start,end=a.path.end,
  start_offset=(2,3),end_offset=(-2,-3),start_offset_space="target",end_offset_space="target",offset=(1,2))
 "#,
     );
-    close(endpoints(&s.nodes[1])[0], Point::new(24., 14.));
-    close(endpoints(&s.nodes[1])[1], Point::new(18., 30.));
+    let node = s.nodes[1].to_json();
+    close(endpoints(&node)[0], Point::new(24., 14.));
+    close(endpoints(&node)[1], Point::new(18., 30.));
 }
 
 #[test]
@@ -122,14 +126,15 @@ page.add(line(),start=a.middle_right,end=chart.data(x=2,y=3),end_offset=(0,-2))
 page.add(line(),start=page.bottom_left,end=a.path.nearest(to=(20,8))[0])
 "#,
     );
-    close(endpoints(&s.nodes[2])[0], Point::new(13., 8.));
-    let expected = laymesh_core::plot::local_to_parent(&s.nodes[0], [22., 38.]);
+    let nodes = s.nodes_json();
+    close(endpoints(&nodes[2])[0], Point::new(13., 8.));
+    let expected = laymesh_core::plot::local_to_parent(&nodes[0], [22., 38.]);
     close(
-        endpoints(&s.nodes[2])[1],
+        endpoints(&nodes[2])[1],
         Point::new(expected[0], expected[1] - 2.),
     );
-    close(endpoints(&s.nodes[3])[0], Point::new(0., 120.));
-    close(endpoints(&s.nodes[3])[1], Point::new(13., 8.));
+    close(endpoints(&nodes[3])[0], Point::new(0., 120.));
+    close(endpoints(&nodes[3])[1], Point::new(13., 8.));
 }
 
 #[test]
@@ -152,8 +157,9 @@ page.add(parent)
 page.add(g,offset=(0,80))
 "##,
     );
-    let large = children(&children(&s.nodes[0])[0]);
-    let small = children(&s.nodes[1]);
+    let top = s.nodes_json();
+    let large = children(&children(&top[0])[0]);
+    let small = children(&top[1]);
     for nodes in [large, small] {
         let expected_start = Point::new(
             jnum(&nodes[0], "x", 0.) + jnum(&nodes[0], "width", 0.),
@@ -199,24 +205,22 @@ page.add(rect(size=(1,1)),target=placed.path.subpaths[2].start)
 page.add(rect(size=(1,1)),target=placed.path.subpaths[2].end)
 "#,
     );
-    let nodes = children(&s.nodes[0]);
+    let top = s.nodes_json();
+    let nodes = children(&top[0]);
     let bounds = Point::new(
         jnum(&nodes[0], "x", 0.) + jnum(&nodes[0], "width", 0.) + 2.,
         jnum(&nodes[0], "y", 0.) + jnum(&nodes[0], "height", 0.) / 2.,
     );
     close(endpoints(&nodes[2])[0], bounds);
-    let frame = node_transform(&s.nodes[0])
+    let frame = node_transform(&top[0])
         * kurbo::Affine::scale_non_uniform(
-            jnum(&s.nodes[0], "width", 0.) / jnum(&s.nodes[0], "contentWidth", 1.),
-            jnum(&s.nodes[0], "height", 0.) / jnum(&s.nodes[0], "contentHeight", 1.),
+            jnum(&top[0], "width", 0.) / jnum(&top[0], "contentWidth", 1.),
+            jnum(&top[0], "height", 0.) / jnum(&top[0], "contentHeight", 1.),
         );
     for i in 0..2 {
         let expected = frame * endpoints(&nodes[2])[i];
         close(
-            Point::new(
-                jnum(&s.nodes[i + 1], "x", 0.),
-                jnum(&s.nodes[i + 1], "y", 0.),
-            ),
+            Point::new(jnum(&top[i + 1], "x", 0.), jnum(&top[i + 1], "y", 0.)),
             expected,
         );
     }

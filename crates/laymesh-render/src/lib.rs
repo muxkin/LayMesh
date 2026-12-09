@@ -24,7 +24,7 @@ use base64::Engine;
 pub use display_list::{DisplayList, to_display_list};
 use laymesh_core::{
     Diagnostic, Loc, Result,
-    model::{Scene, escape, jnum, jstr},
+    model::{NodeKind, PaintValue, Scene, SceneNode, StrokeSpec, TextRun, escape, jnum, jstr},
 };
 #[cfg(feature = "vello-cpu")]
 pub use raster::{RasterFrame, render_rgba};
@@ -856,7 +856,7 @@ fn node_svg_transformed(node: &Json, defs: &mut SvgDefs, parent: kurbo::Affine) 
     ))
 }
 fn used_fonts(scene: &Scene) -> std::collections::BTreeMap<String, (u16, bool)> {
-    fn visit(node: &Json, fonts: &mut std::collections::BTreeMap<String, (u16, bool)>) {
+    fn visit_json(node: &Json, fonts: &mut std::collections::BTreeMap<String, (u16, bool)>) {
         if node["kind"] == "glyph" {
             if let Some(key) = node["fontFamily"].as_str() {
                 fonts.insert(
@@ -870,8 +870,33 @@ fn used_fonts(scene: &Scene) -> std::collections::BTreeMap<String, (u16, bool)> 
         }
         for key in ["children", "runs", "items"] {
             for child in node[key].as_array().into_iter().flatten() {
-                visit(child, fonts);
+                visit_json(child, fonts);
             }
+        }
+    }
+    fn visit(node: &SceneNode, fonts: &mut std::collections::BTreeMap<String, (u16, bool)>) {
+        if let Some(det) = node.details() {
+            for run in &det.runs {
+                match run {
+                    TextRun::Glyph {
+                        font_family,
+                        font_weight,
+                        font_italic,
+                        ..
+                    } => {
+                        fonts.insert(font_family.clone(), (*font_weight, *font_italic));
+                    }
+                    TextRun::Raw(raw) => visit_json(raw, fonts),
+                }
+            }
+            if let Some(items) = det.extra.get("items").and_then(Json::as_array) {
+                for item in items {
+                    visit_json(item, fonts);
+                }
+            }
+        }
+        for child in &node.children {
+            visit(child, fonts);
         }
     }
     let mut fonts = std::collections::BTreeMap::new();
@@ -882,14 +907,13 @@ fn used_fonts(scene: &Scene) -> std::collections::BTreeMap<String, (u16, bool)> 
 }
 /// Render a portable SVG containing only the user fonts that the scene actually uses.
 pub fn render_svg(scene: &Scene) -> Result<String> {
-    fn enhanced(n: &Json) -> bool {
-        n["threeD"].is_object()
-            || n["effects"]
-                .as_array()
-                .is_some_and(|e| e.iter().any(|e| e["kind"] == "soft_edge"))
-            || n["children"]
-                .as_array()
-                .is_some_and(|c| c.iter().any(enhanced))
+    #[cfg(feature = "vello-cpu")]
+    fn enhanced(n: &SceneNode) -> bool {
+        let has_3d_or_soft = n.details().is_some_and(|d| {
+            d.three_d.as_deref().is_some_and(Json::is_object)
+                || d.effects.iter().any(|e| e["kind"] == "soft_edge")
+        });
+        has_3d_or_soft || n.children.iter().any(|c| enhanced(c))
     }
     #[cfg(feature = "vello-cpu")]
     if scene.nodes.iter().any(|n| enhanced(n)) {
@@ -943,7 +967,7 @@ fn svg(scene: &Scene, embed_fonts: bool) -> Result<String> {
         );
     }
     for node in &scene.nodes {
-        body += &node_svg(node, &mut defs)?;
+        body += &node_svg(&node.to_json(), &mut defs)?;
     }
     let mut css = String::new();
     if embed_fonts {
@@ -1034,8 +1058,8 @@ mod tests {
     fn missing_glyph_is_a_font_independent_path() {
         let mut scene = empty();
         let mut fs = laymesh_core::text::FontSystem::new(false);
-        scene.nodes.push(
-            laymesh_core::text::layout_text(
+        scene.nodes.push(SceneNode::from_json_arc(
+            &laymesh_core::text::layout_text(
                 &json!({"content":"中","font_size":4.}),
                 None,
                 &mut fs,
@@ -1043,9 +1067,8 @@ mod tests {
                 "test.lay",
                 Loc::default(),
             )
-            .unwrap()
-            .into(),
-        );
+            .unwrap(),
+        ));
         let svg = render_svg(&scene).unwrap();
         assert!(svg.contains("data-missing-glyph"));
         assert!(!svg.contains("<text "));

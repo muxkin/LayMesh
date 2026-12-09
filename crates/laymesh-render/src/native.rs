@@ -128,8 +128,8 @@ mod tests {
     fn empty_font_scene_exports_all_backends() {
         let mut scene = scene();
         let mut fonts = laymesh_core::text::FontSystem::new(false);
-        scene.nodes.push(
-            laymesh_core::text::layout_text(
+        scene.nodes.push(SceneNode::from_json_arc(
+            &laymesh_core::text::layout_text(
                 &json!({"content":"A中文","font_size":3.}),
                 None,
                 &mut fonts,
@@ -137,20 +137,18 @@ mod tests {
                 "x",
                 Loc::default(),
             )
-            .unwrap()
-            .into(),
-        );
-        scene.nodes.push(
-            laymesh_core::text::formula(
+            .unwrap(),
+        ));
+        scene.nodes.push(SceneNode::from_json_arc(
+            &laymesh_core::text::formula(
                 &json!({"content":r"\frac{a+b}{\sqrt{x}}","font_size":3.}),
                 &mut fonts,
                 &mut scene.warnings,
                 "x",
                 Loc::default(),
             )
-            .unwrap()
-            .into(),
-        );
+            .unwrap(),
+        ));
         assert!(fonts.assets.is_empty());
         assert!(render_svg(&scene).unwrap().len() > 100);
         assert!(render_png(&scene, 96.).unwrap().len() > 100);
@@ -203,7 +201,10 @@ mod extraction_tests {
             layout_dpi: 96.,
             canvas_unit: "mm".into(),
             export_dpi: 96.,
-            nodes: vec![text.into(), formula.into()],
+            nodes: vec![
+                SceneNode::from_json_arc(&text),
+                SceneNode::from_json_arc(&formula),
+            ],
             fonts: fs.assets,
             font_requests: Default::default(),
             warnings,

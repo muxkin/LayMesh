@@ -33,27 +33,27 @@ fn world_draw_geometry(node: &DrawNode) -> bool {
         }
 }
 fn visit(
-    old: &Json,
-    new: &Json,
+    old: &SceneNode,
+    new: &SceneNode,
     drawing: &DrawNode,
     path: &mut Vec<usize>,
     changes: &mut Vec<PropertyUpdate>,
 ) -> bool {
-    let (Some(a), Some(b)) = (old.as_object(), new.as_object()) else {
-        return false;
-    };
-    if a.len() != b.len()
-        || a.iter()
-            .any(|(k, v)| !matches!(k.as_str(), "x" | "y" | "children") && b.get(k) != Some(v))
+    if old.kind != new.kind
+        || old.id != new.id
+        || old.identity != new.identity
+        || old.width != new.width
+        || old.height != new.height
+        || old.rotation != new.rotation
+        || old.opacity != new.opacity
+        || old.css_shadow_layer != new.css_shadow_layer
+        || old.fill != new.fill
+        || old.details != new.details
     {
         return false;
     }
-    if old["children"] != new["children"] {
-        let (Some(a), Some(b), DrawKind::Group { children, .. }) = (
-            old["children"].as_array(),
-            new["children"].as_array(),
-            &drawing.kind,
-        ) else {
+    if old.children != new.children {
+        let DrawKind::Group { children, .. } = &drawing.kind else {
             return false;
         };
         let Some(DrawNode {
@@ -65,11 +65,20 @@ fn visit(
         else {
             return false;
         };
-        if children.len() != 1 || a.len() != b.len() || a.len() != drawings.len() {
+        if children.len() != 1
+            || old.children.len() != new.children.len()
+            || old.children.len() != drawings.len()
+        {
             return false;
         }
         path.push(0);
-        for (i, ((a, b), d)) in a.iter().zip(b).zip(drawings).enumerate() {
+        for (i, ((a, b), d)) in old
+            .children
+            .iter()
+            .zip(&new.children)
+            .zip(drawings)
+            .enumerate()
+        {
             path.push(i);
             let valid = visit(a, b, d, path, changes);
             path.pop();
@@ -79,8 +88,8 @@ fn visit(
         }
         path.pop();
     }
-    let dx = jnum(new, "x", 0.) - jnum(old, "x", 0.);
-    let dy = jnum(new, "y", 0.) - jnum(old, "y", 0.);
+    let dx = new.x - old.x;
+    let dy = new.y - old.y;
     if dx != 0. || dy != 0. {
         // Legacy draw-progress recipes retain page-space endpoint geometry.
         // Rebuild those recipes so animated paths retain exact physical speed.
@@ -93,8 +102,7 @@ fn visit(
         )]);
         if drawing.hint.get("animationLayout").is_some() {
             let mut hint = drawing.hint.clone();
-            hint["animationLayout"] =
-                json!(laymesh_core::geometry::node_transform(new).as_coeffs());
+            hint["animationLayout"] = json!(new.transform().as_coeffs());
             // Lowering copies the shape's layout hint onto its anonymous
             // paint paths. Rebase those copies too; their geometry and local
             // transform stay unchanged. Real child objects have their own
@@ -126,8 +134,8 @@ fn visit(
     true
 }
 pub(super) fn translations(
-    old: &Json,
-    new: &Json,
+    old: &SceneNode,
+    new: &SceneNode,
     drawing: &DrawNode,
     old_root: usize,
     new_root: usize,

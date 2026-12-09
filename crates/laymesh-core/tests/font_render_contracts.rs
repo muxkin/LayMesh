@@ -72,11 +72,12 @@ fn positive_kerning_cannot_silently_overflow_a_text_frame() {
             jnum(run, "x", 0.) + jnum(run, "width", 0.) <= jnum(node, "width", 0.) + 0.05
         })
     };
-    assert!(fits(&scene.nodes[0]));
+    let node_json = scene.nodes[0].to_json();
+    assert!(fits(&node_json));
     // Fault injection: keep the genuinely shaped glyph run, but accept the old
     // nominal-advance frame that is too narrow after positive kerning.
-    let mut old = scene.nodes[0].clone();
-    std::sync::Arc::make_mut(&mut old)["width"] = json!(13.8);
+    let mut old = node_json;
+    old["width"] = json!(13.8);
     assert!(
         !fits(&old),
         "the same width check must reject the old accepted frame"
@@ -345,5 +346,5 @@ fn font_selection_and_missing_glyphs_retain_distinct_source_locations() {
     assert_eq!(unavailable.file, "/source.lay");
     assert_eq!(missing.file, "/source.lay");
     assert!(scene.fonts.is_empty());
-    assert_eq!(scene.nodes[0]["runs"][0]["kind"], "box");
+    assert_eq!(scene.nodes[0].to_json()["runs"][0]["kind"], "box");
 }

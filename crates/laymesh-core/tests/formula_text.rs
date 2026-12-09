@@ -242,7 +242,8 @@ fn inline_and_lcss_inheritance_resolve_text_font_paths_and_share_the_baseline() 
     let s=compile_source(r#"page=canvas(size=(120mm,40mm),math_font="./fonts/math.otf",font_family=["./fonts/text-0.otf","./fonts/text-4.otf"],math_text_fallback=true)
 page.add(text(spans=[span("A "),formula(r"\text{中文}x_2"),span(" B")],font_size=12pt))"#,"/main.lay",host()).unwrap();
     assert!(s.warnings.is_empty(), "{:?}", s.warnings);
-    let runs = s.nodes[0]["runs"].as_array().unwrap();
+    let node = s.nodes[0].to_json();
+    let runs = node["runs"].as_array().unwrap();
     let m = runs.iter().find(|n| n["kind"] == "formula").unwrap();
     assert_eq!(m["mathFont"], "XITS Math");
     assert_eq!(m["mathTextFonts"][0]["family"], TEXT_FAMILY[1]);
@@ -257,7 +258,10 @@ page.add(text(spans=[span("A "),formula(r"\text{中文}x_2"),span(" B")],font_si
     let s=compile_source("page=canvas(size=(120mm,40mm),stylesheet=\"./styles/theme.lcss\")\npage.add(formula(r\"\\text{中文}\"))","/main.lay",h).unwrap();
     assert!(s.warnings.is_empty(), "{:?}", s.warnings);
     assert!(s.fonts.is_empty());
-    assert_eq!(s.nodes[0]["mathTextFonts"][0]["family"], TEXT_FAMILY[1]);
+    assert_eq!(
+        s.nodes[0].to_json()["mathTextFonts"][0]["family"],
+        TEXT_FAMILY[1]
+    );
     for value in [json!("true"), json!(1), json!([])] {
         let mut f = fonts();
         let e = formula(

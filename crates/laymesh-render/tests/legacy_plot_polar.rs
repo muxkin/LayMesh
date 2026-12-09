@@ -6,13 +6,14 @@ use serde_json::json;
 #[test]
 fn four_directions_negative_anchors_and_inspect_retain_projection() {
     let s = scene(POLAR, 1);
-    let p = &s.nodes[0];
+    let nodes = s.nodes_json();
+    let p = &nodes[0];
     assert_eq!(s.schema_version, 8);
     assert_eq!(
         p["plotBounds"],
         json!({"x":20.,"y":15.,"width":70.,"height":60.})
     );
-    assert_eq!(p["plotProjection"], s.nodes[3]["plotProjection"]);
+    assert_eq!(p["plotProjection"], nodes[3]["plotProjection"]);
     for (a, b) in pos(p)
         .iter()
         .flatten()
@@ -20,10 +21,10 @@ fn four_directions_negative_anchors_and_inspect_retain_projection() {
     {
         near(*a, b);
     }
-    near(num(&s.nodes[1], "x") + 0.5, 55.);
-    near(num(&s.nodes[1], "y") + 0.5, 15.);
-    near(num(&s.nodes[2], "x"), num(&s.nodes[1], "x"));
-    near(num(&s.nodes[2], "y"), num(&s.nodes[1], "y"));
+    near(s.nodes[1].x + 0.5, 55.);
+    near(s.nodes[1].y + 0.5, 15.);
+    near(s.nodes[2].x, s.nodes[1].x);
+    near(s.nodes[2].y, s.nodes[1].y);
     assert_eq!(
         s.warnings
             .iter()
@@ -48,7 +49,8 @@ fn negative_radius_line_crosses_origin_with_one_warning_per_layer() {
             .count(),
         1
     );
-    let pp = paths(data(&s.nodes[0]));
+    let n0 = s.nodes[0].to_json();
+    let pp = paths(data(&n0));
     assert_eq!(pp.len(), 1);
     assert_eq!(pp[0]["d"].as_str().unwrap().matches('M').count(), 2);
     let points: Vec<_> = pp.into_iter().flat_map(vertices).collect();
@@ -86,7 +88,8 @@ fn projected_errors_missing_values_fills_hatches_and_bars_export() {
 fn contour_grid_radius_is_exact_with_periodic_band_and_colorbar() {
     let s = scene(POLAR, 7);
     exports(&s);
-    let pp = paths(data(&s.nodes[0]))
+    let n0 = s.nodes[0].to_json();
+    let pp = paths(data(&n0))
         .into_iter()
         .filter(|n| n["strokeStyle"]["color"] == "#ff0000")
         .collect::<Vec<_>>();
@@ -100,7 +103,8 @@ fn contour_grid_radius_is_exact_with_periodic_band_and_colorbar() {
 #[test]
 fn radar_raw_ranges_category_order_and_anchors_are_preserved() {
     let s = scene(POLAR, 8);
-    let m = &s.nodes[0]["plotProjection"];
+    let n0 = s.nodes[0].to_json();
+    let m = &n0["plotProjection"];
     assert_eq!(m["categories"], json!(["Strength", "Temperature", "Cost"]));
     assert_eq!(m["ranges"], json!([[0., 100.], [-20., 20.], [10., 30.]]));
     assert!(
@@ -108,10 +112,10 @@ fn radar_raw_ranges_category_order_and_anchors_are_preserved() {
             .iter()
             .any(|w| w.code == "W_POLAR_NEGATIVE_RADIUS")
     );
-    near(num(&s.nodes[2], "x") + 0.5, 50.);
-    near(num(&s.nodes[2], "y") + 0.5, 15.);
+    near(s.nodes[2].x + 0.5, 50.);
+    near(s.nodes[2].y + 0.5, 15.);
     near(
-        (num(&s.nodes[1], "x") + 0.5 - 50.).hypot(num(&s.nodes[1], "y") + 0.5 - 45.),
+        (s.nodes[1].x + 0.5 - 50.).hypot(s.nodes[1].y + 0.5 - 45.),
         7.5,
     );
     exports(&s);
@@ -120,8 +124,9 @@ fn radar_raw_ranges_category_order_and_anchors_are_preserved() {
 fn missing_radar_vertex_suppresses_closed_fill() {
     let s = scene(POLAR, 9);
     assert!(s.warnings.iter().any(|w| w.message.contains("封闭面积")));
+    let n0 = s.nodes[0].to_json();
     assert!(
-        !descendants(data(&s.nodes[0]))
+        !descendants(data(&n0))
             .iter()
             .any(|n| n["fill"] == "#ff0000")
     );
@@ -141,10 +146,10 @@ fn rotation_repetition_and_groups_preserve_polar_mapping() {
     );
     assert_eq!(p[0]["projection"], p[1]["projection"]);
     let g = &s.nodes[0];
-    let dot = &g["children"][1];
-    let plot = &g["children"][0];
-    near(num(dot, "x") + 0.5, num(plot, "x") + 80.);
-    near(num(dot, "y") + 0.5, num(plot, "y") + 50.);
+    let dot = &g.children[1];
+    let plot = &g.children[0];
+    near(dot.x + 0.5, plot.x + 80.);
+    near(dot.y + 0.5, plot.y + 50.);
 }
 #[test]
 fn invalid_projections_ranges_log_data_and_anchors_keep_source_errors() {
@@ -165,11 +170,12 @@ fn colorbar_overlap_warns_without_moving_independent_axis() {
             .iter()
             .any(|w| w.message.contains("temperature.tick") && w.message.contains("colorbar"))
     );
+    let n0 = s.nodes[0].to_json();
     assert_eq!(
-        s.nodes[0]["plotBounds"],
+        n0["plotBounds"],
         json!({"x":20.,"y":15.,"width":70.,"height":50.})
     );
-    near(num(&s.nodes[0]["plotAxes"]["temperature"], "offset"), 0.);
+    near(num(&n0["plotAxes"]["temperature"], "offset"), 0.);
 }
 #[test]
 fn boxplot_stroke_and_outlier_styles_retain_final_geometry() {
@@ -177,7 +183,8 @@ fn boxplot_stroke_and_outlier_styles_retain_final_geometry() {
     assert!(all(&s).iter().any(|n| n["kind"] == "path"
         && n["strokeStyle"]["color"] == "#ff0000"
         && num(&n["strokeStyle"], "width") == 0.5));
-    let p = points(&s.nodes[0])[0];
+    let n0 = s.nodes[0].to_json();
+    let p = points(&n0)[0];
     assert_eq!(p["marker"], "diamond");
     near(num(p, "markerSize"), 3.);
     assert_eq!(p["markerFill"], "none");
@@ -214,8 +221,10 @@ fn periodic_contour_band_seam_has_single_alpha_in_png_pdf() {
 fn log_radial_labels_retain_geometry_and_formula_pdf_source() {
     let a = scene(POLAR, 28);
     let b = scene(POLAR, 29);
-    assert_eq!(a.nodes[0]["plotProjection"], b.nodes[0]["plotProjection"]);
-    assert_eq!(a.nodes[0]["plotBounds"], b.nodes[0]["plotBounds"]);
+    let a0 = a.nodes[0].to_json();
+    let b0 = b.nodes[0].to_json();
+    assert_eq!(a0["plotProjection"], b0["plotProjection"]);
+    assert_eq!(a0["plotBounds"], b0["plotBounds"]);
     let t = pdf_text(&a);
     assert!(t.contains("Samples") && t.contains("I_0"));
 }
@@ -230,12 +239,13 @@ fn periodic_missing_node_masks_remove_adjacent_cells_in_all_backends() {
 #[test]
 fn radar_category_ranges_have_independent_offset_multipliers() {
     let s = scene(POLAR, 31);
-    let f = formulas(&s.nodes[0]);
+    let n0 = s.nodes[0].to_json();
+    let f = formulas(&n0);
     for exponent in [3, -3, 2] {
         assert!(f.contains(&format!("\\times 10^{{{exponent}}}").as_str()));
     }
     assert_eq!(
-        s.nodes[0]["plotDecorations"]
+        n0["plotDecorations"]
             .as_array()
             .unwrap()
             .iter()

@@ -155,8 +155,9 @@ fn missing_formula_glyphs_export_as_vector_boxes_with_all_math_fonts() {
             );
             let scene = compile_source(&source, "/missing.lay", host).unwrap();
             assert_eq!(
-                scene.nodes[0]["mathMissingGlyphs"]
-                    .as_array()
+                scene.nodes[0]
+                    .extra("mathMissingGlyphs")
+                    .and_then(|v| v.as_array())
                     .unwrap()
                     .len(),
                 7

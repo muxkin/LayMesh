@@ -235,8 +235,8 @@ fn projected_bounds_and_mesh_updates_preserve_layout_and_old_lists() {
     let src = "p=canvas(size=(90mm,60mm))\np.add(rect(size=(20mm,15mm),fill=\"#579cb4\",three_d=three_d(depth=4mm,rotation=(20deg,ANGLE,0deg))),offset=(10mm,10mm))\np.add(rect(size=(20mm,15mm),fill=\"#b49557\",three_d=three_d(depth=4mm)),offset=(50mm,10mm))";
     let a = compile(&src.replace("ANGLE", "25deg"));
     let b = compile(&src.replace("ANGLE", "50deg"));
-    assert_eq!(a.nodes[0]["width"], b.nodes[0]["width"]);
-    assert_eq!(a.nodes[0]["height"], b.nodes[0]["height"]);
+    assert_eq!(a.nodes[0].width, b.nodes[0].width);
+    assert_eq!(a.nodes[0].height, b.nodes[0].height);
     let old = to_display_list(&a).unwrap();
     let next = laymesh_render::display_list::to_display_list_reusing(&b, &a, &old, false).unwrap();
     assert_eq!(old.nodes[1], next.nodes[1]);

@@ -1,5 +1,5 @@
 //! Stable public scene inspection, with plot-local to page transforms in mm.
-use laymesh_core::model::{Scene, jnum, jstr};
+use laymesh_core::model::{NodeKind, Scene, SceneNode, jnum, jstr};
 use serde_json::{Value as J, json};
 fn multiply(a: [f64; 6], b: [f64; 6]) -> [f64; 6] {
     [
@@ -12,13 +12,19 @@ fn multiply(a: [f64; 6], b: [f64; 6]) -> [f64; 6] {
     ]
 }
 pub fn inspect_scene(scene: &Scene) -> J {
-    fn visit(n: &J, parent: [f64; 6], path: String, inherited_clips: &[J], plots: &mut Vec<J>) {
-        if jnum(n, "opacity", 1.) <= 0. {
+    fn visit(
+        n: &SceneNode,
+        parent: [f64; 6],
+        path: String,
+        inherited_clips: &[J],
+        plots: &mut Vec<J>,
+    ) {
+        if n.opacity <= 0. {
             return;
         }
-        let angle = jnum(n, "rotation", 0.).to_radians();
+        let angle = n.rotation.to_radians();
         let (c, s) = (angle.cos(), angle.sin());
-        let (cx, cy) = (jnum(n, "width", 0.) / 2., jnum(n, "height", 0.) / 2.);
+        let (cx, cy) = (n.width / 2., n.height / 2.);
         let mut m = multiply(
             parent,
             [
@@ -26,38 +32,43 @@ pub fn inspect_scene(scene: &Scene) -> J {
                 s,
                 -s,
                 c,
-                jnum(n, "x", 0.) + cx - c * cx + s * cy,
-                jnum(n, "y", 0.) + cy - s * cx - c * cy,
+                n.x + cx - c * cx + s * cy,
+                n.y + cy - s * cx - c * cy,
             ],
         );
-        if jstr(n, "kind", "") != "group" {
+        if n.kind != NodeKind::Group {
             return;
         }
+        let det = n.details();
+        let cw = det.and_then(|d| d.content_width).unwrap_or(n.width);
+        let ch = det.and_then(|d| d.content_height).unwrap_or(n.height);
         m = multiply(
             m,
             [
-                jnum(n, "width", 1.) / jnum(n, "contentWidth", jnum(n, "width", 1.)).max(1e-20),
+                n.width / cw.max(1e-20),
                 0.,
                 0.,
-                jnum(n, "height", 1.) / jnum(n, "contentHeight", jnum(n, "height", 1.)).max(1e-20),
+                n.height / ch.max(1e-20),
                 0.,
                 0.,
             ],
         );
-        let children = n["children"]
-            .as_array()
-            .map(Vec::as_slice)
-            .unwrap_or_default();
+        let children = n.children.as_slice();
         let mut clips = inherited_clips.to_vec();
-        if n["clipPath"].is_object() {
-            clips.push(json!({"transform":m,"path":n["clipPath"]}));
-        } else if n["clip"].is_object() {
-            clips.push(json!({"transform":m,"rect":{"x":jnum(&n["clip"],"x",0.),"y":jnum(&n["clip"],"y",0.),"width":jnum(&n["clip"],"width",jnum(n,"width",0.)),"height":jnum(&n["clip"],"height",jnum(n,"height",0.))}}));
+        if let Some(cp) = det
+            .and_then(|d| d.clip_path.as_deref())
+            .filter(|v| v.is_object())
+        {
+            clips.push(json!({"transform":m,"path":cp}));
+        } else if let Some(clip) = det.and_then(|d| d.clip) {
+            clips.push(json!({"transform":m,"rect":{"x":clip.x,"y":clip.y,"width":clip.width,"height":clip.height}}));
         }
-        let b = &n["plotBounds"];
-        if b.is_object() {
+        if let Some(b) = det
+            .and_then(|d| d.plot_bounds.as_deref())
+            .filter(|v| v.is_object())
+        {
             let mut axes = serde_json::Map::new();
-            if let Some(am) = n["plotAxes"].as_object() {
+            if let Some(am) = n.extra("plotAxes").and_then(J::as_object) {
                 for (name, axis) in am {
                     let side = jstr(axis, "side", if name == "x" { "bottom" } else { "left" });
                     let horizontal = side == "top" || side == "bottom";
@@ -110,13 +121,14 @@ pub fn inspect_scene(scene: &Scene) -> J {
                     axes.insert(name.clone(), a);
                 }
             }
-            let mut plot = json!({"id":n["id"],"path":path,"plot_area":b,"axes":axes,"decorations":n.get("plotDecorations").cloned().unwrap_or(json!([])),"page_transform":m,"clips":clips});
-            if n["plotProjection"].is_object() {
-                plot["projection"] = n["plotProjection"].clone();
+            let mut plot = json!({"id":n.id,"path":path,"plot_area":b,"axes":axes,"decorations":n.extra("plotDecorations").cloned().unwrap_or(json!([])),"page_transform":m,"clips":clips});
+            if let Some(proj) = n.extra("plotProjection").filter(|v| v.is_object()) {
+                plot["projection"] = proj.clone();
                 if let Some(boundary) = children
                     .iter()
-                    .find(|c| c["id"] == "plot-data")
-                    .and_then(|c| c.get("clipPath"))
+                    .find(|c| c.id == "plot-data")
+                    .and_then(|c| c.details())
+                    .and_then(|d| d.clip_path.as_deref())
                 {
                     plot["clip_boundary"] = boundary.clone();
                 }
@@ -131,17 +143,24 @@ pub fn inspect_scene(scene: &Scene) -> J {
     for (i, n) in scene.nodes.iter().enumerate() {
         visit(n, [1., 0., 0., 1., 0., 0.], i.to_string(), &[], &mut plots)
     }
-    fn decorations(n: &J, parent: [f64; 6], path: String, out: &mut Vec<J>) {
-        let tr = multiply(
-            parent,
-            laymesh_core::geometry::node_transform(n).as_coeffs(),
-        );
-        if n.get("subjectBounds").is_some() || n.get("effectsBounds").is_some() {
-            out.push(json!({"id":n["id"],"path":path,"layout_bounds":{"x":0,"y":0,"width":n["width"],"height":n["height"]},"subject_bounds":n.get("subjectBounds").cloned().unwrap_or(json!({"x":0,"y":0,"width":n["width"],"height":n["height"]})),"effect_bounds":n["effectsBounds"],"page_transform":tr}));
+    fn decorations(n: &SceneNode, parent: [f64; 6], path: String, out: &mut Vec<J>) {
+        let tr = multiply(parent, n.transform().as_coeffs());
+        if n.extra("subjectBounds").is_some() || n.extra("effectsBounds").is_some() {
+            out.push(json!({
+                "id": n.id,
+                "path": path,
+                "layout_bounds": {"x": 0, "y": 0, "width": n.width, "height": n.height},
+                "subject_bounds": n.extra("subjectBounds").cloned().unwrap_or(json!({"x": 0, "y": 0, "width": n.width, "height": n.height})),
+                "effect_bounds": n.extra("effectsBounds").cloned().unwrap_or(J::Null),
+                "page_transform": tr
+            }));
         }
-        let sx = jnum(n, "width", 1.) / jnum(n, "contentWidth", jnum(n, "width", 1.)).max(1e-12);
-        let sy = jnum(n, "height", 1.) / jnum(n, "contentHeight", jnum(n, "height", 1.)).max(1e-12);
-        for (i, c) in n["children"].as_array().into_iter().flatten().enumerate() {
+        let det = n.details();
+        let cw = det.and_then(|d| d.content_width).unwrap_or(n.width);
+        let ch = det.and_then(|d| d.content_height).unwrap_or(n.height);
+        let sx = n.width / cw.max(1e-12);
+        let sy = n.height / ch.max(1e-12);
+        for (i, c) in n.children.iter().enumerate() {
             decorations(
                 c,
                 multiply(tr, [sx, 0., 0., sy, 0., 0.]),

@@ -1,5 +1,8 @@
 //! Content-addressed normalized pixels; compiler state never crosses threads.
-use crate::{Diagnostic, Loc, Result};
+use crate::{
+    Diagnostic, Loc, Result,
+    scene_ir::{PaintValue, SceneNode},
+};
 use base64::Engine;
 use image::{DynamicImage, ImageFormat};
 use serde_json::{Value, json};
@@ -43,7 +46,7 @@ struct Cache {
     inputs: HashMap<String, Value>,
     sources: HashMap<String, SourceEntry>,
     tick: u64,
-    owners: HashMap<usize, (std::sync::Weak<Value>, Vec<String>)>,
+    owners: HashMap<usize, (std::sync::Weak<SceneNode>, Vec<String>)>,
 }
 static CACHE: LazyLock<Mutex<Cache>> = LazyLock::new(|| {
     Mutex::new(Cache {
@@ -81,8 +84,8 @@ pub fn finish_compilation() {
     }
     prune();
 }
-pub fn retain_nodes(nodes: &[Arc<Value>]) {
-    fn keys(node: &Value, out: &mut Vec<String>) {
+pub fn retain_nodes(nodes: &[Arc<SceneNode>]) {
+    fn json_keys(node: &Value, out: &mut Vec<String>) {
         match node {
             Value::Object(m) => {
                 if let Some(key) = m.get("rasterKey").and_then(Value::as_str) {
@@ -90,16 +93,35 @@ pub fn retain_nodes(nodes: &[Arc<Value>]) {
                 }
                 for value in m.values() {
                     if value.is_object() || value.is_array() {
-                        keys(value, out);
+                        json_keys(value, out);
                     }
                 }
             }
             Value::Array(a) => {
                 for value in a {
-                    keys(value, out);
+                    json_keys(value, out);
                 }
             }
             _ => {}
+        }
+    }
+    fn keys(node: &SceneNode, out: &mut Vec<String>) {
+        if let Some(PaintValue::Complex(v)) = &node.fill {
+            json_keys(v, out);
+        }
+        if let Some(det) = node.details() {
+            for (k, v) in &det.extra {
+                if k == "rasterKey" {
+                    if let Some(s) = v.as_str() {
+                        out.push(s.into());
+                    }
+                } else if v.is_object() || v.is_array() {
+                    json_keys(v, out);
+                }
+            }
+        }
+        for child in &node.children {
+            keys(child, out);
         }
     }
     let mut cache = CACHE.lock().unwrap();
@@ -301,8 +323,9 @@ mod tests {
         assert_eq!(first, digest(b"pngabcd"));
         assert_eq!(INPUT_HASHES.get(), 1);
         let pixels = insert(DynamicImage::new_rgb8(2, 2));
-        let owner = Arc::new(json!({"rasterKey":pixels}));
-        put_input(first.clone(), &owner);
+        let raw_owner = json!({"rasterKey":pixels});
+        let owner = SceneNode::from_json_arc(&raw_owner);
+        put_input(first.clone(), &raw_owner);
         retain_nodes(&[owner.clone()]);
         preview_mode(false);
         preview_mode(true);
@@ -331,7 +354,7 @@ mod tests {
         let mut owners = vec![];
         for i in 0..200 {
             let key = i.to_string();
-            let node = Arc::new(json!({"rasterKey":key}));
+            let node = SceneNode::from_json_arc(&json!({"rasterKey":key}));
             c.owners.insert(
                 Arc::as_ptr(&node) as usize,
                 (Arc::downgrade(&node), vec![key.clone()]),

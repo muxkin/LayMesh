@@ -71,8 +71,9 @@ p.add(text("Offline CSS libraries",class="text-primary"))"#,
         host,
     )
     .unwrap();
+    let node = scene.nodes[0].to_json();
     assert!(
-        scene.nodes[0]["runs"]
+        node["runs"]
             .as_array()
             .unwrap()
             .iter()
@@ -145,7 +146,7 @@ style {
 }
 p.add(rect(size=(24px,24px),class="a"))"#;
     let s = compile_source(source, "/units.lay", Host::default()).unwrap();
-    assert!((s.nodes[0]["width"].as_f64().unwrap() - 3.175).abs() < 1e-6);
+    assert!((s.nodes[0].width - 3.175).abs() < 1e-6);
     assert_eq!(s.layout_dpi, 192.);
     let warnings: Vec<_> = s.warnings.iter().filter(|w| w.code == "W_CSS").collect();
     assert_eq!(warnings.len(), 1);
@@ -211,7 +212,7 @@ s.animate(a,name="move",duration=1000ms,fill="both",easing="linear")"#,
         Host::default(),
     )
     .unwrap();
-    assert_eq!(scene.nodes[0]["width"], 25.4);
+    assert_eq!(scene.nodes[0].width, 25.4);
     let state = scene.animation.unwrap().normal.sample(1.);
     let translated = state.values().next().unwrap().transform.unwrap();
     assert!((translated[3] - 25.4).abs() < 1e-8);
@@ -364,8 +365,9 @@ r=page.add(rect(size=(12mm,8mm),fill="#ff0000",class="b"),offset=(50mm,20mm))
 page.add(rect(size=(1mm,1mm)),target=r.path.subpaths[0].start)
 "##;
     let scene = compile_source(source, "/geometry.lay", Host::default()).unwrap();
-    assert!(scene.nodes[0]["plotBounds"].is_object());
-    assert!(scene.nodes[2]["endpoints"].is_array());
+    let nodes = scene.nodes_json();
+    assert!(nodes[0]["plotBounds"].is_object());
+    assert!(nodes[2]["endpoints"].is_array());
     assert_eq!(
         compile_source(
             &source.replace("r.path.subpaths[0]", "r.path.subpaths[1]"),

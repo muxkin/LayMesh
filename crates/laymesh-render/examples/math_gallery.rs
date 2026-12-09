@@ -3,7 +3,7 @@
 use kurbo::Shape;
 use laymesh_core::{
     Loc,
-    model::{Scene, jnum},
+    model::{Scene, SceneNode, jnum},
     text::{FontSystem, formula},
 };
 use serde_json::{Value, json};
@@ -160,7 +160,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                                 layout_dpi: 96.,
                                 canvas_unit: "mm".into(),
                                 export_dpi: 1200.,
-                                nodes: vec![node.into()],
+                                nodes: vec![SceneNode::from_json_arc(&node)],
                                 warnings: vec![],
                                 font_requests: Default::default(),
                                 fonts: fonts

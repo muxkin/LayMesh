@@ -45,18 +45,18 @@ const UNIFIED: &str = "cases-1044744.jsonl";
 fn unified(line: usize) -> Scene {
     compile(UNIFIED, line).unwrap()
 }
-fn walk<'a>(node: &'a Value, out: &mut Vec<&'a Value>) {
-    out.push(node);
+fn walk(node: &Value, out: &mut Vec<Value>) {
+    out.push(node.clone());
     if let Some(children) = node["children"].as_array() {
         for child in children {
             walk(child, out)
         }
     }
 }
-fn all(scene: &Scene) -> Vec<&Value> {
+fn all(scene: &Scene) -> Vec<Value> {
     let mut out = vec![];
-    for n in &scene.nodes {
-        walk(n, &mut out)
+    for n in scene.nodes_json() {
+        walk(&n, &mut out)
     }
     out
 }
@@ -106,22 +106,17 @@ fn raster(scene: &Scene, dpi: f64) -> (Vec<u8>, png::OutputInfo) {
 fn nested_groups_scale_opacity_and_dependent_anchors() {
     let a = compile(SCRIPT, 1).unwrap();
     let b = compile(SCRIPT, 2).unwrap();
-    assert_eq!(a.nodes[0]["children"][0]["children"][0]["kind"], "group");
+    let a0 = a.nodes[0].to_json();
+    assert_eq!(a0["children"][0]["children"][0]["kind"], "group");
     assert_eq!(
-        a.nodes[0]["children"][0]["children"][0]["children"][0]["geometryRecipe"]["kind"],
+        a0["children"][0]["children"][0]["children"][0]["geometryRecipe"]["kind"],
         "rect"
     );
-    close(jnum(&a.nodes[1], "x", 0.), 32.);
-    close(jnum(&b.nodes[1], "x", 0.), 42.);
-    close(jnum(&a.nodes[0], "opacity", 0.), 0.5);
-    close(
-        jnum(&a.nodes[0], "width", 0.) / jnum(&a.nodes[0], "contentWidth", 0.),
-        2.,
-    );
-    close(
-        jnum(&a.nodes[0], "height", 0.) / jnum(&a.nodes[0], "contentHeight", 0.),
-        2.,
-    );
+    close(a.nodes[1].x, 32.);
+    close(b.nodes[1].x, 42.);
+    close(a.nodes[0].opacity, 0.5);
+    close(jnum(&a0, "width", 0.) / jnum(&a0, "contentWidth", 0.), 2.);
+    close(jnum(&a0, "height", 0.) / jnum(&a0, "contentHeight", 0.), 2.);
     let svg = render_svg(&a).unwrap();
     assert!(svg.contains("opacity=\"0.5\""));
     assert!(String::from_utf8_lossy(&render_pdf(&a).unwrap()).contains("/ExtGState"));
@@ -139,8 +134,8 @@ fn nested_groups_scale_opacity_and_dependent_anchors() {
 #[test]
 fn variables_units_branches_loops_functions_and_scope() {
     let s = compile(SCRIPT, 3).unwrap();
-    close(jnum(&s.nodes[1], "x", 0.), 14.);
-    close(jnum(&s.nodes[1], "width", 0.), 22.54);
+    close(s.nodes[1].x, 14.);
+    close(s.nodes[1].width, 22.54);
     // The archive used `local` as an undefined loop-local name. `local` is
     // now a predefined string option; keep the historical capture untouched
     // and verify the scope error using a name outside the built-in registry.
@@ -159,10 +154,11 @@ fn variables_units_branches_loops_functions_and_scope() {
 fn transitive_component_assets_and_font_origins_survive_directory_moves() {
     for line in [5, 6] {
         let s = compile(SCRIPT, line).unwrap();
-        assert_eq!(s.nodes.len(), 6);
-        assert_eq!(s.nodes[0]["kind"], "group");
-        assert_eq!(s.nodes[1]["kind"], "group");
-        let label = &s.nodes[0]["children"][0]["children"][1];
+        let nodes = s.nodes_json();
+        assert_eq!(nodes.len(), 6);
+        assert_eq!(nodes[0]["kind"], "group");
+        assert_eq!(nodes[1]["kind"], "group");
+        let label = &nodes[0]["children"][0]["children"][1];
         let font_path = runs(label)[0]["fontPath"].as_str().unwrap();
         assert!(font_path.ends_with(if line == 5 {
             "/组件/素材/DejaVuSans.ttf"
@@ -175,7 +171,7 @@ fn transitive_component_assets_and_font_origins_survive_directory_moves() {
             (4, "image/png"),
             (5, "image/png"),
         ] {
-            assert_eq!(s.nodes[i]["mime"], mime)
+            assert_eq!(nodes[i]["mime"], mime)
         }
         let svg = exports(&s);
         assert!(svg.contains("<text "));
@@ -205,11 +201,12 @@ fn geometry_units_data_units_and_typography_are_independent() {
     let s = unified(1);
     close(s.width, 150.);
     close(s.height, 100.);
-    close(jnum(&s.nodes[0], "width", 0.), 20.);
-    close(jnum(&s.nodes[0]["strokeStyle"], "width", 0.), PT);
-    close(jnum(&s.nodes[1], "x", 0.), 50.8);
-    close(jnum(&s.nodes[1], "y", 0.), 20.);
-    close(jnum(&runs(&s.nodes[1])[0], "fontSize", 0.), 12. * PT);
+    let nodes = s.nodes_json();
+    close(jnum(&nodes[0], "width", 0.), 20.);
+    close(jnum(&nodes[0]["strokeStyle"], "width", 0.), PT);
+    close(jnum(&nodes[1], "x", 0.), 50.8);
+    close(jnum(&nodes[1], "y", 0.), 20.);
+    close(jnum(&runs(&nodes[1])[0], "fontSize", 0.), 12. * PT);
     let ast = parse("page=canvas(size=(2in,2inch))", "/main.lay").unwrap();
     let StmtKind::Bind(_, expression, _) = &ast[0].kind else {
         panic!("binding")
@@ -232,30 +229,32 @@ fn geometry_units_data_units_and_typography_are_independent() {
 #[test]
 fn automatic_raw_and_formatted_formula_strings_keep_distinct_semantics() {
     let s = unified(3);
-    assert!(runs(&s.nodes[0]).iter().any(|r| r["kind"] == "formula"));
-    assert!(runs(&s.nodes[1]).iter().all(|r| r["kind"] != "formula"));
+    let nodes = s.nodes_json();
+    assert!(runs(&nodes[0]).iter().any(|r| r["kind"] == "formula"));
+    assert!(runs(&nodes[1]).iter().all(|r| r["kind"] != "formula"));
     assert!(
-        text(&s.nodes[2])["content"]
+        text(&nodes[2])["content"]
             .as_str()
             .unwrap()
             .contains("97.50%")
     );
-    assert!(runs(&s.nodes[3]).iter().any(|r| r["kind"] == "formula"));
+    assert!(runs(&nodes[3]).iter().any(|r| r["kind"] == "formula"));
     error(UNIFIED, 4);
 }
 #[test]
 fn instance_classes_cascade_and_explicit_overrides_are_independent() {
     let s = unified(5);
-    for (n, size) in s.nodes.iter().zip([12., 16., 9.]) {
+    let nodes = s.nodes_json();
+    for (n, size) in nodes.iter().zip([12., 16., 9.]) {
         close(jnum(&runs(n)[0], "fontSize", 0.), size * PT)
     }
-    assert_eq!(s.nodes[0]["kind"], "group");
-    assert_eq!(s.nodes[2]["kind"], "text");
+    assert_eq!(nodes[0]["kind"], "group");
+    assert_eq!(nodes[2]["kind"], "text");
 }
 #[test]
 fn lcss_imports_variables_and_cycle_errors() {
     let s = unified(6);
-    assert_eq!(runs(&s.nodes[0])[0]["color"], "#245447");
+    assert_eq!(runs(&s.nodes[0].to_json())[0]["color"], "#245447");
     // Approved CSS compatibility policy: invalid CSS is a recoverable warning.
     for line in [7, 8] {
         let scene = unified(line);
@@ -267,7 +266,7 @@ fn lcss_imports_variables_and_cycle_errors() {
 fn plot_part_styles_keep_the_data_rectangle_and_vector_math() {
     let s = unified(10);
     assert_eq!(
-        s.nodes[0]["plotBounds"],
+        s.nodes[0].to_json()["plotBounds"],
         json!({"x":20.,"y":10.,"width":80.,"height":55.})
     );
     let svg = exports(&s);
@@ -283,7 +282,8 @@ fn removed_names_keep_migration_diagnostics() {
 #[test]
 fn independent_group_typography_reflows_named_anchor_dependencies() {
     let s = unified(15);
-    let (a, b) = (&s.nodes[0], &s.nodes[1]);
+    let nodes = s.nodes_json();
+    let (a, b) = (&nodes[0], &nodes[1]);
     assert!(jnum(b, "contentWidth", 0.) > jnum(a, "contentWidth", 0.) * 1.7);
     for (node, size) in [(a, 8.), (b, 16.)] {
         close(
@@ -299,7 +299,8 @@ fn independent_group_typography_reflows_named_anchor_dependencies() {
 #[test]
 fn formula_fragments_inherit_style_and_display_blocks_get_their_own_line() {
     let s = unified(16);
-    let f = runs(&s.nodes[0])
+    let nodes = s.nodes_json();
+    let f = runs(&nodes[0])
         .iter()
         .find(|r| r["kind"] == "formula")
         .unwrap();
@@ -312,7 +313,7 @@ fn formula_fragments_inherit_style_and_display_blocks_get_their_own_line() {
             .iter()
             .all(|item| item["fill"] == "#245447" || item["color"] == "#245447")
     );
-    let r = runs(&s.nodes[1]);
+    let r = runs(&nodes[1]);
     let f = r.iter().find(|r| r["kind"] == "formula").unwrap();
     assert!(jnum(f, "y", 0.) > jnum(&r[0], "baseline", 0.));
 }
@@ -320,7 +321,7 @@ fn formula_fragments_inherit_style_and_display_blocks_get_their_own_line() {
 fn all_region_paints_remain_vector_and_keep_physical_coordinates() {
     let s = unified(17);
     assert_eq!(
-        s.nodes[0]["plotBounds"],
+        s.nodes[0].to_json()["plotBounds"],
         json!({"x":15.,"y":10.,"width":75.,"height":45.})
     );
     let svg = exports(&s);
@@ -337,12 +338,10 @@ fn formula_error_uses_the_label_location() {
 #[test]
 fn nested_interpolation_quotes_raw_comparisons_and_shorthand_order() {
     let s = unified(19);
-    assert_eq!(text(&s.nodes[0])["content"], "nested");
-    assert_eq!(s.nodes[0]["children"][0]["strokeStyle"]["color"], "#004488");
-    close(
-        jnum(&s.nodes[0]["children"][0]["strokeStyle"], "width", 0.),
-        2. * PT,
-    );
+    let n0 = s.nodes[0].to_json();
+    assert_eq!(text(&n0)["content"], "nested");
+    assert_eq!(n0["children"][0]["strokeStyle"]["color"], "#004488");
+    close(jnum(&n0["children"][0]["strokeStyle"], "width", 0.), 2. * PT);
     let recovered = unified(20);
     assert!(
         recovered
@@ -371,7 +370,7 @@ fn axis_background_compound_series_and_text_colors_are_independent() {
 fn fusion_fill_does_not_require_a_border() {
     let s = unified(23);
     assert_eq!(s.nodes.len(), 1);
-    assert_eq!(s.nodes[0]["strokeStyle"]["color"], "none");
+    assert_eq!(s.nodes[0].to_json()["strokeStyle"]["color"], "none");
 }
 #[test]
 fn cross_hatch_diagonals_cover_tile_interiors() {
@@ -387,7 +386,8 @@ fn cross_hatch_diagonals_cover_tile_interiors() {
 #[test]
 fn spans_inherit_final_parent_styles_with_class_and_explicit_overrides() {
     let s = unified(25);
-    let r = runs(&s.nodes[0]);
+    let n0 = s.nodes[0].to_json();
+    let r = runs(&n0);
     close(jnum(&r[0], "fontSize", 0.), 18. * PT);
     assert_eq!(r[0]["color"], "#245447");
     assert!(
