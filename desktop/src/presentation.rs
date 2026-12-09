@@ -2,7 +2,7 @@ use crate::state::{AppState, InkStroke, PresentationState};
 use serde::{Deserialize, Serialize};
 use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl,
-    WebviewWindowBuilder,
+    WebviewWindowBuilder, WindowEvent, window::Color,
 };
 
 #[derive(Clone, Debug, Serialize)]
@@ -52,8 +52,7 @@ pub struct PresentationCommandInput {
     pub fullscreen: Option<bool>,
 }
 
-#[tauri::command]
-pub fn get_monitors(app: AppHandle) -> Result<Vec<MonitorInfo>, String> {
+fn collect_monitors(app: &AppHandle) -> Result<Vec<MonitorInfo>, String> {
     let win = app
         .get_webview_window("main")
         .ok_or_else(|| "main window missing".to_string())?;
@@ -87,8 +86,13 @@ pub fn get_monitors(app: AppHandle) -> Result<Vec<MonitorInfo>, String> {
 }
 
 #[tauri::command]
-pub fn identify_monitors(app: AppHandle) -> Result<usize, String> {
-    let monitors = get_monitors(app.clone())?;
+pub async fn get_monitors(app: AppHandle) -> Result<Vec<MonitorInfo>, String> {
+    collect_monitors(&app)
+}
+
+#[tauri::command]
+pub async fn identify_monitors(app: AppHandle) -> Result<usize, String> {
+    let monitors = collect_monitors(&app)?;
     let count = monitors.len();
     for m in monitors {
         let label = format!("identify-{}", m.index);
@@ -109,6 +113,8 @@ pub fn identify_monitors(app: AppHandle) -> Result<usize, String> {
             .always_on_top(true)
             .skip_taskbar(true)
             .decorations(false)
+            .visible(false)
+            .background_color(Color(15, 20, 27, 255))
             .build()
         {
             let _ = win.set_position(PhysicalPosition::new(
@@ -147,24 +153,36 @@ fn position_audience_window(
             .cloned()
             .unwrap_or_else(|| format!("Monitor {}", monitor_index + 1));
         if fullscreen {
-            audience
+            let _ = audience.set_position(PhysicalPosition::new(pos.x, pos.y));
+            let _ = audience.show();
+            if audience
                 .set_fullscreen_on_monitor(PhysicalPosition::new(pos.x as f64, pos.y as f64))
-                .map_err(|e| e.to_string())?;
-            (
-                Some(name),
-                Some((pos.x, pos.y)),
-                "set_fullscreen_on_monitor".to_string(),
-            )
+                .is_ok()
+            {
+                (
+                    Some(name),
+                    Some((pos.x, pos.y)),
+                    "set_fullscreen_on_monitor".to_string(),
+                )
+            } else {
+                let _ = audience.set_size(PhysicalSize::new(sz.width, sz.height));
+                let _ = audience.set_fullscreen(true);
+                (
+                    Some(name),
+                    Some((pos.x, pos.y)),
+                    "set_fullscreen_fallback".to_string(),
+                )
+            }
         } else {
+            let _ = audience.set_fullscreen(false);
             let _ = audience.set_position(PhysicalPosition::new(pos.x, pos.y));
             let _ = audience.set_size(PhysicalSize::new(sz.width.min(1600), sz.height.min(900)));
-            audience.set_fullscreen(false).map_err(|e| e.to_string())?;
+            let _ = audience.show();
             (Some(name), Some((pos.x, pos.y)), "windowed".to_string())
         }
     } else {
-        audience
-            .set_fullscreen(fullscreen)
-            .map_err(|e| e.to_string())?;
+        let _ = audience.show();
+        let _ = audience.set_fullscreen(fullscreen);
         (None, None, "set_fullscreen_fallback".to_string())
     };
     Ok(res)
@@ -175,26 +193,70 @@ pub fn get_presentation_state(state: State<'_, AppState>) -> PresentationState {
     state.presentation.lock().unwrap().clone()
 }
 
+fn close_audience_inner(app: &AppHandle) -> PresentationState {
+    if let Some(win) = app.get_webview_window("audience") {
+        let _ = win.close();
+    }
+    let state = app.state::<AppState>();
+    state.renders.remove("audience");
+    let snap = {
+        let mut p = state.presentation.lock().unwrap();
+        p.active = false;
+        p.playing = false;
+        p.blackout = None;
+        p.laser = None;
+        p.sequence += 1;
+        p.clone()
+    };
+    let _ = app.emit("presentation:state", &snap);
+    snap
+}
+
+/// Async command is REQUIRED on Windows: calling `WebviewWindowBuilder::build()`
+/// inside a synchronous Tauri command deadlocks the Win32 / WebView2 COM STA thread.
 #[tauri::command]
-pub fn open_audience(
+pub async fn open_audience(
     app: AppHandle,
-    state: State<'_, AppState>,
     monitor_index: usize,
     fullscreen: bool,
     start_page: Option<usize>,
 ) -> Result<AudienceOpenResult, String> {
     let (page_count, active_page) = {
+        let state = app.state::<AppState>();
         let eng = state.engine.read().unwrap();
         (eng.doc.pages.len(), eng.active_page)
     };
     let audience = if let Some(existing) = app.get_webview_window("audience") {
         existing
     } else {
-        WebviewWindowBuilder::new(&app, "audience", WebviewUrl::App("audience.html".into()))
+        let win = WebviewWindowBuilder::new(&app, "audience", WebviewUrl::App("audience.html".into()))
             .title("LayMesh Audience")
             .resizable(true)
+            .visible(false)
+            .background_color(Color(0, 0, 0, 255))
             .build()
-            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string())?;
+        let handle = app.clone();
+        win.on_window_event(move |event| {
+            if let WindowEvent::Destroyed = event {
+                let st = handle.state::<AppState>();
+                st.renders.remove("audience");
+                let snap = {
+                    let mut p = st.presentation.lock().unwrap();
+                    if !p.active {
+                        return;
+                    }
+                    p.active = false;
+                    p.playing = false;
+                    p.blackout = None;
+                    p.laser = None;
+                    p.sequence += 1;
+                    p.clone()
+                };
+                let _ = handle.emit("presentation:state", &snap);
+            }
+        });
+        win
     };
 
     let (monitor_name, monitor_pos, method) =
@@ -215,6 +277,7 @@ pub fn open_audience(
     }
 
     let snap = {
+        let state = app.state::<AppState>();
         let mut p = state.presentation.lock().unwrap();
         let target_page = start_page
             .unwrap_or(active_page)
@@ -248,41 +311,27 @@ pub fn open_audience(
 }
 
 #[tauri::command]
-pub fn close_audience(app: AppHandle, state: State<'_, AppState>) -> Result<PresentationState, String> {
-    if let Some(win) = app.get_webview_window("audience") {
-        let _ = win.close();
-    }
-    state.renders.remove("audience");
-    let snap = {
-        let mut p = state.presentation.lock().unwrap();
-        p.active = false;
-        p.playing = false;
-        p.blackout = None;
-        p.laser = None;
-        p.sequence += 1;
-        p.clone()
-    };
-    let _ = app.emit("presentation:state", &snap);
-    Ok(snap)
+pub async fn close_audience(app: AppHandle) -> Result<PresentationState, String> {
+    Ok(close_audience_inner(&app))
 }
 
 #[tauri::command]
-pub fn presentation_command(
+pub async fn presentation_command(
     app: AppHandle,
-    state: State<'_, AppState>,
     cmd: PresentationCommandInput,
 ) -> Result<PresentationState, String> {
+    let state = app.state::<AppState>();
     let page_count = {
         let eng = state.engine.read().unwrap();
         eng.doc.pages.len()
     };
 
     if cmd.action == "end" {
-        return close_audience(app, state);
+        return Ok(close_audience_inner(&app));
     }
     if cmd.action == "switch-monitor" || cmd.action == "swap-screens" {
         if let Some(aud) = app.get_webview_window("audience") {
-            let monitors = get_monitors(app.clone()).unwrap_or_default();
+            let monitors = collect_monitors(&app).unwrap_or_default();
             let cur_idx = state.presentation.lock().unwrap().monitor_index;
             let m_idx = if cmd.action == "swap-screens" && monitors.len() > 1 {
                 (cur_idx + 1) % monitors.len()

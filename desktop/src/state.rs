@@ -129,6 +129,9 @@ pub struct WindowRaster {
 #[derive(Default)]
 pub struct RenderPool {
     pub windows: Mutex<HashMap<(String, usize), Arc<Mutex<Option<WindowRaster>>>>>,
+    /// Tracks the last `(page_index, content_id)` rendered onto each WebGL2 canvas
+    /// so switching pages on a shared compositor always re-uploads evicted textures.
+    pub last_rendered: Mutex<HashMap<String, (usize, u64)>>,
 }
 
 impl RenderPool {
@@ -150,8 +153,16 @@ impl RenderPool {
             .clone()
     }
 
+    /// Returns `true` if `label` was previously rendering a different `(page_index, content_id)`.
+    pub fn mark_rendered(&self, label: &str, page_index: usize, content_id: u64) -> bool {
+        let mut guard = self.last_rendered.lock().unwrap();
+        let prev = guard.insert(label.to_string(), (page_index, content_id));
+        prev != Some((page_index, content_id))
+    }
+
     pub fn remove(&self, label: &str) {
         self.windows.lock().unwrap().retain(|(l, _), _| l != label);
+        self.last_rendered.lock().unwrap().remove(label);
     }
 }
 

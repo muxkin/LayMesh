@@ -5,7 +5,7 @@ use crate::{
 };
 use serde::Serialize;
 use std::{fs, path::Path};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager};
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -87,7 +87,7 @@ y2 = [0.08, 0.12, 0.25, 0.56, 0.72, 0.48, 0.44, 0.76, 0.80, 0.42, 0.18]
 
 plt = plot(
   size=(152mm, 70mm),
-  x=axis(range=(0, 10), label="Frequency ω / ω₀"),
+  x=axis(range=(0, 10), label=r"Frequency $\omega / \omega_0$"),
   y=axis(range=(0, 1.05), label="Normalized amplitude"),
 )
 plt.line(x=xs, y=y1, line_color="#10a47f", line_width=1.8pt, label="η = 0.2")
@@ -169,7 +169,7 @@ ys = [0.2, 0.45, 0.82, 0.65, 0.40, 0.72, 0.94, 0.58, 0.25]
 plt = plot(
   size=(140mm, 92mm),
   x=axis(range=(0, 8), label="Order parameter q"),
-  y=axis(range=(0, 1.05), label="F / F₀"),
+  y=axis(range=(0, 1.05), label=r"$F / F_0$"),
 )
 plt.line(x=xs, y=ys, line_color="#10a47f", line_width=2.2pt, label="Coupled mode")
 plt.legend(position="top_right")
@@ -262,30 +262,37 @@ pub fn list_templates() -> Vec<TemplateMeta> {
 }
 
 #[tauri::command]
-pub fn create_from_template(
+pub async fn create_from_template(
     app: AppHandle,
-    state: State<'_, AppState>,
     template_id: String,
     target_path: String,
     as_lmpk: bool,
 ) -> Result<WorkspaceInfo, String> {
-    if as_lmpk {
-        let lmpk_path = Path::new(&target_path);
-        let stage_dir = lmpk::session_dir_for_lmpk(&app, lmpk_path);
-        if stage_dir.exists() {
-            let _ = fs::remove_dir_all(&stage_dir);
+    let app_clone = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app_clone.state::<AppState>();
+        if as_lmpk {
+            let lmpk_path = Path::new(&target_path);
+            let stage_dir = lmpk::session_dir_for_lmpk(&app_clone, lmpk_path);
+            // Release any active watcher before cleaning stage_dir on Windows.
+            state.workspace.write().unwrap().watcher = None;
+            if stage_dir.exists() {
+                let _ = fs::remove_dir_all(&stage_dir);
+            }
+            let entry_name = write_template_files(&template_id, &stage_dir)?;
+            let entry_abs = stage_dir.join(&entry_name);
+            // Compile once to render cover preview.png into the new .lmpk!
+            let _ = open_path_internal(&app_clone, &state, &entry_abs)?;
+            lmpk::pack_directory_to_lmpk(&state, &stage_dir, Some(&entry_abs), lmpk_path)?;
+            open_path_internal(&app_clone, &state, lmpk_path)
+        } else {
+            let dir = Path::new(&target_path);
+            let entry_name = write_template_files(&template_id, dir)?;
+            open_path_internal(&app_clone, &state, &dir.join(entry_name))
         }
-        let entry_name = write_template_files(&template_id, &stage_dir)?;
-        let entry_abs = stage_dir.join(&entry_name);
-        // Compile once to render cover preview.png into the new .lmpk!
-        let _ = open_path_internal(&app, &state, &entry_abs)?;
-        lmpk::pack_directory_to_lmpk(&state, &stage_dir, Some(&entry_abs), lmpk_path)?;
-        open_path_internal(&app, &state, lmpk_path)
-    } else {
-        let dir = Path::new(&target_path);
-        let entry_name = write_template_files(&template_id, dir)?;
-        open_path_internal(&app, &state, &dir.join(entry_name))
-    }
+    })
+    .await
+    .map_err(|e| format!("创建模板任务失败: {e}"))?
 }
 
 #[cfg(test)]

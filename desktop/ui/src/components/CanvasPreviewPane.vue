@@ -41,6 +41,8 @@ let compositor = null;
 let softwareFallback = false;
 let busy = false;
 let pendingReq = null;
+let lastRenderedPage = -1;
+let lastRenderedRev = -1;
 let hitTimer = null;
 let animRaf = 0;
 let lastRafTs = 0;
@@ -175,13 +177,16 @@ async function renderNow({ pageIndex = props.activePage, timeSec = animTime.valu
   if (!compositor || !currentPage.value) return null;
   if (busy) {
     return new Promise((resolve) => {
+      const carryReset = Boolean(pendingReq?.resetTextures || resetTextures);
       if (pendingReq?.resolve) pendingReq.resolve(null);
-      pendingReq = { pageIndex, timeSec, resetTextures, overrideWidth, resolve };
+      pendingReq = { pageIndex, timeSec, resetTextures: carryReset, overrideWidth, resolve };
     });
   }
   busy = true;
   try {
     const { width, height } = targetResolution(overrideWidth);
+    const rev = props.summary?.revision ?? -1;
+    const needReset = resetTextures || pageIndex !== lastRenderedPage || rev !== lastRenderedRev;
     const t0 = performance.now();
     const buf = await invoke('render_frame_packed', {
       label: 'studio',
@@ -189,7 +194,7 @@ async function renderNow({ pageIndex = props.activePage, timeSec = animTime.valu
       width,
       height,
       timeSec,
-      resetTextures,
+      resetTextures: needReset,
     });
     const tRecv = performance.now();
     const frame = unpackBinaryFrame(buf);
@@ -199,6 +204,8 @@ async function renderNow({ pageIndex = props.activePage, timeSec = animTime.valu
       clear_gpu_uploads: () => {},
     });
     compositor.gl.flush();
+    lastRenderedPage = pageIndex;
+    lastRenderedRev = frame.revision;
     const tEnd = performance.now();
     const totalMs = tEnd - t0;
     const fps = 1000 / Math.max(0.1, totalMs);
@@ -377,9 +384,16 @@ watch(showRulers, () => requestAnimationFrame(drawRulers));
 
 onMounted(async () => {
   const WebGL2LayerCompositor = await loadWebGLCompositor();
-  compositor = WebGL2LayerCompositor.create(canvasRef.value, { preserveDrawingBuffer: false, allowSoftwareGL: false });
+  const onContextChange = (restored) => {
+    if (restored) {
+      lastRenderedPage = -1;
+      lastRenderedRev = -1;
+      renderNow({ resetTextures: true });
+    }
+  };
+  compositor = WebGL2LayerCompositor.create(canvasRef.value, { preserveDrawingBuffer: false, allowSoftwareGL: false, onContextChange });
   if (!compositor) {
-    compositor = WebGL2LayerCompositor.create(canvasRef.value, { preserveDrawingBuffer: false, allowSoftwareGL: true });
+    compositor = WebGL2LayerCompositor.create(canvasRef.value, { preserveDrawingBuffer: false, allowSoftwareGL: true, onContextChange });
     softwareFallback = true;
   }
   perfHud.value.backend = compositor ? `${compositor.backend}${softwareFallback ? ' (SW)' : ''}` : 'WebGL2 不可用';

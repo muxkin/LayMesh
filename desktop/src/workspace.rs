@@ -9,7 +9,7 @@ use std::{
     path::{Path, PathBuf},
     time::{Duration, Instant},
 };
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager};
 
 const MAX_TREE_DEPTH: usize = 5;
 const MAX_RECENT: usize = 12;
@@ -244,6 +244,9 @@ pub fn open_path_internal(
             .is_some_and(|ext| ext.eq_ignore_ascii_case("lmpk"));
 
     let (root_dir, entry_file, active_lmpk) = if is_lmpk {
+        // Release any existing directory watcher before extracting into session_dir,
+        // so Windows ReadDirectoryChangesW handles never block remove_dir_all.
+        state.workspace.write().unwrap().watcher = None;
         let session_dir = lmpk::session_dir_for_lmpk(app, &canon);
         let (unpacked_root, entry_opt) = lmpk::extract_lmpk(&canon, &session_dir)?;
         let entry = entry_opt.or_else(|| detect_entry_in_dir(&unpacked_root));
@@ -331,76 +334,93 @@ fn ensure_within_workspace(state: &AppState, raw: &str) -> Result<PathBuf, Strin
 }
 
 #[tauri::command]
-pub fn get_workspace_info(state: State<'_, AppState>) -> WorkspaceInfo {
-    let summary = {
-        let eng = state.engine.read().unwrap();
-        eng.doc.summary(eng.active_page)
-    };
-    snapshot_workspace_info(&state, summary)
+pub async fn get_workspace_info(app: AppHandle) -> Result<WorkspaceInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let summary = {
+            let eng = state.engine.read().unwrap();
+            eng.doc.summary(eng.active_page)
+        };
+        snapshot_workspace_info(&state, summary)
+    })
+    .await
+    .map_err(|e| format!("读取工作区信息失败: {e}"))
 }
 
 #[tauri::command]
-pub fn pick_open_file() -> Option<String> {
-    rfd::FileDialog::new()
+pub async fn pick_open_file() -> Option<String> {
+    rfd::AsyncFileDialog::new()
         .add_filter("LayMesh", &["lmpk", "lay", "laydoc", "lcss"])
         .pick_file()
-        .map(|p| p.to_string_lossy().to_string())
+        .await
+        .map(|h| h.path().to_string_lossy().to_string())
 }
 
 #[tauri::command]
-pub fn pick_open_folder() -> Option<String> {
-    rfd::FileDialog::new()
+pub async fn pick_open_folder() -> Option<String> {
+    rfd::AsyncFileDialog::new()
         .pick_folder()
-        .map(|p| p.to_string_lossy().to_string())
+        .await
+        .map(|h| h.path().to_string_lossy().to_string())
 }
 
 #[tauri::command]
-pub fn open_workspace(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    path: String,
-) -> Result<WorkspaceInfo, String> {
-    open_path_internal(&app, &state, Path::new(&path))
-}
-
-#[tauri::command]
-pub fn set_entry_file(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    path: String,
-) -> Result<CompileSummary, String> {
-    let canon = ensure_within_workspace(&state, &path)?;
-    {
-        let mut ws = state.workspace.write().unwrap();
-        ws.entry_file = Some(canon);
-    }
-    {
-        let mut eng = state.engine.write().unwrap();
-        eng.active_page = 0;
-    }
-    engine::recompile_and_emit(&app, &state)
-}
-
-#[tauri::command]
-pub fn read_workspace_file(state: State<'_, AppState>, path: String) -> Result<FileContent, String> {
-    let canon = ensure_within_workspace(&state, &path)?;
-    let ws = state.workspace.read().unwrap();
-    let dirty = ws.dirty.contains(&canon);
-    let content = if let Some(buf) = ws.buffers.get(&canon) {
-        buf.clone()
-    } else {
-        fs::read_to_string(&canon).map_err(|e| format!("读取失败 {}: {e}", canon.display()))?
-    };
-    let name = canon
-        .file_name()
-        .map(|n| n.to_string_lossy().to_string())
-        .unwrap_or_else(|| path.clone());
-    Ok(FileContent {
-        path: canon.to_string_lossy().to_string(),
-        name,
-        content,
-        dirty,
+pub async fn open_workspace(app: AppHandle, path: String) -> Result<WorkspaceInfo, String> {
+    let app_clone = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app_clone.state::<AppState>();
+        open_path_internal(&app_clone, &state, Path::new(&path))
     })
+    .await
+    .map_err(|e| format!("打开工作区失败: {e}"))?
+}
+
+#[tauri::command]
+pub async fn set_entry_file(app: AppHandle, path: String) -> Result<CompileSummary, String> {
+    let app_clone = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app_clone.state::<AppState>();
+        let canon = ensure_within_workspace(&state, &path)?;
+        {
+            let mut ws = state.workspace.write().unwrap();
+            ws.entry_file = Some(canon);
+        }
+        {
+            let mut eng = state.engine.write().unwrap();
+            eng.active_page = 0;
+        }
+        engine::recompile_and_emit(&app_clone, &state)
+    })
+    .await
+    .map_err(|e| format!("切换入口文件失败: {e}"))?
+}
+
+#[tauri::command]
+pub async fn read_workspace_file(app: AppHandle, path: String) -> Result<FileContent, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let canon = ensure_within_workspace(&state, &path)?;
+        let ws = state.workspace.read().unwrap();
+        let dirty = ws.dirty.contains(&canon);
+        let content = if let Some(buf) = ws.buffers.get(&canon) {
+            buf.clone()
+        } else {
+            fs::read_to_string(&canon)
+                .map_err(|e| format!("读取失败 {}: {e}", canon.display()))?
+        };
+        let name = canon
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_else(|| path.clone());
+        Ok(FileContent {
+            path: canon.to_string_lossy().to_string(),
+            name,
+            content,
+            dirty,
+        })
+    })
+    .await
+    .map_err(|e| format!("读取文件任务失败: {e}"))?
 }
 
 #[tauri::command]
@@ -473,102 +493,121 @@ pub async fn save_file(
 }
 
 #[tauri::command]
-pub fn create_workspace_file(
-    state: State<'_, AppState>,
+pub async fn create_workspace_file(
+    app: AppHandle,
     rel_path: String,
     initial_content: Option<String>,
 ) -> Result<WorkspaceInfo, String> {
-    if rel_path.contains("..") || rel_path.starts_with('/') || rel_path.starts_with('\\') {
-        return Err("非法相对路径".into());
-    }
-    let target = {
-        let ws = state.workspace.read().unwrap();
-        let root = ws
-            .root_dir
-            .as_ref()
-            .ok_or_else(|| "尚未打开工作区".to_string())?;
-        root.join(&rel_path)
-    };
-    if target.exists() {
-        return Err(format!("文件已存在: {rel_path}"));
-    }
-    if let Some(parent) = target.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建目录失败: {e}"))?;
-    }
-    let body = initial_content.unwrap_or_else(|| {
-        if rel_path.ends_with(".lay") {
-            "p = canvas(size=(160mm, 90mm))\np.add(text(\"Hello LayMesh\", font_size=12mm), offset=(20mm, 36mm))\n".into()
-        } else {
-            String::new()
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        if rel_path.contains("..") || rel_path.starts_with('/') || rel_path.starts_with('\\') {
+            return Err("非法相对路径".into());
         }
-    });
-    fs::write(&target, body.as_bytes()).map_err(|e| format!("创建文件失败: {e}"))?;
-    let summary = {
-        let eng = state.engine.read().unwrap();
-        eng.doc.summary(eng.active_page)
-    };
-    Ok(snapshot_workspace_info(&state, summary))
+        let target = {
+            let ws = state.workspace.read().unwrap();
+            let root = ws
+                .root_dir
+                .as_ref()
+                .ok_or_else(|| "尚未打开工作区".to_string())?;
+            root.join(&rel_path)
+        };
+        if target.exists() {
+            return Err(format!("文件已存在: {rel_path}"));
+        }
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("创建目录失败: {e}"))?;
+        }
+        let body = initial_content.unwrap_or_else(|| {
+            if rel_path.ends_with(".lay") {
+                "p = canvas(size=(160mm, 90mm))\np.add(text(\"Hello LayMesh\", font_size=12mm), offset=(20mm, 36mm))\n".into()
+            } else {
+                String::new()
+            }
+        });
+        fs::write(&target, body.as_bytes()).map_err(|e| format!("创建文件失败: {e}"))?;
+        let summary = {
+            let eng = state.engine.read().unwrap();
+            eng.doc.summary(eng.active_page)
+        };
+        Ok(snapshot_workspace_info(&state, summary))
+    })
+    .await
+    .map_err(|e| format!("创建文件任务失败: {e}"))?
 }
 
 #[tauri::command]
-pub fn rename_workspace_file(
-    state: State<'_, AppState>,
+pub async fn rename_workspace_file(
+    app: AppHandle,
     old_path: String,
     new_name: String,
 ) -> Result<WorkspaceInfo, String> {
-    if new_name.is_empty() || new_name.contains('/') || new_name.contains('\\') || new_name.contains("..") {
-        return Err("无效的文件名".into());
-    }
-    let old = ensure_within_workspace(&state, &old_path)?;
-    let new_path = old
-        .parent()
-        .ok_or_else(|| "无法解析父目录".to_string())?
-        .join(&new_name);
-    if new_path.exists() {
-        return Err(format!("目标已存在: {new_name}"));
-    }
-    fs::rename(&old, &new_path).map_err(|e| format!("重命名失败: {e}"))?;
-    {
-        let mut ws = state.workspace.write().unwrap();
-        if ws.entry_file.as_ref() == Some(&old) {
-            ws.entry_file = Some(new_path.clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        if new_name.is_empty()
+            || new_name.contains('/')
+            || new_name.contains('\\')
+            || new_name.contains("..")
+        {
+            return Err("无效的文件名".into());
         }
-        if let Some(buf) = ws.buffers.remove(&old) {
-            ws.buffers.insert(new_path.clone(), buf);
+        let old = ensure_within_workspace(&state, &old_path)?;
+        let new_path = old
+            .parent()
+            .ok_or_else(|| "无法解析父目录".to_string())?
+            .join(&new_name);
+        if new_path.exists() {
+            return Err(format!("目标已存在: {new_name}"));
         }
-        if ws.dirty.remove(&old) {
-            ws.dirty.insert(new_path);
+        fs::rename(&old, &new_path).map_err(|e| format!("重命名失败: {e}"))?;
+        {
+            let mut ws = state.workspace.write().unwrap();
+            if ws.entry_file.as_ref() == Some(&old) {
+                ws.entry_file = Some(new_path.clone());
+            }
+            if let Some(buf) = ws.buffers.remove(&old) {
+                ws.buffers.insert(new_path.clone(), buf);
+            }
+            if ws.dirty.remove(&old) {
+                ws.dirty.insert(new_path);
+            }
         }
-    }
-    let summary = {
-        let eng = state.engine.read().unwrap();
-        eng.doc.summary(eng.active_page)
-    };
-    Ok(snapshot_workspace_info(&state, summary))
+        let summary = {
+            let eng = state.engine.read().unwrap();
+            eng.doc.summary(eng.active_page)
+        };
+        Ok(snapshot_workspace_info(&state, summary))
+    })
+    .await
+    .map_err(|e| format!("重命名文件任务失败: {e}"))?
 }
 
 #[tauri::command]
-pub fn delete_workspace_file(
-    state: State<'_, AppState>,
+pub async fn delete_workspace_file(
+    app: AppHandle,
     path: String,
 ) -> Result<WorkspaceInfo, String> {
-    let target = ensure_within_workspace(&state, &path)?;
-    if target.is_dir() {
-        fs::remove_dir_all(&target).map_err(|e| format!("删除目录失败: {e}"))?;
-    } else {
-        fs::remove_file(&target).map_err(|e| format!("删除文件失败: {e}"))?;
-    }
-    {
-        let mut ws = state.workspace.write().unwrap();
-        ws.buffers.remove(&target);
-        ws.dirty.remove(&target);
-        if ws.entry_file.as_ref() == Some(&target) {
-            ws.entry_file = ws.root_dir.as_deref().and_then(detect_entry_in_dir);
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let target = ensure_within_workspace(&state, &path)?;
+        if target.is_dir() {
+            fs::remove_dir_all(&target).map_err(|e| format!("删除目录失败: {e}"))?;
+        } else {
+            fs::remove_file(&target).map_err(|e| format!("删除文件失败: {e}"))?;
         }
-    }
-    let summary = {
-        let eng = state.engine.read().unwrap();
-        eng.doc.summary(eng.active_page)
-    };
-    Ok(snapshot_workspace_info(&state, summary))
+        {
+            let mut ws = state.workspace.write().unwrap();
+            ws.buffers.remove(&target);
+            ws.dirty.remove(&target);
+            if ws.entry_file.as_ref() == Some(&target) {
+                ws.entry_file = ws.root_dir.as_deref().and_then(detect_entry_in_dir);
+            }
+        }
+        let summary = {
+            let eng = state.engine.read().unwrap();
+            eng.doc.summary(eng.active_page)
+        };
+        Ok(snapshot_workspace_info(&state, summary))
+    })
+    .await
+    .map_err(|e| format!("删除文件任务失败: {e}"))?
 }

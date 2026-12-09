@@ -53,33 +53,53 @@ pub struct ExportProgressEvent {
     pub outputs: Vec<String>,
 }
 
-#[tauri::command]
-pub fn probe_ffmpeg() -> FfmpegInfo {
-    match Command::new("ffmpeg")
-        .arg("-version")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .output()
+fn hide_windows_console(cmd: &mut Command) {
+    #[cfg(target_os = "windows")]
     {
-        Ok(out) if out.status.success() => {
-            let line = String::from_utf8_lossy(&out.stdout)
-                .lines()
-                .next()
-                .map(str::to_string);
-            FfmpegInfo {
-                available: true,
-                version: line,
-            }
-        }
-        _ => FfmpegInfo {
-            available: false,
-            version: None,
-        },
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
     }
+    #[cfg(not(target_os = "windows"))]
+    let _ = cmd;
 }
 
 #[tauri::command]
-pub fn pick_export_path(format: String, default_name: Option<String>) -> Option<String> {
+pub async fn probe_ffmpeg() -> FfmpegInfo {
+    tauri::async_runtime::spawn_blocking(|| {
+        let mut cmd = Command::new("ffmpeg");
+        hide_windows_console(&mut cmd);
+        match cmd
+            .arg("-version")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .output()
+        {
+            Ok(out) if out.status.success() => {
+                let line = String::from_utf8_lossy(&out.stdout)
+                    .lines()
+                    .next()
+                    .map(str::to_string);
+                FfmpegInfo {
+                    available: true,
+                    version: line,
+                }
+            }
+            _ => FfmpegInfo {
+                available: false,
+                version: None,
+            },
+        }
+    })
+    .await
+    .unwrap_or(FfmpegInfo {
+        available: false,
+        version: None,
+    })
+}
+
+#[tauri::command]
+pub async fn pick_export_path(format: String, default_name: Option<String>) -> Option<String> {
     let ext = format.to_ascii_lowercase();
     let label = match ext.as_str() {
         "pdf" => "PDF Document",
@@ -94,11 +114,12 @@ pub fn pick_export_path(format: String, default_name: Option<String>) -> Option<
         _ => "Output File",
     };
     let name = default_name.unwrap_or_else(|| format!("laymesh-export.{ext}"));
-    rfd::FileDialog::new()
+    rfd::AsyncFileDialog::new()
         .set_file_name(&name)
         .add_filter(label, &[ext.as_str()])
         .save_file()
-        .map(|p| p.to_string_lossy().to_string())
+        .await
+        .map(|h| h.path().to_string_lossy().to_string())
 }
 
 #[tauri::command]
@@ -194,6 +215,7 @@ fn run_video_export(
     let tmp_path = out_path.with_extension(format!("tmp-{}.{format}", std::process::id()));
 
     let mut cmd = Command::new("ffmpeg");
+    hide_windows_console(&mut cmd);
     cmd.args([
         "-y",
         "-f",

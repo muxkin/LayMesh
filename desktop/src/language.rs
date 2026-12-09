@@ -8,7 +8,7 @@ use std::{
     path::Path,
     sync::OnceLock,
 };
-use tauri::State;
+use tauri::{AppHandle, Manager};
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -110,8 +110,8 @@ fn convert_offsets_to_utf16(v: &mut J, source: &str, files: &BTreeMap<String, St
 }
 
 #[tauri::command]
-pub fn lang_query(
-    state: State<'_, AppState>,
+pub async fn lang_query(
+    app: AppHandle,
     file: String,
     method: String,
     offset: Option<usize>,
@@ -124,72 +124,81 @@ pub fn lang_query(
         return Ok(J::Null);
     }
 
-    let docs = collect_language_documents(&state, &file);
-    let mut service = state.language.lock().unwrap();
-    service.locale = locale.unwrap_or_else(|| "zh".into());
-    service.documents = docs;
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let docs = collect_language_documents(&state, &file);
+        let mut service = state.language.lock().unwrap();
+        service.locale = locale.unwrap_or_else(|| "zh".into());
+        service.documents = docs;
 
-    let source = service
-        .documents
-        .get(&file)
-        .cloned()
-        .unwrap_or_default();
-    let utf16_pos = offset.unwrap_or(0);
-    let byte_pos = byte_offset(&source, utf16_pos);
+        let source = service
+            .documents
+            .get(&file)
+            .cloned()
+            .unwrap_or_default();
+        let utf16_pos = offset.unwrap_or(0);
+        let byte_pos = byte_offset(&source, utf16_pos);
 
-    let mut result = if method == "colors" {
-        service.document_colors(&file)
-    } else {
-        service.query(&method, &file, byte_pos)
-    };
-    convert_offsets_to_utf16(&mut result, &source, &service.documents);
-    Ok(result)
+        let mut result = if method == "colors" {
+            service.document_colors(&file)
+        } else {
+            service.query(&method, &file, byte_pos)
+        };
+        convert_offsets_to_utf16(&mut result, &source, &service.documents);
+        Ok(result)
+    })
+    .await
+    .map_err(|e| format!("语言服务查询失败: {e}"))?
 }
 
 #[tauri::command]
-pub fn lang_color_presentations(
-    state: State<'_, AppState>,
+pub async fn lang_color_presentations(
+    app: AppHandle,
     file: String,
     from: usize,
     to: usize,
     rgba: [f64; 4],
 ) -> Result<J, String> {
-    let docs = collect_language_documents(&state, &file);
-    let mut service = state.language.lock().unwrap();
-    service.documents = docs;
-    let source = service
-        .documents
-        .get(&file)
-        .cloned()
-        .unwrap_or_default();
-    let mut result = service.color_presentations(
-        &file,
-        byte_offset(&source, from),
-        byte_offset(&source, to),
-        rgba,
-    );
-    if let Some(arr) = result.as_array_mut() {
-        for v in arr {
-            v["from"] = json!(from);
-            v["to"] = json!(to);
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let docs = collect_language_documents(&state, &file);
+        let mut service = state.language.lock().unwrap();
+        service.documents = docs;
+        let source = service
+            .documents
+            .get(&file)
+            .cloned()
+            .unwrap_or_default();
+        let mut result = service.color_presentations(
+            &file,
+            byte_offset(&source, from),
+            byte_offset(&source, to),
+            rgba,
+        );
+        if let Some(arr) = result.as_array_mut() {
+            for v in arr {
+                v["from"] = json!(from);
+                v["to"] = json!(to);
+            }
         }
-    }
-    Ok(result)
+        Ok(result)
+    })
+    .await
+    .map_err(|e| format!("颜色建议查询失败: {e}"))?
 }
 
-#[tauri::command]
-pub fn lang_format(file: String, content: String) -> Result<String, String> {
+pub fn lang_format_sync(file: &str, content: &str) -> Result<String, String> {
     let mut service = LanguageService::new("zh");
-    service.update(&file, &content);
-    let edits = service.formatting(&file, &json!({ "tabSize": 2, "insertSpaces": true }), None);
+    service.update(file, content);
+    let edits = service.formatting(file, &json!({ "tabSize": 2, "insertSpaces": true }), None);
     let Some(arr) = edits.as_array() else {
-        return Ok(content);
+        return Ok(content.to_string());
     };
     if arr.is_empty() {
-        return Ok(content);
+        return Ok(content.to_string());
     }
     // Apply LSP TextEdits from end to start
-    let mut out = content.clone();
+    let mut out = content.to_string();
     let mut parsed: Vec<(usize, usize, String)> = Vec::new();
     for edit in arr {
         let Some(range) = edit.get("range") else { continue };
@@ -200,8 +209,8 @@ pub fn lang_format(file: String, content: String) -> Result<String, String> {
             .and_then(J::as_str)
             .unwrap_or("")
             .to_string();
-        let s = laymesh_language::offset(&content, start);
-        let e = laymesh_language::offset(&content, end);
+        let s = laymesh_language::offset(content, start);
+        let e = laymesh_language::offset(content, end);
         parsed.push((s, e, new_text));
     }
     parsed.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
@@ -214,7 +223,13 @@ pub fn lang_format(file: String, content: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn list_system_fonts() -> Vec<SystemFontInfo> {
+pub async fn lang_format(file: String, content: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || lang_format_sync(&file, &content))
+        .await
+        .map_err(|e| format!("格式化任务失败: {e}"))?
+}
+
+pub fn scan_system_fonts() -> Vec<SystemFontInfo> {
     static FONTS: OnceLock<Vec<SystemFontInfo>> = OnceLock::new();
     FONTS
         .get_or_init(|| {
@@ -275,6 +290,13 @@ pub fn list_system_fonts() -> Vec<SystemFontInfo> {
             list
         })
         .clone()
+}
+
+#[tauri::command]
+pub async fn list_system_fonts() -> Result<Vec<SystemFontInfo>, String> {
+    tauri::async_runtime::spawn_blocking(scan_system_fonts)
+        .await
+        .map_err(|e| format!("扫描系统字体失败: {e}"))
 }
 
 #[derive(Clone, Debug, Serialize)]

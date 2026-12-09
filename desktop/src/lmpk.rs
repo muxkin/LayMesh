@@ -14,7 +14,7 @@ use std::{
     path::{Component, Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 use zip::{CompressionMethod, ZipArchive, ZipWriter, write::SimpleFileOptions};
 
 pub const LMPK_SCHEMA_VERSION: u32 = 1;
@@ -332,91 +332,107 @@ pub fn read_lmpk_card(path: &Path) -> Option<RecentCard> {
 }
 
 #[tauri::command]
-pub fn pick_lmpk_save_path(default_name: Option<String>) -> Option<String> {
+pub async fn pick_lmpk_save_path(default_name: Option<String>) -> Option<String> {
     let name = default_name.unwrap_or_else(|| "project.lmpk".into());
-    rfd::FileDialog::new()
+    rfd::AsyncFileDialog::new()
         .set_file_name(&name)
         .add_filter("LayMesh Package", &["lmpk"])
         .save_file()
-        .map(|p| p.to_string_lossy().to_string())
+        .await
+        .map(|h| h.path().to_string_lossy().to_string())
 }
 
 #[tauri::command]
-pub fn pack_to_lmpk(
-    state: State<'_, AppState>,
+pub async fn pack_to_lmpk(
+    app: AppHandle,
     output_path: String,
 ) -> Result<LmpkManifest, String> {
-    let (root, entry) = {
-        let ws = state.workspace.read().unwrap();
-        let root = ws
-            .root_dir
-            .clone()
-            .ok_or_else(|| "尚未打开可打包的工作区".to_string())?;
-        (root, ws.entry_file.clone())
-    };
-    pack_directory_to_lmpk(&state, &root, entry.as_deref(), Path::new(&output_path))
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let (root, entry) = {
+            let ws = state.workspace.read().unwrap();
+            let root = ws
+                .root_dir
+                .clone()
+                .ok_or_else(|| "尚未打开可打包的工作区".to_string())?;
+            (root, ws.entry_file.clone())
+        };
+        pack_directory_to_lmpk(&state, &root, entry.as_deref(), Path::new(&output_path))
+    })
+    .await
+    .map_err(|e| format!("打包任务失败: {e}"))?
 }
 
 #[tauri::command]
-pub fn unpack_lmpk_to_folder(
+pub async fn unpack_lmpk_to_folder(
     app: AppHandle,
-    state: State<'_, AppState>,
     lmpk_path: String,
     dest_dir: String,
 ) -> Result<WorkspaceInfo, String> {
-    let (dir, entry_opt) = extract_lmpk(Path::new(&lmpk_path), Path::new(&dest_dir))?;
-    let target = entry_opt.unwrap_or(dir);
-    open_path_internal(&app, &state, &target)
+    let app_clone = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app_clone.state::<AppState>();
+        let (dir, entry_opt) = extract_lmpk(Path::new(&lmpk_path), Path::new(&dest_dir))?;
+        let target = entry_opt.unwrap_or(dir);
+        open_path_internal(&app_clone, &state, &target)
+    })
+    .await
+    .map_err(|e| format!("解包任务失败: {e}"))?
 }
 
 #[tauri::command]
-pub fn list_recent_cards(state: State<'_, AppState>) -> Vec<RecentCard> {
-    let recent = { state.workspace.read().unwrap().recent_paths.clone() };
-    let mut cards = Vec::new();
-    for raw in recent {
-        let p = Path::new(&raw);
-        if !p.exists() {
-            continue;
-        }
-        if p.extension()
-            .and_then(|e| e.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("lmpk"))
-        {
-            if let Some(card) = read_lmpk_card(p) {
-                cards.push(card);
+pub async fn list_recent_cards(app: AppHandle) -> Result<Vec<RecentCard>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let recent = { state.workspace.read().unwrap().recent_paths.clone() };
+        let mut cards = Vec::new();
+        for raw in recent {
+            let p = Path::new(&raw);
+            if !p.exists() {
                 continue;
             }
+            if p.extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("lmpk"))
+            {
+                if let Some(card) = read_lmpk_card(p) {
+                    cards.push(card);
+                    continue;
+                }
+            }
+            let mtime = fs::metadata(p)
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            let ext = p
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            let kind = match ext.as_str() {
+                "laydoc" => "LayMesh Deck (.laydoc)",
+                "lay" => "LayMesh Scene (.lay)",
+                _ => "Workspace Folder",
+            }
+            .to_string();
+            let name = p
+                .file_name()
+                .map(|s| s.to_string_lossy().to_string())
+                .unwrap_or_else(|| raw.clone());
+            cards.push(RecentCard {
+                path: raw,
+                name,
+                kind,
+                dimensions: "本地源码".into(),
+                page_count: None,
+                updated_unix: mtime,
+                preview_data_url: None,
+            });
         }
-        let mtime = fs::metadata(p)
-            .and_then(|m| m.modified())
-            .ok()
-            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
-        let ext = p
-            .extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or("")
-            .to_ascii_lowercase();
-        let kind = match ext.as_str() {
-            "laydoc" => "LayMesh Deck (.laydoc)",
-            "lay" => "LayMesh Scene (.lay)",
-            _ => "Workspace Folder",
-        }
-        .to_string();
-        let name = p
-            .file_name()
-            .map(|s| s.to_string_lossy().to_string())
-            .unwrap_or_else(|| raw.clone());
-        cards.push(RecentCard {
-            path: raw,
-            name,
-            kind,
-            dimensions: "本地源码".into(),
-            page_count: None,
-            updated_unix: mtime,
-            preview_data_url: None,
-        });
-    }
-    cards
+        cards
+    })
+    .await
+    .map_err(|e| format!("读取最近项目失败: {e}"))
 }

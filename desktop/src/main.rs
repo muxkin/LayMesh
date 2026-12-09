@@ -203,15 +203,15 @@ mod tests {
 
     #[test]
     fn lang_format_normalizes_lay_source() {
-        let raw = "p=canvas(size=(100mm,60mm))\n".to_string();
-        let formatted = language::lang_format("test.lay".into(), raw.clone()).unwrap();
+        let raw = "p=canvas(size=(100mm,60mm))\n";
+        let formatted = language::lang_format_sync("test.lay", raw).unwrap();
         assert!(formatted.contains("canvas("));
         assert_ne!(formatted, raw);
     }
 
     #[test]
     fn system_fonts_scan_succeeds() {
-        let fonts = language::list_system_fonts();
+        let fonts = language::scan_system_fonts();
         // On desktop CI/dev hosts fontdb should succeed without panicking
         assert!(fonts.len() < 100_000);
     }
