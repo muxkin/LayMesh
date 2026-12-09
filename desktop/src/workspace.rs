@@ -196,7 +196,7 @@ fn install_watcher(app: &AppHandle, root: &Path) -> Option<notify::RecommendedWa
         {
             let ws = state.workspace.read().unwrap();
             for p in event.paths {
-                let canon = fs::canonicalize(&p).unwrap_or(p);
+                let canon = dunce::canonicalize(&p).unwrap_or(p);
                 if let Some(ts) = ws.last_internal_save.get(&canon) {
                     if now.duration_since(*ts) < Duration::from_millis(400) {
                         continue;
@@ -234,7 +234,7 @@ pub fn open_path_internal(
     state: &AppState,
     raw_path: &Path,
 ) -> Result<WorkspaceInfo, String> {
-    let canon = fs::canonicalize(raw_path)
+    let canon = dunce::canonicalize(raw_path)
         .map_err(|e| format!("无法打开路径 {}: {e}", raw_path.display()))?;
 
     let is_lmpk = canon.is_file()
@@ -310,7 +310,7 @@ pub fn snapshot_workspace_info(state: &AppState, summary: CompileSummary) -> Wor
         tree,
         dirty_files,
         recent_paths: ws.recent_paths.clone(),
-        session_type: std::env::var("XDG_SESSION_TYPE").unwrap_or_else(|_| "unknown".into()),
+        session_type: platform_label(),
         initial_view: std::env::var("LAYMESH_DESKTOP_VIEW").ok(),
         verify_m1: state.config.verify_m1,
         verify_m2: state.config.verify_m2,
@@ -320,12 +320,27 @@ pub fn snapshot_workspace_info(state: &AppState, summary: CompileSummary) -> Wor
     }
 }
 
+fn platform_label() -> String {
+    match std::env::consts::OS {
+        "windows" => "Windows".into(),
+        "macos" => "macOS".into(),
+        "linux" => match std::env::var("XDG_SESSION_TYPE")
+            .ok()
+            .filter(|s| !s.is_empty())
+        {
+            Some(sess) => sess,
+            None => "Linux".into(),
+        },
+        other => other.into(),
+    }
+}
+
 fn ensure_within_workspace(state: &AppState, raw: &str) -> Result<PathBuf, String> {
     let p = PathBuf::from(raw);
-    let canon = fs::canonicalize(&p).unwrap_or(p);
+    let canon = dunce::canonicalize(&p).unwrap_or(p);
     let ws = state.workspace.read().unwrap();
     if let Some(root) = &ws.root_dir {
-        let root_canon = fs::canonicalize(root).unwrap_or_else(|_| root.clone());
+        let root_canon = dunce::canonicalize(root).unwrap_or_else(|_| root.clone());
         if !canon.starts_with(&root_canon) {
             return Err(format!("路径不在当前工作区内: {}", canon.display()));
         }

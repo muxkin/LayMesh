@@ -13,6 +13,7 @@
     "core:window:allow-set-position",
     "core:window:allow-set-size",
     "core:window:allow-close",
-    "core:window:allow-available-monitors"
+    "core:window:allow-available-monitors",
+    "opener:default"
   ]
 }

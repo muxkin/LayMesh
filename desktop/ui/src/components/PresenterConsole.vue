@@ -32,6 +32,7 @@ let nextComp = null;
 let timerInterval = 0;
 let animRaf = 0;
 let lastAnimTs = 0;
+let localAnimTime = 0;
 let curBusy = false;
 let curPending = null;
 let lastLaserSent = 0;
@@ -318,23 +319,24 @@ function animTick(now) {
   }
   const dt = Math.min(0.1, (now - lastAnimTs) / 1000);
   lastAnimTs = now;
-  const nextT = ((props.presState.timeSec || 0) + dt) % dur;
+  localAnimTime = (localAnimTime + dt) % dur;
   invoke('sync_presentation', {
     payload: {
       pageIndex: curIndex.value,
-      timeSec: nextT,
+      timeSec: localAnimTime,
       playing: true,
       blackout: props.presState.blackout || null,
     },
   }).catch(() => {});
-  renderCurrent(curIndex.value, nextT);
+  renderCurrent(curIndex.value, localAnimTime);
   animRaf = requestAnimationFrame(animTick);
 }
 
 watch(
   () => [props.summary?.revision, props.presState?.pageIndex, props.presState?.timeSec],
   ([, idx, t]) => {
-    renderCurrent(idx || 0, t || 0);
+    localAnimTime = t || 0;
+    renderCurrent(idx || 0, localAnimTime);
     renderNext((idx || 0) + 1);
   }
 );
@@ -387,6 +389,10 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown, true);
   if (timerInterval) clearInterval(timerInterval);
   if (animRaf) cancelAnimationFrame(animRaf);
+  curComp?.dispose?.();
+  nextComp?.dispose?.();
+  curComp = null;
+  nextComp = null;
 });
 </script>
 
@@ -595,10 +601,10 @@ onBeforeUnmount(() => {
             <span v-if="nextPage" class="tr-badge">{{ nextTransitionLabel }}</span>
           </div>
           <div class="next-stage">
-            <div v-if="nextPage" class="next-box" :style="nextAspectStyle">
+            <div v-show="nextPage" class="next-box" :style="nextAspectStyle">
               <canvas ref="nextCanvasRef" class="stage-canvas" />
             </div>
-            <div v-else class="next-end">
+            <div v-if="!nextPage" class="next-end">
               <AppIcon name="check" :size="20" />
               <span>已是最后一页</span>
             </div>

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import AppIcon from './AppIcon.vue';
-import { invoke } from '../lib/ipc.js';
+import { invoke, normalizePath, samePath } from '../lib/ipc.js';
 import { loadCm6 } from '../lib/runtime-staged.js';
 
 const props = defineProps({
@@ -302,8 +302,12 @@ function applyDiagnosticsToCm(items) {
   if (!view || !cm6) return;
   const doc = view.state.doc;
   const mapped = [];
+  const normCurrent = normalizePath(currentDocPath);
   for (const d of items || []) {
-    if (d.file && currentDocPath && !currentDocPath.endsWith(d.file) && d.file !== currentDocPath) continue;
+    if (d.file && normCurrent) {
+      const normDiag = normalizePath(d.file);
+      if (!samePath(normDiag, normCurrent) && !normCurrent.endsWith('/' + normDiag)) continue;
+    }
     const lineNo = Math.max(1, Math.min(doc.lines, d.line || 1));
     const line = doc.line(lineNo);
     const from = Math.min(line.to, line.from + Math.max(0, (d.column || 1) - 1));

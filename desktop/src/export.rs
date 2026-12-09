@@ -13,6 +13,7 @@ use std::{
     },
 };
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_opener::OpenerExt;
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -123,36 +124,14 @@ pub async fn pick_export_path(format: String, default_name: Option<String>) -> O
 }
 
 #[tauri::command]
-pub fn reveal_in_file_manager(path: String) -> Result<(), String> {
-    let p = Path::new(&path);
-    #[cfg(target_os = "linux")]
-    {
-        let dir = if p.is_dir() {
-            p
-        } else {
-            p.parent().unwrap_or(Path::new("."))
-        };
-        Command::new("xdg-open")
-            .arg(dir)
-            .spawn()
-            .map_err(|e| format!("无法打开文件管理器: {e}"))?;
-    }
-    #[cfg(target_os = "macos")]
-    {
-        Command::new("open")
-            .arg("-R")
-            .arg(p)
-            .spawn()
-            .map_err(|e| format!("无法在 Finder 中显示: {e}"))?;
-    }
-    #[cfg(target_os = "windows")]
-    {
-        Command::new("explorer")
-            .arg(format!("/select,{}", p.display()))
-            .spawn()
-            .map_err(|e| format!("无法在资源管理器中显示: {e}"))?;
-    }
-    Ok(())
+pub async fn reveal_in_file_manager(app: AppHandle, path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        app.opener()
+            .reveal_item_in_dir(&path)
+            .map_err(|e| format!("无法在文件管理器中显示: {e}"))
+    })
+    .await
+    .map_err(|e| format!("打开文件管理器任务失败: {e}"))?
 }
 
 #[tauri::command]

@@ -376,6 +376,9 @@ function animLoop(now) {
 watch(() => [props.summary?.revision, props.activePage], async () => {
   if (animTime.value > duration.value) animTime.value = 0;
   await renderNow({ pageIndex: props.activePage, timeSec: animTime.value });
+});
+
+watch(() => props.summary?.revision, () => {
   refreshThumbnails();
 });
 
@@ -417,7 +420,10 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   if (animRaf) cancelAnimationFrame(animRaf);
+  if (hitTimer) clearTimeout(hitTimer);
   resizeObs?.disconnect();
+  compositor?.dispose?.();
+  compositor = null;
 });
 
 defineExpose({

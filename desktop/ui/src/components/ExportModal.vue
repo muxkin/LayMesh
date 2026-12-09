@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import AppIcon from './AppIcon.vue';
 import { invoke, listen, fetchPageThumbnailUrl } from '../lib/ipc.js';
 
@@ -126,8 +126,10 @@ function reveal(path) {
   invoke('reveal_in_file_manager', { path }).catch(() => {});
 }
 
-onMounted(() => {
-  listen('export:progress', (ev) => {
+let unlistenProgress = null;
+
+onMounted(async () => {
+  unlistenProgress = await listen('export:progress', (ev) => {
     const p = ev.payload;
     if (!p || p.jobId !== activeJobId.value) return;
     progress.value = p;
@@ -143,6 +145,11 @@ onMounted(() => {
       }
     }
   });
+});
+
+onBeforeUnmount(() => {
+  unlistenProgress?.();
+  unlistenProgress = null;
 });
 </script>
 

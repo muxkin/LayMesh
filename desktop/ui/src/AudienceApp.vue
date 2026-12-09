@@ -385,6 +385,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('wheel', onWheel);
   if (barHideTimer) clearTimeout(barHideTimer);
   transitions?.cancel();
+  compositor?.dispose?.();
+  compositor = null;
   for (const fn of unlistenFns) fn?.();
 });
 </script>

@@ -5,7 +5,6 @@ use crate::state::{AppState, CompileSummary, CompiledDoc, HitBox};
 use laymesh_render::workspace_compiler::CompileOutcome;
 use std::{
     collections::BTreeMap,
-    fs,
     path::PathBuf,
     sync::{Arc, atomic::Ordering},
 };
@@ -22,22 +21,6 @@ fn collect_overlay_files(state: &AppState) -> (Option<PathBuf>, BTreeMap<String,
         let slash = abs_str.replace('\\', "/");
         if slash != abs_str {
             files.insert(slash, Arc::clone(&bytes));
-        }
-        // On Windows, fs::canonicalize yields verbatim \\?\C:\... paths whereas
-        // laymesh_core::model::resolve strips \\?\ and normalizes to forward slashes.
-        let stripped = if let Some(unc) = abs_str.strip_prefix(r"\\?\UNC\") {
-            Some(format!("//{unc}").replace('\\', "/"))
-        } else {
-            abs_str
-                .strip_prefix(r"\\?\")
-                .map(|s| s.replace('\\', "/"))
-        };
-        if let Some(clean) = stripped {
-            files.insert(clean.clone(), Arc::clone(&bytes));
-            let win_clean = clean.replace('/', "\\");
-            if win_clean != clean {
-                files.insert(win_clean, Arc::clone(&bytes));
-            }
         }
     }
     (entry, files)
@@ -82,7 +65,7 @@ pub fn recompile_and_emit(app: &AppHandle, state: &AppState) -> Result<CompileSu
         for raw in &out.dependencies {
             let p = PathBuf::from(raw);
             if p.exists() {
-                ws.dependencies.insert(fs::canonicalize(&p).unwrap_or(p));
+                ws.dependencies.insert(dunce::canonicalize(&p).unwrap_or(p));
             }
         }
     }

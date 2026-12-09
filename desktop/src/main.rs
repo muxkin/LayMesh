@@ -14,7 +14,7 @@ mod workspace;
 
 use state::{AppConfig, AppState};
 use std::path::PathBuf;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, RunEvent, State, WindowEvent};
 
 #[tauri::command]
 fn log_js(level: String, msg: String) {
@@ -111,7 +111,8 @@ fn main() {
         verify_m4,
     });
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .manage(app_state)
         .register_uri_scheme_protocol("laymesh", |ctx, req| protocol::serve(ctx.app_handle(), req))
         .setup(move |app| {
@@ -183,8 +184,34 @@ fn main() {
             presentation::presentation_command,
             presentation::sync_presentation,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running LayMesh Desktop");
+        .build(tauri::generate_context!())
+        .expect("error while building LayMesh Desktop");
+
+    app.run(|app_handle, event| match event {
+        RunEvent::WindowEvent {
+            label,
+            event: WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed,
+            ..
+        } if label == "main" => {
+            if let Some(aud) = app_handle.get_webview_window("audience") {
+                let _ = aud.close();
+            }
+        }
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        RunEvent::Opened { urls } => {
+            use tauri::Emitter;
+            if let Some(path) = urls.into_iter().find_map(|u| u.to_file_path().ok()) {
+                let handle = app_handle.clone();
+                tauri::async_runtime::spawn_blocking(move || {
+                    let state = handle.state::<AppState>();
+                    if let Ok(info) = workspace::open_path_internal(&handle, &state, &path) {
+                        let _ = handle.emit("workspace:opened", &info);
+                    }
+                });
+            }
+        }
+        _ => {}
+    });
 }
 
 #[cfg(test)]
@@ -265,7 +292,7 @@ mod tests {
         // 1. Heavy single-page dashboard (12 charts + 24 LaTeX equations)
         let dash = repo_root.join("examples/animation/complex-dashboard.lay");
         if dash.is_file() {
-            let dash_canon = std::fs::canonicalize(&dash).unwrap_or(dash.clone());
+            let dash_canon = dunce::canonicalize(&dash).unwrap_or(dash.clone());
             let raw = std::fs::read_to_string(&dash_canon).unwrap();
             let CompileOutcome::Ready(cold) = compiler
                 .compile_entry(&dash_canon, BTreeMap::new(), latest_gen.clone(), 1)
@@ -313,7 +340,7 @@ mod tests {
         // 2. Multi-page `.laydoc` (4 pages -> parallel cold + 1-page edit)
         let deck = repo_root.join("examples/animation/transitions/demo.laydoc");
         if deck.is_file() {
-            let deck_canon = std::fs::canonicalize(&deck).unwrap_or(deck.clone());
+            let deck_canon = dunce::canonicalize(&deck).unwrap_or(deck.clone());
             latest_gen.store(4, std::sync::atomic::Ordering::SeqCst);
             let CompileOutcome::Ready(cold) = compiler
                 .compile_entry(&deck_canon, BTreeMap::new(), latest_gen.clone(), 4)
@@ -324,7 +351,7 @@ mod tests {
             assert!(cold.error.is_none());
             assert_eq!(cold.pages.len(), 4);
 
-            let p2_path = std::fs::canonicalize(
+            let p2_path = dunce::canonicalize(
                 repo_root.join("examples/animation/transitions/pages/cube.lay"),
             )
             .unwrap();

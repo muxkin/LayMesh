@@ -16,6 +16,19 @@ export function getCurrentWindow() {
   return window.__TAURI__.window.getCurrentWindow();
 }
 
+export function normalizePath(p) {
+  if (!p) return '';
+  let s = String(p).replace(/\\/g, '/');
+  if (s.startsWith('//?/UNC/')) s = '//' + s.slice(8);
+  else if (s.startsWith('//?/')) s = s.slice(4);
+  return /^[a-z]:\//i.test(s) ? s.toLowerCase() : s;
+}
+
+export function samePath(a, b) {
+  if (!a || !b) return false;
+  return normalizePath(a) === normalizePath(b);
+}
+
 export function logJs(level, msg) {
   return invoke('log_js', { level, msg: String(msg) }).catch(() => {});
 }

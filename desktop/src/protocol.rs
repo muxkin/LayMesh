@@ -68,8 +68,8 @@ pub fn serve(app: &tauri::AppHandle, req: Request<Vec<u8>>) -> HttpResponse<Vec<
         let ws = state.workspace.read().unwrap();
         ws.root_dir.as_ref().and_then(|root| {
             let candidate = root.join(rest);
-            let root_c = fs::canonicalize(root).ok()?;
-            let cand_c = fs::canonicalize(&candidate).ok()?;
+            let root_c = dunce::canonicalize(root).ok()?;
+            let cand_c = dunce::canonicalize(&candidate).ok()?;
             if cand_c.starts_with(&root_c) {
                 Some(cand_c)
             } else {

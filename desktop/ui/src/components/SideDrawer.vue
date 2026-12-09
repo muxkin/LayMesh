@@ -157,10 +157,12 @@ function submitInlineDialog() {
   inlineDialog.value = null;
 }
 
-onMounted(() => document.addEventListener('pointerdown', (e) => {
+function onDocPointerDown(e) {
   if (ctxMenu.value && !e.target.closest('.ctx-menu')) ctxMenu.value = null;
-}));
-onBeforeUnmount(() => {});
+}
+
+onMounted(() => document.addEventListener('pointerdown', onDocPointerDown));
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocPointerDown));
 </script>
 
 <template>

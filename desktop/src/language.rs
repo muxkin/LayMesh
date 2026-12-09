@@ -50,7 +50,7 @@ fn collect_language_documents(state: &AppState, focus_file: &str) -> BTreeMap<St
                     if let Ok(meta) = entry.metadata() {
                         if meta.len() <= 512 * 1024 {
                             if let Ok(text) = fs::read_to_string(&p) {
-                                let key = fs::canonicalize(&p)
+                                let key = dunce::canonicalize(&p)
                                     .unwrap_or(p)
                                     .to_string_lossy()
                                     .to_string();

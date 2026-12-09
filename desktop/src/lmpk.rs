@@ -201,7 +201,7 @@ pub fn pack_directory_to_lmpk(
         if rel_str == "manifest.json" || rel_str == "preview.png" || !is_safe_archive_rel(&rel_str) {
             continue;
         }
-        let canon = fs::canonicalize(&abs).unwrap_or_else(|_| abs.clone());
+        let canon = dunce::canonicalize(&abs).unwrap_or_else(|_| abs.clone());
         let data = if let Some(buf) = dirty_buffers.get(&canon) {
             buf.as_bytes().to_vec()
         } else {

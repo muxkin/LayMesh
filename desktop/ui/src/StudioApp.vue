@@ -10,7 +10,7 @@ import ExportModal from './components/ExportModal.vue';
 import CommandPalette from './components/CommandPalette.vue';
 import ToastStack from './components/ToastStack.vue';
 import AppIcon from './components/AppIcon.vue';
-import { invoke, listen, logJs } from './lib/ipc.js';
+import { invoke, listen, logJs, samePath } from './lib/ipc.js';
 
 const editorRef = ref(null);
 const previewRef = ref(null);
@@ -154,7 +154,7 @@ async function openFileInEditor(path, opts = {}) {
   if (!path) return;
   try {
     const file = await invoke('read_workspace_file', { path });
-    if (!openTabs.value.some((t) => t.path === file.path)) {
+    if (!openTabs.value.some((t) => samePath(t.path, file.path))) {
       openTabs.value = [...openTabs.value, { path: file.path, name: file.name }];
     }
     activeFilePath.value = file.path;
@@ -308,6 +308,10 @@ function onEditorChange(payload) {
 
 async function saveCurrentFile() {
   if (!activeFilePath.value) return;
+  if (compileDebounce) {
+    clearTimeout(compileDebounce);
+    compileDebounce = 0;
+  }
   try {
     const content = editorRef.value?.getText() ?? '';
     const res = await invoke('save_file', { path: activeFilePath.value, content });
@@ -422,7 +426,7 @@ async function selectPage(idx) {
 
 function onHitObject(hit) {
   if (!hit?.file) return;
-  if (hit.file === activeFilePath.value) {
+  if (samePath(hit.file, activeFilePath.value)) {
     editorRef.value?.jumpTo(hit.line, hit.column);
   } else {
     openFileInEditor(hit.file, { line: hit.line, column: hit.column });
@@ -437,7 +441,10 @@ async function onOpenDefinition(payload) {
       const content = payload?.loadStylesheet
         ? await payload.loadStylesheet(def.file)
         : await (await fetch(def.file)).text();
-      readonlyModal.value = { title: def.file, content: typeof content === 'string' ? content : (content?.content ?? String(content || '')) };
+      readonlyModal.value = {
+        title: def.file,
+        content: typeof content === 'string' ? content : (content?.text ?? content?.content ?? String(content || '')),
+      };
     } catch {
       addToast({ kind: 'error', title: '无法读取内置样式定义', detail: def.file });
     }
@@ -448,7 +455,7 @@ async function onOpenDefinition(payload) {
 
 function jumpToDiagnostic(d) {
   if (!d) return;
-  if (d.file && d.file !== activeFilePath.value && !d.file.startsWith('<')) {
+  if (d.file && !samePath(d.file, activeFilePath.value) && !d.file.startsWith('<')) {
     openFileInEditor(d.file, { line: d.line, column: d.column });
   } else {
     editorRef.value?.jumpTo(d.line || 1, d.column || 1);
@@ -849,12 +856,31 @@ onMounted(async () => {
   unlistenFns.push(
     await listen('workspace:external-change', async ({ payload }) => {
       await refreshWorkspaceTree();
-      if (activeFilePath.value && payload?.paths?.includes(activeFilePath.value) && !dirtySet.value.has(activeFilePath.value)) {
+      const changed = payload?.paths || [];
+      if (
+        activeFilePath.value &&
+        changed.some((p) => samePath(p, activeFilePath.value)) &&
+        !dirtySet.value.has(activeFilePath.value)
+      ) {
         await openFileInEditor(activeFilePath.value);
       }
       if (payload?.affectsEntry) {
         await forceCompile();
       }
+    })
+  );
+
+  unlistenFns.push(
+    await listen('workspace:opened', async ({ payload }) => {
+      if (!payload) return;
+      openTabs.value = [];
+      activeFilePath.value = '';
+      syncWorkspaceState(payload);
+      showWelcome.value = false;
+      if (payload.entryFile) {
+        await openFileInEditor(payload.entryFile);
+      }
+      refreshRecentCards();
     })
   );
 
@@ -894,8 +920,8 @@ onBeforeUnmount(() => {
       @toast="addToast"
     />
 
-    <!-- Main Studio Workspace -->
-    <template v-else>
+    <!-- Main Studio Workspace (kept mounted via v-show so editor & WebGL2 state survive Welcome/Presentation) -->
+    <div v-show="!showWelcome && !presenting" class="studio-workspace">
       <TopBar
         :project-name="projectName"
         :active-lmpk="wsInfo.activeLmpk"
@@ -995,7 +1021,7 @@ onBeforeUnmount(() => {
         </span>
         <span class="sb-item">UTF-8</span>
       </footer>
-    </template>
+    </div>
 
     <!-- Modals & Global Overlays -->
     <ExportModal
@@ -1031,10 +1057,16 @@ onBeforeUnmount(() => {
 .studio-shell {
   width: 100vw;
   height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.studio-workspace {
+  width: 100%;
+  height: 100%;
   display: grid;
   grid-template-rows: 44px 1fr 24px;
   overflow: hidden;
-  background: var(--bg);
 }
 
 .workspace-grid {
