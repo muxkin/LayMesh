@@ -104,13 +104,13 @@ pub fn pick_export_path(format: String, default_name: Option<String>) -> Option<
 #[tauri::command]
 pub fn reveal_in_file_manager(path: String) -> Result<(), String> {
     let p = Path::new(&path);
-    let dir = if p.is_dir() {
-        p
-    } else {
-        p.parent().unwrap_or(Path::new("."))
-    };
     #[cfg(target_os = "linux")]
     {
+        let dir = if p.is_dir() {
+            p
+        } else {
+            p.parent().unwrap_or(Path::new("."))
+        };
         Command::new("xdg-open")
             .arg(dir)
             .spawn()
