@@ -60,7 +60,7 @@ pub fn inspect_scene(scene: &Scene) -> J {
             .filter(|v| v.is_object())
         {
             clips.push(json!({"transform":m,"path":cp}));
-        } else if let Some(clip) = det.and_then(|d| d.clip) {
+        } else if let Some(clip) = det.and_then(|d| d.clip.as_deref()) {
             clips.push(json!({"transform":m,"rect":{"x":clip.x,"y":clip.y,"width":clip.width,"height":clip.height}}));
         }
         if let Some(b) = det

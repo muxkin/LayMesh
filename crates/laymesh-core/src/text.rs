@@ -10,7 +10,7 @@ pub(crate) use formula_text::missing_path;
 pub(crate) use formula_text::{TextFonts, TextStyle, literal_text, shape_text};
 
 struct RetainedText {
-    node: Json,
+    node: SceneNode,
     palette: Vec<String>,
     assets: BTreeMap<String, FontAsset>,
     requests: BTreeMap<(String, u16, bool), Json>,
@@ -1306,6 +1306,17 @@ pub fn layout_text(
     file: &str,
     loc: Loc,
 ) -> Result<Json> {
+    layout_text_scene(spec, frame, fonts, w, file, loc).map(|n| n.to_json())
+}
+
+pub fn layout_text_scene(
+    spec: &Json,
+    frame: Option<f64>,
+    fonts: &mut FontSystem,
+    w: &mut Vec<Diagnostic>,
+    file: &str,
+    loc: Loc,
+) -> Result<SceneNode> {
     if crate::session::active().is_none() || spec["kind"] == "formula" {
         return layout_text_uncached(spec, frame, fonts, w, file, loc);
     }
@@ -1369,7 +1380,7 @@ pub fn layout_text(
     }
     if let Some(cached) = fonts.layouts.get(&key) {
         let mut node = cached.node.clone();
-        fn recolor(node: &mut Json, old: &[String], new: &[String]) {
+        fn recolor_json(node: &mut Json, old: &[String], new: &[String]) {
             match node {
                 Json::Object(m) => {
                     for (key, v) in m {
@@ -1381,22 +1392,57 @@ pub fn layout_text(
                             {
                                 *v = json!(new[index]);
                             } else {
-                                recolor(v, old, new);
+                                recolor_json(v, old, new);
                             }
                         } else {
-                            recolor(v, old, new);
+                            recolor_json(v, old, new);
                         }
                     }
                 }
                 Json::Array(a) => {
                     for v in a {
-                        recolor(v, old, new);
+                        recolor_json(v, old, new);
                     }
                 }
                 _ => {}
             }
         }
-        recolor(&mut node, &cached.palette, &palette);
+        fn recolor_scene(node: &mut SceneNode, old: &[String], new: &[String]) {
+            if let Some(t) = node
+                .details
+                .as_deref_mut()
+                .and_then(|d| d.text.as_deref_mut())
+            {
+                for run in &mut t.runs {
+                    match run {
+                        TextRun::Glyph { color, extra, .. } => {
+                            if let Some(index) = old.iter().position(|c| c == color) {
+                                *color = new[index].clone();
+                            }
+                            for (k, v) in extra.iter_mut() {
+                                if matches!(k.as_str(), "color" | "fill" | "strokeColor")
+                                    || k.ends_with("_color")
+                                {
+                                    if let Some(index) =
+                                        v.as_str().and_then(|s| old.iter().position(|c| c == s))
+                                    {
+                                        *v = json!(new[index]);
+                                    } else {
+                                        recolor_json(v, old, new);
+                                    }
+                                } else {
+                                    recolor_json(v, old, new);
+                                }
+                            }
+                        }
+                        TextRun::Raw(raw) => recolor_json(raw, old, new),
+                    }
+                }
+            }
+        }
+        if cached.palette != palette {
+            recolor_scene(&mut node, &cached.palette, &palette);
+        }
         fonts.assets.extend(cached.assets.clone());
         fonts.requests.extend(cached.requests.clone());
         if let Some(state) = crate::session::active() {
@@ -1414,20 +1460,29 @@ pub fn layout_text(
     }
     if let Ok(node) = &result {
         if w.len() == warnings && !w.iter().any(|d| d.code == "W_FONT") {
-            let bytes = key.len() + node.to_string().len() * 3 + 1024;
+            let bytes = key.len() + node.approx_bytes() + 512;
             {
                 let mut keys = BTreeSet::new();
-                fn collect(n: &Json, keys: &mut BTreeSet<String>) {
+                fn collect_json(n: &Json, keys: &mut BTreeSet<String>) {
                     if let Some(k) = n["fontFamily"].as_str() {
                         keys.insert(k.into());
                     }
                     if let Some(r) = n["runs"].as_array() {
                         for n in r {
-                            collect(n, keys);
+                            collect_json(n, keys);
                         }
                     }
                 }
-                collect(node, &mut keys);
+                if let Some(t) = node.details().and_then(NodeDetails::text) {
+                    for r in &t.runs {
+                        match r {
+                            TextRun::Glyph { font_family, .. } => {
+                                keys.insert(font_family.clone());
+                            }
+                            TextRun::Raw(raw) => collect_json(raw, &mut keys),
+                        }
+                    }
+                }
                 let assets = keys
                     .into_iter()
                     .filter_map(|k| fonts.assets.get(&k).cloned().map(|v| (k, v)))
@@ -1458,9 +1513,9 @@ fn layout_text_uncached(
     w: &mut Vec<Diagnostic>,
     file: &str,
     loc: Loc,
-) -> Result<Json> {
+) -> Result<SceneNode> {
     if jstr(spec, "kind", "") == "formula" {
-        return formula(spec, fonts, w, file, loc);
+        return formula(spec, fonts, w, file, loc).map(|j| SceneNode::from_json(&j));
     }
     let size = jnum(spec, "font_size", 10. * PT);
     let line_height = jnum(spec, "line_height", size * 1.2);
@@ -1795,7 +1850,7 @@ fn layout_text_uncached(
                 let mut f = f.clone();
                 f["x"] = json!(x);
                 f["y"] = json!(baseline - u.ascent);
-                runs.push(f);
+                runs.push(TextRun::Raw(f));
             } else if let Some(key) = &u.key {
                 let font = &fonts.assets[key];
                 let face = ttf_parser::Face::parse(&font.data, font.index).ok();
@@ -1804,12 +1859,27 @@ fn layout_text_uncached(
                     .map(|f| f.weight().to_number())
                     .unwrap_or(u.weight);
                 let italic = face.as_ref().map(|f| f.is_italic()).unwrap_or(u.italic);
-                runs.push(json!({"kind":"glyph","content":group.iter().map(|u|u.content.as_str()).collect::<String>(),"x":x,"baseline":baseline,"fontFamily":key,"fontSystemFamily":font.family,"fontPath":fonts.origins.get(key),"fontFace":fonts.face_names.get(key),"fontSize":u.size,"fontWeight":weight,"fontItalic":italic,"color":u.color,"width":width}));
+                let mut extra = BTreeMap::new();
                 if let Some(art) = u.art.as_object() {
                     for (k, v) in art {
-                        runs.last_mut().unwrap()[k] = v.clone();
+                        extra.insert(k.clone(), v.clone());
                     }
                 }
+                runs.push(TextRun::Glyph {
+                    content: group.iter().map(|u| u.content.as_str()).collect(),
+                    x,
+                    baseline,
+                    width,
+                    font_size: u.size,
+                    font_family: key.clone(),
+                    font_system_family: Some(font.family.clone()),
+                    font_path: fonts.origins.get(key).cloned(),
+                    font_face: fonts.face_names.get(key).cloned(),
+                    font_weight: weight,
+                    font_italic: italic,
+                    color: u.color.clone(),
+                    extra,
+                });
             } else if !u.content.chars().all(char::is_whitespace) {
                 let mut item = missing_box(x, baseline - u.ascent, u.size, &u.color);
                 // Retain source semantics for editable exports; native rendering
@@ -1820,12 +1890,12 @@ fn layout_text_uncached(
                 item["fontSize"] = json!(u.size);
                 item["fontWeight"] = json!(u.weight);
                 item["fontItalic"] = json!(u.italic);
-                runs.push(item);
                 if let Some(art) = u.art.as_object() {
                     for (k, v) in art {
-                        runs.last_mut().unwrap()[k] = v.clone();
+                        item[k] = v.clone();
                     }
                 }
+                runs.push(TextRun::Raw(item));
             }
             x += width
                 + if group.len() == 1 && u.content == " " {
@@ -1836,11 +1906,12 @@ fn layout_text_uncached(
         }
         y += (ascent + descent).max(line_height);
     }
-    let mut node = base("text", frame.unwrap_or(widest), y);
-    node["runs"] = json!(runs);
-    node["ascent"] = json!(first_ascent);
-    node["lineHeight"] = json!(line_height);
-    node["content"] = json!(all);
+    let mut node = SceneNode::new(NodeKind::Text, frame.unwrap_or(widest), y);
+    let t = node.details_mut().text_mut();
+    t.runs = runs;
+    t.ascent = Some(first_ascent);
+    t.line_height = Some(line_height);
+    t.content = Some(all);
     Ok(node)
 }
 

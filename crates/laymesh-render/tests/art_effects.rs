@@ -144,7 +144,10 @@ fn transparent_image_contours_and_missing_chinese_glyphs_are_preserved() {
     p.add(text("中文 AV fi",font_family="DejaVu Sans",font_size=20pt,text_fill="#0000ff",warp=text_warp("wave",amplitude=1mm)),offset=(8mm,8mm))"##,
     );
     assert_eq!(
-        cn.nodes[0].details().and_then(|d| d.art_text.as_deref()),
+        cn.nodes[0]
+            .details()
+            .and_then(|d| d.text())
+            .and_then(|t| t.art_text.as_deref()),
         Some("中文 AV fi")
     );
     assert!(render_svg(&cn).unwrap().contains("中文 AV fi"));

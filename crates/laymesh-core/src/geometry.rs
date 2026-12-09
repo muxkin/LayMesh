@@ -11,6 +11,25 @@ use std::{cell::RefCell, rc::Rc};
 #[path = "geometry_nearest.rs"]
 mod nearest;
 
+pub(crate) fn value_paint(v: &V) -> PaintValue {
+    match v.value() {
+        V::Text(s, false) => PaintValue::Solid(s.clone()),
+        V::Color(c) => PaintValue::Solid(c.css()),
+        _ => PaintValue::from_json(&v.json()),
+    }
+}
+
+pub fn path_scene_node(path: BezPath, fill: PaintValue, stroke: StrokeSpec) -> SceneNode {
+    let b = path.bounding_box();
+    let mut n = SceneNode::new(NodeKind::Path, b.width(), b.height());
+    n.fill = Some(fill);
+    let det = n.details_mut();
+    det.d = Some(path.to_svg());
+    det.fill_rule = Some("nonzero".into());
+    det.stroke_style = Some(Box::new(stroke));
+    n
+}
+
 pub fn path_node(path: BezPath, fill: Json, stroke: &str, width: f64) -> Json {
     let b = path.bounding_box();
     let mut n = base("path", b.width(), b.height());
@@ -1083,7 +1102,7 @@ impl Engine {
                         spec[key] = json!(value_length(v, "pt", self.dpi).unwrap_or(10. * PT));
                     }
                 }
-                let mut raw = crate::text::layout_text(
+                let node = crate::text::layout_text_scene(
                     &spec,
                     if size[0].is_finite() {
                         Some(size[0])
@@ -1095,10 +1114,13 @@ impl Engine {
                     &o.file,
                     l,
                 )?;
-                if o.kind == "text" {
+                if o.kind == "text" && Engine::needs_decorate_text(&node, a) {
+                    let mut raw = node.to_json();
                     self.decorate_text(&mut raw, a, l)?;
+                    SceneNode::from_json(&raw)
+                } else {
+                    node
                 }
-                SceneNode::from_json(&raw)
             }
             "image" | "video" => {
                 let src = string(a, "src", "");
@@ -1350,7 +1372,7 @@ impl Engine {
                 return crate::plot::decoration(self, o, a)
                     .map(|raw| self.css_effects(SceneNode::from_json(&raw), a));
             }
-            _ => SceneNode::from_json(&self.shape(o, a, size)?),
+            _ => self.shape_node(o, a, size)?,
         };
         if n.width < 0. || n.height < 0. {
             return Err(self.error("E_LAYOUT", "尺寸不能为负", l));
@@ -1431,15 +1453,13 @@ impl Engine {
             let gw = w + padding[1] + padding[3];
             let gh = h + padding[0] + padding[2];
             let bg = self.css_box_path(a, gw, gh, 0.);
-            let mut back_raw = path_node(
+            let back = path_scene_node(
                 bg,
-                a.get("background").map(V::json).unwrap_or(json!("none")),
-                &string(a, "border_color", "none"),
-                length(a, "border_width", 0., "pt", self.dpi),
+                a.get("background")
+                    .map(value_paint)
+                    .unwrap_or_else(|| PaintValue::Solid("none".into())),
+                self.stroke_spec(a, false, length(a, "border_width", 0., "pt", self.dpi)),
             );
-            back_raw["strokeStyle"] =
-                self.stroke(a, false, length(a, "border_width", 0., "pt", self.dpi));
-            let back = SceneNode::from_json(&back_raw);
             let mut g = SceneNode::group(gw, gh, vec![std::sync::Arc::new(back), std::sync::Arc::new(n)]);
             let det = g.details_mut();
             det.content_width = Some(gw);
@@ -1496,12 +1516,22 @@ impl Engine {
             let padding_box = self.css_box_path(a, w, h, border);
             let shadow_node = |inner: bool| -> std::sync::Arc<SceneNode> {
                 let source = if inner { &padding_box } else { &outline };
-                let mut shadow = SceneNode::from_json(&path_node(
+                let mut shadow = path_scene_node(
                     source.clone(),
-                    json!("none"),
-                    "none",
-                    0.,
-                ));
+                    PaintValue::Solid("none".into()),
+                    StrokeSpec {
+                        color: "none".into(),
+                        width: 0.,
+                        opacity: 1.,
+                        cap: "butt".into(),
+                        join: "miter".into(),
+                        miter_limit: 4.,
+                        dash: Vec::new(),
+                        dash_offset: 0.,
+                        compound: None,
+                        extra: Default::default(),
+                    },
+                );
                 shadow.css_shadow_layer = true;
                 let mut stack = vec![];
                 for v in css_box.iter().rev() {
@@ -1595,9 +1625,12 @@ impl Engine {
         n
     }
     pub fn shape(&self, o: &Object, a: &Args, size: [f64; 2]) -> Result<Json> {
+        self.shape_node(o, a, size).map(|n| n.to_json())
+    }
+    pub fn shape_node(&self, o: &Object, a: &Args, size: [f64; 2]) -> Result<SceneNode> {
         let _profile = crate::session::profile("shape");
         if crate::arrows::is_arrow(&o.kind) {
-            return crate::arrows::shape(self, o, a, size);
+            return crate::arrows::shape(self, o, a, size).map(|j| SceneNode::from_json(&j));
         }
         let l = o.loc;
         let g = |key: &str, d: f64| length(a, key, d, &self.unit, self.dpi);
@@ -1778,72 +1811,88 @@ impl Engine {
         );
         let fill = a
             .get("fill")
-            .map(V::json)
-            .or_else(|| a.get("background").map(V::json))
-            .unwrap_or(json!("none"));
-        let mut n = path_node(p, fill, &color, width);
+            .or_else(|| a.get("background"))
+            .map(value_paint)
+            .unwrap_or_else(|| PaintValue::Solid("none".into()));
+        let stroke = self.stroke_spec(a, line, width);
+        let mut n = path_scene_node(p, fill, stroke);
+        if let Some((w, h)) = fixed {
+            n.width = w;
+            n.height = h;
+        } else {
+            n.width = b.width();
+            n.height = b.height();
+            if size[0].is_finite() {
+                if b.width() <= 0. {
+                    return Err(self.error("E_PATH", "零尺寸路径不能缩放该方向", l));
+                }
+                n.width = size[0];
+            }
+            if size[1].is_finite() {
+                if b.height() <= 0. {
+                    return Err(self.error("E_PATH", "零尺寸路径不能缩放该方向", l));
+                }
+                n.height = size[1];
+            }
+        }
+        let det = n.details_mut();
         if recipe.is_object() {
             recipe["origin"] = if fixed.is_none() {
                 json!([b.x0, b.y0])
             } else {
                 json!([0., 0.])
             };
-            n["geometryRecipe"] = recipe;
-        }
-        if let Some((w, h)) = fixed {
-            n["width"] = json!(w);
-            n["height"] = json!(h);
+            det.geometry_recipe = Some(Box::new(recipe));
         }
         if fixed.is_none() {
-            n["width"] = json!(b.width());
-            n["height"] = json!(b.height());
-            n["intrinsicWidth"] = json!(b.width());
-            n["intrinsicHeight"] = json!(b.height());
-            for (key, requested, natural) in [
-                ("width", size[0], b.width()),
-                ("height", size[1], b.height()),
-            ] {
-                if requested.is_finite() {
-                    if natural <= 0. {
-                        return Err(self.error("E_PATH", "零尺寸路径不能缩放该方向", l));
-                    }
-                    n[key] = json!(requested);
-                }
-            }
+            det.intrinsic_width = Some(b.width());
+            det.intrinsic_height = Some(b.height());
         }
-        n["strokeStyle"] = self.stroke(a, line, width);
+        let mut has_zero_angle = false;
         if o.kind == "line" {
             let (dx, dy) = crate::endpoints::line_vector(self, a, l)?;
             if dx == 0. && dy == 0. {
-                n["zeroAngle"] = json!(num(a, "angle", 0.));
+                det.extra.insert("zeroAngle".into(), json!(num(a, "angle", 0.)));
+                has_zero_angle = true;
             }
-            n["endpoints"] = json!([
-                [
-                    if dx < 0. { dx.abs() } else { 0. },
-                    if dy < 0. { dy.abs() } else { 0. }
-                ],
-                [
-                    if dx < 0. { 0. } else { dx.abs() },
-                    if dy < 0. { 0. } else { dy.abs() }
-                ]
-            ]);
+            det.extra.insert(
+                "endpoints".into(),
+                json!([
+                    [
+                        if dx < 0. { dx.abs() } else { 0. },
+                        if dy < 0. { dy.abs() } else { 0. }
+                    ],
+                    [
+                        if dx < 0. { 0. } else { dx.abs() },
+                        if dy < 0. { 0. } else { dy.abs() }
+                    ]
+                ]),
+            );
         }
-        n["fillRule"] = json!(string(
+        det.fill_rule = Some(string(
             a,
             "fill_rule",
             if o.kind == "ring" {
                 "evenodd"
             } else {
                 "nonzero"
-            }
+            },
         ));
-        crate::endpoints::configure(self, &mut n, a, l)?;
-        if !n["zeroAngle"].is_null() {
-            crate::endpoints::zero_layout(&mut n);
+        let has_endpoints = has_zero_angle
+            || ["start_head", "end_head", "start_cap", "end_cap"]
+                .iter()
+                .any(|k| a.contains_key(*k));
+        if has_endpoints {
+            let mut raw = n.to_json();
+            crate::endpoints::configure(self, &mut raw, a, l)?;
+            if !raw["zeroAngle"].is_null() {
+                crate::endpoints::zero_layout(&mut raw);
+            }
+            return Ok(SceneNode::from_json(&raw));
         }
         Ok(n)
     }
-    pub fn stroke(&self, a: &Args, line: bool, width: f64) -> Json {
+    pub fn stroke_spec(&self, a: &Args, line: bool, width: f64) -> StrokeSpec {
         let p = if line { "line" } else { "border" };
         let style = string(a, &format!("{p}_style"), "solid");
         let dash = if a.contains_key(&format!("{p}_dash")) {
@@ -1859,7 +1908,33 @@ impl Engine {
                 _ => vec![],
             }
         };
-        json!({"color":string(a,&format!("{p}_color"),if width>0.{"#000000"}else{"none"}),"width":if style=="none"{0.}else{width},"dash":dash,"dashOffset":length(a,&format!("{p}_dash_offset"),0.,"pt",self.dpi),"cap":string(a,&format!("{p}_cap"),if style=="dotted"{"round"}else{"butt"}),"join":string(a,&format!("{p}_join"),"miter"),"miterLimit":num(a,&format!("{p}_miter_limit"),4.),"opacity":num(a,&format!("{p}_opacity"),1.),"compound":if matches!(style.as_str(),"double"|"triple"){style}else{"single".into()}})
+        StrokeSpec {
+            color: string(
+                a,
+                &format!("{p}_color"),
+                if width > 0. { "#000000" } else { "none" },
+            ),
+            width: if style == "none" { 0. } else { width },
+            opacity: num(a, &format!("{p}_opacity"), 1.),
+            cap: string(
+                a,
+                &format!("{p}_cap"),
+                if style == "dotted" { "round" } else { "butt" },
+            ),
+            join: string(a, &format!("{p}_join"), "miter"),
+            miter_limit: num(a, &format!("{p}_miter_limit"), 4.),
+            dash,
+            dash_offset: length(a, &format!("{p}_dash_offset"), 0., "pt", self.dpi),
+            compound: Some(if matches!(style.as_str(), "double" | "triple") {
+                style
+            } else {
+                "single".into()
+            }),
+            extra: Default::default(),
+        }
+    }
+    pub fn stroke(&self, a: &Args, line: bool, width: f64) -> Json {
+        self.stroke_spec(a, line, width).to_json()
     }
     pub fn fuse(
         &mut self,

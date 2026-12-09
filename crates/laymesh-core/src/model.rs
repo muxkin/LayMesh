@@ -445,7 +445,8 @@ pub struct FontAsset {
     pub family: String,
 }
 pub use crate::scene_ir::{
-    ClipRect, NodeDetails, NodeKind, PaintValue, PointsData, SceneNode, StrokeSpec, TextRun,
+    ClipRect, NodeDetails, NodeKind, PaintValue, PointsData, SceneNode, StrokeSpec, TextDetails,
+    TextRun,
 };
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

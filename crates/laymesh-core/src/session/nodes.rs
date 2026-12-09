@@ -294,15 +294,13 @@ fn repaint(node: &mut SceneNode, engine: &Engine, o: &Object, args: &Args) -> Op
         "pt",
         engine.dpi,
     );
-    let fill = Some(PaintValue::from_json(
-        &args
-            .get("fill")
+    let fill = Some(
+        args.get("fill")
             .or_else(|| args.get("background"))
-            .map(V::json)
-            .unwrap_or(json!("none")),
-    ));
-    let stroke_json = engine.stroke(args, line, width);
-    let stroke: Option<Box<StrokeSpec>> = serde_json::from_value(stroke_json).ok().map(Box::new);
+            .map(crate::geometry::value_paint)
+            .unwrap_or_else(|| PaintValue::Solid("none".into())),
+    );
+    let stroke = Some(Box::new(engine.stroke_spec(args, line, width)));
     let opacity = crate::model::num(args, "opacity", 1.);
     let cur_stroke = node.details().and_then(|d| d.stroke_style.as_ref());
     if node.fill != fill || cur_stroke != stroke.as_ref() || node.opacity != opacity {

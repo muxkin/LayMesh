@@ -1099,7 +1099,7 @@ impl Builder<'_> {
                         path: p,
                         even_odd: cp["fillRule"] == "evenodd",
                     })
-                } else if let Some(c) = det.and_then(|d| d.clip) {
+                } else if let Some(c) = det.and_then(|d| d.clip.as_deref()) {
                     Some(Clip {
                         path: Rect::new(c.x, c.y, c.x + c.width, c.y + c.height).to_path(0.001),
                         even_odd: false,
@@ -1123,7 +1123,8 @@ impl Builder<'_> {
                 DrawNode::group(vec![content])
             }
             NodeKind::Text => {
-                let runs = det.map(|d| d.runs.as_slice()).unwrap_or(&[]);
+                let text_det = det.and_then(|d| d.text());
+                let runs = text_det.map(|t| t.runs.as_slice()).unwrap_or(&[]);
                 let mut children = Vec::with_capacity(runs.len());
                 for r in runs {
                     match r {
@@ -1157,7 +1158,7 @@ impl Builder<'_> {
                     }
                 }
                 let mut text = DrawNode::group(children);
-                text.semantic = det.and_then(|d| d.art_text.clone());
+                text.semantic = text_det.and_then(|t| t.art_text.clone());
                 text
             }
             NodeKind::Formula => {

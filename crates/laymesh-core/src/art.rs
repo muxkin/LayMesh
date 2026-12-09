@@ -357,6 +357,40 @@ impl Engine {
             json!({"depth":length(&cfg,"depth",2.,&self.unit,self.dpi),"rotation":vector("rotation",[0.;3]),"bevelTop":pair(&cfg,"bevel_top",[0.;2],&self.unit,self.dpi),"bevelBottom":pair(&cfg,"bevel_bottom",[0.;2],&self.unit,self.dpi),"projection":string(&cfg,"projection","orthographic"),"distance":length(&cfg,"distance",500.,&self.unit,self.dpi),"material":string(&cfg,"material","matte"),"lightDirection":vector("light_direction",[-1.,-1.,2.]),"lightColor":string(&cfg,"light_color","#ffffff"),"intensity":num(&cfg,"intensity",1.),"ambient":num(&cfg,"ambient",0.25)}),
         ))
     }
+    pub(crate) fn needs_decorate_text(n: &SceneNode, a: &Args) -> bool {
+        if !array(a, "effects").is_empty() {
+            return true;
+        }
+        if [
+            "text_fill",
+            "text_stroke_color",
+            "text_stroke_width",
+            "path",
+            "warp",
+            "extrude",
+        ]
+        .iter()
+        .any(|k| a.contains_key(*k))
+        {
+            return true;
+        }
+        n.details()
+            .and_then(NodeDetails::text)
+            .is_some_and(|t| {
+                t.runs.iter().any(|r| match r {
+                TextRun::Glyph { extra, .. } => {
+                    extra.contains_key("text_fill")
+                        || extra.contains_key("text_stroke_color")
+                        || extra.contains_key("text_stroke_width")
+                }
+                TextRun::Raw(raw) => {
+                    raw.get("text_fill").is_some()
+                        || raw.get("text_stroke_color").is_some()
+                        || raw.get("text_stroke_width").is_some()
+                }
+            })
+        })
+    }
     pub(crate) fn decorate_text(&mut self, n: &mut Json, a: &Args, l: Loc) -> Result<()> {
         let active = [
             "text_fill",
@@ -842,7 +876,10 @@ pub(crate) fn decorated_bounds(n: &SceneNode) -> Option<Rect> {
         .filter(|v| v.is_object());
     let effects = det.map(|d| d.effects.as_slice()).unwrap_or(&[]);
     let active = three_d.is_some()
-        || det.and_then(|d| d.art_text.as_ref()).is_some()
+        || det
+            .and_then(NodeDetails::text)
+            .and_then(|t| t.art_text.as_ref())
+            .is_some()
         || !effects.is_empty();
     let mut b = if let Some(s) = n.extra("subjectBounds") {
         Rect::new(

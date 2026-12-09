@@ -189,6 +189,9 @@ pub enum TextRun {
         width: f64,
         font_size: f64,
         font_family: String,
+        font_system_family: Option<String>,
+        font_path: Option<String>,
+        font_face: Option<String>,
         font_weight: u16,
         font_italic: bool,
         color: String,
@@ -216,6 +219,9 @@ impl TextRun {
                     | "width"
                     | "fontSize"
                     | "fontFamily"
+                    | "fontSystemFamily"
+                    | "fontPath"
+                    | "fontFace"
                     | "fontWeight"
                     | "fontItalic"
                     | "color"
@@ -238,6 +244,18 @@ impl TextRun {
                 .and_then(Json::as_str)
                 .unwrap_or_default()
                 .to_owned(),
+            font_system_family: obj
+                .get("fontSystemFamily")
+                .and_then(Json::as_str)
+                .map(str::to_owned),
+            font_path: obj
+                .get("fontPath")
+                .and_then(Json::as_str)
+                .map(str::to_owned),
+            font_face: obj
+                .get("fontFace")
+                .and_then(Json::as_str)
+                .map(str::to_owned),
             font_weight: obj
                 .get("fontWeight")
                 .and_then(Json::as_u64)
@@ -265,6 +283,9 @@ impl TextRun {
                 width,
                 font_size,
                 font_family,
+                font_system_family,
+                font_path,
+                font_face,
                 font_weight,
                 font_italic,
                 color,
@@ -278,6 +299,15 @@ impl TextRun {
                 m.insert("width".into(), json!(width));
                 m.insert("fontSize".into(), json!(font_size));
                 m.insert("fontFamily".into(), json!(font_family));
+                if let Some(v) = font_system_family {
+                    m.insert("fontSystemFamily".into(), json!(v));
+                }
+                if let Some(v) = font_path {
+                    m.insert("fontPath".into(), json!(v));
+                }
+                if let Some(v) = font_face {
+                    m.insert("fontFace".into(), json!(v));
+                }
                 m.insert("fontWeight".into(), json!(font_weight));
                 m.insert("fontItalic".into(), json!(font_italic));
                 m.insert("color".into(), json!(color));
@@ -295,6 +325,9 @@ impl TextRun {
             Self::Glyph {
                 content,
                 font_family,
+                font_system_family,
+                font_path,
+                font_face,
                 color,
                 extra,
                 ..
@@ -302,6 +335,9 @@ impl TextRun {
                 std::mem::size_of::<Self>()
                     + content.capacity()
                     + font_family.capacity()
+                    + font_system_family.as_ref().map_or(0, String::capacity)
+                    + font_path.as_ref().map_or(0, String::capacity)
+                    + font_face.as_ref().map_or(0, String::capacity)
                     + color.capacity()
                     + extra
                         .iter()
@@ -309,6 +345,35 @@ impl TextRun {
                         .sum::<usize>()
             }
         }
+    }
+}
+
+/// Compact text-specific payload boxed off `NodeDetails` so non-text nodes
+/// (`path`, `group`, `rect`, `points`) pay only 8 bytes instead of 104+ bytes.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TextDetails {
+    pub runs: Vec<TextRun>,
+    pub ascent: Option<f64>,
+    pub line_height: Option<f64>,
+    pub content: Option<String>,
+    pub art_text: Option<String>,
+}
+
+impl TextDetails {
+    fn is_empty(&self) -> bool {
+        self.runs.is_empty()
+            && self.ascent.is_none()
+            && self.line_height.is_none()
+            && self.content.is_none()
+            && self.art_text.is_none()
+    }
+
+    fn approx_bytes(&self) -> usize {
+        std::mem::size_of::<Self>()
+            + self.runs.capacity() * std::mem::size_of::<TextRun>()
+            + self.runs.iter().map(TextRun::approx_bytes).sum::<usize>()
+            + self.content.as_ref().map_or(0, String::capacity)
+            + self.art_text.as_ref().map_or(0, String::capacity)
     }
 }
 
@@ -328,19 +393,26 @@ pub struct NodeDetails {
     pub stroke_width: Option<f64>,
     pub stroke_style: Option<Box<StrokeSpec>>,
     pub effects: Vec<Json>,
-    pub clip: Option<ClipRect>,
+    pub clip: Option<Box<ClipRect>>,
     pub clip_path: Option<Box<Json>>,
     pub plot_bounds: Option<Box<Json>>,
     pub geometry_recipe: Option<Box<Json>>,
     pub endpoint_recipe: Option<Box<Json>>,
     pub three_d: Option<Box<Json>>,
-    pub runs: Vec<TextRun>,
-    pub art_text: Option<String>,
+    pub text: Option<Box<TextDetails>>,
     pub points: Option<Box<PointsData>>,
     pub extra: BTreeMap<String, Json>,
 }
 
 impl NodeDetails {
+    pub fn text(&self) -> Option<&TextDetails> {
+        self.text.as_deref()
+    }
+
+    pub fn text_mut(&mut self) -> &mut TextDetails {
+        self.text.get_or_insert_with(|| Box::new(TextDetails::default()))
+    }
+
     fn is_empty(&self) -> bool {
         self.content_width.is_none()
             && self.content_height.is_none()
@@ -360,8 +432,7 @@ impl NodeDetails {
             && self.geometry_recipe.is_none()
             && self.endpoint_recipe.is_none()
             && self.three_d.is_none()
-            && self.runs.is_empty()
-            && self.art_text.is_none()
+            && self.text.as_deref().is_none_or(TextDetails::is_empty)
             && self.points.is_none()
             && self.extra.is_empty()
     }
@@ -680,7 +751,7 @@ impl SceneNode {
                 "clip" => {
                     if val.is_object() {
                         if let Ok(c) = serde_json::from_value::<ClipRect>(val.clone()) {
-                            det.clip = Some(c);
+                            det.clip = Some(Box::new(c));
                         } else {
                             det.extra.insert(k.clone(), val.clone());
                         }
@@ -705,14 +776,35 @@ impl SceneNode {
                 }
                 "runs" => {
                     if let Some(arr) = val.as_array() {
-                        det.runs = arr.iter().map(TextRun::from_json).collect();
+                        det.text_mut().runs = arr.iter().map(TextRun::from_json).collect();
+                    } else {
+                        det.extra.insert(k.clone(), val.clone());
+                    }
+                }
+                "ascent" => {
+                    if let Some(n) = val.as_f64() {
+                        det.text_mut().ascent = Some(n);
+                    } else {
+                        det.extra.insert(k.clone(), val.clone());
+                    }
+                }
+                "lineHeight" => {
+                    if let Some(n) = val.as_f64() {
+                        det.text_mut().line_height = Some(n);
+                    } else {
+                        det.extra.insert(k.clone(), val.clone());
+                    }
+                }
+                "content" => {
+                    if let Some(s) = val.as_str() {
+                        det.text_mut().content = Some(s.to_owned());
                     } else {
                         det.extra.insert(k.clone(), val.clone());
                     }
                 }
                 "artText" => {
                     if let Some(s) = val.as_str() {
-                        det.art_text = Some(s.to_owned());
+                        det.text_mut().art_text = Some(s.to_owned());
                     } else {
                         det.extra.insert(k.clone(), val.clone());
                     }
@@ -881,7 +973,7 @@ impl SceneNode {
                 m.insert("effects".into(), Json::Array(det.effects.clone()));
             }
             if let Some(c) = &det.clip {
-                if let Ok(jv) = serde_json::to_value(c) {
+                if let Ok(jv) = serde_json::to_value(c.as_ref()) {
                     m.insert("clip".into(), jv);
                 }
             }
@@ -900,14 +992,25 @@ impl SceneNode {
             if let Some(v) = &det.three_d {
                 m.insert("threeD".into(), (**v).clone());
             }
-            if !det.runs.is_empty() {
-                m.insert(
-                    "runs".into(),
-                    Json::Array(det.runs.iter().map(TextRun::to_json).collect()),
-                );
-            }
-            if let Some(v) = &det.art_text {
-                m.insert("artText".into(), json!(v));
+            if let Some(t) = &det.text {
+                if !t.runs.is_empty() {
+                    m.insert(
+                        "runs".into(),
+                        Json::Array(t.runs.iter().map(TextRun::to_json).collect()),
+                    );
+                }
+                if let Some(v) = t.ascent {
+                    m.insert("ascent".into(), json!(v));
+                }
+                if let Some(v) = t.line_height {
+                    m.insert("lineHeight".into(), json!(v));
+                }
+                if let Some(v) = &t.content {
+                    m.insert("content".into(), json!(v));
+                }
+                if let Some(v) = &t.art_text {
+                    m.insert("artText".into(), json!(v));
+                }
             }
             if let Some(pts) = &det.points {
                 if !pts.positions.is_empty() {
@@ -968,8 +1071,10 @@ impl SceneNode {
                 + det.d.as_ref().map_or(0, String::capacity)
                 + det.outline_d.as_ref().map_or(0, String::capacity)
                 + det.fill_rule.as_ref().map_or(0, String::capacity)
-                + det.stroke.as_ref().map_or(0, String::capacity)
-                + det.art_text.as_ref().map_or(0, String::capacity);
+                + det.stroke.as_ref().map_or(0, String::capacity);
+            if det.clip.is_some() {
+                total += std::mem::size_of::<ClipRect>();
+            }
             if let Some(s) = &det.stroke_style {
                 total += std::mem::size_of::<StrokeSpec>()
                     + s.color.capacity()
@@ -980,8 +1085,8 @@ impl SceneNode {
             for e in &det.effects {
                 total += json_bytes(e);
             }
-            for r in &det.runs {
-                total += r.approx_bytes();
+            if let Some(t) = &det.text {
+                total += t.approx_bytes();
             }
             if let Some(pts) = &det.points {
                 total += std::mem::size_of::<PointsData>()
@@ -1070,8 +1175,9 @@ mod tests {
         let idx = SceneNode::index_ids(&scene.nodes);
         assert!(!idx.is_empty());
         println!(
-            "[scene_ir] size_of::<SceneNode>()={}B | complex-dashboard.lay ({} top-level, {} IDs): Json={:.1} KiB -> SceneNode={:.1} KiB ({:.1}% reduction)",
+            "[scene_ir] size_of::<SceneNode>()={}B size_of::<NodeDetails>()={}B | complex-dashboard.lay ({} top-level, {} IDs): Json={:.1} KiB -> SceneNode={:.1} KiB ({:.1}% reduction)",
             std::mem::size_of::<SceneNode>(),
+            std::mem::size_of::<NodeDetails>(),
             scene.nodes.len(),
             idx.len(),
             json_bytes_total as f64 / 1024.0,

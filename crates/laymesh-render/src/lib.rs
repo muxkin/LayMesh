@@ -876,17 +876,19 @@ fn used_fonts(scene: &Scene) -> std::collections::BTreeMap<String, (u16, bool)> 
     }
     fn visit(node: &SceneNode, fonts: &mut std::collections::BTreeMap<String, (u16, bool)>) {
         if let Some(det) = node.details() {
-            for run in &det.runs {
-                match run {
-                    TextRun::Glyph {
-                        font_family,
-                        font_weight,
-                        font_italic,
-                        ..
-                    } => {
-                        fonts.insert(font_family.clone(), (*font_weight, *font_italic));
+            if let Some(t) = det.text() {
+                for run in &t.runs {
+                    match run {
+                        TextRun::Glyph {
+                            font_family,
+                            font_weight,
+                            font_italic,
+                            ..
+                        } => {
+                            fonts.insert(font_family.clone(), (*font_weight, *font_italic));
+                        }
+                        TextRun::Raw(raw) => visit_json(raw, fonts),
                     }
-                    TextRun::Raw(raw) => visit_json(raw, fonts),
                 }
             }
             if let Some(items) = det.extra.get("items").and_then(Json::as_array) {
