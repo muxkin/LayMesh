@@ -210,8 +210,13 @@ async function pickOpenFolder() {
   if (path) await openWorkspacePath(path);
 }
 
-async function createFromTemplate({ template, asLmpk }) {
+async function createFromTemplate(payload) {
   try {
+    const template = payload?.template || templates.value.find((t) => t.id === payload?.id);
+    const asLmpk = Boolean(payload?.asLmpk);
+    if (!template?.id) {
+      throw new Error('未找到对应的模板定义');
+    }
     let targetPath = null;
     if (asLmpk) {
       const base = template.id + '.lmpk';
@@ -277,16 +282,18 @@ async function unpackActiveLmpk() {
   }
 }
 
-function onEditorChange(content) {
-  if (!activeFilePath.value) return;
+function onEditorChange(payload) {
+  const path = typeof payload === 'object' && payload !== null ? (payload.path || activeFilePath.value) : activeFilePath.value;
+  const content = typeof payload === 'object' && payload !== null ? payload.content : payload;
+  if (!path || typeof content !== 'string') return;
   const nextDirty = new Set(dirtySet.value);
-  nextDirty.add(activeFilePath.value);
+  nextDirty.add(path);
   dirtySet.value = nextDirty;
   if (compileDebounce) clearTimeout(compileDebounce);
   compileDebounce = setTimeout(async () => {
     try {
       const res = await invoke('update_buffer', {
-        path: activeFilePath.value,
+        path,
         content,
         recompile: true,
       });
@@ -347,19 +354,27 @@ async function formatActiveFile() {
 
 async function setEntryFile(path) {
   try {
-    const info = await invoke('set_entry_file', { path });
-    syncWorkspaceState(info);
+    const res = await invoke('set_entry_file', { path });
+    summary.value = res;
+    activePage.value = res.activePage;
+    if (res?.compileMs != null) recordCompileMs(res.compileMs);
+    await refreshWorkspaceTree();
     addToast({ kind: 'ok', title: '已切换编译入口', detail: path.split(/[\\/]/).pop() });
   } catch (err) {
     addToast({ kind: 'error', title: '设置入口失败', detail: String(err) });
   }
 }
 
-async function createWorkspaceFile({ relPath, content }) {
+async function createWorkspaceFile(payload) {
   try {
-    const info = await invoke('create_workspace_file', { relPath, content });
+    const relPath = typeof payload === 'string' ? payload : payload?.relPath;
+    const initialContent = typeof payload === 'object' && payload !== null ? (payload.content ?? null) : null;
+    if (!relPath) return;
+    const info = await invoke('create_workspace_file', { relPath, initialContent });
     syncWorkspaceState(info);
-    const createdPath = wsInfo.value.rootDir ? `${wsInfo.value.rootDir}/${relPath}` : relPath;
+    const sep = wsInfo.value.rootDir?.includes('\\') ? '\\' : '/';
+    const normalizedRel = sep === '\\' ? relPath.replace(/\//g, '\\') : relPath;
+    const createdPath = wsInfo.value.rootDir ? `${wsInfo.value.rootDir}${sep}${normalizedRel}` : relPath;
     await openFileInEditor(createdPath);
     addToast({ kind: 'ok', title: '已新建文件', detail: relPath });
   } catch (err) {
@@ -414,13 +429,15 @@ function onHitObject(hit) {
   }
 }
 
-async function onOpenDefinition(def) {
+async function onOpenDefinition(payload) {
+  const def = payload?.target || payload;
   if (!def?.file) return;
-  if (def.file.startsWith('laymesh://')) {
+  if (def.file.startsWith('laymesh://') || def.file.startsWith('@laymesh/')) {
     try {
-      const resp = await fetch(def.file);
-      const text = await resp.text();
-      readonlyModal.value = { title: def.file, content: text };
+      const content = payload?.loadStylesheet
+        ? await payload.loadStylesheet(def.file)
+        : await (await fetch(def.file)).text();
+      readonlyModal.value = { title: def.file, content: typeof content === 'string' ? content : (content?.content ?? String(content || '')) };
     } catch {
       addToast({ kind: 'error', title: '无法读取内置样式定义', detail: def.file });
     }
@@ -466,7 +483,8 @@ async function refreshRecentCards() {
   recentCards.value = await invoke('list_recent_cards').catch(() => []);
 }
 
-async function startPresentation(fullscreen = true) {
+async function startPresentation(arg = true) {
+  const fullscreen = typeof arg === 'object' && arg !== null ? (arg.fullscreen ?? true) : Boolean(arg);
   if (!summary.value?.pages?.length) {
     addToast({ kind: 'error', title: '当前无可放映页面', detail: '请先打开或编译一个项目' });
     return;

@@ -125,7 +125,7 @@ function fmtTime(unix) {
               v-for="t in filteredTemplates"
               :key="t.id"
               class="tpl-card"
-              @click="emit('create-template', { id: t.id, asLmpk: createAsLmpk })"
+              @click="emit('create-template', { template: t, asLmpk: createAsLmpk })"
             >
               <!-- Crisp Vector Cover Thumbnail per template -->
               <div class="tpl-cover" :class="`cover-${t.id}`">

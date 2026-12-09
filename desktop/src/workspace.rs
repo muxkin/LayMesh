@@ -497,7 +497,7 @@ pub fn create_workspace_file(
     }
     let body = initial_content.unwrap_or_else(|| {
         if rel_path.ends_with(".lay") {
-            "p = page(size=(160mm, 90mm))\np.add(text(\"Hello LayMesh\", font_size=12mm), offset=(20mm, 36mm))\n".into()
+            "p = canvas(size=(160mm, 90mm))\np.add(text(\"Hello LayMesh\", font_size=12mm), offset=(20mm, 36mm))\n".into()
         } else {
             String::new()
         }

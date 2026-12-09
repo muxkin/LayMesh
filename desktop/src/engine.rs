@@ -21,7 +21,23 @@ fn collect_overlay_files(state: &AppState) -> (Option<PathBuf>, BTreeMap<String,
         files.insert(abs_str.clone(), Arc::clone(&bytes));
         let slash = abs_str.replace('\\', "/");
         if slash != abs_str {
-            files.insert(slash, bytes);
+            files.insert(slash, Arc::clone(&bytes));
+        }
+        // On Windows, fs::canonicalize yields verbatim \\?\C:\... paths whereas
+        // laymesh_core::model::resolve strips \\?\ and normalizes to forward slashes.
+        let stripped = if let Some(unc) = abs_str.strip_prefix(r"\\?\UNC\") {
+            Some(format!("//{unc}").replace('\\', "/"))
+        } else {
+            abs_str
+                .strip_prefix(r"\\?\")
+                .map(|s| s.replace('\\', "/"))
+        };
+        if let Some(clean) = stripped {
+            files.insert(clean.clone(), Arc::clone(&bytes));
+            let win_clean = clean.replace('/', "\\");
+            if win_clean != clean {
+                files.insert(win_clean, Arc::clone(&bytes));
+            }
         }
     }
     (entry, files)
