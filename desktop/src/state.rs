@@ -199,6 +199,8 @@ pub struct PresentationState {
     pub ink_strokes: Vec<InkStroke>,
     pub monitor_index: usize,
     pub fullscreen: bool,
+    #[serde(skip)]
+    pub presenter_was_fullscreen: bool,
     pub sequence: u64,
 }
 
@@ -218,6 +220,7 @@ impl Default for PresentationState {
             ink_strokes: Vec::new(),
             monitor_index: 0,
             fullscreen: true,
+            presenter_was_fullscreen: false,
             sequence: 0,
         }
     }

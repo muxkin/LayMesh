@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import AppIcon from './AppIcon.vue';
-import { invoke, unpackBinaryFrame, fetchPageThumbnailUrl } from '../lib/ipc.js';
+import { invoke, unpackBinaryFrame, fetchPageThumbnailUrl, getCurrentWindow } from '../lib/ipc.js';
 import { loadWebGLCompositor } from '../lib/runtime-staged.js';
 
 const props = defineProps({
@@ -112,6 +112,14 @@ function adjustTargetMinutes(delta) {
 
 function resetTimer() {
   elapsedSec.value = 0;
+}
+
+async function togglePresenterFullscreen() {
+  try {
+    const win = getCurrentWindow();
+    const isFs = await win.isFullscreen();
+    await win.setFullscreen(!isFs);
+  } catch {}
 }
 
 let lastPageForSlot = { 'presenter-current': -1, 'presenter-next': -1 };
@@ -299,6 +307,10 @@ function onKeydown(e) {
       e.preventDefault();
       sendCmd('ink-clear');
       break;
+    case 'F11':
+      e.preventDefault();
+      togglePresenterFullscreen();
+      break;
     case 'Escape':
       e.preventDefault();
       sendCmd('end');
@@ -450,6 +462,10 @@ onBeforeUnmount(() => {
         </div>
 
         <span class="wall-clock">{{ wallClock }}</span>
+
+        <button class="pr-btn" @click="togglePresenterFullscreen" title="切换演讲者控制台全屏 (F11)">
+          <AppIcon name="fullscreen" :size="14" />
+        </button>
 
         <button class="pr-btn danger" @click="sendCmd('end'); emit('end')">
           <AppIcon name="close" :size="14" /><span>结束放映</span>
