@@ -37,6 +37,33 @@ pub struct LmpkManifest {
     pub desktop_state: serde_json::Value,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LmpkSessionMeta {
+    pub source_lmpk: String,
+    pub lmpk_mtime_unix: u64,
+    #[serde(default)]
+    pub entry_rel: Option<String>,
+    #[serde(default)]
+    pub dirty_since_pack: bool,
+    #[serde(default)]
+    pub last_autosave_unix: u64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DraftMeta {
+    pub id: String,
+    pub template_id: String,
+    pub title: String,
+    pub entry: String,
+    pub page_count: usize,
+    pub width_mm: f64,
+    pub height_mm: f64,
+    pub created_unix: u64,
+    pub updated_unix: u64,
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RecentCard {
@@ -47,13 +74,155 @@ pub struct RecentCard {
     pub page_count: Option<usize>,
     pub updated_unix: u64,
     pub preview_data_url: Option<String>,
+    pub is_draft: bool,
+    pub draft_id: Option<String>,
 }
 
-fn now_unix() -> u64 {
+pub fn now_unix() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0)
+}
+
+pub fn file_mtime_unix(path: &Path) -> u64 {
+    fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+pub fn sessions_root(app: &AppHandle) -> PathBuf {
+    app.path()
+        .app_data_dir()
+        .unwrap_or_else(|_| std::env::temp_dir().join("laymesh-desktop"))
+        .join("lmpk-sessions")
+}
+
+pub fn drafts_root(app: &AppHandle) -> PathBuf {
+    app.path()
+        .app_data_dir()
+        .unwrap_or_else(|_| std::env::temp_dir().join("laymesh-desktop"))
+        .join("drafts")
+}
+
+pub fn normalized_path_key(path: &Path) -> String {
+    let clean = dunce::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let s = clean.to_string_lossy().replace('\\', "/");
+    if cfg!(windows) {
+        s.to_ascii_lowercase()
+    } else {
+        s
+    }
+}
+
+pub fn is_within_dir(path: &Path, dir: &Path) -> bool {
+    let p_key = normalized_path_key(path);
+    let d_key = normalized_path_key(dir);
+    let prefix = if d_key.ends_with('/') {
+        d_key.clone()
+    } else {
+        format!("{d_key}/")
+    };
+    p_key == d_key || p_key.starts_with(&prefix)
+}
+
+pub fn is_internal_session_path(app: &AppHandle, path: &Path) -> bool {
+    is_within_dir(path, &sessions_root(app))
+}
+
+pub fn draft_dir_for_path(app: &AppHandle, path: &Path) -> Option<PathBuf> {
+    let root = drafts_root(app);
+    if !is_within_dir(path, &root) {
+        return None;
+    }
+    let clean_root = dunce::canonicalize(&root).unwrap_or(root);
+    let clean_path = dunce::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let rel = clean_path.strip_prefix(&clean_root).ok()?;
+    let first = rel.components().next()?;
+    let candidate = clean_root.join(first.as_os_str());
+    candidate.is_dir().then_some(candidate)
+}
+
+pub const SESSION_META_FILE: &str = ".laymesh-session.json";
+pub const DRAFT_META_FILE: &str = ".laymesh-draft.json";
+pub const DRAFT_PREVIEW_FILE: &str = ".laymesh-preview.png";
+
+pub fn read_session_meta(session_dir: &Path) -> Option<LmpkSessionMeta> {
+    let text = fs::read_to_string(session_dir.join(SESSION_META_FILE)).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+pub fn write_session_meta(session_dir: &Path, meta: &LmpkSessionMeta) {
+    if let Ok(json) = serde_json::to_string_pretty(meta) {
+        let _ = fs::write(session_dir.join(SESSION_META_FILE), json);
+    }
+}
+
+pub fn read_draft_meta(draft_dir: &Path) -> Option<DraftMeta> {
+    let text = fs::read_to_string(draft_dir.join(DRAFT_META_FILE)).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+pub fn write_draft_meta(draft_dir: &Path, meta: &DraftMeta) {
+    if let Ok(json) = serde_json::to_string_pretty(meta) {
+        let _ = fs::write(draft_dir.join(DRAFT_META_FILE), json);
+    }
+}
+
+pub fn update_draft_metadata_from_state(state: &AppState, draft_dir: &Path, render_preview: bool) {
+    let (title, page_count, width_mm, height_mm) = {
+        let eng = state.engine.read().unwrap();
+        let p0 = eng.doc.pages.first();
+        (
+            eng.doc.doc_name.clone(),
+            eng.doc.pages.len(),
+            p0.map(|p| p.meta.width).unwrap_or(320.0),
+            p0.map(|p| p.meta.height).unwrap_or(180.0),
+        )
+    };
+    let entry_rel = {
+        let ws = state.workspace.read().unwrap();
+        ws.entry_file
+            .as_ref()
+            .and_then(|e| e.strip_prefix(draft_dir).ok())
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+    };
+    let mut meta = read_draft_meta(draft_dir).unwrap_or_else(|| DraftMeta {
+        id: draft_dir
+            .file_name()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_else(|| "draft".into()),
+        template_id: "custom".into(),
+        title: "未命名草稿".into(),
+        entry: "main.lay".into(),
+        page_count: 1,
+        width_mm: 160.0,
+        height_mm: 90.0,
+        created_unix: now_unix(),
+        updated_unix: now_unix(),
+    });
+    if !title.is_empty() {
+        meta.title = title;
+    }
+    if let Some(rel) = entry_rel {
+        meta.entry = rel;
+    }
+    if page_count > 0 {
+        meta.page_count = page_count;
+        meta.width_mm = width_mm;
+        meta.height_mm = height_mm;
+    }
+    meta.updated_unix = now_unix();
+    write_draft_meta(draft_dir, &meta);
+
+    if render_preview {
+        if let Some(png) = render_cover_png(state, 480) {
+            let _ = fs::write(draft_dir.join(DRAFT_PREVIEW_FILE), png);
+        }
+    }
 }
 
 fn is_precompressed_ext(path: &Path) -> bool {
@@ -276,13 +445,9 @@ pub fn extract_lmpk(lmpk_path: &Path, dest_dir: &Path) -> Result<(PathBuf, Optio
 
 pub fn session_dir_for_lmpk(app: &AppHandle, lmpk_path: &Path) -> PathBuf {
     let mut hasher = DefaultHasher::new();
-    lmpk_path.to_string_lossy().hash(&mut hasher);
+    normalized_path_key(lmpk_path).hash(&mut hasher);
     let key = format!("{:016x}", hasher.finish());
-    let base = app
-        .path()
-        .app_data_dir()
-        .unwrap_or_else(|_| std::env::temp_dir().join("laymesh-desktop"));
-    base.join("lmpk-sessions").join(key)
+    sessions_root(app).join(key)
 }
 
 pub fn read_lmpk_card(path: &Path) -> Option<RecentCard> {
@@ -328,6 +493,33 @@ pub fn read_lmpk_card(path: &Path) -> Option<RecentCard> {
         page_count,
         updated_unix,
         preview_data_url,
+        is_draft: false,
+        draft_id: None,
+    })
+}
+
+pub fn read_draft_card(draft_dir: &Path) -> Option<RecentCard> {
+    if !draft_dir.is_dir() {
+        return None;
+    }
+    let meta = read_draft_meta(draft_dir)?;
+    let preview_data_url = fs::read(draft_dir.join(DRAFT_PREVIEW_FILE)).ok().map(|bytes| {
+        format!(
+            "data:image/png;base64,{}",
+            base64::engine::general_purpose::STANDARD.encode(bytes)
+        )
+    });
+    let updated_unix = meta.updated_unix.max(file_mtime_unix(draft_dir));
+    Some(RecentCard {
+        path: draft_dir.to_string_lossy().to_string(),
+        name: meta.title,
+        kind: "未归档草稿".into(),
+        dimensions: format!("{:.0} × {:.0} mm", meta.width_mm, meta.height_mm),
+        page_count: Some(meta.page_count),
+        updated_unix,
+        preview_data_url,
+        is_draft: true,
+        draft_id: Some(meta.id),
     })
 }
 
@@ -381,32 +573,115 @@ pub async fn unpack_lmpk_to_folder(
 }
 
 #[tauri::command]
+pub async fn promote_draft_to_lmpk(
+    app: AppHandle,
+    output_path: String,
+) -> Result<WorkspaceInfo, String> {
+    let app_clone = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app_clone.state::<AppState>();
+        let (draft_dir, entry) = {
+            let ws = state.workspace.read().unwrap();
+            let draft = ws
+                .active_draft
+                .clone()
+                .ok_or_else(|| "当前工作区不是草稿".to_string())?;
+            (draft, ws.entry_file.clone())
+        };
+        // Flush any dirty in-memory buffers to draft_dir before packing.
+        crate::workspace::flush_buffers_to_disk(&state)?;
+        let out_path = PathBuf::from(&output_path);
+        pack_directory_to_lmpk(&state, &draft_dir, entry.as_deref(), &out_path)?;
+
+        // Clear active_draft + watcher before deleting the temporary draft folder.
+        {
+            let mut ws = state.workspace.write().unwrap();
+            ws.watcher = None;
+            ws.active_draft = None;
+            ws.dirty_since_pack = false;
+            ws.recovered_autosave = false;
+        }
+        let info = open_path_internal(&app_clone, &state, &out_path)?;
+        let _ = fs::remove_dir_all(&draft_dir);
+        Ok(info)
+    })
+    .await
+    .map_err(|e| format!("保存草稿为 .lmpk 失败: {e}"))?
+}
+
+#[tauri::command]
+pub async fn delete_draft(app: AppHandle, path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let target = PathBuf::from(&path);
+        let Some(draft_dir) = draft_dir_for_path(&app, &target) else {
+            return Err("只能删除草稿目录内的项目".into());
+        };
+        let state = app.state::<AppState>();
+        let is_active = {
+            let ws = state.workspace.read().unwrap();
+            ws.active_draft
+                .as_ref()
+                .is_some_and(|cur| normalized_path_key(cur) == normalized_path_key(&draft_dir))
+        };
+        if is_active {
+            let mut ws = state.workspace.write().unwrap();
+            ws.watcher = None;
+            ws.root_dir = None;
+            ws.entry_file = None;
+            ws.active_draft = None;
+            ws.buffers.clear();
+            ws.dirty.clear();
+            ws.dependencies.clear();
+        }
+        fs::remove_dir_all(&draft_dir).map_err(|e| format!("删除草稿失败: {e}"))
+    })
+    .await
+    .map_err(|e| format!("删除草稿任务失败: {e}"))?
+}
+
+#[tauri::command]
 pub async fn list_recent_cards(app: AppHandle) -> Result<Vec<RecentCard>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
         let recent = { state.workspace.read().unwrap().recent_paths.clone() };
         let mut cards = Vec::new();
+        let mut seen = std::collections::HashSet::<String>::new();
+
+        // 1. Include all unarchived persistent drafts first.
+        let drafts_dir = drafts_root(&app);
+        if let Ok(entries) = fs::read_dir(&drafts_dir) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if let Some(card) = read_draft_card(&p) {
+                    if seen.insert(normalized_path_key(&p)) {
+                        cards.push(card);
+                    }
+                }
+            }
+        }
+
+        // 2. Include user's recent projects (filtering out internal session/draft paths).
         for raw in recent {
             let p = Path::new(&raw);
-            if !p.exists() {
+            if !p.exists() || is_internal_session_path(&app, p) || draft_dir_for_path(&app, p).is_some() {
                 continue;
             }
-            if p.extension()
+            if !seen.insert(normalized_path_key(p)) {
+                continue;
+            }
+            let clean = dunce::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+            if clean
+                .extension()
                 .and_then(|e| e.to_str())
                 .is_some_and(|ext| ext.eq_ignore_ascii_case("lmpk"))
             {
-                if let Some(card) = read_lmpk_card(p) {
+                if let Some(card) = read_lmpk_card(&clean) {
                     cards.push(card);
                     continue;
                 }
             }
-            let mtime = fs::metadata(p)
-                .and_then(|m| m.modified())
-                .ok()
-                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-                .map(|d| d.as_secs())
-                .unwrap_or(0);
-            let ext = p
+            let mtime = file_mtime_unix(&clean);
+            let ext = clean
                 .extension()
                 .and_then(|e| e.to_str())
                 .unwrap_or("")
@@ -417,20 +692,23 @@ pub async fn list_recent_cards(app: AppHandle) -> Result<Vec<RecentCard>, String
                 _ => "Workspace Folder",
             }
             .to_string();
-            let name = p
+            let name = clean
                 .file_name()
                 .map(|s| s.to_string_lossy().to_string())
-                .unwrap_or_else(|| raw.clone());
+                .unwrap_or_else(|| clean.to_string_lossy().to_string());
             cards.push(RecentCard {
-                path: raw,
+                path: clean.to_string_lossy().to_string(),
                 name,
                 kind,
                 dimensions: "本地源码".into(),
                 page_count: None,
                 updated_unix: mtime,
                 preview_data_url: None,
+                is_draft: false,
+                draft_id: None,
             });
         }
+        cards.sort_by(|a, b| b.updated_unix.cmp(&a.updated_unix));
         cards
     })
     .await

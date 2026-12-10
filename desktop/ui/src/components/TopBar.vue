@@ -5,6 +5,8 @@ import AppIcon from './AppIcon.vue';
 const props = defineProps({
   projectName: { type: String, default: 'LayMesh' },
   activeLmpk: { type: String, default: null },
+  isDraft: { type: Boolean, default: false },
+  dirtySincePack: { type: Boolean, default: false },
   summary: { type: Object, default: null },
   sidebarOpen: { type: Boolean, default: true },
   layoutMode: { type: String, default: 'split' }, // 'code' | 'split' | 'preview'
@@ -67,7 +69,8 @@ const activePage = () => props.summary?.pages?.[props.summary?.activePage || 0];
         >
           <AppIcon name="brand" :size="22" />
           <span class="proj-name">{{ projectName }}</span>
-          <span v-if="activeLmpk" class="lmpk-pill">.lmpk</span>
+          <span v-if="isDraft" class="draft-pill">草稿</span>
+          <span v-else-if="activeLmpk" class="lmpk-pill">.lmpk</span>
           <AppIcon name="chevron-down" :size="14" class="muted-ic" />
         </button>
 
@@ -161,13 +164,13 @@ const activePage = () => props.summary?.pages?.[props.summary?.activePage || 0];
       </button>
 
       <button
-        v-if="hasUnsaved"
+        v-if="hasUnsaved || isDraft || dirtySincePack"
         class="btn ghost"
         @click="emit('save')"
-        title="保存当前更改 (Ctrl+S)"
+        :title="isDraft ? '保存草稿为 .lmpk (Ctrl+S)' : dirtySincePack ? '将自动保存回写到 .lmpk (Ctrl+S)' : '保存当前更改 (Ctrl+S)'"
       >
         <AppIcon name="save" :size="14" />
-        <span>保存</span>
+        <span>{{ isDraft ? '保存为 .lmpk' : dirtySincePack ? '回写 .lmpk' : '保存' }}</span>
       </button>
 
       <button
@@ -262,6 +265,14 @@ const activePage = () => props.summary?.pages?.[props.summary?.activePage || 0];
   background: var(--brand-soft);
   color: var(--brand-text);
   border: 1px solid rgba(16, 164, 127, 0.25);
+}
+.draft-pill {
+  font: 10.5px/1.2 var(--mono);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.35);
 }
 .muted-ic { color: var(--subtle); }
 

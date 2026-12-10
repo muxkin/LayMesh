@@ -13,12 +13,12 @@ const emit = defineEmits([
   'open-file',
   'open-folder',
   'create-template',
+  'delete-draft',
   'close-welcome',
 ]);
 
 const nav = ref('templates'); // 'templates' | 'recent'
 const search = ref('');
-const createAsLmpk = ref(true);
 
 const filteredTemplates = computed(() => {
   const q = search.value.trim().toLowerCase();
@@ -99,17 +99,13 @@ function fmtTime(unix) {
         <div class="wh-hero">
           <div>
             <h1>欢迎工作台</h1>
-            <p class="wh-lead">选择官方科研与演示模板起步，或直接打开 `.lmpk` 工程包与本地源码</p>
+            <p class="wh-lead">点击任意模板即刻开始创作（自动保存到草稿区），或打开 `.lmpk` 工程包与本地源码</p>
           </div>
           <div class="wh-hero-right">
             <div class="wh-search">
               <AppIcon name="search" :size="14" />
               <input v-model="search" placeholder="搜索模板或项目..." />
             </div>
-            <label class="lmpk-toggle" title="勾选后新建项目保存为便携单文件 .lmpk；取消则创建普通文件夹">
-              <input v-model="createAsLmpk" type="checkbox" />
-              <span>创建为 <code>.lmpk</code> 单文件</span>
-            </label>
           </div>
         </div>
 
@@ -125,7 +121,7 @@ function fmtTime(unix) {
               v-for="t in filteredTemplates"
               :key="t.id"
               class="tpl-card"
-              @click="emit('create-template', { template: t, asLmpk: createAsLmpk })"
+              @click="emit('create-template', { template: t })"
             >
               <!-- Crisp Vector Cover Thumbnail per template -->
               <div class="tpl-cover" :class="`cover-${t.id}`">
@@ -216,25 +212,39 @@ function fmtTime(unix) {
             暂无最近项目，点击上方任意模板即可立刻开始创作。
           </div>
           <div v-else class="recent-table">
-            <button
+            <div
               v-for="item in filteredRecent"
               :key="item.path"
               class="recent-row"
+              role="button"
+              tabindex="0"
               @click="emit('open-path', item.path)"
+              @keydown.enter="emit('open-path', item.path)"
             >
               <div class="recent-thumb">
                 <img v-if="item.previewDataUrl" :src="item.previewDataUrl" :alt="item.name" />
-                <AppIcon v-else :name="item.path.endsWith('.lmpk') ? 'package' : item.path.endsWith('.laydoc') ? 'deck' : 'lay'" :size="16" />
+                <AppIcon v-else :name="item.isDraft ? 'sparkles' : item.path.endsWith('.lmpk') ? 'package' : item.path.endsWith('.laydoc') ? 'deck' : 'lay'" :size="16" />
               </div>
               <div class="recent-name-col">
-                <div class="recent-name">{{ item.name }}</div>
-                <div class="recent-path">{{ item.path }}</div>
+                <div class="recent-name">
+                  <span>{{ item.name }}</span>
+                  <span v-if="item.isDraft" class="draft-pill">草稿</span>
+                </div>
+                <div class="recent-path">{{ item.isDraft ? '持久化草稿工作区 · 自动保存' : item.path }}</div>
               </div>
               <span class="recent-kind">{{ item.kind }}</span>
               <span class="recent-dim">{{ item.dimensions }}</span>
               <span class="recent-time">{{ fmtTime(item.updatedUnix) }}</span>
-              <AppIcon name="chevron-right" :size="14" class="recent-arrow" />
-            </button>
+              <button
+                v-if="item.isDraft"
+                class="draft-del"
+                title="删除此草稿"
+                @click.stop="emit('delete-draft', item.path)"
+              >
+                <AppIcon name="close" :size="13" />
+              </button>
+              <AppIcon v-else name="chevron-right" :size="14" class="recent-arrow" />
+            </div>
           </div>
         </section>
       </main>
@@ -430,12 +440,13 @@ function fmtTime(unix) {
 .recent-row {
   width: 100%;
   display: grid;
-  grid-template-columns: 56px 1fr 165px 115px 76px 18px;
+  grid-template-columns: 56px 1fr 165px 115px 76px 24px;
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
   text-align: left;
+  cursor: pointer;
   transition: background 0.12s var(--ease);
 }
 .recent-row:last-child { border-bottom: 0; }
@@ -454,7 +465,38 @@ function fmtTime(unix) {
 }
 .recent-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .recent-name-col { min-width: 0; }
-.recent-name { font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.draft-pill {
+  font: 10px/1.2 var(--mono);
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  flex-shrink: 0;
+}
+.draft-del {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--subtle);
+  opacity: 0.65;
+  transition: all 0.12s var(--ease);
+}
+.draft-del:hover { opacity: 1; background: rgba(239, 68, 68, 0.18); color: #f87171; }
 .recent-path { font: 11px/1.3 var(--mono); color: var(--subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent-kind, .recent-dim, .recent-time { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .recent-dim { font-family: var(--mono); font-size: 11.5px; }

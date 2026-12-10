@@ -262,6 +262,63 @@ pub fn list_templates() -> Vec<TemplateMeta> {
 }
 
 #[tauri::command]
+pub async fn open_template_draft(
+    app: AppHandle,
+    template_id: String,
+) -> Result<WorkspaceInfo, String> {
+    let app_clone = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app_clone.state::<AppState>();
+        let now = lmpk::now_unix();
+        let pid = std::process::id();
+        let safe_id: String = template_id
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+            .collect();
+        let slug = if safe_id.is_empty() {
+            "draft".to_string()
+        } else {
+            safe_id
+        };
+        let drafts_root = lmpk::drafts_root(&app_clone);
+        let mut draft_id = format!("{slug}-{now:x}");
+        let mut draft_dir = drafts_root.join(&draft_id);
+        let mut suffix = 1u32;
+        while draft_dir.exists() {
+            draft_id = format!("{slug}-{now:x}-{pid}-{suffix}");
+            draft_dir = drafts_root.join(&draft_id);
+            suffix += 1;
+        }
+
+        let entry_name = write_template_files(&template_id, &draft_dir)?;
+        let meta_title = catalog()
+            .into_iter()
+            .find(|t| t.id == template_id)
+            .map(|t| t.title)
+            .unwrap_or_else(|| "未命名草稿".into());
+        lmpk::write_draft_meta(
+            &draft_dir,
+            &lmpk::DraftMeta {
+                id: draft_id,
+                template_id,
+                title: meta_title,
+                entry: entry_name.clone(),
+                page_count: 1,
+                width_mm: 160.0,
+                height_mm: 90.0,
+                created_unix: now,
+                updated_unix: now,
+            },
+        );
+        let info = open_path_internal(&app_clone, &state, &draft_dir.join(&entry_name))?;
+        lmpk::update_draft_metadata_from_state(&state, &draft_dir, true);
+        Ok(info)
+    })
+    .await
+    .map_err(|e| format!("打开模板草稿失败: {e}"))?
+}
+
+#[tauri::command]
 pub async fn create_from_template(
     app: AppHandle,
     template_id: String,

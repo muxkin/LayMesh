@@ -93,8 +93,16 @@ impl Default for EngineState {
 pub struct WorkspaceState {
     pub root_dir: Option<PathBuf>,
     pub entry_file: Option<PathBuf>,
-    /// If opened from a `.lmpk` archive, tracks the archive path so Save auto-repacks it.
+    /// If opened from a `.lmpk` archive, tracks the archive path so Save/Close repacks it.
     pub active_lmpk: Option<PathBuf>,
+    /// If opened as an unarchived template/blank draft under `app_data_dir()/drafts/`.
+    pub active_draft: Option<PathBuf>,
+    /// True when `.lmpk` shadow session has autosaved edits not yet repacked into the archive.
+    pub dirty_since_pack: bool,
+    /// True when the active `.lmpk` recovered unsaved shadow edits from an unexpected exit.
+    pub recovered_autosave: bool,
+    /// Unix timestamp (seconds) of the last shadow autosave (Draft or `.lmpk` only).
+    pub last_autosave_unix: Option<u64>,
     /// Unsaved in-memory editor buffers keyed by canonicalized absolute path.
     pub buffers: HashMap<PathBuf, String>,
     pub dirty: HashSet<PathBuf>,
@@ -110,6 +118,10 @@ impl Default for WorkspaceState {
             root_dir: None,
             entry_file: None,
             active_lmpk: None,
+            active_draft: None,
+            dirty_since_pack: false,
+            recovered_autosave: false,
+            last_autosave_unix: None,
             buffers: HashMap::new(),
             dirty: HashSet::new(),
             dependencies: HashSet::new(),

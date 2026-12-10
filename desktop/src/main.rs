@@ -148,6 +148,9 @@ fn main() {
             workspace::set_entry_file,
             workspace::read_workspace_file,
             workspace::update_buffer,
+            workspace::autosave_workspace,
+            workspace::flush_lmpk_now,
+            workspace::discard_lmpk_recovery,
             workspace::save_file,
             workspace::create_workspace_file,
             workspace::rename_workspace_file,
@@ -170,8 +173,11 @@ fn main() {
             lmpk::pick_lmpk_save_path,
             lmpk::pack_to_lmpk,
             lmpk::unpack_lmpk_to_folder,
+            lmpk::promote_draft_to_lmpk,
+            lmpk::delete_draft,
             lmpk::list_recent_cards,
             templates::list_templates,
+            templates::open_template_draft,
             templates::create_from_template,
             media_probe::probe_media_capabilities,
             renderer::render_frame_packed,
@@ -193,6 +199,7 @@ fn main() {
             event: WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed,
             ..
         } if label == "main" => {
+            workspace::flush_managed_workspace_sync(app_handle, &app_handle.state::<AppState>());
             if let Some(aud) = app_handle.get_webview_window("audience") {
                 let _ = aud.close();
             }
@@ -273,6 +280,42 @@ mod tests {
 
         let card = lmpk::read_lmpk_card(&pkg_path).unwrap();
         assert!(card.kind.contains(".lmpk"));
+        assert!(!card.is_draft);
+
+        // Verify shadow session metadata & draft card roundtrip without polluting archive
+        let sess_meta = lmpk::LmpkSessionMeta {
+            source_lmpk: pkg_path.to_string_lossy().to_string(),
+            lmpk_mtime_unix: lmpk::file_mtime_unix(&pkg_path),
+            entry_rel: Some("main.lay".into()),
+            dirty_since_pack: true,
+            last_autosave_unix: lmpk::now_unix(),
+        };
+        lmpk::write_session_meta(&out_dir, &sess_meta);
+        let read_back = lmpk::read_session_meta(&out_dir).unwrap();
+        assert!(read_back.dirty_since_pack);
+        assert_eq!(read_back.entry_rel.as_deref(), Some("main.lay"));
+
+        let draft_dir = root.join("draft-demo");
+        std::fs::create_dir_all(&draft_dir).unwrap();
+        lmpk::write_draft_meta(
+            &draft_dir,
+            &lmpk::DraftMeta {
+                id: "draft-demo".into(),
+                template_id: "blank-canvas".into(),
+                title: "草稿测试".into(),
+                entry: "main.lay".into(),
+                page_count: 1,
+                width_mm: 160.0,
+                height_mm: 90.0,
+                created_unix: 100,
+                updated_unix: 200,
+            },
+        );
+        let draft_card = lmpk::read_draft_card(&draft_dir).unwrap();
+        assert!(draft_card.is_draft);
+        assert_eq!(draft_card.name, "草稿测试");
+        assert!(lmpk::is_within_dir(&draft_dir.join("main.lay"), &root));
+
         let _ = std::fs::remove_dir_all(&root);
     }
 

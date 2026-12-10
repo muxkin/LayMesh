@@ -19,6 +19,10 @@ const wsInfo = ref({
   rootDir: null,
   entryFile: null,
   activeLmpk: null,
+  isDraft: false,
+  dirtySincePack: false,
+  recoveredAutosave: false,
+  lastAutosaveUnix: null,
   tree: [],
   dirtyFiles: [],
   recentPaths: [],
@@ -83,8 +87,20 @@ const presState = ref({
 
 let toastSeq = 1;
 let compileDebounce = 0;
+let autosaveDebounce = 0;
 let dragState = null;
 let unlistenFns = [];
+
+const isManagedWorkspace = computed(() => Boolean(wsInfo.value.isDraft || wsInfo.value.activeLmpk));
+
+const autosaveLabel = computed(() => {
+  const ts = wsInfo.value.lastAutosaveUnix;
+  if (!ts) return '';
+  const d = new Date(ts * 1000);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+});
 
 const projectName = computed(() => {
   if (wsInfo.value.activeLmpk) return wsInfo.value.activeLmpk.split(/[\\/]/).pop();
@@ -213,23 +229,10 @@ async function pickOpenFolder() {
 async function createFromTemplate(payload) {
   try {
     const template = payload?.template || templates.value.find((t) => t.id === payload?.id);
-    const asLmpk = Boolean(payload?.asLmpk);
     if (!template?.id) {
       throw new Error('未找到对应的模板定义');
     }
-    let targetPath = null;
-    if (asLmpk) {
-      const base = template.id + '.lmpk';
-      targetPath = await invoke('pick_lmpk_save_path', { defaultName: base });
-    } else {
-      targetPath = await invoke('pick_open_folder');
-    }
-    if (!targetPath) return;
-    const info = await invoke('create_from_template', {
-      templateId: template.id,
-      targetPath,
-      asLmpk,
-    });
+    const info = await invoke('open_template_draft', { templateId: template.id });
     openTabs.value = [];
     activeFilePath.value = '';
     syncWorkspaceState(info);
@@ -238,12 +241,48 @@ async function createFromTemplate(payload) {
     refreshRecentCards();
     addToast({
       kind: 'ok',
-      title: asLmpk ? '已基于模板创建 .lmpk 工程包' : '已基于模板创建项目',
-      detail: template.title,
-      revealPath: asLmpk ? targetPath : info.rootDir,
+      title: '已打开模板草稿',
+      detail: `${template.title} · 编辑自动保存，按 Ctrl+S 归档为 .lmpk`,
     });
   } catch (err) {
-    addToast({ kind: 'error', title: '创建模板失败', detail: String(err) });
+    addToast({ kind: 'error', title: '打开模板失败', detail: String(err) });
+  }
+}
+
+async function deleteDraft(path) {
+  try {
+    await invoke('delete_draft', { path });
+    await refreshRecentCards();
+    addToast({ kind: 'ok', title: '已删除草稿', detail: '' });
+  } catch (err) {
+    addToast({ kind: 'error', title: '删除草稿失败', detail: String(err) });
+  }
+}
+
+async function commitRecoveredLmpk() {
+  try {
+    const info = await invoke('flush_lmpk_now');
+    syncWorkspaceState(info);
+    addToast({
+      kind: 'ok',
+      title: '已回写到 .lmpk 工程包',
+      detail: info.activeLmpk?.split(/[\\/]/).pop() || '',
+    });
+  } catch (err) {
+    addToast({ kind: 'error', title: '回写 .lmpk 失败', detail: String(err) });
+  }
+}
+
+async function discardRecoveredLmpk() {
+  try {
+    const info = await invoke('discard_lmpk_recovery');
+    openTabs.value = [];
+    activeFilePath.value = '';
+    syncWorkspaceState(info);
+    if (info.entryFile) await openFileInEditor(info.entryFile);
+    addToast({ kind: 'ok', title: '已丢弃未回写更改', detail: '已重新加载磁盘上的原始 .lmpk' });
+  } catch (err) {
+    addToast({ kind: 'error', title: '重加载原包失败', detail: String(err) });
   }
 }
 
@@ -304,13 +343,80 @@ function onEditorChange(payload) {
       }
     } catch {}
   }, 180);
+
+  // Silent shadow autosave for Draft & .lmpk only (Local source folders follow VS Code semantics).
+  if (isManagedWorkspace.value) {
+    if (autosaveDebounce) clearTimeout(autosaveDebounce);
+    autosaveDebounce = setTimeout(async () => {
+      try {
+        // Ensure latest active buffer is synced before flushing to shadow dir.
+        if (activeFilePath.value && editorRef.value) {
+          await invoke('update_buffer', {
+            path: activeFilePath.value,
+            content: editorRef.value.getText(),
+            recompile: false,
+          }).catch(() => {});
+        }
+        const res = await invoke('autosave_workspace');
+        if (res?.saved) {
+          dirtySet.value = new Set();
+          wsInfo.value = {
+            ...wsInfo.value,
+            dirtySincePack: Boolean(res.dirtySincePack),
+            lastAutosaveUnix: res.lastAutosaveUnix ?? wsInfo.value.lastAutosaveUnix,
+          };
+        }
+      } catch {}
+    }, 1500);
+  }
 }
 
 async function saveCurrentFile() {
-  if (!activeFilePath.value) return;
   if (compileDebounce) {
     clearTimeout(compileDebounce);
     compileDebounce = 0;
+  }
+  if (autosaveDebounce) {
+    clearTimeout(autosaveDebounce);
+    autosaveDebounce = 0;
+  }
+
+  // First Ctrl+S on an unarchived Draft prompts Save-As .lmpk and upgrades the workspace.
+  if (wsInfo.value.isDraft) {
+    const baseName = (summary.value?.docName || 'project').replace(/[^\w\u4e00-\u9fa5.-]+/g, '-');
+    const outPath = await invoke('pick_lmpk_save_path', { defaultName: `${baseName}.lmpk` }).catch(() => null);
+    if (!outPath) return;
+    try {
+      if (activeFilePath.value && editorRef.value) {
+        await invoke('update_buffer', {
+          path: activeFilePath.value,
+          content: editorRef.value.getText(),
+          recompile: false,
+        }).catch(() => {});
+      }
+      const info = await invoke('promote_draft_to_lmpk', { outputPath: outPath });
+      openTabs.value = [];
+      activeFilePath.value = '';
+      syncWorkspaceState(info);
+      if (info.entryFile) await openFileInEditor(info.entryFile);
+      refreshRecentCards();
+      addToast({
+        kind: 'ok',
+        title: '草稿已保存为 .lmpk 工程包',
+        detail: outPath.split(/[\\/]/).pop(),
+        revealPath: outPath,
+      });
+    } catch (err) {
+      addToast({ kind: 'error', title: '保存草稿失败', detail: String(err) });
+    }
+    return;
+  }
+
+  if (!activeFilePath.value) {
+    if (wsInfo.value.activeLmpk && wsInfo.value.dirtySincePack) {
+      await commitRecoveredLmpk();
+    }
+    return;
   }
   try {
     const content = editorRef.value?.getText() ?? '';
@@ -321,9 +427,17 @@ async function saveCurrentFile() {
     const nextDirty = new Set(dirtySet.value);
     nextDirty.delete(activeFilePath.value);
     dirtySet.value = nextDirty;
+    if (wsInfo.value.activeLmpk) {
+      wsInfo.value = {
+        ...wsInfo.value,
+        dirtySincePack: false,
+        recoveredAutosave: false,
+        lastAutosaveUnix: Math.floor(Date.now() / 1000),
+      };
+    }
     addToast({
       kind: 'ok',
-      title: wsInfo.value.activeLmpk ? '已保存并自动回写 .lmpk' : '文件已保存',
+      title: wsInfo.value.activeLmpk ? '已保存并回写 .lmpk' : '文件已保存',
       detail: activeFilePath.value.split(/[\\/]/).pop(),
     });
   } catch (err) {
@@ -893,6 +1007,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onGlobalKeydown, true);
   if (compileDebounce) clearTimeout(compileDebounce);
+  if (autosaveDebounce) clearTimeout(autosaveDebounce);
   for (const fn of unlistenFns) fn?.();
 });
 </script>
@@ -909,6 +1024,7 @@ onBeforeUnmount(() => {
       @open-file="pickOpenFile"
       @open-folder="pickOpenFolder"
       @create-template="createFromTemplate"
+      @delete-draft="deleteDraft"
       @close-welcome="showWelcome = false"
     />
 
@@ -924,10 +1040,12 @@ onBeforeUnmount(() => {
     />
 
     <!-- Main Studio Workspace (kept mounted via v-show so editor & WebGL2 state survive Welcome/Presentation) -->
-    <div v-show="!showWelcome && !presenting" class="studio-workspace">
+    <div v-show="!showWelcome && !presenting" class="studio-workspace" :class="{ 'has-recovery': wsInfo.recoveredAutosave }">
       <TopBar
         :project-name="projectName"
         :active-lmpk="wsInfo.activeLmpk"
+        :is-draft="wsInfo.isDraft"
+        :dirty-since-pack="wsInfo.dirtySincePack"
         :summary="summary"
         :sidebar-open="sidebarOpen"
         :layout-mode="layoutMode"
@@ -951,6 +1069,14 @@ onBeforeUnmount(() => {
         @identify-monitors="identifyMonitors"
         @jump-error="jumpFirstError"
       />
+
+      <div v-if="wsInfo.recoveredAutosave" class="recovery-banner">
+        <span>已恢复上次意外退出时尚未回写到 <code>.lmpk</code> 的自动保存内容<template v-if="autosaveLabel">（{{ autosaveLabel }}）</template></span>
+        <div class="rec-actions">
+          <button class="btn primary rec-btn" @click="commitRecoveredLmpk">回写到 .lmpk</button>
+          <button class="btn ghost rec-btn" @click="discardRecoveredLmpk">丢弃并重加载原包</button>
+        </div>
+      </div>
 
       <main class="workspace-grid" :style="mainGridStyle">
         <SideDrawer
@@ -1016,7 +1142,12 @@ onBeforeUnmount(() => {
       <!-- Compact 24px Native Status Bar -->
       <footer class="status-bar">
         <span class="sb-item brand"><span class="sb-dot" />LayMesh Native Rust</span>
-        <span class="sb-item" v-if="wsInfo.activeLmpk">.lmpk 单文件容器</span>
+        <span class="sb-item" v-if="wsInfo.isDraft">
+          草稿工作区<template v-if="autosaveLabel"> · 已自动保存 {{ autosaveLabel }}</template>
+        </span>
+        <span class="sb-item" v-else-if="wsInfo.activeLmpk">
+          .lmpk 单文件容器<template v-if="wsInfo.dirtySincePack && autosaveLabel"> · 已自动保存 {{ autosaveLabel }}（待回写）</template><template v-else-if="autosaveLabel"> · 已同步 {{ autosaveLabel }}</template>
+        </span>
         <span class="sb-item" v-if="wsInfo.sessionType">{{ wsInfo.sessionType }}</span>
         <span class="spacer" />
         <span class="sb-item" v-if="summary?.pages?.length">
@@ -1071,6 +1202,27 @@ onBeforeUnmount(() => {
   grid-template-rows: 44px 1fr 24px;
   overflow: hidden;
 }
+.studio-workspace.has-recovery {
+  grid-template-rows: 44px auto 1fr 24px;
+}
+
+.recovery-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px;
+  background: rgba(245, 158, 11, 0.12);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--text);
+  font-size: 12px;
+}
+.recovery-banner code {
+  font-family: var(--mono);
+  color: #f59e0b;
+}
+.rec-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.rec-btn { height: 24px; padding: 0 10px; font-size: 11.5px; }
 
 .workspace-grid {
   display: grid;
