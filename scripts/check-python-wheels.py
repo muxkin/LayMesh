@@ -67,8 +67,12 @@ def main():
    meta=BytesParser().parsebytes(z.read(f'laymesh-{version}.dist-info/METADATA'));assert meta['Requires-Python']=='>=3.10';assert meta['Name']=='laymesh'
    assert meta['Version']==version and meta['Summary']==project['description']
    assert meta['Description-Content-Type']=='text/markdown'
-   assert not project.get('optional-dependencies') and not meta.get_all('Provides-Extra',[]),'LayMesh installs all features by default'
-   assert {Requirement(r) for r in meta.get_all('Requires-Dist',[])}=={Requirement(r) for r in project['dependencies']},'Default dependency metadata must match the project'
+   optional=project.get('optional-dependencies',{})
+   assert set(optional.keys())<={'desktop'},f'Unexpected optional extras: {set(optional.keys())}'
+   assert set(meta.get_all('Provides-Extra',[]))==set(optional.keys()),'Provides-Extra must match pyproject optional-dependencies'
+   if 'desktop' in optional:assert optional['desktop']==[f'laymesh-desktop=={version}'],'desktop extra must pin matching laymesh-desktop version'
+   default_reqs={Requirement(r) for r in meta.get_all('Requires-Dist',[]) if not (Requirement(r).marker and 'extra ==' in str(Requirement(r).marker))}
+   assert default_reqs=={Requirement(r) for r in project['dependencies']},'Default dependency metadata must match the project'
    assert z.read(f'laymesh-{version}.dist-info/licenses/LICENSE')==(ROOT/'LICENSE').read_bytes()
    wheel_metadata=BytesParser().parsebytes(z.read(f'laymesh-{version}.dist-info/WHEEL'));assert wheel_metadata['Root-Is-Purelib']=='false';assert wheel_metadata['Tag']=='py3-none-'+m['wheel_tag']
    for dependency in json.loads(z.read(vendor+'licenses/manifest.json')):

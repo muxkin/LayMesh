@@ -36,6 +36,24 @@ def check(root: Path = ROOT) -> str:
         raise ValueError("The Python package and repository licenses must match")
     if project["scripts"].get("laymesh") != "laymesh._runtime:main":
         raise ValueError("The Python package must expose the native CLI entry point")
+    desktop_cargo = root / "desktop/Cargo.toml"
+    desktop_py = root / "desktop/python/pyproject.toml"
+    if desktop_cargo.is_file():
+        desk_ver = tomllib.loads(desktop_cargo.read_text())["package"]["version"]
+        if desk_ver != project["version"]:
+            raise ValueError("desktop/Cargo.toml version must match the Python and Rust release")
+    if desktop_py.is_file():
+        desk_proj = tomllib.loads(desktop_py.read_text())["project"]
+        if desk_proj["version"] != project["version"]:
+            raise ValueError("desktop/python/pyproject.toml version must match the Python and Rust release")
+        if (root / "desktop/python/LICENSE").read_bytes() != (root / "LICENSE").read_bytes():
+            raise ValueError("desktop/python/LICENSE must match the repository LICENSE")
+        desk_readme = root / "desktop/python" / desk_proj["readme"]
+        if not desk_readme.is_file() or not desk_readme.read_text(encoding="utf-8").strip():
+            raise ValueError("desktop/python README must exist and contain content")
+    optional = project.get("optional-dependencies", {})
+    if "desktop" in optional and optional["desktop"] != [f"laymesh-desktop=={project['version']}"]:
+        raise ValueError("python/pyproject.toml [desktop] extra must pin the matching laymesh-desktop version")
     return project["version"]
 
 
