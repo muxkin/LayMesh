@@ -108,8 +108,30 @@ pub fn drafts_root(app: &AppHandle) -> PathBuf {
         .join("drafts")
 }
 
+fn canonicalize_with_ancestor(path: &Path) -> PathBuf {
+    if let Ok(canon) = dunce::canonicalize(path) {
+        return canon;
+    }
+    let mut missing = Vec::new();
+    let mut cur = path;
+    while let Some(name) = cur.file_name() {
+        missing.push(name.to_os_string());
+        let Some(parent) = cur.parent() else {
+            break;
+        };
+        cur = parent;
+        if let Ok(mut canon) = dunce::canonicalize(cur) {
+            for part in missing.into_iter().rev() {
+                canon.push(part);
+            }
+            return canon;
+        }
+    }
+    dunce::simplified(path).to_path_buf()
+}
+
 pub fn normalized_path_key(path: &Path) -> String {
-    let clean = dunce::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let clean = canonicalize_with_ancestor(path);
     let s = clean.to_string_lossy().replace('\\', "/");
     if cfg!(windows) {
         s.to_ascii_lowercase()
