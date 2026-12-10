@@ -11,6 +11,7 @@ Install the engine, distinguish materials from instances and export your first f
 - [Installation and validation](topics/install.en.md) — Install the VS Code extension or Python package and verify it by rendering a figure.
 - [Basic concepts](topics/concepts.en.md) — Distinguish the canvas, reusable materials and placed instances to understand when anchors become available.
 - [Editor support](topics/editors.en.md) — Run live previews, navigate diagnostics and connect editors to the language server.
+- [Desktop studio and .lmpk](topics/desktop.en.md) — Edit figures in the standalone desktop app, pack portable .lmpk archives and present on dual 4K screens.
 
 ### First figures
 
@@ -168,6 +169,7 @@ Look up language rules and signatures, and explore engine architecture, migratio
 - [Language reference](language-reference.en.md) — Consult executable syntax, value types, control flow and module scopes.
 - [Public parameters](topics/interface-reference.en.md) — Look up registered parameters, types, defaults, allowed values and runnable examples.
 - [API migration](topics/migration.en.md) — Replace obsolete sizing and appearance arguments and verify rendered output.
+- [Release notes](topics/release-notes.en.md) — Track new features, rendering milestones and compatibility changes by release.
 
 ### Implementation and maintenance
 

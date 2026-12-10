@@ -48,6 +48,26 @@ Source · [publication.lay](../../examples/plot/publication.lay)
 
 <!-- /example -->
 
+<a id="plot-types"></a>
+
+## Plot types and how to choose
+
+Pick a plotting layer by scientific intent. Click any card to open its dedicated reference page with syntax signatures, an interactive live example, and grouped arguments.
+
+<!-- plot-types-gallery -->
+
+### Quick selection guide
+
+| Scientific goal | Recommended layers | When to choose A vs B |
+| --- | --- | --- |
+| Trends and discrete samples | `plot.line` + `plot.scatter` | Use `line` (optionally with `marker`) for ordered curves; use `scatter(c=..., color_scale=...)` to encode a third variable in color, size, or opacity |
+| Measurement uncertainty | `plot.errorbar` vs `plot.band` | Use `errorbar(xerr/yerr)` for discrete point uncertainties; use `band(lower/upper)` for continuous confidence envelopes |
+| Sample distributions | `plot.hist` / `ecdf` / `boxplot` / `violin` | Use `ecdf` to avoid bin-width bias; `hist` for binned counts/density; `boxplot` for quartiles and outliers across groups; `violin` for multimodal shapes |
+| 2D scalar fields | `plot.heatmap` vs `plot.contourf` / `contour` | Use `heatmap` for exact grid/cell values (including nonuniform `x_edges`/`y_edges`); use `contourf` + `contour` for iso-value bands and contour levels |
+| Multi-panel physical alignment | `plot_area=box(...)` vs `margins=(...)` | Lock identical data rectangles across journal panels with `plot_area`; use `margins` (or automatic margins) for standalone charts |
+| Colorbars | `p.colorbar(...)` vs standalone `colorbar(...)` | Use `p.colorbar(heat)` for a single chart's layer; use a shared `color_scale` + standalone `colorbar(scale=...)` across multiple panels |
+| Angular vs multi-metric data | `projection=polar` vs `projection=radar` | Use `polar` for physical angle/radius fields (including periodic contours); use `radar` for multi-category axes with independent raw units |
+
 ## Workflow
 
 There are three levels of physical sizing. Content never expands the page or outer plot frame automatically:
@@ -76,11 +96,11 @@ Common options: hexadecimal `color`, physical `line_width`, `opacity`, and legen
 
 | Method | Arguments |
 | --- | --- |
-| `p.line(x=...,y=...)` | Equal-length vectors; retains input order. Optional paired positive-length `dash=[2 pt,2 pt]`. |
+| `p.line(x=...,y=...)` | Equal-length vectors; retains input order. Optional paired positive-length `line_dash=[2 pt, 2 pt]`. |
 | `p.scatter(x=...,y=...)` | `circle/square/triangle/triangle_down/diamond`; `marker_size=3 pt` is the final bounding-box size, including the outline. Overlapping points accumulate opacity. |
 | `p.errorbar(x=...,y=...,yerr=...)` | At least `xerr` or `yerr`. Each is a nonnegative scalar, vector, or `[lower_errors,upper_errors]`; `cap_size=3 pt` is the full cap width. |
 | `p.band(x=...,lower=...,upper=...)` | Equal lengths; lower must not exceed upper. No statistical inference is performed. |
-| `p.hline(y=...)`, `p.vline(x=...)` | Reference lines across the data rectangle, with optional `dash`. |
+| `p.hline(y=...)`, `p.vline(x=...)` | Reference lines across the data rectangle, with optional `line_dash`. |
 | `p.legend(position="top_right")` | Labeled non-heatmap layers. Positions: `top_right/top_left/bottom_right/bottom_left` or physical coordinates relative to the data rectangle. Supports columns and independent font size as detailed above. No automatic overlap avoidance. |
 
 Grids draw first, followed by layers in order; both are separately clipped to the data rectangle. Axes and labels are outside that clip; legends draw last. Input arrays are snapshotted when adding layers. Paths are generated in batches, without the DSL's 10,000-command limit, simplification or sampling.
@@ -153,7 +173,7 @@ h.colorbar(heat, label="Intensity", format=".1f")
 page.add(h)
 ```
 
-Rectangular matrices support uniform or explicit nonuniform x_edges/y_edges, named axes and independent breaks. `extent=(xmin,xmax,ymin,ymax)` gives outer cell edges; the default is `(0,columns,0,rows)`. `origin="lower"` places row zero at the bottom; `"upper"` places it at the top. Palettes: `viridis/magma/inferno/plasma/cividis/rdbu/gray`. `vmin/vmax` default to finite extrema and expand constant data; values outside the range clamp to endpoint colors.
+Rectangular matrices support uniform or explicit nonuniform x_edges/y_edges, named axes and independent breaks. `extent=(xmin,xmax,ymin,ymax)` gives outer cell edges; the default is `(0,columns,0,rows)`. `origin="lower"` places row zero at the bottom; `"upper"` places it at the top. Palettes support all 87 Matplotlib 3.11.2 presets (174 with `_r` reversed names; see [Colormap presets](heatmaps.en.md#cmaps)), `cmap(...)` handles, or custom color lists. `vmin/vmax` default to finite extrema and expand constant data; values outside the range clamp to endpoint colors.
 
 Default `mode="raster"` stores one source pixel per cell and displays it without interpolation. Nonuniform cells and advanced spatial axes use vector geometry to preserve mapping. Axes and text stay vector. `mode="vector"` emits one rectangle per valid cell, useful for small matrices. Each plot accepts one colorbar bound to one of its own heatmap or color-mapped layer handles; right is the default position. Legacy normalization is linear; color_scale enables shared nonlinear mappings. Export DPI does not change the underlying values or color normalization.
 
@@ -180,7 +200,7 @@ p.colorbar(heat, position="bottom", length=45 mm, thickness=3 mm,
 
 Vertical values increase from bottom to top; horizontal values increase from left to right. Colors share the layer's normalization. Side ticks face outward; manual vertical ticks face right and manual horizontal ticks face down. Colorbar multipliers sit above vertical strips at the left, or beyond horizontal ticks at the right; adjust with `exponent_offset`.
 
-Automatic margins measure side colorbars. Fixed margins and fixed data rectangles retain the requested geometry. Manual colorbars never change margins. Out-of-frame content, long labels, and overlapping ticks produce `W_PLOT_LAYOUT` while preserving length, thickness, fonts, positions, and explicit ticks. A local `p.colorbar(...)` binds a layer in its own plot. To share one across plots, give those layers the same `color_scale` and place a standalone `colorbar(scale=..., length=...)` asset; see [Cartesian plots](plot-reference.en.md). Neither form automatically avoids other panels or manual decorations.
+Automatic margins measure side colorbars. Fixed margins and fixed data rectangles retain the requested geometry. Manual colorbars never change margins. Out-of-frame content, long labels, and overlapping ticks produce `W_PLOT_LAYOUT` while preserving length, thickness, fonts, positions, and explicit ticks. A local `p.colorbar(...)` binds a layer in its own plot. To share one across plots, give those layers the same `color_scale` and place a standalone `colorbar(scale=..., length=...)` asset; see [Legends and shared colorbars](legends.en.md). Neither form automatically avoids other panels or manual decorations.
 
 ![Four colorbar sides with scientific labels](../../site/media/plot-colorbars-1920.webp)
 

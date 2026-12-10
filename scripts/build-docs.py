@@ -16,7 +16,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+import api_pages
 import page_fonts
+import visual_catalogs
 from doc_examples import BLOCK, SINGLE
 from doc_urls import DATA as REDIRECT_DATA
 from doc_urls import check_urls, published_urls, verify_url, write_redirects
@@ -29,6 +31,9 @@ ENV = Environment(
     loader=FileSystemLoader(ROOT / "site/templates"), autoescape=select_autoescape()
 )
 NAV = json.loads((ROOT / "site/navigation.json").read_text())
+API_REGISTRY = json.loads((ROOT / "crates/laymesh-core/api.json").read_text())
+API_BY_NAME = {entry["name"]: entry for entry in API_REGISTRY["api"]}
+CMAPS_REGISTRY = json.loads((ROOT / "crates/laymesh-core/cmaps.json").read_text())
 EXAMPLES = examples()
 EX = {e["source"]: e for e in EXAMPLES}
 PAGES = []
@@ -94,6 +99,7 @@ def paired(key, stem, titles, **extra):
 
 
 def discover():
+    api_pages.validate_categories(API_REGISTRY["api"])
     paired("home", ["README.md", "README.en.md"], ["首页", "Home"], kind="home")
     topics = {topic["key"]: topic for topic in NAV["topics"]}
     for area in NAV["areas"]:
@@ -148,6 +154,32 @@ def discover():
                 area="reference",
             )
         )
+    for entry in API_REGISTRY["api"]:
+        name = entry["name"]
+        slug = api_pages.api_slug(name)
+        manual_source = next(
+            (
+                f"examples/manual/{slug}.{ext}"
+                for ext in ("lay", "laydoc")
+                if (ROOT / f"examples/manual/{slug}.{ext}").is_file()
+            ),
+            "",
+        )
+        for i, lang in enumerate(["zh-CN", "en"]):
+            register(
+                dict(
+                    key="api-" + name,
+                    lang=lang,
+                    title=name,
+                    output=("en/" if i else "")
+                    + f"docs/api/{slug}{'' if i else '.zh-CN'}.html",
+                    kind="api",
+                    api_entry=entry,
+                    manual_source=manual_source,
+                    area="reference",
+                    group="interfaces",
+                )
+            )
     for e in EXAMPLES:
         for i, lang in enumerate(["zh-CN", "en"]):
             register(
@@ -590,6 +622,42 @@ def markdown(page, text):
             "<!-- api-filter -->",
             f'<div class="api-filter-bar"><label>{label} <input type="search" id="api-filter"></label><output aria-live="polite"></output></div>',
         )
+    if "<!-- api-directory -->" in text:
+        ctx = context(page)
+        key = f"LAYMESHBLOCK{len(placeholders)}"
+        placeholders[key] = api_pages.render_api_directory(
+            page, API_BY_NAME, ctx["href"]
+        )
+        text = text.replace("<!-- api-directory -->", "\n\n" + key + "\n\n")
+
+    def api_page_link(match):
+        name = match[1]
+        if ("api-" + name, page["lang"]) not in BY_KEY:
+            return ""
+        ctx = context(page)
+        label = (
+            "Dedicated reference page (Syntax · Live example · Grouped arguments) →"
+            if page["lang"] == "en"
+            else "独立参考页（语法 · 在线示例 · 分组参数）→"
+        )
+        key = f"LAYMESHBLOCK{len(placeholders)}"
+        placeholders[key] = (
+            f'<p class="api-page-link"><a href="{html.escape(ctx["href"]("api-" + name), quote=True)}">{label}</a></p>'
+        )
+        return "\n\n" + key + "\n\n"
+
+    if "<!-- cmap-visual-catalog -->" in text:
+        key = f"LAYMESHBLOCK{len(placeholders)}"
+        placeholders[key] = visual_catalogs.render_cmap_catalog(page, CMAPS_REGISTRY)
+        text = text.replace("<!-- cmap-visual-catalog -->", "\n\n" + key + "\n\n")
+    if "<!-- plot-types-gallery -->" in text:
+        ctx = context(page)
+        key = f"LAYMESHBLOCK{len(placeholders)}"
+        placeholders[key] = visual_catalogs.render_plot_types_gallery(
+            page, API_BY_NAME, picture, ctx["href"], ctx["known"]
+        )
+        text = text.replace("<!-- plot-types-gallery -->", "\n\n" + key + "\n\n")
+    text = re.sub(r"<!-- api-page:([A-Za-z0-9_.]+) -->", api_page_link, text)
     text = BLOCK.sub(embed, text)
     text = SINGLE.sub(embed, text)
     text = re.sub(r"<!-- (overview|gallery):([^ ]+) -->", embed, text)
@@ -639,6 +707,12 @@ def markdown(page, text):
     rendered = re.sub(r"<h([1-6])>(.*?)</h\1>", heading, rendered, flags=re.S)
     for key, value in placeholders.items():
         rendered = rendered.replace("<p>" + key + "</p>", value)
+    if page.get("key") == "diagnostics":
+        rendered = re.sub(
+            r"<tr>(\s*<td><code>((?:E|W)_[A-Z0-9_]+)</code></td>)",
+            r'<tr id="\2">\1',
+            rendered,
+        )
     return rendered
 
 
@@ -708,6 +782,24 @@ def body(page):
                 + (" --page 1" if page["example"].endswith(".laydoc") else ""),
                 "sh",
             )
+        )
+    if kind == "api":
+        ctx = context(page)
+        return api_pages.render_api_page(
+            page,
+            page["api_entry"],
+            api_by_name=API_BY_NAME,
+            manual_source=page["manual_source"],
+            example_html=example_module(page, page["manual_source"])
+            if page["manual_source"]
+            else "",
+            code_fn=code,
+            picture_fn=picture,
+            href_fn=ctx["href"],
+            known_fn=ctx["known"],
+            title_fn=ctx["title"],
+            curated_examples=EXAMPLES,
+            root=ROOT,
         )
     if kind == "source":
         return (
@@ -849,10 +941,48 @@ def check():
         for entry in json.loads((ROOT / "crates/laymesh-core/api.json").read_text())[
             "api"
         ]:
-            assert f'id="{entry["name"].replace(".", "-")}"' in interface, (
+            slug = entry["name"].replace(".", "-")
+            assert f'id="{slug}"' in interface, (
                 f"Missing language-service documentation anchor: {entry['name']}"
             )
+            api_page = OUT / (
+                f"en/docs/api/{slug}.html" if en else f"docs/api/{slug}.zh-CN.html"
+            )
+            assert api_page.is_file(), f"Missing per-function reference page: {api_page}"
+            api_html = api_page.read_text()
+            assert (
+                'class="example-module"' in api_html
+                and 'id="syntax"' in api_html
+                and 'id="arguments"' in api_html
+                and 'id="see-also"' in api_html
+            ), f"Incomplete per-function reference page: {api_page}"
 
+    for entry in API_REGISTRY["api"]:
+        name = entry["name"]
+        slug = api_pages.api_slug(name)
+        manual_source = next(
+            (
+                f"examples/manual/{slug}.{ext}"
+                for ext in ("lay", "laydoc")
+                if (ROOT / f"examples/manual/{slug}.{ext}").is_file()
+            ),
+            "",
+        )
+        for i, lang in enumerate(["zh-CN", "en"]):
+            register(
+                dict(
+                    key="api-" + name,
+                    lang=lang,
+                    title=name,
+                    output=("en/" if i else "")
+                    + f"docs/api/{slug}{'' if i else '.zh-CN'}.html",
+                    kind="api",
+                    api_entry=entry,
+                    manual_source=manual_source,
+                    area="reference",
+                    group="interfaces",
+                )
+            )
     for e in EXAMPLES:
         sibling = e["source"].removesuffix(".lay") + ".py"
         if (ROOT / sibling).is_file():
@@ -919,6 +1049,19 @@ def check():
         assert not any(f"{prefix}examples/{name}.html" in urls for name in unlisted), (
             "Unlisted example in search"
         )
+        kinds = {row.get("kind") for row in search}
+        assert {"api", "css", "diagnostic", "cmap", "topic", "example"} <= kinds, (
+            f"Missing symbol search kinds for {lang}: {kinds}"
+        )
+        api_hits = sum(1 for row in search if row.get("kind") == "api")
+        diag_hits = sum(1 for row in search if row.get("kind") == "diagnostic")
+        assert api_hits == len(API_REGISTRY["api"]), f"Expected {len(API_REGISTRY['api'])} API search records, got {api_hits}"
+        assert diag_hits >= 64, f"Expected >=64 diagnostic search records, got {diag_hits}"
+        heat_html = (OUT / f"{prefix}docs/topics/heatmaps{suffix}.html").read_text()
+        for preset in CMAPS_REGISTRY["presets"]:
+            assert f'id="cmap-{preset["name"]}"' in heat_html, f"Missing colormap swatch: {preset['name']}"
+        plot_ref_html = (OUT / f"{prefix}docs/topics/plot-reference{suffix}.html").read_text()
+        assert 'class="plot-types-gallery"' in plot_ref_html, "Missing Plot Types visual gallery"
         entries = []
         for area in NAV["areas"]:
             for group in area["groups"]:
@@ -1062,39 +1205,153 @@ def main():
         ids = set(re.findall(r'<a id="([^"]+)"', page["body"]))
         other_ids = set(re.findall(r'<a id="([^"]+)"', other.get("body", "")))
         page["paired_fragments"] = sorted(ids & other_ids)
+    area_titles = {a["key"]: a["title"] for a in NAV["areas"]}
+    cmap_aliases: dict[str, list[str]] = {}
+    for alias, target in CMAPS_REGISTRY.get("aliases", {}).items():
+        cmap_aliases.setdefault(target, []).append(alias)
+
     for lang in ["zh-CN", "en"]:
+        en = lang == "en"
         search = []
+        # 1. Dedicated per-function API entries (120)
+        for entry in API_REGISTRY["api"]:
+            name = entry["name"]
+            api_page = BY_KEY.get(("api-" + name, lang))
+            if not api_page:
+                continue
+            cat = api_pages.api_category(name)
+            desc = entry["descriptionEn" if en else "description"]
+            param_names = " ".join(p["name"] for p in entry.get("parameters", []))
+            search.append(
+                dict(
+                    kind="api",
+                    title=name,
+                    leaf=name.split(".")[-1],
+                    group=cat["title"][int(en)],
+                    desc=desc,
+                    url=api_page["output"],
+                    terms=f"{name.replace('.', '_')} {name.replace('.', '-')} {param_names}",
+                )
+            )
+
+        # 2. CSS / LCSS properties (86)
+        sp_page = BY_KEY.get(("style-properties", lang))
+        sp_ids = set(re.findall(r'\bid="([^"]+)"', sp_page["body"])) if sp_page else set()
+        anim_page = BY_KEY.get(("animation-keyframes", lang))
+        trans_page = BY_KEY.get(("page-transitions", lang))
+        iface_page = BY_KEY.get(("interface-reference", lang))
+        for prop in API_REGISTRY.get("cssProperties", []):
+            pname = prop["name"]
+            if sp_page and pname in sp_ids:
+                url = sp_page["output"] + "#" + pname
+            elif pname.startswith("-laymesh-transition") and trans_page:
+                url = trans_page["output"]
+            elif (pname.startswith("animation") or pname.startswith("transform") or pname in {"backface-visibility", "visibility"}) and anim_page:
+                url = anim_page["output"]
+            elif iface_page:
+                url = iface_page["output"] + "#css-properties"
+            else:
+                continue
+            desc = prop["descriptionEn" if en else "description"]
+            search.append(
+                dict(
+                    kind="css",
+                    title=pname,
+                    leaf=pname,
+                    group="LCSS property" if en else "LCSS 样式属性",
+                    desc=desc,
+                    url=url,
+                    terms=f"{pname.replace('-', '_')} {prop.get('type', '')} {prop.get('unit', '')}",
+                )
+            )
+
+        # 3. Diagnostic codes E_* / W_* (64) with exact row anchors
+        diag_page = BY_KEY.get(("diagnostics", lang))
+        if diag_page:
+            for m in re.finditer(
+                r'<tr id="((?:E|W)_[A-Z0-9_]+)">\s*<td><code>\1</code></td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>',
+                diag_page["body"],
+                re.S,
+            ):
+                code_id = m[1]
+                cause = html.unescape(re.sub(r"<[^>]+>", "", m[2])).strip()
+                fix = html.unescape(re.sub(r"<[^>]+>", "", m[3])).strip()
+                is_warn = code_id.startswith("W_")
+                search.append(
+                    dict(
+                        kind="diagnostic",
+                        title=code_id,
+                        leaf=code_id,
+                        group=("Warning" if is_warn else "Error") if en else ("警告代码" if is_warn else "错误代码"),
+                        desc=cause[:160],
+                        url=diag_page["output"] + "#" + code_id,
+                        terms=f"{code_id.lower()} {cause} {fix}"[:420],
+                    )
+                )
+
+        # 4. Colormap presets (87)
+        heat_page = BY_KEY.get(("heatmaps", lang))
+        if heat_page:
+            for preset in CMAPS_REGISTRY.get("presets", []):
+                cname = preset["name"]
+                ccat = preset.get("category", "")
+                aliases = cmap_aliases.get(cname, [])
+                alias_str = (" · " + ", ".join(aliases)) if aliases else ""
+                search.append(
+                    dict(
+                        kind="cmap",
+                        title=cname,
+                        leaf=cname,
+                        group=(f"Colormap · {ccat}" if en else f"色图预设 · {ccat}"),
+                        desc=(f"Matplotlib 3.11.2 {ccat} colormap{alias_str}" if en else f"Matplotlib 3.11.2 {ccat} 色图预设{alias_str}"),
+                        url=heat_page["output"] + "#cmap-" + cname,
+                        terms=f"cmap colormap palette {ccat} {' '.join(aliases)} {cname}_r",
+                    )
+                )
+
+        # 5. Topics, guides, sections and curated examples (compact prose without duplicated raw code)
         for page in PAGES:
             if page["lang"] != lang or page.get("listed") is False:
                 continue
+            pkind = page.get("kind")
+            if pkind in ("api", "source"):
+                continue
             prose = re.sub(r"<script\b[^>]*>[\s\S]*?</script>", "", page["body"])
+            prose = re.sub(r"<textarea\b[^>]*>[\s\S]*?</textarea>", "", prose)
+            prose = re.sub(r"<pre\b[^>]*>[\s\S]*?</pre>", "", prose)
             headings = " ".join(section["title"] for section in page["sections"])
             identifiers = " ".join(
                 dict.fromkeys(
                     html.unescape(re.sub(r"<[^>]+>", " ", item))
                     for item in re.findall(r"<code>(.*?)</code>", prose, re.S)
-                    if len(item) < 120
+                    if 1 < len(item) < 60
                 )
-            )
+            )[:600]
+            clean_text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", prose))).strip()
+            summary = page.get("summary")
+            if isinstance(summary, list):
+                desc = summary[int(en)]
+            elif isinstance(summary, str):
+                desc = summary
+            else:
+                desc = clean_text[:140]
+            area_key = page.get("area", "")
+            group_label = area_titles[area_key][int(en)] if area_key in area_titles else area_key
+            rec_kind = "example" if pkind == "example" else "topic"
             search.append(
                 dict(
+                    kind=rec_kind,
                     title=page["title"],
-                    group=page.get("area", ""),
+                    leaf=page["key"],
+                    group=group_label,
+                    desc=desc[:160],
                     url=page["output"],
-                    terms=page["key"]
-                    + " "
-                    + page["key"].replace("-", "_")
-                    + " "
-                    + headings
-                    + " "
-                    + identifiers
-                    + " "
-                    + re.sub(r"<[^>]+>", " ", prose)[:5000],
+                    terms=f"{page['key']} {page['key'].replace('-', '_')} {headings} {identifiers} {clean_text[:700]}",
                 )
             )
         (OUT / f"site/search.{lang}.js").write_text(
             "window.LAYMESH_SEARCH="
-            + json.dumps(search, ensure_ascii=False).replace("<", "\\u003c")
+            + json.dumps(search, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
             + ";\n"
         )
     for page in PAGES:

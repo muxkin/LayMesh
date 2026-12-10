@@ -111,9 +111,7 @@ Source · [cmaps.lay](../../examples/manual/cmaps.lay)
 
 Iterate over cmap_names() to explore every preset. Categorical colors retain native order, sequential maps sample evenly and cyclic maps omit the repeated endpoint. Shared color_scale keeps layers and colorbars consistent.
 
-Names are case-sensitive and support native aliases and _r; rdbu aliases RdBu. n is an integer from 0 to 10,000; t must be finite and is clamped outside the domain. Existing names now use Matplotlib colors, changing some previous output.
-
-Names are case-sensitive. Native Matplotlib aliases and `_r` names are accepted; `rdbu` aliases `RdBu`. `cmap_names()` lists 87 canonical presets; `reversed=true` lists 174 canonical names. All registered upstream aliases remain usable.
+Names are case-sensitive. Native Matplotlib aliases and `_r` names are accepted; `rdbu` aliases `RdBu`. `cmap_names()` lists 87 canonical presets; `reversed=true` lists 174 canonical names, and all registered upstream aliases remain usable. `n` must be an integer from 0 to 10,000, and `t` must be finite (clamped outside `[0, 1]`). Existing names now use Matplotlib LUTs, which may alter legacy outputs.
 
 `cmap("viridis")` returns an immutable handle; `.sample(t)` clamps finite positions to 0–1, `.colors(n)` returns typed colors, and `.reversed()` creates an independent reversed handle. `palette("tab10")` is a shortcut for `cmap("tab10").colors()`.
 
@@ -130,6 +128,8 @@ The same color_scale can be shared by heatmap, contourf, numeric scatter and col
 [Dictionary series](../../examples/plot/dictionary-series.lay) · [Shared scale](../../examples/plot/cmap-scales.lay) · [Full catalogue](../../examples/plot/cmap-presets.lay)
 
 ### Preset catalogue
+
+<!-- cmap-visual-catalog -->
 
 | Category | Presets |
 | --- | --- |

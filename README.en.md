@@ -87,12 +87,12 @@ In Jupyter Notebook, run `%load_ext laymesh.ipython` to use `%laymesh` and `%%la
 
 | Section | Guides |
 | --- | --- |
-| First steps | [Installation](docs/topics/install.en.md) · [First layout](docs/topics/first-layout.en.md) · [First plot](docs/topics/first-plot.en.md) |
+| First steps | [Installation](docs/topics/install.en.md) · [Desktop studio](docs/topics/desktop.en.md) · [First layout](docs/topics/first-layout.en.md) · [First plot](docs/topics/first-plot.en.md) |
 | Layout and plots | [Placement and anchors](docs/topics/anchors.en.md) · [Plotting overview](docs/topics/plot-reference.en.md) · [Align data rectangles](docs/topics/plot-area.en.md) |
 | Figure recipes | [Multipanel figures](docs/topics/recipe-multipanel.en.md) · [Microscopy plates](docs/topics/recipe-microscopy.en.md) · [Schematics](docs/topics/recipe-schematic.en.md) · [Python data](docs/topics/recipe-python-data.en.md) · [Presentations](docs/topics/recipe-deck.en.md) |
 | Gallery | [All categories](docs/gallery/README.en.md) · [Scientific plots](docs/gallery/plots.en.md) · [Complete projects](docs/gallery/comprehensive.en.md) |
 | Interactive catalogs | [Style libraries](docs/topics/style-libraries.en.md) · [97 animations](docs/topics/animation-catalog.en.md) · [Object effects](docs/topics/art-effects.en.md) · [Gradient comparison gallery](https://muxkin.github.io/LayMesh/gradient-gallery.html) |
-| Reference | [Language](docs/language-reference.en.md) · [API and parameters](docs/topics/interface-reference.en.md) · [Export](docs/topics/export.en.md) · [Documentation index](docs/README.en.md) |
+| Reference | [Language](docs/language-reference.en.md) · [API and parameters](docs/topics/interface-reference.en.md) · [Export](docs/topics/export.en.md) · [Release notes](docs/topics/release-notes.en.md) · [Documentation index](docs/README.en.md) |
 
 ## Coding agent skill
 

@@ -21,7 +21,7 @@ calc() preserves dimensions; min(), max() and clamp() compare compatible values.
 
 Accept named colors, hex RGB/RGBA, RGB percentages and alpha, HSL, and LayMesh HSV/OKLCH. transparent is transparent; currentColor uses the computed text color. color controls text, fill controls a closed shape's interior, and background controls its region.
 
-Single linear/radial gradients, hatch(slash|cross|dots,...) and url("texture.png") are supported. Multiple backgrounds, conic gradients and unimplemented interpolation color spaces are not. The corresponding DSL constructors are linear_gradient, radial_gradient, hatch and image_fill.
+Supports `linear-gradient`, `radial-gradient`, `conic-gradient`, all three `repeating-*` forms, comma-separated layered backgrounds, CSS Color 4 `in <space>` interpolation, LayMesh `hatch(slash|cross|dots,...)` patterns, and `url("texture.png")`. See [CSS gradients and layered backgrounds](fills.en.md#gradients) for full gradient geometry and layering rules. The corresponding DSL constructors are `linear_gradient`, `radial_gradient`, `conic_gradient`, `gradient`, `hatch`, and `image_fill`.
 
 ~~~lcss
 .card {

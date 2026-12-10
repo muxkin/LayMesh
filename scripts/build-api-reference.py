@@ -83,6 +83,8 @@ for en in (False, True):
             "",
             "## `" + name + "`",
             "",
+            f"<!-- api-page:{name} -->",
+            "",
             entry[key],
             "",
             ("Returns: " if en else "返回：") + entry["returns"]["en" if en else "zh"],
@@ -174,6 +176,8 @@ for en in (False, True):
             intro,
             "",
             "<!-- api-filter -->",
+            "",
+            "<!-- api-directory -->",
             "",
         ]
         + variable_lines

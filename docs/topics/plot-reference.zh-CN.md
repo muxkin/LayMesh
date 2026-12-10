@@ -48,6 +48,26 @@ page.add(text(content="(b) Logarithmic axis", font_family="DejaVu Sans", font_si
 
 <!-- /example -->
 
+<a id="plot-types"></a>
+
+## 图型总览与选型指南
+
+按科研表达目标快速选择图层方法；点击任意卡片直达该方法的独立参考页（含语法签名、在线可编辑示例与分组参数表）。
+
+<!-- plot-types-gallery -->
+
+### 常见科研图型选型对照
+
+| 科研需求 | 推荐方案 | 何时选 A / 何时选 B |
+| --- | --- | --- |
+| 连续函数 / 趋势与实验点 | `plot.line` + `plot.scatter` | 连续曲线用 `line`（可带 `marker`）；第三变量映射颜色/大小/透明度用 `scatter(c=..., color_scale=...)` |
+| 测量不确定度 | `plot.errorbar` vs `plot.band` | 离散采样点误差棒用 `errorbar(xerr/yerr)`；连续拟合置信区间或包络带用 `band(lower/upper)` |
+| 样本分布比较 | `plot.hist` / `ecdf` / `boxplot` / `violin` | 精确无分箱偏差用 `ecdf`；直观看频数/密度用 `hist`；多组中位数与异常值对比用 `boxplot`；关注多峰形态用 `violin` |
+| 二维标量场 | `plot.heatmap` vs `plot.contourf` / `contour` | 单元格/矩阵精确逐格显示用 `heatmap`（支持非均匀 `x_edges`/`y_edges`）；平滑等值区间与阈值线用 `contourf` + `contour` |
+| 面板物理对齐 | `plot_area=box(...)` vs `margins=(...)` | 多面板期刊图强制对齐数据矩形用 `plot_area`；单图快速自动留白或按四边留白用 `margins` |
+| 颜色条 | `p.colorbar(...)` vs 独立 `colorbar(...)` | 单图私有热图色标用 `p.colorbar(heat)`；跨多面板共享同一标尺用共享 `color_scale` + 独立 `colorbar(scale=...)` |
+| 角度与多维指标 | `projection=polar` vs `projection=radar` | 物理角度/方位角与半径场（含周期等高线）用 `polar`；多维度独立量纲指标对比用 `radar` |
+
 ## 操作流程
 
 尺寸分为三层，内容不会自动撑大页面或图表外框：
@@ -82,11 +102,11 @@ page.add(text(content="(b) Logarithmic axis", font_family="DejaVu Sans", font_si
 
 | 方法 | 数据与选项 |
 | --- | --- |
-| `p.line(x=..., y=...)` | 等长一维数组；按输入顺序连线；`dash=[2 pt,2 pt]` 可设置成对的正长度虚线 |
+| `p.line(x=..., y=...)` | 等长一维数组；按输入顺序连线；`line_dash=[2 pt, 2 pt]` 可设置成对的正长度虚线 |
 | `p.scatter(x=..., y=...)` | `circle/square/triangle/triangle_down/diamond`；`marker_size=3 pt` 为包含描边的最终外框尺寸；重叠点逐点累积透明度 |
 | `p.errorbar(x=..., y=..., yerr=...)` | 至少给 `xerr` 或 `yerr`；每个误差可以是非负标量、等长数组，或 `[下误差数组,上误差数组]`；`cap_size=3 pt` 为端帽全长 |
 | `p.band(x=..., lower=..., upper=...)` | 三个等长数组；每个有效点满足 `lower <= upper`；不计算置信区间 |
-| `p.hline(y=...)` / `p.vline(x=...)` | 参考线覆盖绘图区；支持 `dash`；其数值参与相应轴的自动范围 |
+| `p.hline(y=...)` / `p.vline(x=...)` | 参考线覆盖绘图区；支持 `line_dash`；其数值参与相应轴的自动范围 |
 | `p.legend(position="top_right")` | 显示有非空 `label` 的非热图图层；位置为四角字符串或相对绘图区的物理坐标，支持多列及独立字号，详见上节 |
 
 原生路径不经过 DSL 的 10,000 条路径命令限制，也不进行几何简化或数据降采样。输入数组在添加图层时复制，后续修改原列表不会追溯修改图层。
@@ -162,7 +182,7 @@ page.add(h)
 - `z` 是非空、等宽的二维数值矩阵。支持 x_edges/y_edges 非均匀边界、命名轴和独立断轴。
 - `extent=(xmin,xmax,ymin,ymax)` 指最外侧单元格边界；默认 `(0,列数,0,行数)`。x/y 范围必须递增。
 - `origin="lower"` 将矩阵首行放在底部；`"upper"` 将首行放在顶部。默认 lower。
-- 配色支持 `viridis/magma/inferno/plasma/cividis/rdbu/gray`。`vmin/vmax` 默认取有效数据的最小/最大值，常量自动展开；超出颜色范围的值钳制到端点颜色。
+- 配色支持全部 87 种 Matplotlib 3.11.2 预设（含 `_r` 反向共 174 个名称，详见[颜色映射与预设](heatmaps.zh-CN.md#cmaps)）、`cmap(...)` 对象及自定义颜色序列。`vmin/vmax` 默认取有效数据的最小/最大值，常量自动展开；超出颜色范围的值钳制到端点颜色。
 - `mode="raster"` 为默认：每个单元格对应源图像一个像素，采用最近邻显示；不插值、不平滑、不随输出 DPI 重算数值。非均匀网格或高级空间坐标会使用矢量单元格保证映射准确；`mode="vector"` 输出逐格矩形，适合小矩阵，大矩阵可能产生很大的文件。
 - `h.colorbar(heat, label="...", format="...")` 绑定该图表内特定热图的颜色范围。每个图表最多一个色标，默认位于右侧；旧调用保留线性归一化；color_scale 支持共享非线性标尺。轴、刻度、普通文字及色标保持矢量。四侧和手动定位见下节。
 
@@ -189,7 +209,7 @@ p.colorbar(heat, position="bottom", length=45 mm, thickness=3 mm,
 
 竖直色标从下到上增大，水平色标从左到右增大；颜色映射与绑定图层完全相同，包括共享非线性归一化。左右侧刻度朝外，上下侧刻度朝外；手动竖直色标刻度在右，手动水平色标刻度在下。色标倍率在竖直色带上方靠左，水平刻度外侧靠右；可用 `exponent_offset` 调整。
 
-自动留白会测量侧边色标，固定留白和固定绘图区保持用户设置。手动色标不改变留白；溢出外框、长标签或重叠刻度会给出 `W_PLOT_LAYOUT`，仍保留长度、厚度、字号、位置和显式刻度。局部 `p.colorbar(...)` 绑定本图图层；跨图共享使用独立的 `colorbar(scale=..., length=...)` 素材，并让各图层使用同一个 `color_scale`，详见[共享装饰](plot-reference.zh-CN.md)。两种形式均不自动避让其他面板或手动装饰。
+自动留白会测量侧边色标，固定留白和固定绘图区保持用户设置。手动色标不改变留白；溢出外框、长标签或重叠刻度会给出 `W_PLOT_LAYOUT`，仍保留长度、厚度、字号、位置和显式刻度。局部 `p.colorbar(...)` 绑定本图图层；跨图共享使用独立的 `colorbar(scale=..., length=...)` 素材，并让各图层使用同一个 `color_scale`，详见[图例与共享色标](legends.zh-CN.md)。两种形式均不自动避让其他面板或手动装饰。
 
 ![四侧色标与科学标签](../../site/media/plot-colorbars-1920.webp)
 

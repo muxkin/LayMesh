@@ -303,7 +303,7 @@ fn builtin_and_lcss_markdown() {
     let source = "page=canvas(size=(80,50))\npage.add(rect(size=(3,2)), cl";
     s.update(FILE, source);
     let c = completion(&s, FILE, source.len(), "class");
-    for expected in ["默认", "空格分隔", "#add"] {
+    for expected in ["默认", "空格分隔", "/docs/api/add.zh-CN.html#param-class"] {
         has(&c["info"], expected)
     }
     s.update("theme.lcss", ".paper {border-");

@@ -38,14 +38,46 @@ print(result.preview_svg.startswith('<svg'), result.output, result.saved_source)
 # True None None
 ```
 
-| 公开函数或类 | 参数 | 行为 |
-| --- | --- | --- |
-| `render_source(source, *, namespace=None, base_dir=None, output=None, dpi=None, plot_dpi=300, save_source=None, show_warnings=None, quality=None, compression=None, background=None, webp_lossless=None, webp_method=None, webp_alpha_quality=None, webp_near_lossless=None)` | `source` 是 `.lay` 文本；`namespace` 给 `{{name}}` 变量；`base_dir` 为相对素材与组件目录；`output` 是矢量或位图导出路径；`dpi` 用于位图、PDF 图片上限或 SVG/PPTX 局部回退；`plot_dpi` 只用于 Matplotlib 回退 PNG；`save_source` 是 `base_dir` 中生成的 `.lay` 文件 | 返回 SVG 预览，并可选导出文件与保存展开后的源码。临时 `.lay` 会清理；显式保存的素材放在同名 `.assets/` 目录。 |
-| `render_file(file, *, namespace=None, output=None, dpi=None, plot_dpi=300, save_source=None, show_warnings=None, quality=None, compression=None, background=None, webp_lossless=None, webp_method=None, webp_alpha_quality=None, webp_near_lossless=None)` | 读取现有 `.lay`；相对素材路径按该文件所在目录解析 | 复用同一展开和渲染流程，原文件不修改。 |
-| `RenderResult` | `preview_svg: str`、`output: Path\|None`、`saved_source: Path\|None` | 不可变 dataclass；无 `output` 时仍有 SVG 预览。 |
-| `LayMeshBridgeError` | 异常类 | 变量、素材、CLI 启动或 CLI 返回错误时抛出，适合在 Notebook 中展示。 |
+## 全部公开接口（`laymesh.__all__`）
 
-`namespace` 支持字符串、`Path`、布尔、有限数字、NumPy 标量、Matplotlib `Figure`，以及数值 list/tuple、一维或二维 ndarray、Series 和 DataFrame；占位符必须是引号外的单个 `{{name}}`，不执行 Python 表达式。数组和表格可直接供[原生图表](plot-reference.zh-CN.md)使用，并保存为可重复读取的 JSON 资源。Matplotlib 图优先尝试安全 SVG，超出支持子集时警告并回退 `plot_dpi` PNG。重复 `save_source` 只覆盖带 LayMesh 生成标记的文件，避免覆盖手写布局。详情与 Notebook 示例见[Python/Jupyter 指南](python-reference.zh-CN.md)。
+`laymesh` 顶层共导出 15 个公开函数、结果类型与异常类，按单页渲染、多页文档、动画导出、桌面工作台与异常分组如下：
+
+### 单页与多页渲染
+
+| 公开符号 | 签名 / 字段 | 行为 |
+| --- | --- | --- |
+| `render_source` | `(source, *, namespace=None, base_dir=None, output=None, dpi=None, plot_dpi=300, save_source=None, show_warnings=None, quality=None, compression=None, background=None, webp_*=None, pdf_*=None, html_*=None, config=None) -> RenderResult` | 展开 `{{name}}` 绑定并返回 SVG 预览，可选导出矢量/位图/离线 HTML，或通过 `save_source` 保存展开后的 `.lay` 及同名 `.assets/` 目录；临时文件自动清理。 |
+| `render_file` | `(file, *, namespace=None, output=None, dpi=None, plot_dpi=300, save_source=None, show_warnings=None, quality=None, compression=None, background=None, webp_*=None, pdf_*=None, html_*=None, config=None) -> RenderResult` | 读取已有 `.lay`（相对素材路径相对该文件解析），执行与 `render_source` 相同的展开与渲染流程，不修改原文件。 |
+| `render_document` | `(file, *, output=None, page=None, preview_page=1, dpi=None, config=None, show_warnings=None, preview_dpi=192, preview_quality=95, preview_background="#ffffff", **export_options) -> DocumentResult` | 编译 `.laydoc` 多页文档，生成指定 `preview_page` 的 JPEG 预览，并可选导出整本 PDF/PPTX/离线 HTML，或通过 `page=N` 导出单页。 |
+| `RenderResult` | `preview_svg: str`, `output: Path \| None`, `saved_source: Path \| None` | 不可变 dataclass；未指定 `output` 时仍包含 `preview_svg`。 |
+| `DocumentResult` | `preview_jpeg: bytes`, `output: Path \| None`, `page: int` | 不可变 dataclass；保存所选预览页的 JPEG 字节、实际导出路径和预览页码。 |
+
+### 动画导出与 FFmpeg 管理
+
+| 公开符号 | 签名 / 字段 | 行为 |
+| --- | --- | --- |
+| `animate_file` | `(file, output, *, config=None, allow_download=False, **options) -> AnimationResult` | 将 `.lay` 或 `.laydoc` 导出为 MP4 或 GIF。先执行 `validate` 再解析 FFmpeg；`**options` 支持 `width`、`fps`、`reduced_motion`（`bool`）、`crf`、`preset`、`background`、`media`、`page`。 |
+| `animate_source` | `(source, output, *, namespace=None, base_dir=None, config=None, allow_download=False, plot_dpi=192, **options) -> AnimationResult` | 对内联 `.lay` 源码执行与 `render_source` 相同的变量绑定，随后按 `animate_file` 流程导出 MP4 或 GIF。 |
+| `AnimationResult` | `output: Path`, `frames: int`, `fps: float`, `duration: float`, `width: int`, `height: int`, `page_count: int` | 不可变 dataclass；记录导出的动画路径、总帧数、帧率、时长（秒）、像素宽高和总页数。 |
+| `ffmpeg_status` | `(*, file=None, config=None, format="mp4") -> dict` | 无网络请求地探测可用 FFmpeg，返回包含 `available`、`found`、`directory`、`download` 等字段的状态字典。 |
+| `ensure_ffmpeg` | `(*, file=None, config=None, format="mp4", allow_download=False) -> Path` | 复用已有 FFmpeg；仅在交互终端确认或显式传入 `allow_download=True` 时下载到托管目录，否则抛出 `FFmpegDownloadRequired`。 |
+
+### 桌面工作台启动与快捷方式管理
+
+| 公开符号 | 签名 | 行为 |
+| --- | --- | --- |
+| `open_desktop` | `(path=None, *, wait=False, extra_args=()) -> subprocess.Popen \| int` | 启动原生 [LayMesh Desktop](desktop.zh-CN.md) 桌面工作台，可选直接打开指定 `.lmpk` / `.lay` / `.laydoc` 或目录；`wait=True` 时等待退出并返回退出码。 |
+| `install_desktop_shortcuts` | `(*, desktop=True, start_menu=True, file_associations=False) -> dict` | 为当前用户安装桌面、开始菜单 / 应用启动器快捷方式，以及可选的 `.lay`/`.laydoc`/`.lmpk` 文件关联，返回安装结果字典。 |
+| `uninstall_desktop_shortcuts` | `() -> dict` | 移除当前用户的 LayMesh Desktop 快捷方式与文件关联。 |
+
+### 异常类
+
+| 公开符号 | 基类 / 属性 | 触发时机 |
+| --- | --- | --- |
+| `LayMeshBridgeError` | `RuntimeError` | 变量绑定、素材解析、CLI 启动失败或原生引擎返回错误时抛出，适合在脚本与 Notebook 中捕获展示。 |
+| `FFmpegDownloadRequired` | `LayMeshBridgeError`（含 `.status: dict`） | 未找到可用 FFmpeg 且未授权自动下载时由 `ensure_ffmpeg` / `animate_*` 抛出；`.status` 包含当前平台下载信息与目标目录。 |
+
+`namespace` 支持字符串、`Path`、布尔、有限数字、NumPy 标量、Matplotlib `Figure`，以及数值 list/tuple、一维或二维 ndarray、Series、DataFrame 和字典（Mapping）；占位符必须是引号外的单个 `{{name}}`，不执行 Python 表达式。数组和表格可直接供[原生图表](plot-reference.zh-CN.md)使用，并保存为可重复读取的 JSON 资源。Matplotlib 图优先尝试安全 SVG，超出支持子集时警告并回退 `plot_dpi` PNG。重复 `save_source` 只覆盖带 LayMesh 生成标记的文件，避免覆盖手写布局。Notebook 魔法用法见[Notebook Magic](notebook.zh-CN.md)，多页与动画导出细节见[多页文档](documents.zh-CN.md)与[动画导出](animation-export.zh-CN.md)。
 
 `%load_ext laymesh.ipython` 调用 `load_ipython_extension(ipython)` 注册 `LayMeshMagics`；随后使用：
 
@@ -59,11 +91,9 @@ page = canvas(size=(100 mm, 70 mm))
 
 `show_warnings=False` 隐藏显示的警告，`True` 显示，`None` 跟随 `LAYMESH_WARNINGS`（默认 `show`）。两种 Notebook Magic 均接受 `--warnings show|hide`。源码开发在编译 Rust CLI 后使用可编辑安装，见[安装说明](install.zh-CN.md)。
 
-## 限制与相关主题
+### 导出编码参数
 
-[dsl-reference](../language-reference.zh-CN.md) · [绘图对象与方法](plot-reference.zh-CN.md) · [Rust/WASM API](node.zh-CN.md#node-reference) · [CLI 参数](cli.zh-CN.md#reference)
-
-`render_source` 和 `render_file` 还接受 `quality=None`、`compression=None`、`background=None`、`webp_lossless=None`、`webp_method=None`、`webp_alpha_quality=None`、`webp_near_lossless=None`。Magics 接受相应的 `--quality`、`--compression`、`--background` 与 `--webp-*` 参数。[导出格式与编码参数](export.zh-CN.md)
+`render_source` 和 `render_file` 还接受 `quality=None`、`compression=None`、`background=None`、`webp_lossless=None`、`webp_method=None`、`webp_alpha_quality=None`、`webp_near_lossless=None`，以及离线 HTML 选项 `html_editable=None`、`html_embed_fonts=None`、`html_image_compression=None`、`html_image_quality=None`。Magics 接受相应的 `--quality`、`--compression`、`--background`、`--webp-*` 与 `--html-*` 参数。[导出格式与编码参数](export.zh-CN.md)
 
 `render_source` 和 `render_file` 的默认导出 DPI 为 1200，支持 `config=PATH`，并接受 `pdf_image_compression`、`pdf_jpeg_quality`、`pdf_downsample`、`pdf_recompress_jpeg`、`pdf_preserve_16bit`、`pdf_preserve_alpha`、`pdf_alpha_background`、`pdf_auto_palette_limit`、`pdf_auto_flatness_threshold`。对应的 Notebook 参数使用 `--pdf-*`；参数默认值与配置优先级见[导出配置](export.zh-CN.md)。
 
@@ -181,4 +211,6 @@ laymesh inspect native.lay --json
 
 保留 `.lay`、`.assets/` 和字体的相对位置。以上命令只调用 Rust CLI，不运行 Python。不要只分享 .lay 而遗漏其资源。
 
-[Python/Jupyter](../README.zh-CN.md) · [Matplotlib](matplotlib.zh-CN.md)
+## 限制与相关主题
+
+[语言参考](../language-reference.zh-CN.md) · [绘图对象与方法](plot-reference.zh-CN.md) · [Rust/WASM API](node.zh-CN.md#node-reference) · [CLI 参数](cli.zh-CN.md#reference) · [Matplotlib](matplotlib.zh-CN.md) · [文档总目录](../README.zh-CN.md)

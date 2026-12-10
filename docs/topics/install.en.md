@@ -24,6 +24,15 @@ Source · [hello.lay](../../examples/hello.lay)
 
 Install the [extension](https://marketplace.visualstudio.com/items?itemName=Hyacine.laymesh-language) or a [platform VSIX](https://github.com/muxkin/LayMesh/releases/latest). Open a working folder and .lay file, then run LayMesh: Open Preview. The native engine is bundled; Remote SSH packages match the remote host. No Python, Rust or npm is required.
 
+## Desktop studio (LayMesh Desktop)
+
+For a standalone native studio, dual-screen 4K presenter mode, or portable `.lmpk` single-file packages, install **LayMesh Desktop**:
+
+- **Optional Python extra**: `python -m pip install "laymesh[desktop]"` (enables `laymesh desktop` and `install_desktop_shortcuts()` for per-user Desktop / Start Menu / launcher shortcuts).
+- **Windows installer & source builds**: Windows also ships a per-user NSIS x64 installer with optional `.lay`/`.laydoc`/`.lmpk` file associations; Linux and macOS also support building from source or `cargo tauri build`.
+
+See [Desktop studio and `.lmpk` project packages](desktop.en.md).
+
 ## Install a platform wheel
 
 Requires Python 3.10+. Install a platform release from [PyPI](https://pypi.org/project/laymesh/) and check its version:

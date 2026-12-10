@@ -178,13 +178,44 @@ fn desc<'a>(p: &'a J, en: bool) -> &'a str {
         .as_str()
         .unwrap_or("")
 }
-fn link(name: &str, en: bool) -> String {
-    format!(
-        "[{}](https://muxkin.github.io/LayMesh/{}docs/topics/interface-reference{}.html#{})",
-        if en { "Documentation" } else { "文档" },
+pub fn api_doc_url(name: &str, param: Option<&str>, en: bool) -> String {
+    let base = format!(
+        "https://muxkin.github.io/LayMesh/{}docs/api/{}{}.html",
+        if en { "en/" } else { "" },
+        name.replace('.', "-"),
+        if en { "" } else { ".zh-CN" },
+    );
+    match param {
+        Some(p) if !p.is_empty() => format!("{base}#param-{p}"),
+        _ => base,
+    }
+}
+pub fn diagnostic_doc_url(code: &str, en: bool) -> Option<String> {
+    if !(code.starts_with("E_") || code.starts_with("W_"))
+        || !code
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+    {
+        return None;
+    }
+    Some(format!(
+        "https://muxkin.github.io/LayMesh/{}docs/topics/diagnostics{}.html#{code}",
         if en { "en/" } else { "" },
         if en { "" } else { ".zh-CN" },
-        name.replace('.', "-")
+    ))
+}
+fn link(name: &str, en: bool) -> String {
+    format!(
+        "[{}]({})",
+        if en { "Documentation" } else { "文档" },
+        api_doc_url(name, None, en),
+    )
+}
+fn param_link(owner: &str, param: Option<&str>, en: bool) -> String {
+    format!(
+        "[{}]({})",
+        if en { "Documentation" } else { "文档" },
+        api_doc_url(owner, param, en),
     )
 }
 fn parameter_doc(p: &J, en: bool, owner: &str) -> String {
@@ -230,7 +261,7 @@ fn parameter_doc(p: &J, en: bool, owner: &str) -> String {
         out.push(format!("```lay\n{e}\n```"))
     }
     if !owner.is_empty() {
-        out.push(link(owner, en));
+        out.push(param_link(owner, p["name"].as_str(), en));
     }
     out.into_iter()
         .filter(|s| !s.is_empty())

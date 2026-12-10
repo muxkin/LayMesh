@@ -388,3 +388,41 @@ fn linked_animation_start_completion_and_diagnostic() {
         "{options}"
     );
 }
+
+#[test]
+fn in_product_help_links_point_to_per_function_and_diagnostic_pages() {
+    let source = "page=canvas(size=(80mm,60mm))\np=plot(size=(70mm,50mm))\np.errorbar(x=[1],y=[2],yerr=[0.1])\n";
+    for (locale, expected_fn, expected_param) in [
+        (
+            "zh-CN",
+            "https://muxkin.github.io/LayMesh/docs/api/plot-errorbar.zh-CN.html",
+            "https://muxkin.github.io/LayMesh/docs/api/plot-errorbar.zh-CN.html#param-yerr",
+        ),
+        (
+            "en",
+            "https://muxkin.github.io/LayMesh/en/docs/api/plot-errorbar.html",
+            "https://muxkin.github.io/LayMesh/en/docs/api/plot-errorbar.html#param-yerr",
+        ),
+    ] {
+        let mut s = LanguageService::new(locale);
+        s.update("help.lay", source);
+        let fn_offset = source.find("errorbar").unwrap() + 2;
+        let fn_hover = s.hover("help.lay", fn_offset).to_string();
+        assert!(fn_hover.contains(expected_fn), "{locale} fn hover: {fn_hover}");
+        let param_offset = source.find("yerr").unwrap() + 1;
+        let param_hover = s.hover("help.lay", param_offset).to_string();
+        assert!(
+            param_hover.contains(expected_param),
+            "{locale} param hover: {param_hover}"
+        );
+    }
+    assert_eq!(
+        laymesh_language::diagnostic_doc_url("W_PLOT_LAYOUT", false).as_deref(),
+        Some("https://muxkin.github.io/LayMesh/docs/topics/diagnostics.zh-CN.html#W_PLOT_LAYOUT")
+    );
+    assert_eq!(
+        laymesh_language::diagnostic_doc_url("E_UNIT", true).as_deref(),
+        Some("https://muxkin.github.io/LayMesh/en/docs/topics/diagnostics.html#E_UNIT")
+    );
+    assert_eq!(laymesh_language::diagnostic_doc_url("invalid", true), None);
+}

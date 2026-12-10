@@ -11,6 +11,7 @@
 - [安装与验证](topics/install.zh-CN.md) — 从 VS Code 或 Python 安装引擎，并用第一份文件验证渲染。
 - [基本概念](topics/concepts.zh-CN.md) — 区分画布、可复用素材与已放置实例，理解锚点何时可用。
 - [编辑器支持](topics/editors.zh-CN.md) — 在编辑器中运行实时预览、定位诊断并连接语言服务器。
+- [桌面工作台与 .lmpk](topics/desktop.zh-CN.md) — 使用独立桌面客户端编辑、打包 .lmpk 单文件项目，并驱动多屏 4K 演讲台。
 
 ### 首次实践
 
@@ -168,6 +169,7 @@
 - [语言参考](language-reference.zh-CN.md) — 查询语言语法、数据类型、控制流和模块作用域。
 - [公开参数参考](topics/interface-reference.zh-CN.md) — 逐项查阅注册接口的参数、类型、默认值、合法取值与最小示例。
 - [统一 API 迁移](topics/migration.zh-CN.md) — 用统一的尺寸与外观参数替换旧写法，并核对导出结果。
+- [版本变更日志](topics/release-notes.zh-CN.md) — 按版本号查阅新增功能、架构演进与重要兼容性变更。
 
 ### 实现与维护
 

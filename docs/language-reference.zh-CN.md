@@ -179,7 +179,7 @@ laymesh inspect <file.lay> --json
 laymesh render <file.lay> -o <output.svg|pdf|png> [--dpi <positive-number>]
 ```
 
-仓库中用 `cargo run --release --locked -p laymesh-cli --` 作命令前缀。`validate` 完成语法、名称、单位、导入、图片/字体、字形覆盖和放置约束检查；`render` 先做相同检查再写文件。`--dpi` 用于位图输出和 PDF 图片分辨率上限，默认 1200；[导出配置](topics/export.zh-CN.md)还支持 PDF 压缩与 JSON 默认值。错误以 `文件:行:列: E_代码: 原因` 报告并返回非零状态；`W_FONT`、`W_MATH_FONT`、`W_PLOT_LAYOUT` 等警告写到 stderr，但验证仍可成功。CLI 参数错误退出码为 2，布局或导出错误为 1。
+仓库中用 `cargo run --release --locked -p laymesh-cli --` 作命令前缀。`validate` 完成语法、名称、单位、导入、图片/字体、字形覆盖和放置约束检查；`render` 先做相同检查再写文件。`--dpi` 用于位图输出和 PDF 图片分辨率上限，默认 1200；[导出配置](topics/export.zh-CN.md)还支持 PDF 压缩与 JSON 默认值。错误以 `文件:行:列: E_代码: 原因` 报告并返回非零状态；`W_FONT`、`W_PLOT_LAYOUT` 等警告写到 stderr，但验证仍可成功（数学字体缺失或非法时以 `E_MATH_FONT` 报错）。CLI 参数错误退出码为 2，布局或导出错误为 1。
 
 输出区别：SVG 保留可编辑路径与普通 `<text>`；PDF 保留矢量图形并嵌入普通文字，公式额外存放原 LaTeX 源码；PNG 从同一 Scene 栅格化。SVG 输入经过白名单检查，脚本、外链、DTD、滤镜及未支持的特效会以 `E_SVG` 拒绝。PNG/JPEG/TIFF 输入规范化为 sRGB PNG 后进入 Scene；TIFF 限单页无符号 8/16 位灰度或 RGB（可带 Alpha）。[实测输出和错误示例](gallery/README.zh-CN.md)给出了完整复现命令。
 
@@ -287,11 +287,11 @@ page.add(label, target=page.top_left, offset=(8 mm, 34 mm))
 
 变量保存值或素材定义。长度必须带单位；列表、元组、索引和内置运算在受限 DSL 中执行，不能执行任意 Python 或 JavaScript。
 
-[完整参数与规则](language-reference.zh-CN.md)
+[公开接口参考](topics/interface-reference.zh-CN.md)
 
 ### 限制与相关主题
 
-[条件与循环](#control-flow) · [函数与模块](topics/groups.zh-CN.md#modules)
+[条件与循环](#control-flow) · [有序字典与遍历](#有序字典与遍历) · [函数与模块](topics/groups.zh-CN.md#modules)
 
 ### 字符串等价与局部覆盖
 
@@ -300,14 +300,6 @@ page.add(label, target=page.top_left, offset=(8 mm, 34 mm))
 ### 独立三引号字符串与演讲备注
 
 当前页面文件顶层独立出现的三引号字符串作为[演讲备注](topics/animation-presentation.zh-CN.md#presenter)收集。多个块按源码顺序合并；赋值、调用参数、函数、条件、循环及导入组件中的字符串不作为当前页备注。备注不插值，也不进入页面画面或静态导出。普通字符串表达式的行为保持不变。
-
-### 有序字典与遍历
-
-使用字符串键，例如 `{ "B": value, "A": other }`；键可由表达式生成，值可保留长度单位、颜色、素材或几何查询。字典按插入顺序排列，重复键覆盖值且保留原位置。`d["key"]` 缺失时报 E_INDEX，`d.get("key", default=null)` 提供默认值。`len(d)`、`.keys()`、`.values()`、`.items()` 同样适用于表格列。
-
-字典采用值语义：执行 `b=a` 后修改 b，不改变 a。`d["panel"]["color"]="#0072b2"` 等嵌套赋值重建并重新绑定根字典，中间键须存在，导入绑定仍不可修改。`.update(other)` 返回新字典，使用 `d=d.update(other)`。字典内的素材对象保留原有句柄行为。点号用于调用方法，名为 items 等的键通过索引访问。
-
-`dict()` 创建空字典；`dict(src="config.json")` 加载嵌套 JSON 对象并保持对象顺序，数字须有限且能精确表示。table 和 array 继续执行原有的严格数据校验。
 
 <a id="control-flow"></a>
 
@@ -372,16 +364,8 @@ page.add(label, target=page.top_left, offset=(10 mm, 34 mm))
 
 用条件选择布局分支，用有限循环重复放置素材。脚本有求值和循环限制；大量图形应优先使用原生批量图层。
 
-[完整参数与规则](language-reference.zh-CN.md)
+[公开接口参考](topics/interface-reference.zh-CN.md)
 
 ### 限制与相关主题
 
-[变量与表达式](#values) · [函数与模块](topics/groups.zh-CN.md#modules)
-
-### 键值解包与循环快照
-
-`for key in d` 遍历键，`for key,value in d.items()` 遍历键值对。支持 `for i,(name,ys) in enumerate(d.items())` 等嵌套解包，变量属于循环作用域，`_` 丢弃对应值；解包数量须匹配，不允许重复变量名。
-
-`enumerate(seq,start=0)` 返回编号和值；`zip(a,b,...)` 在最短输入结束时停止，零参数返回空列表。列表、字典和几何集合均可迭代。循环开始时固定遍历快照，修改原字典不会给本轮循环追加工作。break、continue、作用域和执行预算保留原有规则；字典键判断写作 `key in d` 或 `key not in d`。
-
-[完整字典绘图](../examples/plot/dictionary-series.lay) · [预设配色](topics/heatmaps.zh-CN.md#cmaps)
+[变量与表达式](#values) · [键值解包与循环快照](#键值解包与循环快照) · [函数与模块](topics/groups.zh-CN.md#modules)

@@ -2,7 +2,26 @@
 
 Choose vector or raster formats, control resolution and package an offline presentation.
 
-[Offline HTML / ZIP playback and editing](#web-export)
+[Offline HTML / ZIP playback and editing](#web-export) · [Cross-backend capability matrix](#backend-matrix)
+
+<a id="backend-matrix"></a>
+
+## Cross-backend capability and fallback matrix
+
+All export backends share the same Rust `Scene → DisplayList` pipeline. Use this matrix to compare vector preservation, selectable text, effects, media, and playback capabilities when choosing an output format:
+
+| Capability | PDF (`krilla`) | SVG | PPTX (`DrawingML`) | Rasters (`PNG/TIFF/WebP/JPEG`) | Offline (`.zip.html`) | Video / GIF (`MP4/GIF`) | Desktop (`.lmpk`) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Vector geometry** | Native vectors | Editable vector paths | Native editable shapes | Rasterized at `--dpi` | WASM live viewport rendering | Rasterized per frame at `--width` | 4K WebGL2 live rendering |
+| **Ordinary text** | Embedded fonts, selectable | Selectable `<text>` | Editable text boxes (fonts not embedded, `W_PPTX_FONT`) | Rasterized | Outlined glyphs (optional `--html-embed-fonts`) | Rasterized | Live system-font rendering |
+| **LaTeX math formulas** | Vector glyphs + `ActualText` selectable semantics | Vector paths | Vector shapes | Rasterized | Vector outlines | Rasterized | Live vector rendering |
+| **16-bit color & alpha** | Preserves 16-bit & alpha (configurable) | 8-bit sRGB + alpha | 8-bit sRGB + alpha | PNG/TIFF support 16-bit & alpha; JPEG opaque | 8-bit sRGB + alpha | Opaque matte (`--background`) | Live alpha compositing |
+| **Shadow / glow / soft-edge / reflection / 3D** | Local high-DPI `vello_cpu` tiles; subject stays vector | Local high-DPI PNG; subject stays vector | Local high-DPI PNG fallback; subject stays editable | Native bit-exact `vello_cpu` | `vello_cpu` WASM + WebGL2 | Native frame-by-frame `vello_cpu` | Native `vello_cpu` + WebGL2 |
+| **Conic / repeating gradients & layered backgrounds** | Exact high-DPI `vello_cpu` tiles | Local high-DPI PNG for complex gradients | Native linear gradients; local fallback for complex paints | Native exact rendering | Native exact rendering | Native exact rendering | Native exact rendering |
+| **Multi-page `.laydoc`** | Native multi-page PDF | Requires `--page` or `--all-pages` | Native multi-slide deck | Requires `--page` or `--all-pages` | Full deck + 125 GL Transitions | Continuous multi-page + transitions | Full deck + 60 Hz VRAM GL Transitions |
+| **Stepped animation & interactivity** | Static final state (or `--time`/`--step` PNG snapshot) | Static final state | Static slides | Static final state (PNG supports `--time`/`--step`) | Full stepped playback, presenter view & optional live editing | Continuous timeline export (needs FFmpeg) | Full live studio + dual-screen presenter console |
+| **Video & audio media** | Static poster frame | Static poster frame | Native embedded media playback (`W_PPTX_MEDIA` if effects omitted) | Static poster frame | Native browser media sync | FFmpeg muxed video + audio tracks | Native media & dual-screen sync |
+| **Recommended use** | Journal submission, print, archival | Post-editing in vector tools, web figures | Collaborator handoff in PowerPoint | Raster journal specs, thumbnails, microscopy | Zero-install sharing & interactive talks | Supplementary videos, social clips | Local authoring & live multi-monitor talks |
 
 <!-- example:examples/export/pptx-editable.lay -->
 

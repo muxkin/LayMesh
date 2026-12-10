@@ -21,7 +21,7 @@ calc() 保持量纲；min()、max()、clamp() 用于同类可比较值。clamp(3
 
 颜色支持命名颜色、十六进制 RGB/RGBA、RGB 百分比与 alpha、HSL，以及 LayMesh 的 HSV/OKLCH。transparent 表示透明，currentColor 取得当前计算文字颜色。color 是文字颜色，fill 是封闭形状内部，background 是对象区域底色。
 
-支持单层线性、径向渐变，以及 LayMesh 纹理 hatch(slash|cross|dots,...) 和 url("texture.png")。多层背景、圆锥渐变和未实现的插值颜色空间不能假设有效。DSL 对应 linear_gradient、radial_gradient、hatch、image_fill。
+支持 `linear-gradient`、`radial-gradient`、`conic-gradient` 及其三种 `repeating-*` 形式、多层逗号分隔背景、CSS Color 4 `in <space>` 插值，以及 LayMesh 纹理 `hatch(slash|cross|dots,...)` 与 `url("texture.png")`。完整渐变几何与多层背景规则见[CSS 渐变与多层背景](fills.zh-CN.md#gradients)。DSL 对应 `linear_gradient`、`radial_gradient`、`conic_gradient`、`gradient`、`hatch` 与 `image_fill`。
 
 ~~~lcss
 .card {

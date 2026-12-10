@@ -70,37 +70,108 @@ laymesh render <file.lay|file.laydoc> -o <output.svg|pdf|pptx|png|jpg|tif|webp|b
 <a id="cli-reference"></a>
 <a id="reference"></a>
 
-## CLI 参数
+## CLI 完整参数参考
 
-### 操作流程
-
-[main.rs](../../crates/laymesh-cli/src/main.rs) 中的命令行入口提供以下子命令：
+[main.rs](../../crates/laymesh-cli/src/main.rs) 中的命令行入口提供验证、检查、静态/离线网页导出、动画导出、FFmpeg 管理与编辑器服务共 7 个子命令：
 
 ```text
-laymesh validate <file.lay|file.laydoc> [--warnings show|hide]
-laymesh animate <file.lay|file.laydoc> -o <output.mp4|gif>
-laymesh inspect <file.lay|file.laydoc> --json [--warnings show|hide]
-laymesh render <file.lay|file.laydoc> -o <output.svg|pdf|pptx|png|jpg|tif|webp|bmp|gif|ico|pnm|pbm|pgm|ppm|pam|tga> [--dpi <positive-number>] [--warnings show|hide]
+laymesh validate <file.lay|file.laydoc> [--page N] [--config FILE] [--warnings show|hide]
+laymesh inspect <file.lay|file.laydoc> --json [--page N] [--config FILE] [--warnings show|hide]
+laymesh render <file.lay|file.laydoc> -o <output.svg|pdf|pptx|png|jpg|tif|webp|bmp|gif|ico|pnm|pbm|pgm|ppm|pam|tga|zip.html|zip> [选项...]
+laymesh render <file.lay|file.laydoc> -o frame.png --time SECONDS|--step N [--width N] [--page N]
+laymesh animate <file.lay|file.laydoc> -o <output.mp4|gif> [动画选项...]
+laymesh ffmpeg status|install [--file SOURCE] [--config FILE] [--format mp4|gif] [--json] [--yes]
+laymesh lsp --stdio
+laymesh preview --stdio
+laymesh desktop [PATH]                                   # 需安装 laymesh[desktop]
+laymesh --version | --help
 ```
 
-在当前 workspace 中以 `cargo run --release --locked -p laymesh-cli --` 为前缀。`-o` 与 `--output` 等价；扩展名决定格式；`--dpi` 用于所有位图输出、PDF 图片上限与 SVG/PDF/PPTX 局部图片回退，默认 1200；`--config PATH` 指定项目配置，`--pdf-*` 调节 PDF 压缩、精度和透明度保留。[完整参数与配置](export.zh-CN.md)。成功的 `validate` 打印尺寸与**顶层**实例数；成功的 `render` 打印输出路径。警告写 stderr，成功仍退出 0；源文件/渲染错误退出 1，参数用法错误退出 2。CLI 先渲染再经临时文件改名到目标路径，防止正常错误留下半成品。
+在当前 workspace 中以 `cargo run --release --locked -p laymesh-cli --` 为前缀。`-o` 与 `--output` 等价；输出扩展名决定导出格式。成功的 `validate` 打印尺寸与**顶层**实例数；成功的 `render` 打印输出路径。警告写 stderr，成功仍退出 `0`；源文件/渲染错误退出 `1`，参数用法错误退出 `2`。CLI 先渲染再经临时文件原子改名到目标路径，防止错误留下半成品。
+
+### 通用与多页文档选项
+
+| 选项 | 适用子命令 | 含义与取值 |
+| --- | --- | --- |
+| `-o`, `--output <PATH>` | `render`, `animate` | 输出路径，扩展名决定目标格式 |
+| `--config <FILE>` | `validate`, `inspect`, `render`, `animate`, `ffmpeg` | 指定项目 JSON 导出配置文件，覆盖默认发现 |
+| `--warnings <show\|hide>` | `validate`, `inspect`, `render`, `animate` | 显示或隐藏警告（默认读取环境变量 `LAYMESH_WARNINGS`，否则 `show`）；不影响 `inspect --json` 中的诊断数据 |
+| `--page <N>` | `validate`, `inspect`, `render`, `animate` | 指定 `.laydoc` 的 1 基页码（单页 `.lay` 仅允许 `1`） |
+| `--all-pages` | `render` | 将 `.laydoc` 每一页按编号分别导出为目标格式（非 PDF/PPTX/HTML 多页批量导出） |
+
+### 位图与通用编码选项（`render`）
+
+| 选项 | 适用格式 | 含义与取值 |
+| --- | --- | --- |
+| `--dpi <number>` | 全部位图、PDF、SVG/PPTX 局部回退 | 导出分辨率，正数，默认 `1200` |
+| `--quality <number>` | JPEG (`1–100`), WebP (`0–100`) | 压缩质量 |
+| `--compression <mode>` | PNG (`fast\|default\|best`), TIFF (`none\|lzw\|deflate\|packbits`) | 无损压缩策略 |
+| `--background <#RRGGBB>` | 不支持透明底或需合成底色的位图 | 合成背景色 |
+| `--webp-lossless <true\|false>` | WebP | 是否启用无损 WebP |
+| `--webp-method <0–6>` | WebP | 编码努力级别（越大越慢、体积越小） |
+| `--webp-alpha-quality <0–100>` | WebP | Alpha 通道编码质量 |
+| `--webp-near-lossless <0–100>` | WebP | 近无损预处理强度 |
+
+### PDF 图像策略选项（`render`）
+
+| 选项 | 取值范围 / 默认 | 含义 |
+| --- | --- | --- |
+| `--pdf-image-compression` | `auto\|lossless\|jpeg` | PDF 内嵌图像压缩模式 |
+| `--pdf-jpeg-quality` | `1–100` | PDF 中 JPEG 重压缩质量 |
+| `--pdf-downsample` | `true\|false` | 是否按 `--dpi` 上限降采样高分辨率栅格图 |
+| `--pdf-recompress-jpeg` | `true\|false` | 是否对源 JPEG 重新编码 |
+| `--pdf-preserve-16bit` | `true\|false` | 是否保留 16 位颜色精度 |
+| `--pdf-preserve-alpha` | `true\|false` | 是否保留图像透明通道 |
+| `--pdf-alpha-background` | `#RRGGBB` | 关闭透明度保留时的合成底色 |
+| `--pdf-auto-palette-limit` | `0–16384` | `auto` 模式下判定适合无损编码的唯一颜色数阈值 |
+| `--pdf-auto-flatness-threshold` | `0–1` | `auto` 模式下判定平面图形（适合无损）的平坦像素比例阈值 |
+
+### 离线 HTML / ZIP 放映包选项（`render`）
+
+| 选项 | 取值范围 | 含义 |
+| --- | --- | --- |
+| `--html-editable` | 标志开关 | 在 `.zip.html` / `.zip` 中包含可编辑工作区与源码 |
+| `--html-embed-fonts` | 标志开关 | 将所用字体嵌入离线包（默认仅使用矢量轮廓或外部字体） |
+| `--html-image-compression` | `auto\|original\|lossless` | 离线包内图像压缩策略 |
+| `--html-image-quality` | `1–100`（默认 `85`） | 离线包有损图像编码质量 |
+
+### JPEG 预览副产物选项（`render`）
+
+| 选项 | 取值范围 | 含义 |
+| --- | --- | --- |
+| `--preview-output <preview.jpg>` | 文件路径 | 在同一轮原生编译中额外写出 JPEG 预览图（可不带 `-o` 单独使用） |
+| `--preview-dpi <number>` | 正数 | 预览图分辨率（Notebook 默认 `192`） |
+| `--preview-quality <1–100>` | `1–100` | 预览 JPEG 质量 |
+| `--preview-background <#RRGGBB>` | `#RRGGBB` | 预览透明区域合成底色 |
+| `--preview-page <N>` | 1 基页码 | 导出 `.laydoc` 时指定生成 JPEG 预览的页码 |
+
+### 动画导出与时间轴快照选项（`animate` / `render --time|--step`）
+
+| 选项 | 适用子命令 | 含义与取值 |
+| --- | --- | --- |
+| `--time <SECONDS>` / `--step <N>` | `render` | 按指定时间点或放映步骤导出单帧 PNG 快照 |
+| `--width <2–8192>` | `animate`, `render --time\|--step` | 输出像素宽度（MP4 默认 `1920`，GIF 默认 `960`） |
+| `--fps <0–120>` | `animate` | 帧率（MP4 默认 `30`，GIF 默认 `20`） |
+| `--reduced-motion <reduce\|no-preference>` | `animate` | 模拟 `prefers-reduced-motion` 媒体偏好 |
+| `--media <screen\|print>` | `animate` | 模拟 CSS 媒体类型（默认 `screen`） |
+| `--crf <0–51>` | `animate`（MP4） | H.264 恒定质量因子（默认 `18`，越小画质越高） |
+| `--preset <ultrafast\|...\|veryslow>` | `animate`（MP4） | 编码速度预设（默认 `medium`） |
+| `--background <#RRGGBB>` | `animate` | 动画帧透明底合成颜色（默认 `#ffffff`） |
+| `--yes` | `animate`, `ffmpeg install` | 非交互式确认托管 FFmpeg 下载安装 |
+
+### FFmpeg 管理与编辑器服务（`ffmpeg` / `lsp` / `preview`）
+
+| 命令 / 选项 | 用途 |
+| --- | --- |
+| `laymesh ffmpeg status [--file SOURCE] [--config FILE] [--format mp4\|gif] [--json]` | 无网络探测当前可用的 FFmpeg 路径、版本与平台下载信息 |
+| `laymesh ffmpeg install [--file SOURCE] [--config FILE] [--format mp4\|gif] [--json] [--yes]` | 下载并校验锁定版本的托管 FFmpeg；面向前端集成还支持 `--progress-json`、`--cancel-file` 与 `--settings-stdin` |
+| `laymesh lsp --stdio` | 在标准输入/输出上运行持久 JSON-RPC 语言服务器（补全、悬停、诊断、跳转与重构） |
+| `laymesh preview --stdio` | 供 VS Code 等编辑器调用的原生增量预览与导出协议服务（stdout 专供协议消息） |
+| `laymesh desktop [PATH]` | 通过 Python 包启动原生 [LayMesh Desktop](desktop.zh-CN.md) 桌面工作台（需安装 `laymesh[desktop]`；直接运行 `laymesh-desktop --install-shortcut [--register-files]` 或 `--uninstall-shortcut` 可管理快捷方式与文件关联） |
+| `laymesh --version` (`-V`) / `--help` (`-h`) | 打印版本号或命令行帮助 |
+
+完整编码参数、JSON 配置优先级与各格式限制见[导出格式与编码参数](export.zh-CN.md)。
 
 ### 限制与相关主题
 
-[dsl-reference](../language-reference.zh-CN.md) · [绘图对象与方法](plot-reference.zh-CN.md) · [Rust/WASM API](node.zh-CN.md#node-reference) · [Python API](python-reference.zh-CN.md)
-
-### LSP / version / help
-
-```sh
-laymesh lsp --stdio
-laymesh --version
-laymesh --help
-```
-
-lsp 在标准输入/输出上运行持续的 JSON-RPC 服务，标准输出专供协议。--version/-V 与 --help/-h 是独立命令。--warnings show|hide 覆盖 LAYMESH_WARNINGS；inspect 即使隐藏显示也保留诊断数据。
-
-位图格式包括 PNG、JPEG、TIFF、WebP、BMP、GIF、ICO、PNM 和 TGA；可设置质量、压缩、底色及 WebP 模式。完整选项、默认值及限制见[导出格式与编码参数](export.zh-CN.md)。
-
-### 动画与多页
-
-.laydoc 支持整本 PDF、单页及编号批量导出；非 PDF 需 --page 或 --all-pages。animate 使用连续时间线导出 MP4/GIF，需 FFmpeg。--time/--step 当前只输出 PNG 快照。详见[文档](documents.zh-CN.md)与[动画导出](animation-export.zh-CN.md)。
+[语言参考](../language-reference.zh-CN.md) · [绘图对象与方法](plot-reference.zh-CN.md) · [Rust/WASM API](node.zh-CN.md#node-reference) · [Python API](python-reference.zh-CN.md) · [检查与警告](diagnostics.zh-CN.md)

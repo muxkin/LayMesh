@@ -1,0 +1,155 @@
+# 版本变更日志（Release Notes）
+
+本页按版本号记录 LayMesh 引擎、桌面工作台、渲染导出、Python 集成与编辑器生态的重要新增能力、性能架构演进和兼容性变更。完整标签归档见 [GitHub Releases](https://github.com/muxkin/LayMesh/releases)。
+
+<a id="compatibility"></a>
+
+## 重要兼容性与行为变更速查
+
+升级版本前可先核对以下影响输出或写法的历史变更：
+
+| 版本 | 影响范围 | 变更摘要 | 迁移 / 参考 |
+| --- | --- | --- | --- |
+| `v0.9.0` | 原生与 Web 渲染后端 | 全面移除 C++ Skia、CanvasKit、`resvg`/`tiny-skia` 与旧 `svg2pdf` 依赖，统一迁移至纯 Rust `vello_cpu` + `krilla` PDF + WebGL2 4K 合成器 | [引擎架构](../architecture.zh-CN.md) · [导出矩阵](export.zh-CN.md#backend-matrix) |
+| `v0.8.1` | 页面入口语法 | 允许省略 `canvas(...)` 直接调用顶层 `add(...)`（自动创建 `160 × 90 mm`、300 DPI 透明画布） | [基本概念](concepts.zh-CN.md) |
+| `v0.7.2` | 渐变与配色表 | 渐变默认在现代颜色下使用 CSS Color 4 OKLab 插值；色图预设统一为 Matplotlib 3.11.2 原生颜色表（87 预设 / 174 含反向），旧 `cividis`/`RdBu` 输出可能有细微变化 | [填充渐变与边框](fills.zh-CN.md#gradients) · [颜色映射与预设](heatmaps.zh-CN.md#cmaps) |
+| `v0.5.0` | 统一 API 与箭头 | 线条箭头统一迁至 `line(..., end_head=head(...))`，`arrow(...)` 改为闭合形状箭头；开放描边用 `line_*`、闭合轮廓用 `border_*` | [统一 API 迁移](migration.zh-CN.md) |
+
+---
+
+<a id="unreleased"></a>
+
+## `main`（`v0.9.0` 之后开发中）
+
+### 桌面工作台与 Python 可选包
+
+- **LayMesh Desktop 桌面工作台**：新增独立 Tauri v2 + Vue 3 跨平台原生工作室，进程内直连纯 Rust 核心（`laymesh-core`、`laymesh-render`、`laymesh-language`），支持 6 套内置启动模板、即时模板草稿、`.lmpk` 影子自动保存与崩溃恢复。详见[桌面工作台与 `.lmpk` 项目包](desktop.zh-CN.md)。
+- **`.lmpk` 单文件项目包（Schema v1）**：标准 ZIP 容器封装源码、资源与封面 `preview.png`，打开自动解包至独立会话目录、保存自动重打包并刷新缩略图。
+- **多屏 4K 演讲控制台**：主窗口进入全屏演讲台（激光笔、同步荧光笔墨迹、演讲备注缩放、倒计时、缩略图胶片条与屏幕互换），观众窗口在目标显示器全屏运行 60 Hz 显存 GLSL 页间转场。
+- **Windows 安装包与 `laymesh[desktop]`**：提供免管理员权限的 Windows x64 NSIS 3 安装程序（可选 `.lay`/`.laydoc`/`.lmpk` 文件关联），以及 Python 可选扩展 `pip install "laymesh[desktop]"` 与 `open_desktop`、`install_desktop_shortcuts`、`uninstall_desktop_shortcuts` 接口（见[Python API](python-reference.zh-CN.md)）。
+
+### 核心引擎与性能优化
+
+- **强类型 `SceneNode` IR 与写时复制值容器**：将 `Scene.nodes` 与 `NodeCache` 迁移至强类型 `SceneNode` 中间表示（支持无损 JSON 往返），并将 DSL `List`/`Dict` 升级为写时复制 `Shared<T>`。
+- **编译与合成缓存**：新增 CSS / 字形 / 动画多级缓存、并行 lowering、共享 `WorkspaceCompiler` 与单上下文 `DirectWebGL2Transitions`。
+
+### 文档与工程门禁
+
+- **MATLAB 风格独立函数参考页**：120 个公开接口拆分为中英双语 240 个独立页面（含语法签名、在线可编辑 WASM 示例、分组参数表与 See Also 互链）。
+- **符号级站内搜索引擎**：覆盖 120 函数、86 样式属性、64 诊断码、87 色图与主题示例，索引体积缩小约 70%，支持分类筛选与精确行锚点直达。
+- **完整诊断手册与可视化速查目录**：补齐 64 个生产 `E_*`/`W_*` 诊断码参考、87 色图可视化色带目录、科研图型视觉选型矩阵与跨导出后端能力矩阵，并在 `check-docs.py` 中接入覆盖率与结构门禁。
+
+---
+
+<a id="v0-9-0"></a>
+
+## `v0.9.0`（2026-12-08）
+
+**纯 Rust `vello_cpu` + `krilla` PDF 管线与 WebGL2 4K 透视合成器**
+
+- **渲染核心纯 Rust 化**：彻底移除 C++ Skia、SkPDF、CanvasKit、`resvg`/`tiny-skia` 与旧 `svg2pdf`，原生位图与浏览器 WASM 统一由纯 Rust `vello_cpu` 0.5.0（多线程 SIMD / WASM `simd128`）完成，实现跨端比特级一致。
+- **纯 Rust 矢量 PDF（`krilla` 0.8.2）**：主体矢量与可选中文字/公式语义（`ActualText` + `Tr 3`）保持矢量精度，复杂特效与锥形/重复渐变经 `vello_cpu` 高 DPI 局部分块嵌入。
+- **WebGL2 4K 硬件合成器与 125/125 转场**：在 `vello_cpu` 纹理层之上新增轻量化 WebGL2 透视合成器（4K 200+ FPS）与覆盖全部 125 个 GL Transitions 的独立 WebGL2 着色器。
+- **离线包体积大幅收紧**：`.zip.html` 离线放映包仅需单个 `laymesh.wasm`（压缩约 1 MiB），彻底告别大体积 CanvasKit WASM。
+
+---
+
+<a id="v0-8-2"></a>
+
+## `v0.8.2`（2026-11-16）
+
+**VS Code 预览交互式选区与锚点可视化**
+
+- **点击选中与重叠循环**：在 VS Code 静态预览中支持左击选中对象、同位置反复点击穿透选择重叠层、右击直接跳转对应放置源码（见[编辑器支持](editors.zh-CN.md)）。
+- **全量几何与图表锚点透视**：选中对象后可视化显示九点布局锚点、线端 `start`/`end`、路径节点与贝塞尔控制点（`path.nodes[i]`、`controls[j]`）、`path.bounds`/`ink.bounds`，以及图表坐标轴 `min`/`max`、刻度标签外接框与指数锚点。
+
+---
+
+<a id="v0-8-1"></a>
+
+## `v0.8.1`（2026-11-12）
+
+**更简洁的页面放置语法**
+
+- **隐式默认画布**：支持省略 `canvas(...)` 直接编写顶层 `add(...)`，自动创建 `160 × 90 mm`、300 DPI 的默认画布，并将隐式画布分配移出递归求值栈。
+- **发布流水线升级**：迁移 macOS 发布 CI 至受支持的新版本 runner。
+
+---
+
+<a id="v0-8-0"></a>
+
+## `v0.8.0`（2026-10-20）
+
+**可组合 3D 对象特效、连贯缩放与驻留动画渲染**
+
+- **可组合对象特效**：推出 `reflection`（倒影）、`soft_edge`（柔边）与 `three_d`（3D 表面光照与透视），与 `shadow`/`glow` 统一纳入 `effects=[...]` 列表，并新增交互式对象效果目录（见[艺术字、阴影与发光](art-effects.zh-CN.md)）。
+- **显示列表 v3 与驻留动画管线**：升级 `RetainedScene` 与 `DisplayList v3`，支持连贯手势缩放和跨端 3D 表面光栅化。
+
+---
+
+<a id="v0-7-2"></a>
+
+## `v0.7.2`（2026-10-19）
+
+**完整 CSS 渐变模型与多层背景**
+
+- **完整渐变与插值空间**：支持 `linear-gradient`、`radial-gradient`、`conic-gradient` 及其三种 `repeating-*` 形式、多层逗号分隔背景以及 CSS Color 4 `in <space>`（含 OKLab / OKLCH / Display P3 / Lab 等）插值（见[填充渐变与边框](fills.zh-CN.md#gradients)）。
+- **Open Props 30 组渐变配方验证**：原样支持 Open Props 渐变变量并附带跨端回归对比画廊。
+
+---
+
+<a id="v0-7-0"></a>
+
+## `v0.7.0` – `v0.7.1`（2026-10-18）
+
+**原生音视频播放与内嵌媒体 PowerPoint 导出**
+
+- **视频与音频素材**：新增 `video(...)`、`audio(...)` 与 `canvas.play` / `step.play` / `document.play` 时间轴调度，支持视频裁剪、封面帧与独立音轨（见[视频与音频](media.zh-CN.md)）。
+- **PPTX 内嵌媒体**：多页 `.laydoc` 导出可编辑 `.pptx` 时直接内嵌原生视频与音频播放（不支持的附带特效通过 `W_PPTX_MEDIA` 告知并保留播放）。
+
+---
+
+<a id="v0-6-0"></a>
+
+## `v0.6.0` – `v0.6.6`（2026-10-11 – 2026-10-18）
+
+**多页演讲控制台、增量预览与离线 HTML 导出**
+
+- **演讲者控制台与 125 种页间转场**：推出双窗口演讲者模式、独立三引号演讲备注、GL Transitions 1.74.0 全部 125 种页间转场与增量页面预览。
+- **Universal `.zip.html` 离线放映与可编辑导出**：单文件离线包支持在浏览器中直接放映、编辑源码并二次导出 15 种静态格式。
+- **有界内存 PDF 分块导出**：优化大尺寸与多页 PDF 的局部特效分块预算与跨端资源去重。
+
+---
+
+<a id="v0-5-0"></a>
+
+## `v0.5.0` – `v0.5.1`（2026-10-07 – 2026-10-09）
+
+**可编辑 DrawingML PPTX、统一 API 与原生格式化**
+
+- **原生可编辑 PPTX 导出**：直接生成符合 OpenXML DrawingML 规范的 `.pptx`，保留可编辑文字、矢量形状与图表。
+- **统一参数命名体系与原生格式化**：统一 `size`、`line_*`、`border_*` 与 `line(..., end_head=head(...))`；内置纯 Rust 代码格式化器与 VS Code 文件图标主题（见[统一 API 迁移](migration.zh-CN.md)）。
+
+---
+
+<a id="v0-4-0"></a>
+
+## `v0.4.0`（2026-10-06）
+
+**艺术字、沿路径文字与透明效果**
+
+- **艺术字能力**：新增 `text_path`（沿路径文字）、`text_warp`（文字变形）、`text_extrude`（立体挤出）以及 `shadow`、`glow` 透明阴影发光效果。
+
+---
+
+<a id="v0-3-0"></a>
+
+## `v0.3.0`（2026-10-04）
+
+**PyPI 稳定版发布与全功能默认集成**
+
+- **开箱即用的 Python 平台 Wheel**：一次 `python -m pip install laymesh` 默认包含原生 Rust CLI、公式字体、Python 桥接 API、Jupyter `%laymesh`/`%%laymesh` Magic、NumPy/pandas 数据绑定与 Matplotlib Figure 导入（见[安装与验证](install.zh-CN.md)）。
+
+## 相关主题
+
+[统一 API 迁移](migration.zh-CN.md) · [引擎架构](../architecture.zh-CN.md) · [公开接口参考](interface-reference.zh-CN.md) · [检查与警告](diagnostics.zh-CN.md)

@@ -1,6 +1,6 @@
 # Editors, completion and hover
 
-The website and VS Code share a language-analysis layer for `.lay` and `.lcss`. Analysis executes no user code and loads no fonts, formula engine or renderer.
+The website, VS Code and [LayMesh Desktop](desktop.en.md) share a language-analysis layer for `.lay` and `.lcss`. Analysis executes no user code and loads no fonts, formula engine or renderer.
 
 <!-- example:examples/plot/first-plot.lay -->
 
@@ -136,16 +136,6 @@ VS Code's “LayMesh: Edit Color” command keeps its existing panel: Apply writ
 Completion after `anchor=` suggests nine bounds names and `self.`; legacy start/end apply to line endpoints and plot_* names to charts. Named and positional option values insert bare variables; completion inside quotes preserves the string. Hover `round` shows only `round: string = "round"`. Hover `start_cap` explains butt/round/square and the inherited line_cap default. User variables remain expression candidates.
 
 The web computes necessary colors locally during input events and coalesces complete DOM commits by animation frame. Hidden spaces are evaluated on demand and alpha changes reuse chromatic results. RGB and HSV tracks use piecewise sRGB gradients; OKLCH tracks retain gamut-mapping precision. Inputs keep their identity and focus during dragging, and gradients do not wait for a pause. Closing validates/formats through Rust and makes one undoable replacement; invalid drafts and concurrent document edits cannot overwrite source.
-
-## CSS dependencies and bundled definitions
-
-Start with [Style and animation libraries](style-libraries.en.md). Completion follows the current file's explicit `stylesheet` and `@import` graph, including recursive local `.css`/`.lcss` dependencies and embedded `style` blocks. Imported module styles retain their module scope. Unrelated workspace classes are excluded; suggestions never import a library for you.
-
-Use completion in a single path, a `stylesheet` list, local directories, quoted `@import` or `url()` imports, object/`animate()` class strings, selectors, `var(--...)`, and animation names. Hover shows declarations, variable values, keyframes, origin and bundled versions. F12 goes to local CSS; multiple matches let you choose. Bundled definitions open an on-demand read-only `laymesh-library:/...css` document.
-
-Unsaved dependency buffers take priority. Changes, creates, deletes and closes refresh related queries. Statically known missing files and import cycles are reported at the reference; dynamic expressions are not guessed into errors. The parsed bundled indexes are reused between queries.
-
-**External `.css` remains native CSS in VS Code.** LayMesh synchronizes its unsaved text only to analyze imports from Lay/LCSS. It does not register CSS completion/hover/format/color providers, change CSS language associations, or publish LayMesh diagnostics to CSS documents. In the browser, external CSS uses the regular CSS editor while its edits update Lay dependencies and preview.
 
 ## VS Code figure preview
 

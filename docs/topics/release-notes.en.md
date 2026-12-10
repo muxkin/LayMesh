@@ -1,0 +1,155 @@
+# Release Notes
+
+This page tracks major new features, rendering and architecture milestones, and compatibility changes across the LayMesh engine, Desktop studio, exporters, Python integration, and editor ecosystem. For full tagged archives, see [GitHub Releases](https://github.com/muxkin/LayMesh/releases).
+
+<a id="compatibility"></a>
+
+## Key compatibility and behavior changes
+
+Review these breaking or output-affecting changes when upgrading across versions:
+
+| Version | Area | Summary | Migration / Reference |
+| --- | --- | --- | --- |
+| `v0.9.0` | Native & web rendering | Removed C++ Skia, CanvasKit, `resvg`/`tiny-skia`, and legacy `svg2pdf`; unified on pure-Rust `vello_cpu` + `krilla` PDF + WebGL2 4K compositor | [Engine architecture](../architecture.en.md) · [Export matrix](export.en.md#backend-matrix) |
+| `v0.8.1` | Entry page syntax | `canvas(...)` may be omitted in favor of top-level `add(...)` (auto-creates a `160 × 90 mm`, 300 DPI transparent canvas) | [Basic concepts](concepts.en.md) |
+| `v0.7.2` | Gradients & colormaps | Modern gradients default to CSS Color 4 OKLab interpolation; colormap presets standardized on Matplotlib 3.11.2 LUTs (87 canonical / 174 with `_r`), which may subtly alter legacy `cividis`/`RdBu` output | [Fills and gradients](fills.en.md#gradients) · [Colormap presets](heatmaps.en.md#cmaps) |
+| `v0.5.0` | Unified API & arrows | Line arrows moved to `line(..., end_head=head(...))` while `arrow(...)` creates filled shape arrows; open strokes use `line_*` and closed contours use `border_*` | [Unified API migration](migration.en.md) |
+
+---
+
+<a id="unreleased"></a>
+
+## `main` (in development since `v0.9.0`)
+
+### Desktop studio and Python extra
+
+- **LayMesh Desktop**: Added a standalone cross-platform Tauri v2 + Vue 3 studio linked directly in-process to `laymesh-core`, `laymesh-render`, and `laymesh-language`, with 6 built-in starter templates, instant template drafts, and `.lmpk` shadow autosave & crash recovery. See [Desktop studio and `.lmpk` packages](desktop.en.md).
+- **`.lmpk` single-file project container (Schema v1)**: Standard ZIP package bundling source files, assets, and a stored `preview.png` cover thumbnail with automatic session extraction and auto-repack on save.
+- **Dual-screen 4K presenter console**: Fullscreen presenter console (laser pointer, synced highlighter ink, zoomable speaker notes, countdown bar, slide thumbnail filmstrip, monitor swap) paired with a 4K fullscreen audience window running 60 Hz VRAM GLSL page transitions.
+- **Windows installer & `laymesh[desktop]`**: Per-user Windows x64 NSIS 3 installer with optional `.lay`/`.laydoc`/`.lmpk` file associations, plus `pip install "laymesh[desktop]"` and `open_desktop`, `install_desktop_shortcuts`, and `uninstall_desktop_shortcuts` in [Python API](python-reference.en.md).
+
+### Core engine and performance
+
+- **Strongly-typed `SceneNode` IR & copy-on-write containers**: Migrated `Scene.nodes` and `NodeCache` to a strongly-typed `SceneNode` IR with lossless JSON round-trip, and converted DSL `List`/`Dict` values to copy-on-write `Shared<T>`.
+- **Compilation & compositing caches**: Added CSS, glyph, and animation caches, parallel lowering, shared `WorkspaceCompiler`, and single-context `DirectWebGL2Transitions`.
+
+### Documentation and drift gates
+
+- **MATLAB-style per-function reference pages**: Expanded all 120 public APIs into 240 dedicated bilingual pages with syntax signatures, live editable WASM examples, grouped parameter tables, and See Also cross-links.
+- **Symbol-level search engine**: Indexed 120 APIs, 86 CSS properties, 64 diagnostic codes, 87 colormaps, topics, and examples with ~70% smaller payloads, category filter tabs, and direct `#anchor` jumps.
+- **Complete diagnostics & visual quick-reference catalogs**: Documented all 64 production `E_*`/`W_*` codes, added the visual 87-colormap swatch catalog, Plot Types selection gallery, and cross-backend export capability matrix, enforced by automated drift checks in `check-docs.py`.
+
+---
+
+<a id="v0-9-0"></a>
+
+## `v0.9.0` (2026-12-08)
+
+**Pure-Rust `vello_cpu` + `krilla` PDF pipeline and WebGL2 4K projective compositor**
+
+- **Pure-Rust raster & PDF core**: Replaced C++ Skia, SkPDF, CanvasKit, `resvg`/`tiny-skia`, and legacy `svg2pdf` with pure-Rust `vello_cpu` 0.5.0 (multi-threaded SIMD on native, `simd128` on WASM) for bit-exact parity across native and browser targets.
+- **Pure-Rust vector PDF (`krilla` 0.8.2)**: Keeps vectors, embedded text, and selectable math semantics (`ActualText` + `Tr 3`) crisp while locally tiling complex effects and conic/repeating gradients via `vello_cpu`.
+- **WebGL2 4K hardware compositor & 125/125 transitions**: Added a lightweight WebGL2 projective layer compositor (4K 200+ FPS) and standalone WebGL2 shaders covering all 125 GL Transitions.
+- **Compact offline runtime**: `.zip.html` playback bundles now ship a single `laymesh.wasm` (~1 MiB compressed) without CanvasKit.
+
+---
+
+<a id="v0-8-2"></a>
+
+## `v0.8.2` (2026-11-16)
+
+**Interactive object selection and anchor inspection in VS Code preview**
+
+- **Selection & overlap cycling**: Click objects in VS Code static preview to highlight and inspect them, click repeatedly to cycle through overlapping layers, and right-click to jump straight to placement source (see [Editor support](editors.en.md)).
+- **Complete geometry & chart anchor overlays**: Reveals 9-point layout anchors, line `start`/`end`, path nodes and Bézier control points (`path.nodes[i]`, `controls[j]`), `path.bounds`/`ink.bounds`, and Cartesian chart axis `min`/`max`, tick label boxes, and exponent anchors.
+
+---
+
+<a id="v0-8-1"></a>
+
+## `v0.8.1` (2026-11-12)
+
+**Simpler page placement syntax**
+
+- **Implicit default canvas**: Top-level `add(...)` can omit `canvas(...)`, automatically creating a `160 × 90 mm`, 300 DPI canvas while keeping implicit canvas allocation off the recursive evaluation stack.
+- **Release CI updates**: Migrated macOS release builds off retired runner images.
+
+---
+
+<a id="v0-8-0"></a>
+
+## `v0.8.0` (2026-10-20)
+
+**Composable 3D object effects, coherent zoom, and retained animation rendering**
+
+- **Composable object effects**: Introduced `reflection`, `soft_edge`, and `three_d` (3D surface geometry and lighting) alongside `shadow` and `glow` in `effects=[...]`, plus an interactive effects preset catalog (see [Artistic text, shadows and glow](art-effects.en.md)).
+- **Display-list v3 & retained animation pipeline**: Upgraded `RetainedScene` and `DisplayList v3` for coherent wheel zoom and cross-platform 3D surface rasterization.
+
+---
+
+<a id="v0-7-2"></a>
+
+## `v0.7.2` (2026-10-19)
+
+**Full CSS gradient model and layered backgrounds**
+
+- **Complete gradients & color spaces**: Added `linear-gradient`, `radial-gradient`, `conic-gradient`, all three `repeating-*` forms, comma-separated layered backgrounds, and CSS Color 4 `in <space>` interpolation including OKLab, OKLCH, Display P3, and Lab (see [Fills and gradients](fills.en.md#gradients)).
+- **Open Props gradient parity**: Verified all 30 bundled Open Props gradient recipes with a cross-backend comparison gallery.
+
+---
+
+<a id="v0-7-0"></a>
+
+## `v0.7.0` – `v0.7.1` (2026-10-18)
+
+**Native media playback and embedded PowerPoint export**
+
+- **Video and audio materials**: Added `video(...)`, `audio(...)`, and `canvas.play` / `step.play` / `document.play` timeline cues with trimming, poster frames, and independent audio tracks (see [Video and audio](media.en.md)).
+- **Embedded media in PPTX**: Multi-page `.laydoc` exports to editable `.pptx` now embed native video and audio playback directly (emitting `W_PPTX_MEDIA` when unsupported effects are omitted to preserve playback).
+
+---
+
+<a id="v0-6-0"></a>
+
+## `v0.6.0` – `v0.6.6` (2026-10-11 – 2026-10-18)
+
+**Presenter console, incremental previews, and offline HTML packages**
+
+- **Presenter view & 125 page transitions**: Added dual-window presenter mode, standalone triple-quoted speaker notes, all 125 GL Transitions 1.74.0 effects, and incremental page previews.
+- **Universal `.zip.html` offline packages**: Single-file browser bundles supporting offline playback, optional live editing, and in-browser export to 15 static formats.
+- **Bounded-memory tiled PDF export**: Improved high-DPI effect tiling budgets and resource deduplication across multi-page PDF exports.
+
+---
+
+<a id="v0-5-0"></a>
+
+## `v0.5.0` – `v0.5.1` (2026-10-07 – 2026-10-09)
+
+**Editable DrawingML PPTX, unified API, and native formatter**
+
+- **Native editable PPTX exporter**: Generates OpenXML DrawingML `.pptx` slides directly with editable text, vector shapes, and charts.
+- **Unified parameter model & formatter**: Standardized `size`, `line_*`, `border_*`, and `line(..., end_head=head(...))`, along with a pure-Rust formatter and VS Code file icons (see [Unified API migration](migration.en.md)).
+
+---
+
+<a id="v0-4-0"></a>
+
+## `v0.4.0` (2026-10-06)
+
+**Artistic text, text on path, and alpha effects**
+
+- **Artistic typography**: Added `text_path`, `text_warp`, `text_extrude`, and alpha-aware `shadow` and `glow` effects.
+
+---
+
+<a id="v0-3-0"></a>
+
+## `v0.3.0` (2026-10-04)
+
+**Stable PyPI wheels with all Python features bundled**
+
+- **All-in-one Python wheels**: `python -m pip install laymesh` ships the native Rust CLI, bundled math fonts, Python bridge API, Jupyter `%laymesh`/`%%laymesh` magics, NumPy/pandas bindings, and Matplotlib Figure import out of the box (see [Installation and validation](install.en.md)).
+
+## Related topics
+
+[Unified API migration](migration.en.md) · [Engine architecture](../architecture.en.md) · [Public API reference](interface-reference.en.md) · [Inspection and warnings](diagnostics.en.md)

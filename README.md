@@ -83,12 +83,12 @@ render_file("figure.lay", output="figure.pdf")
 
 | 分类 | 入口 |
 | --- | --- |
-| 开始使用 | [安装](docs/topics/install.zh-CN.md) · [第一张版面](docs/topics/first-layout.zh-CN.md) · [第一张数据图](docs/topics/first-plot.zh-CN.md) |
+| 开始使用 | [安装](docs/topics/install.zh-CN.md) · [桌面工作台](docs/topics/desktop.zh-CN.md) · [第一张版面](docs/topics/first-layout.zh-CN.md) · [第一张数据图](docs/topics/first-plot.zh-CN.md) |
 | 版面与绘图 | [放置与锚点](docs/topics/anchors.zh-CN.md) · [绘图总览](docs/topics/plot-reference.zh-CN.md) · [对齐绘图区](docs/topics/plot-area.zh-CN.md) |
 | 图版配方 | [双栏多面板](docs/topics/recipe-multipanel.zh-CN.md) · [显微拼图](docs/topics/recipe-microscopy.zh-CN.md) · [机理图](docs/topics/recipe-schematic.zh-CN.md) · [Python 数据](docs/topics/recipe-python-data.zh-CN.md) · [多页报告](docs/topics/recipe-deck.zh-CN.md) |
 | 示例画廊 | [全部分类](docs/gallery/README.zh-CN.md) · [科研绘图](docs/gallery/plots.zh-CN.md) · [完整项目](docs/gallery/comprehensive.zh-CN.md) |
 | 交互目录 | [样式库](docs/topics/style-libraries.zh-CN.md) · [97 种动画](docs/topics/animation-catalog.zh-CN.md) · [对象效果](docs/topics/art-effects.zh-CN.md) · [渐变对照画廊](https://muxkin.github.io/LayMesh/gradient-gallery.html) |
-| 参考 | [语言语法](docs/language-reference.zh-CN.md) · [接口与参数](docs/topics/interface-reference.zh-CN.md) · [导出](docs/topics/export.zh-CN.md) · [文档总目录](docs/README.zh-CN.md) |
+| 参考 | [语言语法](docs/language-reference.zh-CN.md) · [接口与参数](docs/topics/interface-reference.zh-CN.md) · [导出](docs/topics/export.zh-CN.md) · [变更日志](docs/topics/release-notes.zh-CN.md) · [文档总目录](docs/README.zh-CN.md) |
 
 ## 编程 Agent Skill
 

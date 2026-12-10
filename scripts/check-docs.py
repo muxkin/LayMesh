@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 from collections import Counter
 import json
 import re
@@ -32,6 +33,12 @@ BANNED = (
     "本流程的完整源码", "[最小完整源码]", "本页保留原地址",
     "[Minimum complete source]", "This page preserves the original address",
 )
+REPEATABLE_HEADINGS = {
+    "操作流程", "参数", "常见用法", "限制与相关主题",
+    "Workflow", "Parameters", "Common usage", "Limits and related topics",
+}
+DIAGNOSTIC_CODE = re.compile(r'"((?:E|W)_[A-Z0-9_]+)"')
+CLI_FLAG = re.compile(r'"(--[a-z][a-z0-9-]*[a-z0-9])"')
 
 
 def read(path: Path) -> str:
@@ -73,7 +80,8 @@ def check_navigation() -> list[str]:
 def check_markdown(pages: list[Path]) -> list[str]:
     problems = []
     for page in pages:
-        prose = FENCE.sub("", read(page))
+        raw_text = read(page)
+        prose = FENCE.sub("", raw_text)
         prose = INLINE_CODE.sub("", prose)
         label = page.relative_to(ROOT)
         for match in LINK.finditer(prose):
@@ -89,6 +97,78 @@ def check_markdown(pages: list[Path]) -> list[str]:
             for phrase in BANNED:
                 if phrase in prose:
                     problems.append(f"{label}: obsolete wording {phrase}")
+            # Detect empty sections and accidentally duplicated headings outside code fences.
+            lines = raw_text.splitlines()
+            in_fence = False
+            seen_headings: dict[str, int] = {}
+            for idx, line in enumerate(lines):
+                if re.match(r"^[ \t]*(?:`{3,}|~{3,})", line):
+                    in_fence = not in_fence
+                    continue
+                if in_fence:
+                    continue
+                hm = re.match(r"^(#{1,6})\s+(.+?)\s*$", line)
+                if not hm:
+                    continue
+                level, text = len(hm.group(1)), hm.group(2)
+                nxt = idx + 1
+                while nxt < len(lines) and (not lines[nxt].strip() or lines[nxt].strip().startswith("<a ")):
+                    nxt += 1
+                if nxt < len(lines) and not re.match(r"^[ \t]*(?:`{3,}|~{3,})", lines[nxt]):
+                    nhm = re.match(r"^(#{1,6})\s+", lines[nxt])
+                    if nhm and len(nhm.group(1)) <= level:
+                        problems.append(f"{label}:{idx + 1}: empty section {line}")
+                if text not in REPEATABLE_HEADINGS and text in seen_headings:
+                    problems.append(f"{label}:{idx + 1}: duplicate heading '{text}' (first at line {seen_headings[text]})")
+                seen_headings.setdefault(text, idx + 1)
+    return problems
+
+
+def check_diagnostics() -> list[str]:
+    problems = []
+    codes: set[str] = set()
+    for path in sorted((ROOT / "crates").glob("*/src/**/*.rs")):
+        codes.update(DIAGNOSTIC_CODE.findall(read(path)))
+    for lang in ("zh-CN", "en"):
+        doc = ROOT / f"docs/topics/diagnostics.{lang}.md"
+        text = read(doc)
+        missing = sorted(c for c in codes if f"`{c}`" not in text)
+        if missing:
+            problems.append(f"{doc.relative_to(ROOT)}: undocumented diagnostic codes: {', '.join(missing)}")
+    return problems
+
+
+def check_python_exports() -> list[str]:
+    problems = []
+    tree = ast.parse(read(ROOT / "python/laymesh/__init__.py"))
+    exports: list[str] = []
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id == "__all__":
+                    exports = list(ast.literal_eval(node.value))
+    if not exports:
+        return ["python/laymesh/__init__.py: missing __all__"]
+    for lang in ("zh-CN", "en"):
+        doc = ROOT / f"docs/topics/python-reference.{lang}.md"
+        text = read(doc)
+        missing = [sym for sym in exports if f"`{sym}`" not in text]
+        if missing:
+            problems.append(f"{doc.relative_to(ROOT)}: undocumented Python exports: {', '.join(missing)}")
+    return problems
+
+
+def check_cli_flags() -> list[str]:
+    problems = []
+    flags: set[str] = set()
+    for path in sorted((ROOT / "crates/laymesh-cli/src").glob("*.rs")):
+        flags.update(CLI_FLAG.findall(read(path)))
+    for lang in ("zh-CN", "en"):
+        doc = ROOT / f"docs/topics/cli.{lang}.md"
+        text = read(doc)
+        missing = sorted(f for f in flags if f not in text)
+        if missing:
+            problems.append(f"{doc.relative_to(ROOT)}: undocumented CLI flags: {', '.join(missing)}")
     return problems
 
 
@@ -104,6 +184,9 @@ def check_registry(registry: dict) -> tuple[set[Path], list[str]]:
         name = entry["name"]
         if not entry.get("returns") or len(entry["descriptionEn"]) <= 20:
             problems.append(f"{name}: incomplete function metadata")
+        elif (entry["returns"].get("zh") == entry.get("description")
+              or entry["returns"].get("en") == entry.get("descriptionEn")):
+            problems.append(f"{name}: returns description duplicates function description")
         for param in entry["parameters"]:
             if not all(param.get(k) for k in ("type", "description", "descriptionEn")):
                 problems.append(f"{name}.{param['name']}: incomplete parameter metadata")
@@ -290,6 +373,9 @@ def main() -> None:
     sources, problems = check_registry(registry)
     problems.extend(check_navigation())
     problems.extend(check_markdown(pages))
+    problems.extend(check_diagnostics())
+    problems.extend(check_python_exports())
+    problems.extend(check_cli_flags())
     problems.extend(check_skill(registry))
     checked = 0
     if args.validate_examples:

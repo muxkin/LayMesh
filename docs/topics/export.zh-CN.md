@@ -2,7 +2,26 @@
 
 选择矢量或光栅输出，控制分辨率并打包离线演示。
 
-[离线 HTML / ZIP 放映与编辑](#web-export)
+[离线 HTML / ZIP 放映与编辑](#web-export) · [跨导出后端能力矩阵](#backend-matrix)
+
+<a id="backend-matrix"></a>
+
+## 跨导出后端能力与降级矩阵
+
+所有后端共用同一套 Rust `Scene → DisplayList` 管线。下表总结各导出格式对矢量、文字、特效、媒体与动画的支持边界，便于按投稿或演示场景选型：
+
+| 特性 / 能力 | PDF (`krilla`) | SVG | PPTX (`DrawingML`) | 位图 (`PNG/TIFF/WebP/JPEG`) | 离线包 (`.zip.html`) | 视频 / 动图 (`MP4/GIF`) | Desktop (`.lmpk`) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **矢量图形与路径** | 原生矢量 | 原生可编辑路径 | 原生可编辑形状 | 按 `--dpi` 光栅化 | WASM 实时按视口渲染 | 按 `--width` 逐帧光栅化 | 4K WebGL2 实时渲染 |
+| **普通文字** | 嵌入字体、可选中 | `<text>` 可选中 | 可编辑文本框（不嵌入字体，触发 `W_PPTX_FONT`） | 光栅化 | 矢量轮廓（可选 `--html-embed-fonts`） | 光栅化 | 系统字体实时渲染 |
+| **LaTeX 数学公式** | 矢量字形 + `ActualText` 可选中语义 | 矢量路径 | 矢量形状 | 光栅化 | 矢量轮廓 | 光栅化 | 实时矢量渲染 |
+| **16-bit 颜色与透明** | 保留原始 16-bit / Alpha（可配置） | 8-bit sRGB + Alpha | 8-bit sRGB + Alpha | PNG/TIFF 支持 16-bit 与 Alpha；JPEG 不透明 | 8-bit sRGB + Alpha | 不透明合成（`--background`） | 实时透明合成 |
+| **阴影 / 发光 / 柔边 / 倒影 / 3D** | `vello_cpu` 高 DPI 局部分块嵌入，主体保矢量 | 局部嵌入高 DPI PNG，主体保矢量 | 局部高 DPI PNG 回退，主体保可编辑 | `vello_cpu` 全原生逐像素一致 | `vello_cpu` WASM + WebGL2 合成 | `vello_cpu` 逐帧原生渲染 | `vello_cpu` + WebGL2 原生渲染 |
+| **锥形 / 重复渐变与多层背景** | `vello_cpu` 高 DPI 分块精确还原 | 复杂渐变局部高 DPI PNG 回退 | 线性渐变原生；复杂渐变局部回退 | 全原生精确还原 | 全原生精确还原 | 全原生精确还原 | 全原生精确还原 |
+| **多页文档（`.laydoc`）** | 原生多页 PDF | 需 `--page` 或 `--all-pages` | 原生多页幻灯片 | 需 `--page` 或 `--all-pages` | 完整多页 + 125 种 GL 转场 | 连续多页 + 转场时间轴 | 多页 + 60 Hz 显存 GL 转场 |
+| **分步动画与交互** | 静态终态（或 `--time`/`--step` 快照） | 静态终态 | 静态幻灯片 | 静态终态（PNG 支持 `--time`/`--step`） | 完整分步放映、演讲台与可选源码编辑 | 连续时间轴渲染（需 FFmpeg） | 完整交互编辑 + 双屏演讲控制台 |
+| **嵌入视频 / 音频** | 封面帧静态展示 | 封面帧静态展示 | 原生内嵌媒体播放（忽略不支持特效，`W_PPTX_MEDIA`） | 封面帧静态展示 | 原生浏览器音视频同步播放 | FFmpeg 合成完整视频与音轨 | 原生音视频与多屏同步播放 |
+| **推荐场景** | 期刊投稿、打印、归档 | 矢量二次编辑、网页插图 | 合作者 PowerPoint 修改 | 期刊位图要求、缩略图、显微大图 | 零依赖分享演示、在线交互 | 论文补充视频、社交媒体展示 | 本地全功能创作与学术会议双屏演讲 |
 
 <!-- example:examples/export/pptx-editable.lay -->
 

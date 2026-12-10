@@ -6,8 +6,8 @@
       "descriptionEn": "Create a .laydoc document; doc.add(page) determines page order.",
       "returnType": "document",
       "returns": {
-        "zh": "创建 .laydoc 编排文档；通过 doc.add(page) 确定页面顺序。",
-        "en": "Create a .laydoc document; doc.add(page) determines page order."
+        "zh": "用于通过 doc.add(page) 编排页面顺序的文档句柄。",
+        "en": "A document handle that accepts pages via doc.add(page)."
       },
       "required": [],
       "parameters": [
@@ -35,8 +35,8 @@
       "descriptionEn": "Reference an independent .lay page; compilation and asset paths belong to that page.",
       "returnType": "page",
       "returns": {
-        "zh": "引用独立 .lay 页面；页面独立编译，资源路径相对于原页面。",
-        "en": "Reference an independent .lay page; compilation and asset paths belong to that page."
+        "zh": "可传给 document.add(page) 的独立页面引用。",
+        "en": "A standalone page reference for document.add(page)."
       },
       "required": [
         "src"
@@ -134,8 +134,8 @@
       "descriptionEn": "Append a page reference with a unique ID. Configure transitions with document/page transition parameters.",
       "returnType": "page",
       "returns": {
-        "zh": "追加页面引用；同一文档中 id 必须唯一。转场通过 document/page 的 transition 参数设置。",
-        "en": "Append a page reference with a unique ID. Configure transitions with document/page transition parameters."
+        "zh": "已追加到文档中的页面引用。",
+        "en": "The appended page reference."
       },
       "required": [
         "page"

@@ -4,6 +4,8 @@ The compiler, completions and language-server hover use the same API registry. F
 
 <!-- api-filter -->
 
+<!-- api-directory -->
+
 ## Predefined string variables
 
 Names below are ordinary string variables, available without declarations. User bindings take priority; the equivalent quoted value remains legal. Contextual meaning belongs to parameter documentation, not variable hover.
@@ -136,9 +138,11 @@ Names below are ordinary string variables, available without declarations. User 
 
 ## `document`
 
+<!-- api-page:document -->
+
 Create a .laydoc document; doc.add(page) determines page order.
 
-Returns: Create a .laydoc document; doc.add(page) determines page order.
+Returns: A document handle that accepts pages via doc.add(page).
 
 | Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
 | --- | --- | --- | --- |
@@ -155,9 +159,11 @@ Runnable example · [document.laydoc](../../examples/manual/document.laydoc)
 
 ## `page`
 
+<!-- api-page:page -->
+
 Reference an independent .lay page; compilation and asset paths belong to that page.
 
-Returns: Reference an independent .lay page; compilation and asset paths belong to that page.
+Returns: A standalone page reference for document.add(page).
 
 Required: `src`.
 
@@ -177,6 +183,8 @@ Runnable example · [page.laydoc](../../examples/manual/page.laydoc)
 <a id="transition"></a>
 
 ## `transition`
+
+<!-- api-page:transition -->
 
 Configure a GL Transitions page transition; texture paths are relative to this declaration.
 
@@ -202,9 +210,11 @@ Runnable example · [transition.laydoc](../../examples/manual/transition.laydoc)
 
 ## `document.add`
 
+<!-- api-page:document.add -->
+
 Append a page reference with a unique ID. Configure transitions with document/page transition parameters.
 
-Returns: Append a page reference with a unique ID. Configure transitions with document/page transition parameters.
+Returns: The appended page reference.
 
 Positional parameters: `page`.
 
@@ -223,6 +233,8 @@ Runnable example · [document-add.laydoc](../../examples/manual/document-add.lay
 <a id="canvas"></a>
 
 ## `canvas`
+
+<!-- api-page:canvas -->
 
 Create a page with physical dimensions, a background and a default geometry unit. Place material with add. Unitless geometry initially uses mm; font sizes and line widths use pt.
 
@@ -257,6 +269,8 @@ Runnable example · [canvas.lay](../../examples/manual/canvas.lay)
 <a id="image"></a>
 
 ## `image`
+
+<!-- api-page:image -->
 
 Define reusable image material from a local file. add controls size, crop and contain/cover/stretch fitting; paths resolve relative to the defining file. Accepts PNG, JPEG, BMP, WebP, GIF, ICO, PNM, TGA, safe SVG, and single-page unsigned 8/16-bit grayscale/RGB TIFF with optional alpha. GIF and animated WebP use the first frame; 16-bit intensities are not stretched.
 
@@ -295,6 +309,8 @@ Runnable example · [image.lay](../../examples/manual/image.lay)
 <a id="text"></a>
 
 ## `text`
+
+<!-- api-page:text -->
 
 Create text material, recognizing inline mathematics in ordinary strings. Configure font fallback, size, color and a background box. size can constrain wrapping; raw strings disable automatic mathematics.
 
@@ -350,6 +366,8 @@ Runnable example · [text.lay](../../examples/manual/text.lay)
 
 ## `span`
 
+<!-- api-page:span -->
+
 Define a run inside text(spans=[...]) with local font/color overrides. A span is not independently placed material.
 
 Returns: value
@@ -382,6 +400,8 @@ Runnable example · [span.lay](../../examples/manual/span.lay)
 <a id="formula"></a>
 
 ## `formula`
+
+<!-- api-page:formula -->
 
 Create formula material from LaTeX without dollar delimiters, or a run in text. Raw strings preserve backslashes; style selects inline/display layout.
 
@@ -428,6 +448,8 @@ Runnable example · [formula.lay](../../examples/manual/formula.lay)
 
 ## `rect`
 
+<!-- api-page:rect -->
+
 Create a rectangle material. Set physical dimensions with size, interior paint with fill, the outline with border_*, and rounded corners with border_radius. Place it on the page with add.
 
 Returns: Reusable rectangle material.
@@ -465,6 +487,8 @@ Runnable example · [rect.lay](../../examples/manual/rect.lay)
 
 ## `ellipse`
 
+<!-- api-page:ellipse -->
+
 Define ellipse material with size=(width,height). fill and border_* control interior and outline; layout corners need not lie on the ellipse.
 
 Returns: material
@@ -498,6 +522,8 @@ Runnable example · [ellipse.lay](../../examples/manual/ellipse.lay)
 <a id="line"></a>
 
 ## `line`
+
+<!-- api-page:line -->
 
 Create reusable line material. Omit geometry and supply start/end in add, or define dx/dy or length/angle. Placement requires geometry; zero length requires an explicit angle. Supports independent caps and heads.
 
@@ -536,6 +562,8 @@ Runnable example · [line.lay](../../examples/manual/line.lay)
 
 ## `group`
 
+<!-- api-page:group -->
+
 Create a reusable container with local coordinates. Populate it before placement; first placement seals contents and reuse replays internal positioning dependencies.
 
 Returns: material
@@ -572,6 +600,8 @@ Runnable example · [group.lay](../../examples/manual/group.lay)
 <a id="path"></a>
 
 ## `path`
+
+<!-- api-page:path -->
 
 Define a path from original move_to/line_to/quad_to/cubic_to/arc_to/close commands. It may contain multiple subpaths; open subpaths support caps and heads.
 
@@ -611,6 +641,8 @@ Runnable example · [path.lay](../../examples/manual/path.lay)
 
 ## `polygon`
 
+<!-- api-page:polygon -->
+
 Define an automatically closed polygon from at least three points. Node order determines traversal; fill_rule controls self-intersecting fills.
 
 Returns: material
@@ -644,6 +676,8 @@ Runnable example · [polygon.lay](../../examples/manual/polygon.lay)
 <a id="polyline"></a>
 
 ## `polyline`
+
+<!-- api-page:polyline -->
 
 Define an open polyline from at least two points. line_* controls stroke, start_head/end_head locate at logical endpoints, and line_join controls corners.
 
@@ -682,6 +716,8 @@ Runnable example · [polyline.lay](../../examples/manual/polyline.lay)
 <a id="arc"></a>
 
 ## `arc`
+
+<!-- api-page:arc -->
 
 Define an open circular arc with radius/start/end. Page angles point right at 0 and down at 90; caps and heads are supported without closing to a sector.
 
@@ -723,6 +759,8 @@ Runnable example · [arc.lay](../../examples/manual/arc.lay)
 
 ## `sector`
 
+<!-- api-page:sector -->
+
 Define a closed sector by radius and endpoint angles. Fill covers the region between center and arc; border_* controls the outline.
 
 Returns: material
@@ -758,6 +796,8 @@ Runnable example · [sector.lay](../../examples/manual/sector.lay)
 <a id="star"></a>
 
 ## `star`
+
+<!-- api-page:star -->
 
 Define a closed star with point count, outer/inner radii and rotation. inner_radius must be smaller than outer_radius.
 
@@ -796,6 +836,8 @@ Runnable example · [star.lay](../../examples/manual/star.lay)
 
 ## `ring`
 
+<!-- api-page:ring -->
+
 Define a ring with a transparent inner hole. inner_radius is smaller than outer_radius; the hole reveals underlying paint rather than covering it with background.
 
 Returns: material
@@ -831,6 +873,8 @@ Runnable example · [ring.lay](../../examples/manual/ring.lay)
 
 ## `box`
 
+<!-- api-page:box -->
+
 Create a rectangular region configuration for plot_area or crop. box draws nothing by itself; units depend on use, with crop using normalized 0–1 coordinates.
 
 Returns: box
@@ -851,6 +895,8 @@ Runnable example · [box.lay](../../examples/manual/box.lay)
 <a id="instance-data"></a>
 
 ## `instance.data`
+
+<!-- api-page:instance.data -->
 
 Select an original-data point on a placed chart. Axis transforms, breaks, instance transforms and group replay resolve the reference again; the point must be in a valid visible domain.
 
@@ -877,6 +923,8 @@ Runnable example · [instance-data.lay](../../examples/manual/instance-data.lay)
 
 ## `instance.axis`
 
+<!-- api-page:instance.axis -->
+
 Select a named chart axis at its numeric start, physical midpoint or numeric end. Legacy transforms are retained; axes[name].spine.path provides explicit spine queries.
 
 Returns: anchor
@@ -895,6 +943,8 @@ Runnable example · [instance-axis.lay](../../examples/manual/instance-axis.lay)
 <a id="add"></a>
 
 ## `add`
+
+<!-- api-page:add -->
 
 Place material in a canvas or group using anchor/target, or connect two start/end points with line or filled-arrow material. Offset translates the entire instance. Reuse material with independent style overrides.
 
@@ -967,6 +1017,8 @@ Runnable example · [add.lay](../../examples/manual/add.lay)
 
 ## `fuse`
 
+<!-- api-page:fuse -->
+
 Fuse visible outlines of two placed vector instances in one container; inputs leave drawing and references. Connecting a gap requires positive bridge_width; images/text/groups are unsupported.
 
 Returns: instance
@@ -1000,6 +1052,8 @@ Runnable example · [fuse.lay](../../examples/manual/fuse.lay)
 
 ## `linear_gradient`
 
+<!-- api-page:linear_gradient -->
+
 Create linear-gradient paint with stops in 0–1 and start/end normalized to material bounds. Color alpha multiplies stop opacity.
 
 Returns: paint
@@ -1022,6 +1076,8 @@ Runnable example · [linear_gradient.lay](../../examples/manual/linear_gradient.
 
 ## `radial_gradient`
 
+<!-- api-page:radial_gradient -->
+
 Create radial-gradient paint with center/radius relative to bounds. Reuse the paint across different shapes; placement dimensions determine final rendering.
 
 Returns: paint
@@ -1043,6 +1099,8 @@ Runnable example · [radial_gradient.lay](../../examples/manual/radial_gradient.
 <a id="conic_gradient"></a>
 
 ## `conic_gradient`
+
+<!-- api-page:conic_gradient -->
 
 Create a conic-gradient paint
 
@@ -1068,6 +1126,8 @@ Runnable example · [conic_gradient.lay](../../examples/manual/conic_gradient.la
 
 ## `gradient`
 
+<!-- api-page:gradient -->
+
 Create paint from CSS gradient syntax, including repetition and color interpolation
 
 Returns: paint
@@ -1087,6 +1147,8 @@ Runnable example · [gradient.lay](../../examples/manual/gradient.lay)
 <a id="hatch"></a>
 
 ## `hatch`
+
+<!-- api-page:hatch -->
 
 Create slash/cross/dots pattern paint. spacing and line_width are physical dimensions; the pattern is confined to the material fill region.
 
@@ -1111,6 +1173,8 @@ Runnable example · [hatch.lay](../../examples/manual/hatch.lay)
 
 ## `image_fill`
 
+<!-- api-page:image_fill -->
+
 Use a local image as paint inside a shape, with fit controlling adaptation. Unlike image material, paint is confined to the shape outline, including rounded rectangles.
 
 Returns: paint
@@ -1131,6 +1195,8 @@ Runnable example · [image_fill.lay](../../examples/manual/image_fill.lay)
 <a id="table"></a>
 
 ## `table`
+
+<!-- api-page:table -->
 
 Read CSV or column-oriented JSON with unique nonempty headers and equal column lengths. d["column"] selects a column; null and empty CSV cells retain missing values.
 
@@ -1154,6 +1220,8 @@ Runnable example · [table.lay](../../examples/manual/table.lay)
 
 ## `array`
 
+<!-- api-page:array -->
+
 Read a nonempty numeric vector/matrix from JSON. Matrices must be rectangular; null is missing. Inline data uses lists rather than array(values=...).
 
 Returns: number[] | number[][]
@@ -1175,6 +1243,8 @@ Runnable example · [array.lay](../../examples/manual/array.lay)
 <a id="plot"></a>
 
 ## `plot`
+
+<!-- api-page:plot -->
 
 Create a native plot with physical dimensions and add data through layer methods. Configure axes with x and y, or fix the drawing area with plot_area. Place the plot on the page with add.
 
@@ -1235,6 +1305,8 @@ Runnable example · [plot.lay](../../examples/manual/plot.lay)
 <a id="axis"></a>
 
 ## `axis`
+
+<!-- api-page:axis -->
 
 Configure data domain, linear/log/symlog mapping, ticks, labels and breaks. Domains use original values; text/stroke dimensions are physical.
 
@@ -1308,6 +1380,8 @@ Runnable example · [axis.lay](../../examples/manual/axis.lay)
 
 ## `plot_style`
 
+<!-- api-page:plot_style -->
+
 Define shared chart/layer/decoration style defaults. Explicit call parameters win; this is not an inline/display string option.
 
 Returns: plot_style
@@ -1348,6 +1422,8 @@ Runnable example · [plot_style.lay](../../examples/manual/plot_style.lay)
 
 ## `color_scale`
 
+<!-- api-page:color_scale -->
+
 Define a shared numeric color mapping. Continuous norms use explicit bounds; boundary uses interval edges. Layers and standalone colorbars reference the same configuration.
 
 Returns: color_scale
@@ -1373,6 +1449,8 @@ Runnable example · [color_scale.lay](../../examples/manual/color_scale.lay)
 <a id="legend"></a>
 
 ## `legend`
+
+<!-- api-page:legend -->
 
 Create independently placed legend material from existing layers. label supplies text and layer style supplies samples; add positions it on a page or group.
 
@@ -1414,6 +1492,8 @@ Runnable example · [legend.lay](../../examples/manual/legend.lay)
 <a id="colorbar"></a>
 
 ## `colorbar`
+
+<!-- api-page:colorbar -->
 
 Create standalone colorbar material from color_scale. length/thickness are physical and ticks share the numeric mapping; use add for placement.
 
@@ -1461,6 +1541,8 @@ Runnable example · [colorbar.lay](../../examples/manual/colorbar.lay)
 
 ## `plot.add_axis`
 
+<!-- api-page:plot.add_axis -->
+
 Add a uniquely named axis to an unplaced chart. side chooses direction/location, layers select it with x_axis/y_axis, and same-side spacing needs explicit offset.
 
 Returns: axis
@@ -1483,6 +1565,8 @@ Runnable example · [plot-add_axis.lay](../../examples/manual/plot-add_axis.lay)
 <a id="plot-line"></a>
 
 ## `plot.line`
+
+<!-- api-page:plot.line -->
 
 Add a line layer connecting data points in order, optionally with markers. Choose named axes with x_axis and y_axis; polar plots use theta and r, and radar plots use values.
 
@@ -1535,6 +1619,8 @@ Runnable example · [plot-line.lay](../../examples/manual/plot-line.lay)
 
 ## `plot.scatter`
 
+<!-- api-page:plot.scatter -->
+
 Add a scatter layer. Set marker shape, physical size and border, or map numeric c values to colors through color_scale.
 
 Returns: A layer handle that can be included in a shared legend.
@@ -1576,6 +1662,8 @@ Runnable example · [plot-scatter.lay](../../examples/manual/plot-scatter.lay)
 <a id="plot-errorbar"></a>
 
 ## `plot.errorbar`
+
+<!-- api-page:plot.errorbar -->
 
 Add error bars. xerr and yerr accept symmetric errors or separate lower and upper errors; cap_size sets the physical cap length.
 
@@ -1629,6 +1717,8 @@ Runnable example · [plot-errorbar.lay](../../examples/manual/plot-errorbar.lay)
 
 ## `plot.band`
 
+<!-- api-page:plot.band -->
+
 Filled band layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
 Returns: A layer handle that can be included in a shared legend.
@@ -1679,6 +1769,8 @@ Runnable example · [plot-band.lay](../../examples/manual/plot-band.lay)
 
 ## `plot.hline`
 
+<!-- api-page:plot.hline -->
+
 Horizontal reference line layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
 Returns: A layer handle that can be included in a shared legend.
@@ -1723,6 +1815,8 @@ Runnable example · [plot-hline.lay](../../examples/manual/plot-hline.lay)
 
 ## `plot.vline`
 
+<!-- api-page:plot.vline -->
+
 Vertical reference line layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
 Returns: A layer handle that can be included in a shared legend.
@@ -1766,6 +1860,8 @@ Runnable example · [plot-vline.lay](../../examples/manual/plot-vline.lay)
 <a id="plot-bar"></a>
 
 ## `plot.bar`
+
+<!-- api-page:plot.bar -->
 
 Bar plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -1821,6 +1917,8 @@ Runnable example · [plot-bar.lay](../../examples/manual/plot-bar.lay)
 
 ## `plot.step`
 
+<!-- api-page:plot.step -->
+
 Step plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
 Returns: A layer handle that can be included in a shared legend.
@@ -1866,6 +1964,8 @@ Runnable example · [plot-step.lay](../../examples/manual/plot-step.lay)
 <a id="plot-area"></a>
 
 ## `plot.area`
+
+<!-- api-page:plot.area -->
 
 Area plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -1915,6 +2015,8 @@ Runnable example · [plot-area.lay](../../examples/manual/plot-area.lay)
 <a id="plot-hist"></a>
 
 ## `plot.hist`
+
+<!-- api-page:plot.hist -->
 
 Histogram layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -1967,6 +2069,8 @@ Runnable example · [plot-hist.lay](../../examples/manual/plot-hist.lay)
 <a id="plot-boxplot"></a>
 
 ## `plot.boxplot`
+
+<!-- api-page:plot.boxplot -->
 
 Box plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -2027,6 +2131,8 @@ Runnable example · [plot-boxplot.lay](../../examples/manual/plot-boxplot.lay)
 
 ## `plot.violin`
 
+<!-- api-page:plot.violin -->
+
 Violin plot layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
 Returns: A layer handle that can be included in a shared legend.
@@ -2077,6 +2183,8 @@ Runnable example · [plot-violin.lay](../../examples/manual/plot-violin.lay)
 
 ## `plot.ecdf`
 
+<!-- api-page:plot.ecdf -->
+
 Empirical cumulative distribution layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
 Returns: A layer handle that can be included in a shared legend.
@@ -2122,6 +2230,8 @@ Runnable example · [plot-ecdf.lay](../../examples/manual/plot-ecdf.lay)
 
 ## `plot.heatmap`
 
+<!-- api-page:plot.heatmap -->
+
 Heatmap layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
 Returns: A layer handle that can be included in a shared legend.
@@ -2166,6 +2276,8 @@ Runnable example · [plot-heatmap.lay](../../examples/manual/plot-heatmap.lay)
 <a id="plot-contour"></a>
 
 ## `plot.contour`
+
+<!-- api-page:plot.contour -->
 
 Contours layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -2218,6 +2330,8 @@ Runnable example · [plot-contour.lay](../../examples/manual/plot-contour.lay)
 <a id="plot-contourf"></a>
 
 ## `plot.contourf`
+
+<!-- api-page:plot.contourf -->
 
 Filled contours layer: add data to this plot, control its appearance with physical style parameters, and select data mappings with named-axis parameters.
 
@@ -2272,6 +2386,8 @@ Runnable example · [plot-contourf.lay](../../examples/manual/plot-contourf.lay)
 
 ## `range`
 
+<!-- api-page:range -->
+
 Return a finite integer list excluding stop: one argument is stop, two are start/stop and three add step. step must be nonzero; at most 10,000 items.
 
 Returns: integer[]
@@ -2294,6 +2410,8 @@ Runnable example · [range.lay](../../examples/manual/range.lay)
 
 ## `len`
 
+<!-- api-page:len -->
+
 Return list, dictionary or geometry collection size, or string length.
 
 Returns: integer
@@ -2313,6 +2431,8 @@ Runnable example · [len.lay](../../examples/manual/len.lay)
 <a id="append"></a>
 
 ## `append`
+
+<!-- api-page:append -->
 
 Return a copy of a list with one item appended, without mutating the input. Reassign the result when accumulating values.
 
@@ -2335,6 +2455,8 @@ Runnable example · [append.lay](../../examples/manual/append.lay)
 
 ## `str`
 
+<!-- api-page:str -->
+
 Convert supported numeric/boolean/string values to text, retaining length units. Use it in labels without evaluating arbitrary formatting expressions.
 
 Returns: string
@@ -2354,6 +2476,8 @@ Runnable example · [str.lay](../../examples/manual/str.lay)
 <a id="abs"></a>
 
 ## `abs`
+
+<!-- api-page:abs -->
 
 Return absolute value while retaining numeric unit type. Accepts scalars or lengths, not material or lists.
 
@@ -2375,6 +2499,8 @@ Runnable example · [abs.lay](../../examples/manual/abs.lay)
 
 ## `min`
 
+<!-- api-page:min -->
+
 Return the minimum of one or more values with compatible units. Input types must be compatible; the result retains units.
 
 Returns: number | length
@@ -2395,6 +2521,8 @@ Runnable example · [min.lay](../../examples/manual/min.lay)
 
 ## `max`
 
+<!-- api-page:max -->
+
 Return the maximum of one or more values with compatible units. Input types must be compatible; the result retains units.
 
 Returns: number | length
@@ -2414,6 +2542,8 @@ Runnable example · [max.lay](../../examples/manual/max.lay)
 <a id="move_to"></a>
 
 ## `move_to`
+
+<!-- api-page:move_to -->
 
 Create a command beginning a subpath at x/y without connecting it to the previous one. Use only inside path(commands=...).
 
@@ -2436,6 +2566,8 @@ Runnable example · [move_to.lay](../../examples/manual/move_to.lay)
 
 ## `line_to`
 
+<!-- api-page:line_to -->
+
 Create a straight segment command from the current node to x/y. A preceding move_to is required; original node/segment identities are retained.
 
 Returns: path-command
@@ -2456,6 +2588,8 @@ Runnable example · [line_to.lay](../../examples/manual/line_to.lay)
 <a id="quad_to"></a>
 
 ## `quad_to`
+
+<!-- api-page:quad_to -->
 
 Create a quadratic Bezier segment: cx/cy is the control and x/y the endpoint. Controls usually lie off-curve; t differs from arc-length fraction.
 
@@ -2479,6 +2613,8 @@ Runnable example · [quad_to.lay](../../examples/manual/quad_to.lay)
 <a id="cubic_to"></a>
 
 ## `cubic_to`
+
+<!-- api-page:cubic_to -->
 
 Create a cubic Bezier segment from two controls and an endpoint. controls queries retain originals and indices do not depend on render subdivisions.
 
@@ -2504,6 +2640,8 @@ Runnable example · [cubic_to.lay](../../examples/manual/cubic_to.lay)
 <a id="arc_to"></a>
 
 ## `arc_to`
+
+<!-- api-page:arc_to -->
 
 Create an elliptical arc command with radii, rotation, large_arc/sweep flags and endpoint. One command remains one original logical segment.
 
@@ -2531,6 +2669,8 @@ Runnable example · [arc_to.lay](../../examples/manual/arc_to.lay)
 
 ## `close`
 
+<!-- api-page:close -->
+
 Create a command closing the current subpath to its start while preserving traversal. Closed start/end may coincide; seam-crossing intervals require explicit wrap=true.
 
 Returns: path-command
@@ -2547,6 +2687,8 @@ Runnable example · [close.lay](../../examples/manual/close.lay)
 <a id="plot-legend"></a>
 
 ## `plot.legend`
+
+<!-- api-page:plot.legend -->
 
 Add legend decoration to an unplaced chart, using labeled layers by default. position uses chart-local coordinates; legend(layers=...) creates standalone material.
 
@@ -2586,6 +2728,8 @@ Runnable example · [plot-legend.lay](../../examples/manual/plot-legend.lay)
 <a id="plot-colorbar"></a>
 
 ## `plot.colorbar`
+
+<!-- api-page:plot.colorbar -->
 
 Add an internal colorbar for a chart layer. A layer reference determines mapping; position/length are chart-local. Use colorbar(scale=...) for a shared standalone bar.
 
@@ -2631,6 +2775,8 @@ Runnable example · [plot-colorbar.lay](../../examples/manual/plot-colorbar.lay)
 
 ## `ray`
 
+<!-- api-page:ray -->
+
 Create a query ray with an origin and nonzero direction. The origin shares the path container; direction uses the selected measurement space.
 
 Returns: ray
@@ -2652,6 +2798,8 @@ Runnable example · [ray.lay](../../examples/manual/ray.lay)
 
 ## `path.at`
 
+<!-- api-page:path.at -->
+
 Select by arc-length fraction or distance. Original parameter t requires segments[i]. Lengths use placed geometry by default.
 
 Returns: path_anchor
@@ -2671,6 +2819,8 @@ Runnable example · [path-at.lay](../../examples/manual/path-at.lay)
 <a id="path-nearest"></a>
 
 ## `path.nearest`
+
+<!-- api-page:path.nearest -->
 
 Return all globally nearest path positions in source order. Explicit indexing is required; infinitely many nearest points are diagnosed.
 
@@ -2692,6 +2842,8 @@ Runnable example · [path-nearest.lay](../../examples/manual/path-nearest.lay)
 
 ## `path.extrema`
 
+<!-- api-page:path.extrema -->
+
 Return local coordinate extrema in the selected space, excluding ordinary endpoints and constant intervals.
 
 Returns: anchor_collection
@@ -2710,6 +2862,8 @@ Runnable example · [path-extrema.lay](../../examples/manual/path-extrema.lay)
 
 ## `path.inflections`
 
+<!-- api-page:path.inflections -->
+
 Return smooth inflections where signed curvature changes sign.
 
 Returns: anchor_collection
@@ -2727,6 +2881,8 @@ Runnable example · [path-inflections.lay](../../examples/manual/path-inflection
 
 ## `path.corners`
 
+<!-- api-page:path.corners -->
+
 Return nonsmooth joining nodes; choose direction explicitly with with_side.
 
 Returns: anchor_collection
@@ -2743,6 +2899,8 @@ Runnable example · [path-corners.lay](../../examples/manual/path-corners.lay)
 <a id="path-intersections"></a>
 
 ## `path.intersections`
+
+<!-- api-page:path.intersections -->
 
 Return all path positions intersecting a ray. Preserve distinct self-intersection occurrences and diagnose continuous overlap.
 
@@ -2766,6 +2924,8 @@ Runnable example · [path-intersections.lay](../../examples/manual/path-intersec
 
 ## `path.between`
 
+<!-- api-page:path.between -->
+
 Select a continuous interval in traversal order. Endpoints must belong to the same instance and subpath.
 
 Returns: geometry_path
@@ -2788,6 +2948,8 @@ Runnable example · [path-between.lay](../../examples/manual/path-between.lay)
 
 ## `path.in_space`
 
+<!-- api-page:path.in_space -->
+
 Choose the measurement space for lengths, nearest points and features. Resulting anchors remain in the current container.
 
 Returns: geometry_path
@@ -2808,6 +2970,8 @@ Runnable example · [path-in_space.lay](../../examples/manual/path-in_space.lay)
 
 ## `anchor.with_side`
 
+<!-- api-page:anchor.with_side -->
+
 Choose the incoming or outgoing direction at a corner. The positive normal is the left side along traversal.
 
 Returns: path_anchor
@@ -2827,6 +2991,8 @@ Runnable example · [anchor-with_side.lay](../../examples/manual/anchor-with_sid
 <a id="head"></a>
 
 ## `head`
+
+<!-- api-page:head -->
 
 Reusable endpoint head configuration, not a placeable material. size gives along-direction and transverse physical dimensions.
 
@@ -2850,6 +3016,8 @@ Runnable example · [head.lay](../../examples/manual/head.lay)
 <a id="rgb"></a>
 
 ## `rgb`
+
+<!-- api-page:rgb -->
 
 Create a RGB color with alpha=0–1.
 
@@ -2876,6 +3044,8 @@ Runnable example · [rgb.lay](../../examples/manual/rgb.lay)
 
 ## `hsv`
 
+<!-- api-page:hsv -->
+
 Create a HSV color with alpha=0–1.
 
 Returns: color
@@ -2900,6 +3070,8 @@ Runnable example · [hsv.lay](../../examples/manual/hsv.lay)
 <a id="oklch"></a>
 
 ## `oklch`
+
+<!-- api-page:oklch -->
 
 Create a OKLCH color with alpha=0–1.
 
@@ -2926,6 +3098,8 @@ Runnable example · [oklch.lay](../../examples/manual/oklch.lay)
 
 ## `dict`
 
+<!-- api-page:dict -->
+
 Create an empty dictionary or load an ordered nested JSON object; table validation remains strict.
 
 Returns: dict
@@ -2943,6 +3117,8 @@ Runnable example · [dict.lay](../../examples/manual/dict.lay)
 <a id="enumerate"></a>
 
 ## `enumerate`
+
+<!-- api-page:enumerate -->
 
 Return index/value pairs for loop unpacking; start defaults to zero and input is limited to 10,000 items.
 
@@ -2967,6 +3143,8 @@ Runnable example · [enumerate.lay](../../examples/manual/enumerate.lay)
 
 ## `zip`
 
+<!-- api-page:zip -->
+
 Combine positional iterable inputs into tuples, stopping at the shortest input; no arguments return an empty list.
 
 Returns: list
@@ -2987,6 +3165,8 @@ Runnable example · [zip.lay](../../examples/manual/zip.lay)
 
 ## `cmap`
 
+<!-- api-page:cmap -->
+
 Get an immutable named Matplotlib 3.11.2 colormap for sampling, palette lists and reversal.
 
 Returns: cmap
@@ -3006,6 +3186,8 @@ Runnable example · [cmap.lay](../../examples/manual/cmap.lay)
 <a id="cmap_names"></a>
 
 ## `cmap_names`
+
+<!-- api-page:cmap_names -->
 
 List canonical colormap names, optionally filtered by category and including reversed names; aliases are omitted.
 
@@ -3028,6 +3210,8 @@ Runnable example · [cmap_names.lay](../../examples/manual/cmap_names.lay)
 
 ## `palette`
 
+<!-- api-page:palette -->
+
 Create a palette: categorical colors cycle in native order, sequential colors sample evenly, and cyclic maps omit the repeated endpoint.
 
 Returns: list
@@ -3049,6 +3233,8 @@ Runnable example · [palette.lay](../../examples/manual/palette.lay)
 
 ## `dict.keys`
 
+<!-- api-page:dict.keys -->
+
 Return dictionary keys as a list in insertion order.
 
 Returns: list
@@ -3065,6 +3251,8 @@ Runnable example · [dict-keys.lay](../../examples/manual/dict-keys.lay)
 <a id="dict-values"></a>
 
 ## `dict.values`
+
+<!-- api-page:dict.values -->
 
 Return values in insertion order, preserving units and object types.
 
@@ -3083,6 +3271,8 @@ Runnable example · [dict-values.lay](../../examples/manual/dict-values.lay)
 
 ## `dict.items`
 
+<!-- api-page:dict.items -->
+
 Return key/value pairs in insertion order for loop unpacking.
 
 Returns: list
@@ -3099,6 +3289,8 @@ Runnable example · [dict-items.lay](../../examples/manual/dict-items.lay)
 <a id="dict-get"></a>
 
 ## `dict.get`
+
+<!-- api-page:dict.get -->
 
 Look up a string key; return default when missing, or null by default.
 
@@ -3123,6 +3315,8 @@ Runnable example · [dict-get.lay](../../examples/manual/dict-get.lay)
 
 ## `dict.update`
 
+<!-- api-page:dict.update -->
+
 Return a merged dictionary; existing keys keep their position and new keys append. The original remains unchanged.
 
 Returns: dict
@@ -3144,6 +3338,8 @@ Runnable example · [dict-update.lay](../../examples/manual/dict-update.lay)
 <a id="cmap-sample"></a>
 
 ## `cmap.sample`
+
+<!-- api-page:cmap.sample -->
 
 Sample a finite normalized position, clamping values outside zero to one.
 
@@ -3167,6 +3363,8 @@ Runnable example · [cmap-sample.lay](../../examples/manual/cmap-sample.lay)
 
 ## `cmap.colors`
 
+<!-- api-page:cmap.colors -->
+
 Return a palette with native size by default; categorical colors cycle, sequential maps sample evenly and cyclic maps omit the repeated endpoint.
 
 Returns: list
@@ -3187,6 +3385,8 @@ Runnable example · [cmap-colors.lay](../../examples/manual/cmap-colors.lay)
 
 ## `cmap.reversed`
 
+<!-- api-page:cmap.reversed -->
+
 Return a reversed colormap using Matplotlib native reversed lookup tables.
 
 Returns: cmap
@@ -3203,6 +3403,8 @@ Runnable example · [cmap-reversed.lay](../../examples/manual/cmap-reversed.lay)
 <a id="shadow"></a>
 
 ## `shadow`
+
+<!-- api-page:shadow -->
 
 阴影 / Alpha-based shadow
 
@@ -3228,6 +3430,8 @@ Runnable example · [shadow.lay](../../examples/manual/shadow.lay)
 
 ## `glow`
 
+<!-- api-page:glow -->
+
 发光 / Alpha-based glow
 
 Returns: glow
@@ -3250,6 +3454,8 @@ Runnable example · [glow.lay](../../examples/manual/glow.lay)
 <a id="text_path"></a>
 
 ## `text_path`
+
+<!-- api-page:text_path -->
 
 沿本地单条开放路径排字 / Typeset on one local open path
 
@@ -3276,6 +3482,8 @@ Runnable example · [text_path.lay](../../examples/manual/text_path.lay)
 
 ## `text_warp`
 
+<!-- api-page:text_warp -->
+
 弧形、波浪或四角透视变形 / Arc, wave or perspective warp
 
 Returns: text_warp
@@ -3301,6 +3509,8 @@ Runnable example · [text_warp.lay](../../examples/manual/text_warp.lay)
 
 ## `text_extrude`
 
+<!-- api-page:text_extrude -->
+
 二维矢量挤出 / Two-dimensional vector extrusion
 
 Returns: text_extrude
@@ -3320,6 +3530,8 @@ Runnable example · [text_extrude.lay](../../examples/manual/text_extrude.lay)
 <a id="arrow"></a>
 
 ## `arrow`
+
+<!-- api-page:arrow -->
 
 Create a reusable filled straight arrow. Connect anchors using start/end in add, and style with fill, border_* and effects.
 
@@ -3360,6 +3572,8 @@ Runnable example · [arrow.lay](../../examples/manual/arrow.lay)
 
 ## `arrow.arc`
 
+<!-- api-page:arrow.arc -->
+
 Append straight triangular heads along an arc shaft’s endpoint tangents. The total sweep includes heads; connections solve for the complete endpoints.
 
 Returns: Reusable filled arrow material.
@@ -3398,6 +3612,8 @@ Runnable example · [arrow-arc.lay](../../examples/manual/arrow-arc.lay)
 
 ## `arrow.bent`
 
+<!-- api-page:arrow.bent -->
+
 Create an L-shaped arrow with centerline span and corner radius, optionally connected between anchors.
 
 Returns: Reusable filled arrow material.
@@ -3435,6 +3651,8 @@ Runnable example · [arrow-bent.lay](../../examples/manual/arrow-bent.lay)
 
 ## `arrow.uturn`
 
+<!-- api-page:arrow.uturn -->
+
 Create a U-turn arrow. Endpoint connections transform its centerline while retaining physical shaft and head dimensions.
 
 Returns: Reusable filled arrow material.
@@ -3471,6 +3689,8 @@ Runnable example · [arrow-uturn.lay](../../examples/manual/arrow-uturn.lay)
 <a id="arrow-chevron"></a>
 
 ## `arrow.chevron`
+
+<!-- api-page:arrow.chevron -->
 
 Create a single-headed notched arrow whose tail and shaft share one continuous closed silhouette.
 
@@ -3512,6 +3732,8 @@ Runnable example · [arrow-chevron.lay](../../examples/manual/arrow-chevron.lay)
 
 ## `arrow.path`
 
+<!-- api-page:arrow.path -->
+
 Preserve a complete custom open path as the shaft and append straight triangular heads along its outward endpoint tangents; supports variable width and independent head sizes.
 
 Returns: Reusable filled arrow material.
@@ -3550,6 +3772,8 @@ Runnable example · [arrow-path.lay](../../examples/manual/arrow-path.lay)
 
 ## `step`
 
+<!-- api-page:step -->
+
 Create a presentation step; actions run in parallel, followed by a 1s hold.
 
 Returns: Presentation step
@@ -3570,6 +3794,8 @@ Runnable example · [step.lay](../../examples/manual/step.lay)
 <a id="animate"></a>
 
 ## `animate`
+
+<!-- api-page:animate -->
 
 Animate a placed instance in this step. Temporary classes supply CSS values; explicit arguments override them.
 
@@ -3603,6 +3829,8 @@ Runnable example · [animate.lay](../../examples/manual/animate.lay)
 <a id="video"></a>
 
 ## `video`
+
+<!-- api-page:video -->
 
 Define local video material, place with add, and bind playback using canvas.play or step.play.
 
@@ -3642,6 +3870,8 @@ Runnable example · [video.lay](../../examples/manual/video.lay)
 
 ## `audio`
 
+<!-- api-page:audio -->
+
 Define local audio for canvas.play, step.play or document.play.
 
 Returns: audio material
@@ -3663,6 +3893,8 @@ Runnable example · [audio.lay](../../examples/manual/audio.lay)
 <a id="canvas-play"></a>
 
 ## `canvas.play`
+
+<!-- api-page:canvas.play -->
 
 Bind page, step or document playback using an independent media clock.
 
@@ -3694,6 +3926,8 @@ Runnable example · [canvas-play.lay](../../examples/manual/canvas-play.lay)
 
 ## `step.play`
 
+<!-- api-page:step.play -->
+
 Bind page, step or document playback using an independent media clock.
 
 Returns: none
@@ -3723,6 +3957,8 @@ Runnable example · [step-play.lay](../../examples/manual/step-play.lay)
 <a id="document-play"></a>
 
 ## `document.play`
+
+<!-- api-page:document.play -->
 
 Bind page, step or document playback using an independent media clock.
 
@@ -3754,6 +3990,8 @@ Runnable example · [document-play.laydoc](../../examples/manual/document-play.l
 
 ## `reflection`
 
+<!-- api-page:reflection -->
+
 Create a fading mirrored reflection of the visible subject.
 
 Returns: reflection
@@ -3777,6 +4015,8 @@ Runnable example · [reflection.lay](../../examples/manual/reflection.lay)
 
 ## `soft_edge`
 
+<!-- api-page:soft_edge -->
+
 Soften the visible silhouette
 
 Returns: soft_edge
@@ -3795,6 +4035,8 @@ Runnable example · [soft_edge.lay](../../examples/manual/soft_edge.lay)
 <a id="three_d"></a>
 
 ## `three_d`
+
+<!-- api-page:three_d -->
 
 Object-level 3D appearance
 

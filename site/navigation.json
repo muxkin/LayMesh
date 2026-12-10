@@ -20,7 +20,8 @@
           "pages": [
             "install",
             "concepts",
-            "editors"
+            "editors",
+            "desktop"
           ]
         },
         {
@@ -363,7 +364,8 @@
           "pages": [
             "language-reference",
             "interface-reference",
-            "migration"
+            "migration",
+            "release-notes"
           ]
         },
         {
@@ -414,6 +416,17 @@
       "summary": [
         "在编辑器中运行实时预览、定位诊断并连接语言服务器。",
         "Run live previews, navigate diagnostics and connect editors to the language server."
+      ]
+    },
+    {
+      "key": "desktop",
+      "title": [
+        "桌面工作台与 .lmpk",
+        "Desktop studio and .lmpk"
+      ],
+      "summary": [
+        "使用独立桌面客户端编辑、打包 .lmpk 单文件项目，并驱动多屏 4K 演讲台。",
+        "Edit figures in the standalone desktop app, pack portable .lmpk archives and present on dual 4K screens."
       ]
     },
     {
@@ -1201,6 +1214,17 @@
       "summary": [
         "用统一的尺寸与外观参数替换旧写法，并核对导出结果。",
         "Replace obsolete sizing and appearance arguments and verify rendered output."
+      ]
+    },
+    {
+      "key": "release-notes",
+      "title": [
+        "版本变更日志",
+        "Release notes"
+      ],
+      "summary": [
+        "按版本号查阅新增功能、架构演进与重要兼容性变更。",
+        "Track new features, rendering milestones and compatibility changes by release."
       ]
     },
     {

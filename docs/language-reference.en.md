@@ -189,7 +189,7 @@ laymesh inspect <file.lay> --json
 laymesh render <file.lay> -o <output.svg|pdf|png> [--dpi <positive-number>]
 ```
 
-In this repository, prefix the commands with `cargo run --release --locked -p laymesh-cli --`. `validate` checks syntax, names, units, imports, image/font loading, glyph coverage, and placement constraints. `render` checks the same conditions before writing. `--dpi` applies to raster output and the PDF image resolution cap; the default is 1200. [Export settings](topics/export.en.md) include PDF compression and JSON defaults. Errors report `file:line:column: E_CODE: reason` and return nonzero; warnings such as `W_FONT`, `W_MATH_FONT`, and `W_PLOT_LAYOUT` go to stderr without necessarily failing validation. CLI usage errors exit 2; layout/export errors exit 1.
+In this repository, prefix the commands with `cargo run --release --locked -p laymesh-cli --`. `validate` checks syntax, names, units, imports, image/font loading, glyph coverage, and placement constraints. `render` checks the same conditions before writing. `--dpi` applies to raster output and the PDF image resolution cap; the default is 1200. [Export settings](topics/export.en.md) include PDF compression and JSON defaults. Errors report `file:line:column: E_CODE: reason` and return nonzero; warnings such as `W_FONT` and `W_PLOT_LAYOUT` go to stderr without necessarily failing validation (invalid or missing math fonts report `E_MATH_FONT`). CLI usage errors exit 2; layout/export errors exit 1.
 
 SVG retains editable paths and ordinary `<text>`; PDF retains vector graphics and embedded ordinary text while storing formula LaTeX source; PNG rasterizes the same Scene. SVG input is allowlisted and rejects scripts, external links, DTDs, filters, and unsupported effects with `E_SVG`. PNG/JPEG/TIFF inputs are normalized to sRGB PNG for the Scene; TIFF is limited to single-page unsigned 8/16-bit grayscale or RGB with optional alpha. See [actual output and failure examples](gallery/README.en.md) and the [feature gallery](gallery/README.en.md).
 
@@ -299,23 +299,15 @@ String spellings remain legal without deprecation warnings. Unknown names still 
 
 Variables store values or material definitions. Lengths require units. Lists, tuples, indexing and built-in operations run inside the restricted DSL, not arbitrary Python or JavaScript.
 
-[Complete parameters and rules](language-reference.en.md)
+[Public API reference](topics/interface-reference.en.md)
 
 ### Limits and related topics
 
-[Conditions and loops](#control-flow) · [Functions and modules](topics/groups.en.md#modules)
+[Conditions and loops](#control-flow) · [Ordered dictionaries and iteration](#ordered-dictionaries-and-iteration) · [Functions and modules](topics/groups.en.md#modules)
 
 ### Equivalent strings and local override
 
 [Runnable comparison](../examples/manual/variables-strings.lay) draws identical heads from triangle and "triangle", then uses a user round="square" binding. Lists, equality and scope all use ordinary string rules.
-
-### Ordered dictionaries and iteration
-
-Use string keys in `{ "B": value, "A": other }`; expressions may produce keys and values may retain lengths, colors, materials or geometry selectors. Dictionaries preserve insertion order. Duplicate keys replace their value without moving the key. `d["key"]` raises E_INDEX for a missing key; `d.get("key", default=null)` returns a fallback. `len(d)`, `.keys()`, `.values()` and `.items()` work with user dictionaries and table columns.
-
-Assignment copies dictionaries: changing `b` after `b=a` does not change `a`. Nested dictionary writes such as `d["panel"]["color"]="#0072b2"` rebuild and rebind the root value; intermediate keys must exist, and imported bindings stay read-only. `.update(other)` returns a new merged dictionary: use `d=d.update(other)`. Objects held in dictionaries retain their existing handle behavior. Attribute access is reserved for methods; use indexing for keys such as "items".
-
-`dict()` creates an empty dictionary; `dict(src="config.json")` loads nested JSON objects, retaining object order and validating finite, safely representable numbers. This does not turn table or array into permissive loaders.
 
 <a id="control-flow"></a>
 
@@ -380,16 +372,8 @@ Loops allow at most 10,000 iterations, function depth is at most 64 and statemen
 
 Use conditions to select layouts and finite loops to repeat placements. Evaluation and iteration are limited; prefer native batch layers for large datasets.
 
-[Complete parameters and rules](language-reference.en.md)
+[Public API reference](topics/interface-reference.en.md)
 
 ### Limits and related topics
 
-[Variables and expressions](#values) · [Functions and modules](topics/groups.en.md#modules)
-
-### Pair unpacking and snapshots
-
-`for key in d` iterates keys; `for key,value in d.items()` iterates pairs. Nested patterns such as `for i,(name,ys) in enumerate(d.items())` bind in the loop scope; `_` discards a value. Shapes must match exactly and repeated variable names are rejected.
-
-`enumerate(seq,start=0)` returns index/value pairs. `zip(a,b,...)` stops at the shortest input, and zero arguments return an empty list. Lists, dictionaries and geometry collections are iterable. Iteration snapshots are fixed at loop entry, so updating the original dictionary does not add work to the current loop. Existing break, continue, scope and evaluation limits remain in force. Dictionary membership uses `key in d` or `key not in d`.
-
-[Complete dictionary plot](../examples/plot/dictionary-series.lay) · [Colormap presets](topics/heatmaps.en.md#cmaps)
+[Variables and expressions](#values) · [Pair unpacking and snapshots](#pair-unpacking-and-snapshots) · [Functions and modules](topics/groups.en.md#modules)

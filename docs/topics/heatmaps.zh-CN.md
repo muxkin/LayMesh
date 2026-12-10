@@ -111,9 +111,7 @@ for i,color in enumerate(colors) {
 
 按 cmap_names() 遍历全部预设；分类配色按原始顺序取色，连续配色均匀采样，循环配色避开重复端点。共享 color_scale 保持数据图层和色标一致。
 
-名称区分大小写，支持原生别名与 _r；rdbu 是 RdBu 的兼容别名。n 为 0–10,000 的整数，位置 t 必须有限，范围外钳制。原有配色已统一为 Matplotlib 颜色，部分旧输出会变化。
-
-名称区分大小写，接受 Matplotlib 原生别名和 `_r` 名称；`rdbu` 对应 `RdBu`。`cmap_names()` 返回 87 种独立预设，`reversed=true` 返回 174 个独立及反向名称；全部上游注册别名仍可直接使用。
+名称区分大小写，接受 Matplotlib 原生别名和 `_r` 名称；`rdbu` 对应 `RdBu`。`cmap_names()` 返回 87 种独立预设，`reversed=true` 返回 174 个独立及反向名称；全部上游注册别名仍可直接使用。`n` 为 0–10,000 的整数，位置 `t` 必须有限且范围外钳制；原有配色已统一为 Matplotlib 颜色表，部分旧输出会变化。
 
 `cmap("viridis")` 返回不可变配色对象，`.sample(t)` 将有限位置钳制到 0–1，`.colors(n)` 返回保留颜色类型的列表，`.reversed()` 返回独立反向对象。`palette("tab10")` 等价于 `cmap("tab10").colors()`。
 
@@ -130,6 +128,8 @@ style = plot_style(colors=palette("tab10"))
 [字典循环绘图](../../examples/plot/dictionary-series.lay) · [共享色标](../../examples/plot/cmap-scales.lay) · [完整配色总览](../../examples/plot/cmap-presets.lay)
 
 ### 预设目录
+
+<!-- cmap-visual-catalog -->
 
 | 类别 | 预设 |
 | --- | --- |

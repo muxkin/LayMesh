@@ -38,14 +38,46 @@ print(result.preview_svg.startswith('<svg'), result.output, result.saved_source)
 # True None None
 ```
 
-| Export | Arguments | Behavior |
-| --- | --- | --- |
-| `render_source(source, *, namespace=None, base_dir=None, output=None, dpi=None, plot_dpi=300, save_source=None, show_warnings=None, quality=None, compression=None, background=None, webp_lossless=None, webp_method=None, webp_alpha_quality=None, webp_near_lossless=None)` | `.lay` source; `{{name}}` variables; asset/module base; optional SVG/PDF/PPTX or raster export path; raster/PDF image or SVG/PPTX fallback DPI; fallback plot DPI; saved expanded `.lay` name | Returns an SVG preview and optionally writes an export and expanded source. Temporary source files are cleaned up; saved assets use a sibling `.assets/` folder. |
-| `render_file(file, *, namespace=None, output=None, dpi=None, plot_dpi=300, save_source=None, show_warnings=None, quality=None, compression=None, background=None, webp_lossless=None, webp_method=None, webp_alpha_quality=None, webp_near_lossless=None)` | Reads an existing `.lay`; asset paths resolve beside it | Uses the same binding and rendering path without modifying the original. |
-| `RenderResult` | `preview_svg: str`, `output: Path\|None`, `saved_source: Path\|None` | Immutable dataclass. A preview is available even without `output`. |
-| `LayMeshBridgeError` | Exception | Raised for binding, asset, CLI startup, or CLI result failures. |
+## All public exports (`laymesh.__all__`)
 
-`namespace` supports strings, `Path`, booleans, finite numbers, NumPy scalars, numeric lists/tuples, 1D/2D arrays, Series, DataFrames, dictionaries and Matplotlib `Figure`. A placeholder must be a single unquoted `{{name}}`; it does not evaluate Python expressions. Arrays and DataFrames can also feed native plots directly; see the [plotting guide](plot-reference.en.md). Compatible Matplotlib figures are saved as safe SVG; unsupported SVG content emits a warning and falls back to PNG at `plot_dpi`. Repeated `save_source` overwrites only files marked as LayMesh-generated. See the [Python/Jupyter guide](python-reference.en.md).
+The top-level `laymesh` package exports 15 public functions, result dataclasses and exceptions, grouped below:
+
+### Single-page and multi-page rendering
+
+| Export | Signature / fields | Behavior |
+| --- | --- | --- |
+| `render_source` | `(source, *, namespace=None, base_dir=None, output=None, dpi=None, plot_dpi=300, save_source=None, show_warnings=None, quality=None, compression=None, background=None, webp_*=None, pdf_*=None, html_*=None, config=None) -> RenderResult` | Expands `{{name}}` bindings, returns an SVG preview, and optionally writes a vector/raster/offline-HTML export or saves expanded `.lay` source with a sibling `.assets/` folder. Temporary source files are cleaned up automatically. |
+| `render_file` | `(file, *, namespace=None, output=None, dpi=None, plot_dpi=300, save_source=None, show_warnings=None, quality=None, compression=None, background=None, webp_*=None, pdf_*=None, html_*=None, config=None) -> RenderResult` | Reads an existing `.lay` (resolving relative assets beside it) and runs the same binding and rendering pipeline without modifying the original file. |
+| `render_document` | `(file, *, output=None, page=None, preview_page=1, dpi=None, config=None, show_warnings=None, preview_dpi=192, preview_quality=95, preview_background="#ffffff", **export_options) -> DocumentResult` | Compiles a `.laydoc` multi-page document, renders a JPEG preview of `preview_page`, and optionally exports a complete PDF/PPTX/offline HTML package or a single page via `page=N`. |
+| `RenderResult` | `preview_svg: str`, `output: Path \| None`, `saved_source: Path \| None` | Immutable dataclass; `preview_svg` is populated even when `output` is omitted. |
+| `DocumentResult` | `preview_jpeg: bytes`, `output: Path \| None`, `page: int` | Immutable dataclass holding the preview page JPEG bytes, exported output path and preview page number. |
+
+### Animation export and FFmpeg management
+
+| Export | Signature / fields | Behavior |
+| --- | --- | --- |
+| `animate_file` | `(file, output, *, config=None, allow_download=False, **options) -> AnimationResult` | Exports a `.lay` or `.laydoc` to MP4 or GIF. Validates source before checking FFmpeg; `**options` accepts `width`, `fps`, `reduced_motion` (`bool`), `crf`, `preset`, `background`, `media`, and `page`. |
+| `animate_source` | `(source, output, *, namespace=None, base_dir=None, config=None, allow_download=False, plot_dpi=192, **options) -> AnimationResult` | Expands inline `.lay` source with the same bindings as `render_source`, then exports MP4 or GIF through `animate_file`. |
+| `AnimationResult` | `output: Path`, `frames: int`, `fps: float`, `duration: float`, `width: int`, `height: int`, `page_count: int` | Immutable dataclass recording the exported animation path, frame count, frame rate, duration (seconds), pixel dimensions and page count. |
+| `ffmpeg_status` | `(*, file=None, config=None, format="mp4") -> dict` | Probes for a usable FFmpeg without network access and returns a status dictionary (`available`, `found`, `directory`, `download`, etc.). |
+| `ensure_ffmpeg` | `(*, file=None, config=None, format="mp4", allow_download=False) -> Path` | Reuses an existing FFmpeg binary; downloads into the managed directory only after interactive confirmation or explicit `allow_download=True`, otherwise raises `FFmpegDownloadRequired`. |
+
+### Desktop studio launching and shortcuts
+
+| Export | Signature | Behavior |
+| --- | --- | --- |
+| `open_desktop` | `(path=None, *, wait=False, extra_args=()) -> subprocess.Popen \| int` | Launch the native [LayMesh Desktop](desktop.en.md) studio, optionally opening a `.lmpk`, `.lay`, `.laydoc`, or folder; when `wait=True`, waits and returns the exit code. |
+| `install_desktop_shortcuts` | `(*, desktop=True, start_menu=True, file_associations=False) -> dict` | Install per-user Desktop / Start Menu / application launcher shortcuts and optional `.lay`/`.laydoc`/`.lmpk` file associations. |
+| `uninstall_desktop_shortcuts` | `() -> dict` | Remove per-user LayMesh Desktop shortcuts and file associations. |
+
+### Exceptions
+
+| Export | Base / attributes | When raised |
+| --- | --- | --- |
+| `LayMeshBridgeError` | `RuntimeError` | Raised on binding, asset, CLI launch or native compiler/export errors. |
+| `FFmpegDownloadRequired` | `LayMeshBridgeError` (with `.status: dict`) | Raised by `ensure_ffmpeg` / `animate_*` when no FFmpeg is found and download consent was not granted; `.status` exposes platform download metadata and target directory. |
+
+`namespace` supports strings, `Path`, booleans, finite numbers, NumPy scalars, numeric lists/tuples, 1D/2D arrays, Series, DataFrames, dictionaries (Mappings) and Matplotlib `Figure`. A placeholder must be a single unquoted `{{name}}`; it does not evaluate Python expressions. Arrays and DataFrames can also feed native plots directly; see the [plotting guide](plot-reference.en.md). Compatible Matplotlib figures are saved as safe SVG; unsupported SVG content emits a warning and falls back to PNG at `plot_dpi`. Repeated `save_source` overwrites only files marked as LayMesh-generated. See [Notebook Magic](notebook.en.md), [Documents](documents.en.md), and [Animation export](animation-export.en.md).
 
 `%load_ext laymesh.ipython` invokes `load_ipython_extension(ipython)` to register `LayMeshMagics`:
 
@@ -59,11 +91,9 @@ Both magics display a 192 DPI JPEG preview (quality 95, 4:4:4 sampling, white ma
 
 `show_warnings=False` hides displayed warnings; `True` shows them; `None` follows `LAYMESH_WARNINGS` (default `show`). Both Notebook magics accept `--warnings show|hide`. Source development uses an editable install after building the Rust CLI; see [installation](install.en.md).
 
-## Limits and related topics
+### Export encoding options
 
-[dsl-reference](../language-reference.en.md) · [Plot objects and methods](plot-reference.en.md) · [Rust/WASM API](node.en.md#node-reference) · [CLI options](cli.en.md#reference)
-
-`render_source` and `render_file` also accept `quality=None`, `compression=None`, `background=None`, `webp_lossless=None`, `webp_method=None`, `webp_alpha_quality=None`, and `webp_near_lossless=None`. Magics accept the corresponding `--quality`, `--compression`, `--background` and `--webp-*` flags. [Export formats and encoding options](export.en.md)
+`render_source` and `render_file` also accept `quality=None`, `compression=None`, `background=None`, `webp_lossless=None`, `webp_method=None`, `webp_alpha_quality=None`, `webp_near_lossless=None`, and offline-HTML options `html_editable=None`, `html_embed_fonts=None`, `html_image_compression=None`, `html_image_quality=None`. Magics accept the corresponding `--quality`, `--compression`, `--background`, `--webp-*`, and `--html-*` flags. [Export formats and encoding options](export.en.md)
 
 `render_source` and `render_file` default to 1200 export DPI, support `config=PATH`, and accept `pdf_image_compression`, `pdf_jpeg_quality`, `pdf_downsample`, `pdf_recompress_jpeg`, `pdf_preserve_16bit`, `pdf_preserve_alpha`, `pdf_alpha_background`, `pdf_auto_palette_limit`, and `pdf_auto_flatness_threshold`. Notebook flags use `--pdf-*`; see [export configuration](export.en.md) for defaults and precedence.
 
@@ -181,4 +211,6 @@ laymesh inspect native.lay --json
 
 Preserve relative locations of the .lay file, .assets directory, referenced .lcss stylesheets, modules and fonts. These commands invoke only the Rust CLI. Share the resources together with the layout.
 
-[Python/Jupyter](../README.en.md) · [Matplotlib](matplotlib.en.md)
+## Limits and related topics
+
+[Language reference](../language-reference.en.md) · [Plot objects and methods](plot-reference.en.md) · [Rust/WASM API](node.en.md#node-reference) · [CLI options](cli.en.md#reference) · [Matplotlib](matplotlib.en.md) · [Documentation index](../README.en.md)

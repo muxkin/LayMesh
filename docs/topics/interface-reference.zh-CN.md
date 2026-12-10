@@ -4,6 +4,8 @@
 
 <!-- api-filter -->
 
+<!-- api-directory -->
+
 ## 预定义字符串变量
 
 下列名称是无需声明的普通字符串变量。用户绑定优先，对应字符串写法继续合法。场景含义放在参数说明中，而不是变量悬停中。
@@ -136,9 +138,11 @@
 
 ## `document`
 
+<!-- api-page:document -->
+
 创建 .laydoc 编排文档；通过 doc.add(page) 确定页面顺序。
 
-返回：创建 .laydoc 编排文档；通过 doc.add(page) 确定页面顺序。
+返回：用于通过 doc.add(page) 编排页面顺序的文档句柄。
 
 | 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
 | --- | --- | --- | --- |
@@ -155,9 +159,11 @@
 
 ## `page`
 
+<!-- api-page:page -->
+
 引用独立 .lay 页面；页面独立编译，资源路径相对于原页面。
 
-返回：引用独立 .lay 页面；页面独立编译，资源路径相对于原页面。
+返回：可传给 document.add(page) 的独立页面引用。
 
 必需：`src`.
 
@@ -177,6 +183,8 @@
 <a id="transition"></a>
 
 ## `transition`
+
+<!-- api-page:transition -->
 
 配置 GL Transitions 页间转场，纹理路径相对于声明文件。
 
@@ -202,9 +210,11 @@
 
 ## `document.add`
 
+<!-- api-page:document.add -->
+
 追加页面引用；同一文档中 id 必须唯一。转场通过 document/page 的 transition 参数设置。
 
-返回：追加页面引用；同一文档中 id 必须唯一。转场通过 document/page 的 transition 参数设置。
+返回：已追加到文档中的页面引用。
 
 位置参数：`page`.
 
@@ -223,6 +233,8 @@
 <a id="canvas"></a>
 
 ## `canvas`
+
+<!-- api-page:canvas -->
 
 创建页面并设置页面物理尺寸、背景和默认几何单位。通过 add 放置素材；不带单位的几何长度默认使用 mm，字号和线宽默认使用 pt。
 
@@ -257,6 +269,8 @@
 <a id="image"></a>
 
 ## `image`
+
+<!-- api-page:image -->
 
 从本地文件定义可重复放置的图片素材。尺寸、crop 与 contain/cover/stretch 适配在 add 中确定，路径相对于素材定义文件。 支持 PNG、JPEG、BMP、WebP、GIF、ICO、PNM、TGA、安全 SVG，以及单页无符号 8/16 位灰度/RGB TIFF（可带 Alpha）。GIF 和动态 WebP 取首帧；16 位强度不自动拉伸。
 
@@ -295,6 +309,8 @@
 <a id="text"></a>
 
 ## `text`
+
+<!-- api-page:text -->
 
 创建文字素材，自动识别普通字符串中的行内公式；可设置字体回退、字号、颜色与底框。size 可限定换行宽度，原始字符串关闭自动公式解析。
 
@@ -350,6 +366,8 @@
 
 ## `span`
 
+<!-- api-page:span -->
+
 定义 text(spans=[...]) 内的一段文字及局部字体或颜色覆盖。span 本身不是可以独立放置的素材。
 
 返回：value
@@ -382,6 +400,8 @@
 <a id="formula"></a>
 
 ## `formula`
+
+<!-- api-page:formula -->
 
 用不带美元定界符的 LaTeX 创建公式素材，或作为 text 的行内片段。raw 字符串保留反斜杠，style 控制 inline/display 排版。
 
@@ -428,6 +448,8 @@
 
 ## `rect`
 
+<!-- api-page:rect -->
+
 创建矩形素材；size 指定物理尺寸，fill 设置内部填充，border_* 设置边框，border_radius 设置圆角。调用 add 后才放置到页面。
 
 返回：可重复放置的矩形素材。
@@ -465,6 +487,8 @@
 
 ## `ellipse`
 
+<!-- api-page:ellipse -->
+
 由 size=(宽,高) 定义椭圆素材。fill 与 border_* 分别控制内部与描边；布局框角点不一定在椭圆上。
 
 返回：material
@@ -498,6 +522,8 @@
 <a id="line"></a>
 
 ## `line`
+
+<!-- api-page:line -->
 
 创建可复用线条素材，可省略几何并在 add 中指定 start/end；也可用 dx/dy 或 length/angle 定义。放置时必须能确定几何，零长度需要显式 angle，支持独立端帽和头部。
 
@@ -536,6 +562,8 @@
 
 ## `group`
 
+<!-- api-page:group -->
+
 创建带局部坐标的复用容器。先添加子实例再放置整个组；第一次放置封存内容，重复放置重放内部定位关系。
 
 返回：material
@@ -572,6 +600,8 @@
 <a id="path"></a>
 
 ## `path`
+
+<!-- api-page:path -->
 
 由原始 move_to/line_to/quad_to/cubic_to/arc_to/close 指令定义路径。可含多个子路径；开放子路径支持端帽与头部。
 
@@ -611,6 +641,8 @@
 
 ## `polygon`
 
+<!-- api-page:polygon -->
+
 用至少三个 points 定义自动闭合的多边形。节点顺序决定边界遍历方向，fill_rule 控制自交填充。
 
 返回：material
@@ -644,6 +676,8 @@
 <a id="polyline"></a>
 
 ## `polyline`
+
+<!-- api-page:polyline -->
 
 用至少两个 points 定义开放折线。line_* 控制描边，start_head/end_head 在逻辑端点定位，转角由 line_join 决定。
 
@@ -682,6 +716,8 @@
 <a id="arc"></a>
 
 ## `arc`
+
+<!-- api-page:arc -->
 
 定义 radius、start、end 指定的开放圆弧。页面角度 0 朝右、90 朝下；可设置端帽和头部，不自动封闭成扇形。
 
@@ -723,6 +759,8 @@
 
 ## `sector`
 
+<!-- api-page:sector -->
+
 由半径和起止角定义闭合扇形。填充包括圆心与圆弧之间的区域，描边使用 border_*。
 
 返回：material
@@ -758,6 +796,8 @@
 <a id="star"></a>
 
 ## `star`
+
+<!-- api-page:star -->
 
 由尖数、外半径和内半径定义闭合星形。inner_radius 小于 outer_radius，rotation 决定初始方向。
 
@@ -796,6 +836,8 @@
 
 ## `ring`
 
+<!-- api-page:ring -->
+
 定义带透明内孔的圆环。inner_radius 小于 outer_radius，孔不以背景色遮盖，可透出底下的绘制。
 
 返回：material
@@ -831,6 +873,8 @@
 
 ## `box`
 
+<!-- api-page:box -->
+
 建立矩形区域配置，供 plot_area 或 crop 使用。box 自身不绘制；单位由使用场景决定，crop 为 0–1 归一化坐标。
 
 返回：box
@@ -851,6 +895,8 @@
 <a id="instance-data"></a>
 
 ## `instance.data`
+
+<!-- api-page:instance.data -->
 
 在已放置图表中选择原始数据坐标点。轴变换、断轴、实例变换及组重放都重新解析此引用；点必须处于有效可见数据域。
 
@@ -877,6 +923,8 @@
 
 ## `instance.axis`
 
+<!-- api-page:instance.axis -->
+
 按名称选择图表轴的数值起端、物理中点或数值终端。保留旧变换语义；新几何查询可通过 axes[name].spine.path 选轴线。
 
 返回：anchor
@@ -895,6 +943,8 @@
 <a id="add"></a>
 
 ## `add`
+
+<!-- api-page:add -->
 
 将素材放置到画布或组合中；使用 anchor/target 单点定位，或为 line 与形状箭头指定 start/end 双端点连接。offset 平移整个实例，同一素材可重复放置并独立覆盖样式。
 
@@ -967,6 +1017,8 @@
 
 ## `fuse`
 
+<!-- api-page:fuse -->
+
 融合同容器中两个已放置矢量实例的可见轮廓，原实例退出绘制与引用。间隔连接需要正 bridge_width；images/text/groups 不支持。
 
 返回：instance
@@ -1000,6 +1052,8 @@
 
 ## `linear_gradient`
 
+<!-- api-page:linear_gradient -->
+
 创建线性渐变填充，stops 的位置在 0–1；start/end 为素材布局框中的归一化坐标。颜色 alpha 与 stop 透明度相乘。
 
 返回：paint
@@ -1022,6 +1076,8 @@
 
 ## `radial_gradient`
 
+<!-- api-page:radial_gradient -->
+
 创建径向渐变填充，center 和 radius 相对于布局框。可复用同一填充在不同大小的形状中，最终绘制由实例尺寸决定。
 
 返回：paint
@@ -1043,6 +1099,8 @@
 <a id="conic_gradient"></a>
 
 ## `conic_gradient`
+
+<!-- api-page:conic_gradient -->
 
 创建圆锥渐变填充
 
@@ -1068,6 +1126,8 @@
 
 ## `gradient`
 
+<!-- api-page:gradient -->
+
 使用完整 CSS 渐变语法创建填充，支持重复渐变和颜色插值
 
 返回：paint
@@ -1087,6 +1147,8 @@
 <a id="hatch"></a>
 
 ## `hatch`
+
+<!-- api-page:hatch -->
 
 创建 slash/cross/dots 重复图案填充。spacing 和 line_width 为物理尺寸，图案限制在素材填充区域内。
 
@@ -1111,6 +1173,8 @@
 
 ## `image_fill`
 
+<!-- api-page:image_fill -->
+
 将本地图片作为形状内部填充，fit 决定适配方式。与 image 素材不同，填充受形状轮廓限制，可用于圆角矩形。
 
 返回：paint
@@ -1131,6 +1195,8 @@
 <a id="table"></a>
 
 ## `table`
+
+<!-- api-page:table -->
 
 读取 CSV 或列式 JSON 表格，列名须非空且唯一，列长相同；d["列名"] 选择一列，null 或空 CSV 单元格保留缺失。
 
@@ -1154,6 +1220,8 @@
 
 ## `array`
 
+<!-- api-page:array -->
+
 从 JSON 读取非空数值向量或矩阵。矩阵须为矩形，null 表示缺失；内联数组直接使用列表而非 array(values=...)。
 
 返回：number[] | number[][]
@@ -1175,6 +1243,8 @@
 <a id="plot"></a>
 
 ## `plot`
+
+<!-- api-page:plot -->
 
 创建固定物理尺寸的原生图表，用图层方法添加数据。x、y 设置坐标轴，plot_area 固定绘图区；通过 add 将整个图表放入页面。
 
@@ -1235,6 +1305,8 @@
 <a id="axis"></a>
 
 ## `axis`
+
+<!-- api-page:axis -->
 
 配置数据范围、linear/log/symlog 映射、刻度、标签和断轴。数据范围采用原始数值，文字与线宽采用物理单位。
 
@@ -1308,6 +1380,8 @@
 
 ## `plot_style`
 
+<!-- api-page:plot_style -->
+
 定义可共享的图表、图层与装饰默认样式。显式调用参数优先于此配置；它不是 inline/display 字符串选项。
 
 返回：plot_style
@@ -1348,6 +1422,8 @@
 
 ## `color_scale`
 
+<!-- api-page:color_scale -->
+
 定义数值到颜色的共享映射。连续 norm 需要明确范围，boundary 使用分段边界；各图层和独立色标引用同一配置。
 
 返回：color_scale
@@ -1373,6 +1449,8 @@
 <a id="legend"></a>
 
 ## `legend`
+
+<!-- api-page:legend -->
 
 由已有图层列表创建可独立放置的图例素材。label 决定文字，样例来自图层样式；用 add 在页面或组中定位。
 
@@ -1414,6 +1492,8 @@
 <a id="colorbar"></a>
 
 ## `colorbar`
+
+<!-- api-page:colorbar -->
 
 由 color_scale 创建独立色标素材。length/thickness 是物理尺寸，刻度数值与配色映射一致；用 add 定位。
 
@@ -1461,6 +1541,8 @@
 
 ## `plot.add_axis`
 
+<!-- api-page:plot.add_axis -->
+
 给尚未放置图表添加唯一命名的轴。side 决定方向与位置，图层用 x_axis/y_axis 选择此轴；同侧间距需显式 offset。
 
 返回：axis
@@ -1483,6 +1565,8 @@
 <a id="plot-line"></a>
 
 ## `plot.line`
+
+<!-- api-page:plot.line -->
 
 向图表添加折线图层，依次连接数据点；可同时显示标记。使用 x_axis、y_axis 选择命名坐标轴；极坐标使用 theta、r，雷达图使用 values。
 
@@ -1535,6 +1619,8 @@
 
 ## `plot.scatter`
 
+<!-- api-page:plot.scatter -->
+
 向图表添加散点图层；可设置标记形状、物理尺寸及边框，或使用 c 与 color_scale 按数值映射颜色。
 
 返回：图层句柄，可用于共享图例。
@@ -1576,6 +1662,8 @@
 <a id="plot-errorbar"></a>
 
 ## `plot.errorbar`
+
+<!-- api-page:plot.errorbar -->
 
 向图表添加误差棒。xerr、yerr 支持对称误差或分别提供上下界误差；cap_size 设置端帽的物理长度。
 
@@ -1629,6 +1717,8 @@
 
 ## `plot.band`
 
+<!-- api-page:plot.band -->
+
 填充带图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
 返回：图层句柄，可用于共享图例。
@@ -1679,6 +1769,8 @@
 
 ## `plot.hline`
 
+<!-- api-page:plot.hline -->
+
 水平参考线图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
 返回：图层句柄，可用于共享图例。
@@ -1723,6 +1815,8 @@
 
 ## `plot.vline`
 
+<!-- api-page:plot.vline -->
+
 垂直参考线图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
 返回：图层句柄，可用于共享图例。
@@ -1766,6 +1860,8 @@
 <a id="plot-bar"></a>
 
 ## `plot.bar`
+
+<!-- api-page:plot.bar -->
 
 柱图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -1821,6 +1917,8 @@
 
 ## `plot.step`
 
+<!-- api-page:plot.step -->
+
 阶梯图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
 返回：图层句柄，可用于共享图例。
@@ -1866,6 +1964,8 @@
 <a id="plot-area"></a>
 
 ## `plot.area`
+
+<!-- api-page:plot.area -->
 
 面积图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -1915,6 +2015,8 @@
 <a id="plot-hist"></a>
 
 ## `plot.hist`
+
+<!-- api-page:plot.hist -->
 
 直方图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -1967,6 +2069,8 @@
 <a id="plot-boxplot"></a>
 
 ## `plot.boxplot`
+
+<!-- api-page:plot.boxplot -->
 
 箱线图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -2027,6 +2131,8 @@
 
 ## `plot.violin`
 
+<!-- api-page:plot.violin -->
+
 小提琴图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
 返回：图层句柄，可用于共享图例。
@@ -2077,6 +2183,8 @@
 
 ## `plot.ecdf`
 
+<!-- api-page:plot.ecdf -->
+
 经验累积分布图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
 返回：图层句柄，可用于共享图例。
@@ -2122,6 +2230,8 @@
 
 ## `plot.heatmap`
 
+<!-- api-page:plot.heatmap -->
+
 热图图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
 返回：图层句柄，可用于共享图例。
@@ -2166,6 +2276,8 @@
 <a id="plot-contour"></a>
 
 ## `plot.contour`
+
+<!-- api-page:plot.contour -->
 
 等高线图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -2218,6 +2330,8 @@
 <a id="plot-contourf"></a>
 
 ## `plot.contourf`
+
+<!-- api-page:plot.contourf -->
 
 填充等高线图层：向当前图表添加数据，通过物理样式参数控制外观，并使用命名轴参数选择数据映射。
 
@@ -2272,6 +2386,8 @@
 
 ## `range`
 
+<!-- api-page:range -->
+
 生成不包含 stop 的有限整数列表；一个参数为 stop，两个为 start/stop，三个增加 step。step 非零，最多 10,000 项。
 
 返回：integer[]
@@ -2294,6 +2410,8 @@
 
 ## `len`
 
+<!-- api-page:len -->
+
 返回列表、字典、几何集合的项数或字符串长度。
 
 返回：integer
@@ -2313,6 +2431,8 @@
 <a id="append"></a>
 
 ## `append`
+
+<!-- api-page:append -->
 
 返回加入一个新项的列表副本，不原地修改输入列表。需要累积结果时将返回值重新赋给变量。
 
@@ -2335,6 +2455,8 @@
 
 ## `str`
 
+<!-- api-page:str -->
+
 将支持的数值、布尔值或字符串转换为文字，长度包含单位。可拼接为标签，不执行任意格式表达式。
 
 返回：string
@@ -2354,6 +2476,8 @@
 <a id="abs"></a>
 
 ## `abs`
+
+<!-- api-page:abs -->
 
 返回绝对值并保留数值的单位类型。适用于标量或物理长度，不接受素材与列表。
 
@@ -2375,6 +2499,8 @@
 
 ## `min`
 
+<!-- api-page:min -->
+
 返回一个或多个兼容单位数值中的最小值。所有参与值须使用兼容类型，返回值保留单位。
 
 返回：number | length
@@ -2395,6 +2521,8 @@
 
 ## `max`
 
+<!-- api-page:max -->
+
 返回一个或多个兼容单位数值中的最大值。所有参与值须使用兼容类型，返回值保留单位。
 
 返回：number | length
@@ -2414,6 +2542,8 @@
 <a id="move_to"></a>
 
 ## `move_to`
+
+<!-- api-page:move_to -->
 
 创建路径指令，在 x/y 开始一条新子路径，不绘制连接到上一子路径的线。只能放入 path(commands=...)。
 
@@ -2436,6 +2566,8 @@
 
 ## `line_to`
 
+<!-- api-page:line_to -->
+
 创建从当前节点到 x/y 的直线段指令。路径必须先有 move_to，节点与原始段身份保留。
 
 返回：path-command
@@ -2456,6 +2588,8 @@
 <a id="quad_to"></a>
 
 ## `quad_to`
+
+<!-- api-page:quad_to -->
 
 创建二次贝塞尔段，cx/cy 是控制点，x/y 是终点。控制点通常不在实际曲线上，t 与弧长比例不同。
 
@@ -2479,6 +2613,8 @@
 <a id="cubic_to"></a>
 
 ## `cubic_to`
+
+<!-- api-page:cubic_to -->
 
 创建三次贝塞尔段，两个控制点与终点按位置参数给出。查询 controls 时保留原始控制点，不按渲染细分改变索引。
 
@@ -2504,6 +2640,8 @@
 <a id="arc_to"></a>
 
 ## `arc_to`
+
+<!-- api-page:arc_to -->
 
 创建椭圆弧路径段，参数包含半径、旋转、large_arc/sweep 布尔标志和终点。一个指令保持一条原始逻辑曲线段。
 
@@ -2531,6 +2669,8 @@
 
 ## `close`
 
+<!-- api-page:close -->
+
 创建闭合当前子路径的指令，连接末节点到起点并保留遍历方向。闭合路径首尾可重合，跨接缝区间须显式 wrap=true。
 
 返回：path-command
@@ -2547,6 +2687,8 @@
 <a id="plot-legend"></a>
 
 ## `plot.legend`
+
+<!-- api-page:plot.legend -->
 
 在尚未放置的图表中添加图例装饰，默认使用带 label 的图层。position 属于图表局部坐标；独立图例使用 legend(layers=...)。
 
@@ -2586,6 +2728,8 @@
 <a id="plot-colorbar"></a>
 
 ## `plot.colorbar`
+
+<!-- api-page:plot.colorbar -->
 
 为图表图层添加内部色标装饰。传入图层引用确定映射，位置与长度在图表局部确定；共享独立色标使用 colorbar(scale=...)。
 
@@ -2631,6 +2775,8 @@
 
 ## `ray`
 
+<!-- api-page:ray -->
+
 创建有起点和非零方向的查询射线。origin 与目标路径必须在同一容器；direction 在路径所选测量空间中解释。
 
 返回：ray
@@ -2652,6 +2798,8 @@
 
 ## `path.at`
 
+<!-- api-page:path.at -->
+
 按弧长比例或距离选点；先选 segments[i] 才能使用原始参数 t。默认按放置后的路径测量。
 
 返回：path_anchor
@@ -2671,6 +2819,8 @@
 <a id="path-nearest"></a>
 
 ## `path.nearest`
+
+<!-- api-page:path.nearest -->
 
 返回所有全局最近路径位置，按子路径、源段和参数排序。必须索引；无限多个最近点报错。
 
@@ -2692,6 +2842,8 @@
 
 ## `path.extrema`
 
+<!-- api-page:path.extrema -->
+
 返回所选空间中的局部坐标极值，不含普通端点或常量区间。
 
 返回：anchor_collection
@@ -2710,6 +2862,8 @@
 
 ## `path.inflections`
 
+<!-- api-page:path.inflections -->
+
 返回曲率改变符号且方向平滑的拐点。
 
 返回：anchor_collection
@@ -2727,6 +2881,8 @@
 
 ## `path.corners`
 
+<!-- api-page:path.corners -->
+
 返回方向不平滑的连接节点；方向需 with_side 明确选择。
 
 返回：anchor_collection
@@ -2743,6 +2899,8 @@
 <a id="path-intersections"></a>
 
 ## `path.intersections`
+
+<!-- api-page:path.intersections -->
 
 返回与射线相交的全部路径位置；自交处保留不同路径位置，连续重合报错。
 
@@ -2766,6 +2924,8 @@
 
 ## `path.between`
 
+<!-- api-page:path.between -->
+
 沿原路径顺序选择两个路径锚点间的连续区间；端点必须来自同一实例和子路径。
 
 返回：geometry_path
@@ -2788,6 +2948,8 @@
 
 ## `path.in_space`
 
+<!-- api-page:path.in_space -->
+
 切换弧长、最近点和特征查询的测量空间；结果仍是当前容器中的锚点。
 
 返回：geometry_path
@@ -2808,6 +2970,8 @@
 
 ## `anchor.with_side`
 
+<!-- api-page:anchor.with_side -->
+
 选择尖角的 incoming 或 outgoing 方向；正法线为沿遍历方向的左侧。
 
 返回：path_anchor
@@ -2827,6 +2991,8 @@
 <a id="head"></a>
 
 ## `head`
+
+<!-- api-page:head -->
 
 创建可复用的端点头部配置，不能单独放置。size 是沿朝向与横向的物理尺寸。
 
@@ -2850,6 +3016,8 @@
 <a id="rgb"></a>
 
 ## `rgb`
+
+<!-- api-page:rgb -->
 
 创建 RGB 颜色；支持 alpha=0–1。
 
@@ -2876,6 +3044,8 @@
 
 ## `hsv`
 
+<!-- api-page:hsv -->
+
 创建 HSV 颜色；支持 alpha=0–1。
 
 返回：color
@@ -2900,6 +3070,8 @@
 <a id="oklch"></a>
 
 ## `oklch`
+
+<!-- api-page:oklch -->
 
 创建 OKLCH 颜色；支持 alpha=0–1。
 
@@ -2926,6 +3098,8 @@
 
 ## `dict`
 
+<!-- api-page:dict -->
+
 创建空字典，或从 JSON 文件加载有序嵌套字典；不放宽 table 的列校验。
 
 返回：dict
@@ -2943,6 +3117,8 @@
 <a id="enumerate"></a>
 
 ## `enumerate`
+
+<!-- api-page:enumerate -->
 
 生成索引和值的列表，支持循环解包；start 默认 0，最多 10,000 项。
 
@@ -2967,6 +3143,8 @@
 
 ## `zip`
 
+<!-- api-page:zip -->
+
 将位置参数中的可迭代集合逐项组合，在最短输入结束时停止；零参数返回空列表。
 
 返回：list
@@ -2987,6 +3165,8 @@
 
 ## `cmap`
 
+<!-- api-page:cmap -->
+
 获取 Matplotlib 3.11.2 命名配色对象；不可变，可取色、获取颜色列表和反向。
 
 返回：cmap
@@ -3006,6 +3186,8 @@
 <a id="cmap_names"></a>
 
 ## `cmap_names`
+
+<!-- api-page:cmap_names -->
 
 查询独立配色预设，可按类别过滤并包含反向名称；不重复列出别名。
 
@@ -3028,6 +3210,8 @@
 
 ## `palette`
 
+<!-- api-page:palette -->
+
 生成配色列表；分类颜色按顺序轮换，连续均匀采样，循环配色不重复端点。
 
 返回：list
@@ -3049,6 +3233,8 @@
 
 ## `dict.keys`
 
+<!-- api-page:dict.keys -->
+
 返回按插入顺序排列的键列表。
 
 返回：list
@@ -3065,6 +3251,8 @@
 <a id="dict-values"></a>
 
 ## `dict.values`
+
+<!-- api-page:dict.values -->
 
 返回按插入顺序排列的值列表；保留单位和对象类型。
 
@@ -3083,6 +3271,8 @@
 
 ## `dict.items`
 
+<!-- api-page:dict.items -->
+
 返回按插入顺序排列的键值对列表，可用于循环解包。
 
 返回：list
@@ -3099,6 +3289,8 @@
 <a id="dict-get"></a>
 
 ## `dict.get`
+
+<!-- api-page:dict.get -->
 
 按字符串键取值；缺失时返回 default，默认 null。
 
@@ -3123,6 +3315,8 @@
 
 ## `dict.update`
 
+<!-- api-page:dict.update -->
+
 返回合并后的新字典；覆盖键保留位置，新键追加到末尾；原字典不变。
 
 返回：dict
@@ -3144,6 +3338,8 @@
 <a id="cmap-sample"></a>
 
 ## `cmap.sample`
+
+<!-- api-page:cmap.sample -->
 
 按有限归一化位置取色；范围外钳制到 0–1。
 
@@ -3167,6 +3363,8 @@
 
 ## `cmap.colors`
 
+<!-- api-page:cmap.colors -->
+
 生成颜色列表；n 默认原生数量，分类轮换、连续均匀采样、循环不重复端点。
 
 返回：list
@@ -3187,6 +3385,8 @@
 
 ## `cmap.reversed`
 
+<!-- api-page:cmap.reversed -->
+
 返回反向配色对象，使用 Matplotlib 原生反向颜色表。
 
 返回：cmap
@@ -3203,6 +3403,8 @@
 <a id="shadow"></a>
 
 ## `shadow`
+
+<!-- api-page:shadow -->
 
 阴影 / Alpha-based shadow
 
@@ -3228,6 +3430,8 @@
 
 ## `glow`
 
+<!-- api-page:glow -->
+
 发光 / Alpha-based glow
 
 返回：glow
@@ -3250,6 +3454,8 @@
 <a id="text_path"></a>
 
 ## `text_path`
+
+<!-- api-page:text_path -->
 
 沿本地单条开放路径排字 / Typeset on one local open path
 
@@ -3276,6 +3482,8 @@
 
 ## `text_warp`
 
+<!-- api-page:text_warp -->
+
 弧形、波浪或四角透视变形 / Arc, wave or perspective warp
 
 返回：text_warp
@@ -3301,6 +3509,8 @@
 
 ## `text_extrude`
 
+<!-- api-page:text_extrude -->
+
 二维矢量挤出 / Two-dimensional vector extrusion
 
 返回：text_extrude
@@ -3320,6 +3530,8 @@
 <a id="arrow"></a>
 
 ## `arrow`
+
+<!-- api-page:arrow -->
 
 创建可复用的直箭头形状；可在 add 中通过 start/end 连接锚点，使用 fill、border_* 与 effects。
 
@@ -3360,6 +3572,8 @@
 
 ## `arrow.arc`
 
+<!-- api-page:arrow.arc -->
+
 创建弧形箭身并沿末端切线接出直边三角头；总扫角包含头部，连接时将头部计入端点求解。
 
 返回：可复用的形状箭头素材。
@@ -3398,6 +3612,8 @@
 
 ## `arrow.bent`
 
+<!-- api-page:arrow.bent -->
+
 创建 L 形折弯箭头；可设置中心线跨度与圆角，并连接两个锚点。
 
 返回：可复用的形状箭头素材。
@@ -3435,6 +3651,8 @@
 
 ## `arrow.uturn`
 
+<!-- api-page:arrow.uturn -->
+
 创建 U 形回转箭头；双端连接调整中心线，保留箭身与头部物理尺寸。
 
 返回：可复用的形状箭头素材。
@@ -3471,6 +3689,8 @@
 <a id="arrow-chevron"></a>
 
 ## `arrow.chevron`
+
+<!-- api-page:arrow.chevron -->
 
 创建单头燕尾箭头；尾部凹口与箭身组成同一个闭合轮廓。
 
@@ -3512,6 +3732,8 @@
 
 ## `arrow.path`
 
+<!-- api-page:arrow.path -->
+
 保留完整自由开放路径作为箭身，在两端沿切线向外接出直边三角头；支持变宽与独立头部尺寸。
 
 返回：可复用的形状箭头素材。
@@ -3550,6 +3772,8 @@
 
 ## `step`
 
+<!-- api-page:step -->
+
 创建演示步骤；同一步动作并行执行，hold 默认为 1s。
 
 返回：演示步骤
@@ -3570,6 +3794,8 @@
 <a id="animate"></a>
 
 ## `animate`
+
+<!-- api-page:animate -->
 
 在步骤中为 add() 返回的实例安排动画；class 是临时 CSS 类，显式参数覆盖 CSS 计算值。
 
@@ -3603,6 +3829,8 @@
 <a id="video"></a>
 
 ## `video`
+
+<!-- api-page:video -->
 
 定义本地视频素材，通过 add 放置，通过 canvas.play 或 step.play 设置播放。
 
@@ -3642,6 +3870,8 @@
 
 ## `audio`
 
+<!-- api-page:audio -->
+
 定义本地音频素材，使用 canvas.play、step.play 或 document.play 播放。
 
 返回：audio material
@@ -3663,6 +3893,8 @@
 <a id="canvas-play"></a>
 
 ## `canvas.play`
+
+<!-- api-page:canvas.play -->
 
 设置媒体的页面、步骤或文档播放规则，并保留独立媒体时钟。
 
@@ -3694,6 +3926,8 @@
 
 ## `step.play`
 
+<!-- api-page:step.play -->
+
 设置媒体的页面、步骤或文档播放规则，并保留独立媒体时钟。
 
 返回：none
@@ -3723,6 +3957,8 @@
 <a id="document-play"></a>
 
 ## `document.play`
+
+<!-- api-page:document.play -->
 
 设置媒体的页面、步骤或文档播放规则，并保留独立媒体时钟。
 
@@ -3754,6 +3990,8 @@
 
 ## `reflection`
 
+<!-- api-page:reflection -->
+
 根据可见主体生成可调间距、长度、渐隐及模糊的倒影。
 
 返回：reflection
@@ -3777,6 +4015,8 @@
 
 ## `soft_edge`
 
+<!-- api-page:soft_edge -->
+
 柔化可见轮廓
 
 返回：soft_edge
@@ -3795,6 +4035,8 @@
 <a id="three_d"></a>
 
 ## `three_d`
+
+<!-- api-page:three_d -->
 
 对象级三维外观
 

@@ -70,37 +70,108 @@ laymesh render <file.lay|file.laydoc> -o <output.svg|pdf|pptx|png|jpg|tif|webp|b
 <a id="cli-reference"></a>
 <a id="reference"></a>
 
-## CLI options
+## Complete CLI option reference
 
-### Workflow
-
-The [CLI entry point](../../crates/laymesh-cli/src/main.rs) has three document commands and a language-server command:
+The [CLI entry point](../../crates/laymesh-cli/src/main.rs) provides 7 subcommands covering validation, inspection, static/web export, animation export, FFmpeg management, and editor services:
 
 ```text
-laymesh validate <file.lay|file.laydoc> [--warnings show|hide]
-laymesh animate <file.lay|file.laydoc> -o <output.mp4|gif>
-laymesh inspect <file.lay|file.laydoc> --json [--warnings show|hide]
-laymesh render <file.lay|file.laydoc> -o <output.svg|pdf|pptx|png|jpg|tif|webp|bmp|gif|ico|pnm|pbm|pgm|ppm|pam|tga> [--dpi <positive-number>] [--warnings show|hide]
+laymesh validate <file.lay|file.laydoc> [--page N] [--config FILE] [--warnings show|hide]
+laymesh inspect <file.lay|file.laydoc> --json [--page N] [--config FILE] [--warnings show|hide]
+laymesh render <file.lay|file.laydoc> -o <output.svg|pdf|pptx|png|jpg|tif|webp|bmp|gif|ico|pnm|pbm|pgm|ppm|pam|tga|zip.html|zip> [options...]
+laymesh render <file.lay|file.laydoc> -o frame.png --time SECONDS|--step N [--width N] [--page N]
+laymesh animate <file.lay|file.laydoc> -o <output.mp4|gif> [animation options...]
+laymesh ffmpeg status|install [--file SOURCE] [--config FILE] [--format mp4|gif] [--json] [--yes]
+laymesh lsp --stdio
+laymesh preview --stdio
+laymesh desktop [PATH]                                   # requires laymesh[desktop]
+laymesh --version | --help
 ```
 
-Use `cargo run --release --locked -p laymesh-cli --` as the prefix in this workspace. `-o` and `--output` are equivalent; the extension selects the format; `--dpi` applies to raster exports, the PDF image cap and SVG/PDF/PPTX local image fallback (default 1200). `--config PATH` overrides project configuration; `--pdf-*` controls PDF image compression and preservation. See [export configuration](export.en.md). Successful validation prints dimensions and the **top-level** placement count. Successful rendering prints the output path. Warnings go to stderr without changing a success exit code of 0. Source/render errors exit 1, usage errors exit 2. The CLI renders to a temporary file before renaming to the destination, avoiding partial outputs on ordinary failures. See [actual stdout](../gallery/README.en.md).
+Use `cargo run --release --locked -p laymesh-cli --` as the prefix in this workspace. `-o` and `--output` are equivalent; the output extension selects the format. Successful validation prints canvas dimensions and the **top-level** placement count; successful rendering prints the output path. Warnings go to stderr with exit code `0`; source/render errors exit `1`, usage errors exit `2`. Output is written via a temporary file and renamed atomically to avoid partial files on failure. See [actual stdout](../gallery/README.en.md).
+
+### General and multi-page options
+
+| Option | Commands | Meaning and values |
+| --- | --- | --- |
+| `-o`, `--output <PATH>` | `render`, `animate` | Destination path; file extension determines the output format |
+| `--config <FILE>` | `validate`, `inspect`, `render`, `animate`, `ffmpeg` | Project JSON export config path, overriding automatic discovery |
+| `--warnings <show\|hide>` | `validate`, `inspect`, `render`, `animate` | Show or hide warnings (defaults to `LAYMESH_WARNINGS`, then `show`); `inspect --json` always retains full diagnostics |
+| `--page <N>` | `validate`, `inspect`, `render`, `animate` | 1-based page number for `.laydoc` (single-page `.lay` accepts only `1`) |
+| `--all-pages` | `render` | Export every page of a `.laydoc` as numbered files |
+
+### Raster and common encoding options (`render`)
+
+| Option | Formats | Meaning and values |
+| --- | --- | --- |
+| `--dpi <number>` | All rasters, PDF image cap, SVG/PPTX local fallbacks | Positive export DPI (default `1200`) |
+| `--quality <number>` | JPEG (`1–100`), WebP (`0–100`) | Encoding quality |
+| `--compression <mode>` | PNG (`fast\|default\|best`), TIFF (`none\|lzw\|deflate\|packbits`) | Lossless compression preset |
+| `--background <#RRGGBB>` | Opaque or matted raster outputs | Background matte color |
+| `--webp-lossless <true\|false>` | WebP | Enable lossless WebP encoding |
+| `--webp-method <0–6>` | WebP | Compression effort level (higher is slower and smaller) |
+| `--webp-alpha-quality <0–100>` | WebP | Alpha plane quality |
+| `--webp-near-lossless <0–100>` | WebP | Near-lossless preprocessing level |
+
+### PDF image policy options (`render`)
+
+| Option | Values / default | Meaning |
+| --- | --- | --- |
+| `--pdf-image-compression` | `auto\|lossless\|jpeg` | Embedded PDF raster image compression policy |
+| `--pdf-jpeg-quality` | `1–100` | JPEG quality when recompressing PDF images |
+| `--pdf-downsample` | `true\|false` | Downsample high-resolution rasters to the `--dpi` cap |
+| `--pdf-recompress-jpeg` | `true\|false` | Allow re-encoding source JPEG streams |
+| `--pdf-preserve-16bit` | `true\|false` | Preserve 16-bit color precision where supported |
+| `--pdf-preserve-alpha` | `true\|false` | Preserve image alpha channels in PDF |
+| `--pdf-alpha-background` | `#RRGGBB` | Matte color when alpha preservation is disabled |
+| `--pdf-auto-palette-limit` | `0–16384` | Unique-color cap used by `auto` mode to classify graphics for lossless encoding |
+| `--pdf-auto-flatness-threshold` | `0–1` | Flat-pixel ratio threshold used by `auto` mode to select lossless encoding |
+
+### Offline HTML / ZIP presentation options (`render`)
+
+| Option | Values | Meaning |
+| --- | --- | --- |
+| `--html-editable` | Flag | Include the interactive editor workspace and source files in `.zip.html` / `.zip` |
+| `--html-embed-fonts` | Flag | Embed used font files into the offline package |
+| `--html-image-compression` | `auto\|original\|lossless` | Image compression policy inside the web package |
+| `--html-image-quality` | `1–100` (default `85`) | Lossy image quality inside the web package |
+
+### JPEG preview sidecar options (`render`)
+
+| Option | Values | Meaning |
+| --- | --- | --- |
+| `--preview-output <preview.jpg>` | File path | Write a JPEG preview from the same native compilation (can be used without `-o`) |
+| `--preview-dpi <number>` | Positive number | Preview DPI (Notebook default `192`) |
+| `--preview-quality <1–100>` | `1–100` | Preview JPEG quality |
+| `--preview-background <#RRGGBB>` | `#RRGGBB` | Preview matte color for transparent regions |
+| `--preview-page <N>` | 1-based page number | Select which `.laydoc` page is rendered to `--preview-output` |
+
+### Animation export and snapshot options (`animate` / `render --time|--step`)
+
+| Option | Commands | Meaning and values |
+| --- | --- | --- |
+| `--time <SECONDS>` / `--step <N>` | `render` | Export a single-frame PNG snapshot at the given timeline time or step |
+| `--width <2–8192>` | `animate`, `render --time\|--step` | Output pixel width (MP4 default `1920`, GIF default `960`) |
+| `--fps <0–120>` | `animate` | Frame rate (MP4 default `30`, GIF default `20`) |
+| `--reduced-motion <reduce\|no-preference>` | `animate` | Simulate CSS `prefers-reduced-motion` preference |
+| `--media <screen\|print>` | `animate` | Simulate CSS media type (default `screen`) |
+| `--crf <0–51>` | `animate` (MP4) | H.264 Constant Rate Factor (default `18`; lower is higher quality) |
+| `--preset <ultrafast\|...\|veryslow>` | `animate` (MP4) | Encoder speed preset (default `medium`) |
+| `--background <#RRGGBB>` | `animate` | Background matte color for frames (default `#ffffff`) |
+| `--yes` | `animate`, `ffmpeg install` | Non-interactive consent for managed FFmpeg installation |
+
+### FFmpeg management and editor services (`ffmpeg` / `lsp` / `preview`)
+
+| Command / option | Purpose |
+| --- | --- |
+| `laymesh ffmpeg status [--file SOURCE] [--config FILE] [--format mp4\|gif] [--json]` | Offline probe for available FFmpeg path, version and platform download metadata |
+| `laymesh ffmpeg install [--file SOURCE] [--config FILE] [--format mp4\|gif] [--json] [--yes]` | Download and verify the pinned managed FFmpeg build; frontend integrations also accept `--progress-json`, `--cancel-file`, and `--settings-stdin` |
+| `laymesh lsp --stdio` | Long-lived JSON-RPC language server on stdin/stdout (completion, hover, diagnostics, navigation, rename) |
+| `laymesh preview --stdio` | Native incremental preview and export protocol server for VS Code and editors (stdout reserved for protocol frames) |
+| `laymesh desktop [PATH]` | Launch native [LayMesh Desktop](desktop.en.md) via the Python CLI (requires `laymesh[desktop]`; run `laymesh-desktop --install-shortcut [--register-files]` or `--uninstall-shortcut` to manage shortcuts and file associations) |
+| `laymesh --version` (`-V`) / `--help` (`-h`) | Print version or CLI usage |
+
+See [Export formats and encoding options](export.en.md) for JSON configuration precedence and format-specific constraints.
 
 ### Limits and related topics
 
-[dsl-reference](../language-reference.en.md) · [Plot objects and methods](plot-reference.en.md) · [Rust/WASM API](node.en.md#node-reference) · [Python API](python-reference.en.md)
-
-### LSP / version / help
-
-```sh
-laymesh lsp --stdio
-laymesh --version
-laymesh --help
-```
-
-lsp runs a long-lived JSON-RPC server on stdin/stdout. Keep stdout reserved for protocol messages. --version/-V and --help/-h are standalone commands. --warnings show|hide overrides LAYMESH_WARNINGS; inspect retains all diagnostic data even if display is hidden.
-
-Raster formats include PNG, JPEG, TIFF, WebP, BMP, GIF, ICO, PNM and TGA. See [Export formats and encoding options](export.en.md) for quality, compression, matte and WebP mode options.
-
-### Animation and documents
-
-.laydoc supports complete PDF, selected pages and numbered exports; non-PDF output requires --page or --all-pages. animate exports a continuous MP4/GIF timeline and needs FFmpeg. --time/--step currently export PNG snapshots only. See [Documents](documents.en.md) and [Animation export](animation-export.en.md).
+[Language reference](../language-reference.en.md) · [Plot objects and methods](plot-reference.en.md) · [Rust/WASM API](node.en.md#node-reference) · [Python API](python-reference.en.md) · [Inspection and warnings](diagnostics.en.md)

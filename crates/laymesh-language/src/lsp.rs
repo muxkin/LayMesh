@@ -223,7 +223,35 @@ fn dependencies(
     }
 }
 fn diagnostics(service: &LanguageService, uri: &str, version: J) -> J {
-    let ds=service.diagnostics(uri).as_array().unwrap().iter().map(|d|json!({"range":range(service,uri,d["from"].as_u64().unwrap_or(0)as usize,d["to"].as_u64().unwrap_or(0)as usize),"severity":if d["severity"]=="warning"{2}else{1},"code":d["code"],"source":"LayMesh","message":d["message"],"data":d})).collect::<Vec<_>>();
+    let en = !service.locale.to_lowercase().starts_with("zh");
+    let ds = service
+        .diagnostics(uri)
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| {
+            let mut item = json!({
+                "range": range(
+                    service,
+                    uri,
+                    d["from"].as_u64().unwrap_or(0) as usize,
+                    d["to"].as_u64().unwrap_or(0) as usize,
+                ),
+                "severity": if d["severity"] == "warning" { 2 } else { 1 },
+                "code": d["code"],
+                "source": "LayMesh",
+                "message": d["message"],
+                "data": d,
+            });
+            if let Some(href) = d["code"]
+                .as_str()
+                .and_then(|code| crate::diagnostic_doc_url(code, en))
+            {
+                item["codeDescription"] = json!({"href": href});
+            }
+            item
+        })
+        .collect::<Vec<_>>();
     json!({"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":uri,"version":version,"diagnostics":ds}})
 }
 /// Open buffers are authoritative; all other resources are refreshed from disk.

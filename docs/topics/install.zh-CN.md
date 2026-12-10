@@ -24,6 +24,15 @@ page.add(title, anchor=center, target=left.center)
 
 安装 [LayMesh 扩展](https://marketplace.visualstudio.com/items?itemName=Hyacine.laymesh-language)或[平台 VSIX](https://github.com/muxkin/LayMesh/releases/latest)，打开工作文件夹和 .lay 文件，执行“LayMesh：打开预览”。平台包内置原生引擎；Remote SSH 选择远程宿主平台。无需额外安装 Python、Rust 或 npm。
 
+## 桌面工作台（LayMesh Desktop）
+
+需要独立桌面界面、多屏 4K 演讲台或 `.lmpk` 单文件项目打包时，可安装 **LayMesh Desktop**：
+
+- **Python 可选安装**：`python -m pip install "laymesh[desktop]"`（安装后可直接运行 `laymesh desktop` 或调用 `install_desktop_shortcuts()` 注册开始菜单/桌面快捷方式）。
+- **Windows 安装包与源码构建**：Windows 提供免管理员权限的 NSIS x64 安装程序（可选 `.lay`/`.laydoc`/`.lmpk` 文件关联）；Linux / macOS 亦支持源码构建与 `cargo tauri build`。
+
+详见[桌面工作台与 `.lmpk` 项目包](desktop.zh-CN.md)。
+
 ## 安装平台 wheel
 
 要求 Python 3.10+。从 [PyPI](https://pypi.org/project/laymesh/) 安装对应平台的发行包；使用 `--version` 核对实际版本：

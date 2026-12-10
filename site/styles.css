@@ -138,3 +138,91 @@
 .gallery-grid [hidden], .api-entry[hidden] { display: none; }
 .api-filter-bar { display: flex; gap: 1rem; align-items: center; margin: 1.5rem 0; }
 .api-filter-bar input { padding: .55rem; min-width: min(22rem, 70%); font: inherit; }
+
+/* MATLAB-style per-function reference pages & categorized API directory */
+.api-breadcrumb { font-size: 13px; color: var(--muted); margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.api-breadcrumb a { text-decoration: none; }
+.api-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 6px; }
+.api-header h1 { margin: 0; }
+.api-header h1 code { font-size: inherit; background: transparent; border: 0; padding: 0; color: var(--text); }
+.api-kind-badge { font-size: 12px; font-weight: 650; padding: 3px 10px; border-radius: 999px; background: var(--selected); color: var(--accent); border: 1px solid var(--line); }
+.api-lead { font-size: 17px; color: var(--muted); margin: 6px 0 22px; }
+.api-meta-table th { width: 170px; white-space: nowrap; }
+.api-badge { display: inline-block; font-size: 11px; font-weight: 650; padding: 1px 6px; border-radius: 4px; margin-left: 4px; vertical-align: middle; }
+.api-badge-req { background: #d977061f; color: #b45309; border: 1px solid #d977064d; }
+:root[data-theme=dark] .api-badge-req { color: #fbbf24; }
+.api-badge-pos { background: var(--selected); color: var(--accent); border: 1px solid var(--line); }
+.api-enum-list { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+.api-enum-list li { margin: 3px 0; }
+.api-pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 18px; }
+.api-pill { display: inline-flex; align-items: center; padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); text-decoration: none; font-size: 14px; color: var(--text); }
+.api-pill:hover { border-color: var(--accent); color: var(--accent); background: var(--selected); }
+.api-pill-code code { background: transparent; border: 0; padding: 0; }
+.api-page-link { margin: 6px 0 14px; }
+.api-page-link a { display: inline-flex; align-items: center; padding: 5px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--soft); text-decoration: none; font-size: 14px; font-weight: 600; }
+.api-page-link a:hover { border-color: var(--accent); background: var(--selected); }
+.api-directory { margin: 18px 0 28px; }
+.api-dir-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
+.api-dir-group { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--soft); }
+.api-dir-group h3 { margin: 0 0 10px; font-size: 15px; }
+.api-dir-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.api-dir-link { text-decoration: none; }
+.api-dir-link code { font-size: 13px; padding: 2px 7px; display: inline-block; }
+.api-dir-link:hover code { border-color: var(--accent); background: var(--selected); }
+
+/* Symbol-level search dialog tabs, badges and highlights */
+.search-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--soft); }
+.search-tab { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+.search-tab[aria-pressed="true"] { background: var(--selected); color: var(--accent); border-color: var(--accent); }
+.search-count { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.search-result { gap: 4px; }
+.search-result-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.search-result-title { font-size: 14px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-result-title mark { background: var(--selected); color: var(--accent); border-radius: 3px; padding: 0 2px; }
+.search-result-group { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; flex: none; }
+.search-result-desc { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-badge { flex: none; font: 700 10px/1.4 ui-monospace, monospace; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--soft); color: var(--accent); text-transform: uppercase; }
+.search-badge-diagnostic { color: #b45309; background: #d9770618; border-color: #d9770644; }
+:root[data-theme=dark] .search-badge-diagnostic { color: #fbbf24; }
+.search-badge-css { color: #0284c7; background: #0284c714; border-color: #0284c740; }
+:root[data-theme=dark] .search-badge-css { color: #38bdf8; }
+.search-badge-cmap { color: #7c3aed; background: #7c3aed14; border-color: #7c3aed40; }
+:root[data-theme=dark] .search-badge-cmap { color: #c084fc; }
+.search-badge-example { color: var(--muted); }
+
+/* Visual 87-colormap catalog */
+.cmap-catalog { margin: 18px 0 28px; }
+.cmap-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.cmap-toolbar input { flex: 1; max-width: 420px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
+.cmap-count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cmap-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.cmap-filter-btn { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
+.cmap-filter-btn[aria-pressed="true"] { background: var(--selected); color: var(--accent); border-color: var(--accent); }
+.cmap-section h4 { font-size: 16px; margin: 18px 0 10px; color: var(--text); }
+.cmap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.cmap-card { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--surface); display: flex; flex-direction: column; }
+.cmap-card:target { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cmap-bar { height: 26px; width: 100%; border-bottom: 1px solid var(--line); }
+.cmap-meta { padding: 7px 10px 9px; display: flex; flex-direction: column; gap: 5px; }
+.cmap-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.cmap-head code { font-size: 13px; font-weight: 650; }
+.cmap-copy { border: 1px solid var(--line); background: var(--soft); color: var(--muted); border-radius: 5px; padding: 1px 7px; font-size: 11px; }
+.cmap-copy:hover { border-color: var(--accent); color: var(--accent); }
+.cmap-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+.cmap-rev { font-family: ui-monospace, monospace; }
+.cmap-badge { padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 650; }
+.cmap-badge-perc { background: var(--selected); color: var(--accent); }
+.cmap-badge-cb { background: #0284c716; color: #0284c7; }
+:root[data-theme=dark] .cmap-badge-cb { color: #38bdf8; }
+
+/* MATLAB-style Plot Types visual selection matrix */
+.plot-types-gallery { margin: 16px 0 26px; }
+.plot-types-group { margin-bottom: 22px; }
+.plot-types-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; margin-top: 10px; }
+.plot-type-card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--surface); text-decoration: none; color: var(--text); }
+.plot-type-card:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+.plot-type-card .preview-image { height: 132px; object-fit: contain; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; cursor: pointer; background: white; }
+.plot-type-info { padding: 9px 11px 11px; display: flex; flex-direction: column; gap: 4px; }
+.plot-type-info strong { font-size: 13px; line-height: 1.4; }
+.plot-type-info strong code { font-size: 12px; }
+.plot-type-info span { font-size: 12px; color: var(--muted); line-height: 1.45; }

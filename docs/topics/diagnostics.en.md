@@ -33,6 +33,8 @@ Source · [polar-data.lay](../../examples/plot/polar-data.lay) · Dependencies �
 
 ## Workflow
 
+Run `laymesh validate` to verify syntax, units, assets and layout constraints; run `laymesh inspect --json` to export structured geometry, axis mappings, transforms and all diagnostics; then run `laymesh render` to write the output file. Warnings print to stderr with exit code 0 and can be toggled with the options below.
+
 ## Parameters
 
 | Parameter | Purpose | Default or requirement |
@@ -60,6 +62,157 @@ Hiding warnings preserves diagnostics, rendering and mappings. `inspect --json` 
 
 [Python arrays and missing-region example](../../examples/plot/polar-data.py): run `PYTHONPATH=python python examples/plot/polar-data.py` to save editable .lay and hashed JSON assets. See [measured verification and performance](https://github.com/muxkin/LayMesh/blob/v0.8.2/docs/benchmarks/polar-plots.en.md).
 
+## Diagnostic format and exit codes
+
+Compilation, layout and export diagnostics use a uniform source-located format:
+
+```text
+<file>:<line>:<column>: <CODE>: <reason>
+```
+
+| Exit code / output | Meaning | Notes |
+| --- | --- | --- |
+| Exit code `0` | Success (may include `W_*` warnings) | Warnings print to `stderr` without failing `validate` or `render` |
+| Exit code `1` | Source, layout, asset or export error (`E_*`) | No partial output file is left behind |
+| Exit code `2` | CLI command or flag usage error | Check subcommand spelling and option values |
+| `inspect --json` | Full structured diagnostics list | Retains all warnings even when `--warnings hide` is set |
+
+<a id="warnings-reference"></a>
+
+## Warning code reference (`W_*`)
+
+Warnings never abort compilation or export. They indicate fallbacks, clipping, ignored declarations or visual overflow, and can always be audited via `inspect --json`.
+
+### Fonts, documentation and effects
+
+| Code | Cause | How to resolve |
+| --- | --- | --- |
+| `W_FONT` | Font family not found, fallback used, or body/math font lacks a glyph for a code point (rendered as a measured box) | Supply a font file or ordered `font_family` stack covering the needed glyphs; for math, check `math_font` and `math_text_fallback` |
+| `W_DOC` | Malformed `##` library documentation comment (such as an unknown `@param` name or invalid tag syntax) | Fix `@param`, `@returns`, and `@lang` tags according to [Library documentation comments](library-docs.en.md) |
+| `W_EFFECT_OVERFLOW` | Object shadow, glow, reflection, soft edge or decoration extends beyond the canvas bounds | Increase `canvas(size=...)`, shift `offset` inward, or reduce blur/offset radii |
+
+### Scientific plotting and data
+
+| Code | Cause | How to resolve |
+| --- | --- | --- |
+| `W_PLOT_LAYOUT` | Insufficient fixed `margins` or `plot_area` space, legend overflow, overlapping tick labels, or an axis label wider than the plot area | Enlarge `plot(size=...)` / margins, reduce tick density, shorten labels, or adjust `label_offset` / `exponent_offset`; the warning reports approximate per-side shortfalls |
+| `W_PLOT_MISSING` | Input vector, matrix or weights contain missing values (empty CSV cell, JSON `null`, `NaN`) | Lines/bands break across gaps, scatter/bars/statistics skip missing entries, and heatmap cells become transparent; verify whether missingness is expected |
+| `W_POLAR_NEGATIVE_RADIUS` | A polar layer received negative radial values | Negative radii are converted to positive magnitude rotated by 180°; clean radial inputs if unintended |
+
+### Styling and animation
+
+| Code | Cause | How to resolve |
+| --- | --- | --- |
+| `W_CSS` | Stylesheet contains an unsupported CSS property (e.g., layout geometry), selector, media query, `@font-face` or invalid declaration | Keep geometry in `.lay`; check supported declarations in [Appearance properties and units](style-properties.en.md) and [Selectors, variables and cascade](style-cascade.en.md) |
+| `W_ANIMATION` | `animate()` class matches no `animation-name`, resolves to `0s` duration, or a `draw` animation targets an object without a nonzero visible stroke and no fill | Verify the stylesheet is attached and defines a positive `animation-duration`; use `reveal` or `opacity` for filled shapes |
+
+### Export compatibility and fallbacks
+
+| Code | Cause | How to resolve |
+| --- | --- | --- |
+| `W_PDF_LOSSLESS` | Under PDF auto/lossless image policy, an image could not pass through losslessly due to format, bit depth or compression constraints and was converted | Review `--pdf-image-compression`, `--pdf-preserve-16bit`, and `--pdf-preserve-alpha` in [Export formats and resolution](export.en.md) |
+| `W_PPTX_FONT` | Editable PPTX text does not embed font files in `.pptx` | Install the listed fonts on the presentation machine, or export PDF / offline HTML for font-exact playback |
+| `W_PPTX_MEDIA` | A video or group containing native media has effects, clipping, masks, opacity or shear not supported natively in PPTX | Native playback is preserved while unsupported effects are omitted; export MP4 or offline HTML if full visual effects are required |
+
+<a id="errors-reference"></a>
+
+## Error code reference (`E_*`)
+
+Errors stop compilation or export with exit code `1` and leave no partial output file.
+
+### Syntax, expressions and bindings
+
+| Code | Cause | How to fix |
+| --- | --- | --- |
+| `E_SYNTAX` | Lexer or parser error (unclosed `style` block, unexpected character, mismatched brackets, invalid Unicode escape) | Check the reported line/column and the preceding line for missing delimiters or quotes |
+| `E_ENCODING` | Source file is not valid UTF-8 | Re-save the `.lay`, `.laydoc`, or `.lcss` file as UTF-8 |
+| `E_STATEMENT` | Top-level `return` / `break` / `continue`, or a standalone statement that is not a valid `canvas` / `add` / container call | Assign materials to variables or pass them to `page.add(...)`; keep jump statements inside functions or loops |
+| `E_NAME` | Undefined variable, function, member or option identifier | Check spelling, declaration order, and scope; module symbols must be explicitly marked `export` |
+| `E_BINDING` | Attempted assignment or nested write to a read-only imported binding (`from "..." import ...`) | Copy or bind to a new local variable instead of mutating imported names |
+| `E_CALL` | Unknown constructor or method, or calling a non-callable value (e.g., calling methods other than `doc.add` on a document) | Check the function name and owning object in [Public parameter reference](interface-reference.en.md) |
+| `E_ARG` | Unknown keyword argument, missing required parameter, too many positional arguments, or mutually exclusive arguments (e.g., `start`/`end` combined with `anchor`/`size`) | Check required parameters, positional order, and mutual-exclusion rules in the API reference |
+| `E_TYPE` | Argument or operand has the wrong type (e.g., expected boolean, list, dict, 2-tuple size or font string) | Match the parameter's documented type in [Public parameter reference](interface-reference.en.md) |
+| `E_VALUE` | Valid type, but value is out of range or not an allowed enum member (e.g., `opacity` outside `0–1`) | Supply a value within the valid range or one of the documented predefined option variables |
+| `E_UNIT` | Incompatible physical unit or dimension (e.g., angle passed to a length parameter, unit attached to dimensionless plot data, or incompatible unit arithmetic) | Use `mm/cm/in/pt/px` for layout lengths, `deg/rad` for angles, and unitless numbers for plot data |
+| `E_INDEX` | List index out of bounds, missing dictionary key, or indexing an unindexable value | Use zero-based indices `< len(seq)`; use `d.get("key", default=...)` for optional dictionary keys |
+| `E_FORMAT` | Invalid `f"..."` interpolation syntax (unescaped brace, missing closing `}`, unsupported conversion flag or format specifier) | Escape literal braces as `{{` and `}}`; only `!s` and `!r` conversions are supported |
+| `E_IMPORT` | Circular module import, non-UTF-8 module file, or missing exported symbol | Break import cycles, use local relative `.lay` paths, and verify the symbol is exported |
+| `E_API_MIGRATION` | Removed legacy parameter name or syntax (such as legacy line-arrow `arrow(dx=...)`) | Follow the diagnostic hint or [Unified API migration](migration.en.md) (e.g., `line(..., end_head=head(...))`) |
+| `E_LIMIT` | Exceeded bounded execution or complexity limit (>10,000 loop iterations, recursion depth >64, >10,000 path commands, >32 effects per object, or text-warp subdivision budget) | Reduce loop/effect counts; use native plot layers for large datasets (they bypass the DSL path-command cap) |
+
+### Canvas, placement, anchors and containers
+
+| Code | Cause | How to fix |
+| --- | --- | --- |
+| `E_CANVAS` | Entry `.lay` neither declares `canvas(...)` nor calls `add(...)`, or declares more than one `canvas(...)` | Declare at most one canvas per `.lay` entry (component modules cannot create a canvas) |
+| `E_LAYOUT` | Invalid layout geometry (nonpositive size, negative length, non-finite coordinates, endpoint query on a non-line/arrow, or data anchor outside a chart) | Ensure lengths/offsets are finite and valid, and query anchors from the appropriate placed instance type |
+| `E_ANCHOR` | Non-anchor value passed to `target` / `anchor`, or anchor references an instance not yet placed/replayed in the container | Read anchors only from the container or from instances returned by `page.add(...)` / `g.add(...)` |
+| `E_ANCHOR_DIRECTION` | Zero-length line/arrow lacks an explicit `angle`, or coincident connection endpoints leave direction undefined | Pass `length=0 mm` with an explicit `angle=... deg`, or separate the start and end anchors |
+| `E_GROUP` | Mutating a `group()` after placement, adding a group to itself, or placing an empty group | Add all children before `page.add(g)` and ensure every placed group is nonempty |
+| `E_FUSE` | Invalid `page.fuse(...)` operands, unreplayable fused operands, or referencing an instance already consumed by `fuse` | Position follow-up items relative to the fused instance returned by `page.fuse(...)` |
+| `E_GEOMETRY` | Geometry query unsupported on the target object (e.g., `.path` on a non-vector object, or empty `.ink` bounds) | Use `.path` / `.centerline` only on vector paths/shapes/arrows and ensure visible ink exists |
+
+### Vector shapes, strokes, arrows and effects
+
+| Code | Cause | How to fix |
+| --- | --- | --- |
+| `E_PATH` | Invalid path, polygon, star or sector parameters (fewer than 2 points, malformed coordinate pair, star points outside `3–1000`) | Check `points`, `commands`, and geometric radius/angle constraints |
+| `E_STROKE` | Invalid stroke option or `head(...)` configuration (unknown head shape, malformed dash pattern or width) | Use a supported `head` shape and paired positive lengths for `line_dash` |
+| `E_ARROW` | Invalid `arrow(...)` dimensions, head size or bend geometry (nonpositive/non-finite lengths or degenerate self-intersecting outline) | Adjust shaft width, head width/length and bend radius so the outline remains physically valid |
+| `E_COLOR` | Invalid color syntax or out-of-range channel (bad HEX length, RGB outside `0–255`, HSV/OKLCH out of bounds, angle unit on non-hue channel) | Use valid `#RGB`/`#RRGGBB`/`#RRGGBBAA` or `rgb(...)`/`hsv(...)`/`oklch(...)` values |
+| `E_PAINT` | Invalid gradient, pattern or layered paint (too few stops, invalid angle unit, malformed CSS gradient syntax) | Check stop positions/colors, angle units, or `gradient(css="...")` syntax |
+| `E_EFFECT` | Invalid object effect or artistic-text argument (`effects` not a list, negative blur/distance on `shadow`/`glow`/`reflection`/`soft_edge`, nonpositive `wavelength`) | Check parameter ranges in [Artistic text, shadows and glow](art-effects.en.md) and [Shadows and effects](style-shadows.en.md) |
+| `E_LCSS` | Stylesheet `@import` cycle, non-literal effect expressions inside LCSS, or hard stylesheet syntax error | Break `@import` cycles and keep dynamic expressions in `.lay` |
+
+### Images, media, text and formulas
+
+| Code | Cause | How to fix |
+| --- | --- | --- |
+| `E_ASSET` | Unreadable image/stylesheet/data file, path escape, decode failure, image exceeding `100,000,000` total pixels, or expired asset cache entry | Verify relative paths (resolved against the declaring `.lay`/`.lcss`), permissions, and pixel dimensions |
+| `E_IMAGE` | Invalid image operation (crop smaller than 1 pixel, or pixel crop attempted on an SVG asset) | Widen the `crop` box; for SVG, clip via framing or rasterize first |
+| `E_CROP` | `crop=box(...)` lies outside normalized `[0, 1]` bounds or has nonpositive width/height | Keep both `offset` and `offset + size` inside `[0, 1]` |
+| `E_SVG` | Imported SVG contains disallowed DTD, entities, processing instructions, scripts, external links, filters or lacks an `<svg>` root | Sanitize or flatten external SVG assets before importing |
+| `E_TIFF` | Corrupt TIFF, pixel limit exceeded, multi-page TIFF, or sample format other than unsigned 8/16-bit grayscale/RGB (optional alpha) | Convert multi-page, float or CMYK TIFFs to single-page unsigned 8/16-bit grayscale/RGB TIFF or PNG |
+| `E_FONT` | Empty/invalid `font_family`, non-boolean `math_text_fallback`, or font lacks outlines required for stroked/path-warped text | Supply a valid system font name or local `.ttf`/`.otf` outline font |
+| `E_MATH_FONT` | Empty `math_font`, unreadable font path, or font lacks an OpenType `MATH` table | Use default `ratex_katex` or an OpenType MATH font (e.g., STIX Two Math, Latin Modern Math) |
+| `E_FORMULA` | Empty formula or >4,000 characters, `style` not `inline`/`display`, nonpositive font size, or LaTeX parse error | Fix LaTeX command spelling/braces and ensure `font_size > 0` |
+| `E_MEDIA` | Missing video/audio asset, invalid trim/duration timing (`start`/`end`/`duration`), or unreadable poster image | Verify media file paths, time units (`s`/`ms`), and `end > start` |
+
+### Scientific plotting and data loading
+
+| Code | Cause | How to fix |
+| --- | --- | --- |
+| `E_PLOT` | Invalid plot or layer call (mutating a placed plot, mismatched array lengths, nonpositive log values, negative errors, invalid breaks/ranges, unknown named axis) | Add all layers and legends before `page.add(p)`; verify axis domains, equal lengths, and log positivity |
+| `E_DATA` | `table(...)` / `array(...)` / `dict(src=...)` parse error, unequal column lengths, duplicate/empty headers, ragged matrix, or `Infinity`/unsafe integers | Ensure unique headers, rectangular data, and empty cells or JSON `null` for missing values |
+
+### Animation, documents and page transitions
+
+| Code | Cause | How to fix |
+| --- | --- | --- |
+| `E_ANIMATION` | `step()` / `animate()` missing canvas or named arguments, unknown parameter, negative/invalid duration, or timeline conflict | Check signatures in [Animation manual](animation.en.md) and [Custom keyframes](animation-keyframes.en.md) |
+| `E_DOCUMENT` | `.laydoc` entry missing `document(...)`, zero pages in document, or `document()`/`page()` called inside a `.lay` file | Declare one `document()` in `.laydoc` and add at least one `page(...)` via `doc.add(...)` |
+| `E_PAGE` | `--page N` out of range, non-relative `page(src=...)` path, empty `id`, or duplicate page `id` | Use 1-based page numbers, local relative `.lay` paths, and unique page IDs |
+| `E_TRANSITION` | Unknown GL Transitions effect name, invalid duration/parameter type, or non-local texture `url()` | Verify effect names, kebab-case params, and local texture paths in [Page transitions](page-transitions.en.md) |
+
+### CLI, export and FFmpeg
+
+| Code | Cause | How to fix |
+| --- | --- | --- |
+| `E_IO` | OS I/O error reading input or writing output/temporary files (missing file, permission denied, disk full) | Check paths, parent directories, and filesystem permissions |
+| `E_RENDER` | Backend rendering or encoding failure (raster budget exceeded, PDF/PPTX/SVG encoder error, page compilation error) | Check whether `--dpi` exceeds `100,000,000` pixels and run `laymesh validate` first |
+| `E_EXPORT` | Export request from interactive preview has invalid options or cannot write to the target path | Check format extension, export options, and destination permissions |
+| `E_FFMPEG_MISSING` | FFmpeg not found when exporting video/GIF (`laymesh animate`) or probing media | Run `laymesh ffmpeg status` or install FFmpeg via `laymesh ffmpeg install` / your OS package manager |
+
+### Preview protocol and incremental compilation sessions (internal / integrations)
+
+| Code | Cause | How to fix |
+| --- | --- | --- |
+| `E_PREVIEW` | Unclassified runtime error inside the `laymesh preview --stdio` local preview server | Inspect the attached error message and verify local assets and workspace trust |
+| `E_PREVIEW_PROTOCOL` | Malformed JSON message or missing protocol field sent to `laymesh preview --stdio` | Ensure the editor extension and native `laymesh` binary versions match |
+| `E_SESSION` | Incremental compilation session in WASM/native host is closed, stale, or reused | Create or reset the compilation session before issuing further requests |
+| `E_CANCELLED` | Incremental compilation was superseded by a newer edit or explicitly cancelled | Normal concurrency signal; wait for the latest revision result |
+| `E_YIELD` | Browser incremental compilation reached its per-slice time budget and yielded | Host loop resumes on the next slice; no user action needed |
+
 ## Limits and related topics
 
-[Using the CLI](cli.en.md) · [Export formats and resolution](export.en.md)
+[Using the CLI](cli.en.md) · [Export formats and resolution](export.en.md) · [Public parameter reference](interface-reference.en.md)
