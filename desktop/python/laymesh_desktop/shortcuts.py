@@ -189,12 +189,17 @@ def install_shortcuts(
         icns = bundled_icon("icns")
         if icns:
             shutil.copy2(icns, res_dir / "icon.icns")
+        try:
+            from importlib.metadata import version as _pkg_version
+            bundle_version = _pkg_version("laymesh-desktop")
+        except Exception:
+            bundle_version = "0.10.0"
         plist = {
             "CFBundleName": APP_NAME,
             "CFBundleDisplayName": APP_NAME,
             "CFBundleIdentifier": "io.laymesh.desktop",
-            "CFBundleVersion": "0.9.0",
-            "CFBundleShortVersionString": "0.9.0",
+            "CFBundleVersion": bundle_version,
+            "CFBundleShortVersionString": bundle_version,
             "CFBundleExecutable": APP_ID,
             "CFBundlePackageType": "APPL",
             "CFBundleIconFile": "icon.icns",

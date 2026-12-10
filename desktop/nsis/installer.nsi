@@ -1,13 +1,13 @@
 ; LayMesh Desktop Windows x64 Installer (NSIS 3 + MUI2 + Solid LZMA)
 ; Build from repo root:
-;   makensis -DVERSION=0.9.0 desktop/nsis/installer.nsi
+;   makensis -DVERSION=0.10.0 desktop/nsis/installer.nsi
 
 Unicode true
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 
 !ifndef VERSION
-  !define VERSION "0.9.0"
+  !define VERSION "0.10.0"
 !endif
 
 !define APP_NAME "LayMesh Desktop"

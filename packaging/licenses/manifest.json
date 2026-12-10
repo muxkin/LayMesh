@@ -934,6 +934,18 @@
     ]
   },
   {
+    "name": "dunce",
+    "version": "1.0.5",
+    "license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+    "repository": "https://gitlab.com/kornelski/dunce",
+    "texts": [
+      {
+        "file": "dunce-1.0.5-LICENSE",
+        "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+      }
+    ]
+  },
+  {
     "name": "earcutr",
     "version": "0.5.0",
     "license": "ISC",

@@ -17,25 +17,27 @@ Review these breaking or output-affecting changes when upgrading across versions
 
 ---
 
-<a id="unreleased"></a>
+<a id="v0-10-0"></a>
 
-## `main` (in development since `v0.9.0`)
+## `v0.10.0` (2026-12-10)
+
+**LayMesh Desktop cross-platform studio, `.lmpk` packages, `laymesh[desktop]`, strongly-typed `SceneNode` IR, and per-function documentation**
 
 ### Desktop studio and Python extra
 
-- **LayMesh Desktop**: Added a standalone cross-platform Tauri v2 + Vue 3 studio linked directly in-process to `laymesh-core`, `laymesh-render`, and `laymesh-language`, with 6 built-in starter templates, instant template drafts, and `.lmpk` shadow autosave & crash recovery. See [Desktop studio and `.lmpk` packages](desktop.en.md).
+- **LayMesh Desktop**: Added a standalone cross-platform Tauri v2 + Vue 3 studio linked directly in-process to `laymesh-core`, `laymesh-render`, and `laymesh-language`, with 6 built-in starter templates, zero-dialog instant template drafts, `.lmpk` shadow autosave & crash recovery, and clean VS Code semantics for local source folders. See [Desktop studio and `.lmpk` packages](desktop.en.md).
 - **`.lmpk` single-file project container (Schema v1)**: Standard ZIP package bundling source files, assets, and a stored `preview.png` cover thumbnail with automatic session extraction and auto-repack on save.
-- **Dual-screen 4K presenter console**: Fullscreen presenter console (laser pointer, synced highlighter ink, zoomable speaker notes, countdown bar, slide thumbnail filmstrip, monitor swap) paired with a 4K fullscreen audience window running 60 Hz VRAM GLSL page transitions.
-- **Windows installer & `laymesh[desktop]`**: Per-user Windows x64 NSIS 3 installer with optional `.lay`/`.laydoc`/`.lmpk` file associations, plus `pip install "laymesh[desktop]"` and `open_desktop`, `install_desktop_shortcuts`, and `uninstall_desktop_shortcuts` in [Python API](python-reference.en.md).
+- **Dual-screen 4K fullscreen presenter console**: Both the presenter console and 4K audience window enter fullscreen cleanly (auto-restoring on exit, `F11` toggle, one-click dual-screen swap) with laser pointer, synced highlighter ink, zoomable speaker notes, countdown bar, slide thumbnail filmstrip, and 60 Hz VRAM GLSL 125/125 page transitions.
+- **Windows installer & `laymesh[desktop]`**: Per-user Windows x64 NSIS 3 installer with optional `.lay`/`.laydoc`/`.lmpk` file associations, plus `pip install "laymesh[desktop]"`, `laymesh desktop`, and `open_desktop`, `install_desktop_shortcuts`, and `uninstall_desktop_shortcuts` in [Python API](python-reference.en.md).
 
 ### Core engine and performance
 
 - **Strongly-typed `SceneNode` IR & copy-on-write containers**: Migrated `Scene.nodes` and `NodeCache` to a strongly-typed `SceneNode` IR with lossless JSON round-trip, and converted DSL `List`/`Dict` values to copy-on-write `Shared<T>`.
-- **Compilation & compositing caches**: Added CSS, glyph, and animation caches, parallel lowering, shared `WorkspaceCompiler`, and single-context `DirectWebGL2Transitions`.
+- **Compilation, path normalization & compositing caches**: Added CSS, glyph, and animation caches, parallel lowering, shared `WorkspaceCompiler` (standardized on `dunce` cross-platform path normalization), and single-context `DirectWebGL2Transitions`.
 
-### Documentation and drift gates
+### Documentation, LSP help links and drift gates
 
-- **MATLAB-style per-function reference pages**: Expanded all 120 public APIs into 240 dedicated bilingual pages with syntax signatures, live editable WASM examples, grouped parameter tables, and See Also cross-links.
+- **MATLAB-style per-function reference pages & LSP help links**: Expanded all 120 public APIs into 240 dedicated bilingual pages with direct LSP hover, parameter, and diagnostic `codeDescription` links; unified the CodeMirror 6 language extension layer across the web live editor and Desktop.
 - **Symbol-level search engine**: Indexed 120 APIs, 86 CSS properties, 64 diagnostic codes, 87 colormaps, topics, and examples with ~70% smaller payloads, category filter tabs, and direct `#anchor` jumps.
 - **Complete diagnostics & visual quick-reference catalogs**: Documented all 64 production `E_*`/`W_*` codes, added the visual 87-colormap swatch catalog, Plot Types selection gallery, and cross-backend export capability matrix, enforced by automated drift checks in `check-docs.py`.
 

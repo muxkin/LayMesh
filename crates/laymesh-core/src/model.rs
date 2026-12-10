@@ -356,31 +356,53 @@ pub fn normalize_path(p: &Path) -> PathBuf {
     }
     out
 }
+/// Convert a filesystem or virtual path into a canonical `Host` lookup key.
+/// Uses `dunce::simplified` on native platforms so Windows verbatim prefixes are
+/// normalized via the standard crate, and normalizes separators to `/`.
+pub fn host_path_key(path: &Path) -> String {
+    let norm = normalize_path(path);
+    #[cfg(not(target_arch = "wasm32"))]
+    let clean = dunce::simplified(&norm);
+    #[cfg(target_arch = "wasm32")]
+    let clean = norm.as_path();
+    let s = clean.to_string_lossy().into_owned();
+    #[cfg(windows)]
+    {
+        s.replace('\\', "/")
+    }
+    #[cfg(not(windows))]
+    {
+        s
+    }
+}
+
+/// Canonicalize an existing path (or its parent directory for unsaved buffers)
+/// with `dunce::canonicalize`, then convert it into a `Host` lookup key.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn canonical_host_path_key(path: &Path) -> String {
+    let resolved = if let Ok(canon) = dunce::canonicalize(path) {
+        canon
+    } else if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
+        if let Ok(canon_parent) = dunce::canonicalize(parent) {
+            canon_parent.join(name)
+        } else {
+            normalize_path(path)
+        }
+    } else {
+        normalize_path(path)
+    };
+    host_path_key(&resolved)
+}
+
 pub fn resolve(file: &str, relative: &str) -> String {
     if relative.starts_with("@laymesh/") {
         return relative.into();
     }
-    let path = normalize_path(
-        &Path::new(file)
-            .parent()
-            .unwrap_or(Path::new("."))
-            .join(relative),
-    )
-    .to_string_lossy()
-    .into_owned();
-    #[cfg(windows)]
-    {
-        // Virtual Host keys use forward slashes too. Keep real Windows paths
-        // usable after canonicalize() has introduced a verbatim prefix.
-        let path = if let Some(unc) = path.strip_prefix(r"\\?\UNC\") {
-            format!("//{unc}")
-        } else {
-            path.strip_prefix(r"\\?\").unwrap_or(&path).to_owned()
-        };
-        path.replace('\\', "/")
-    }
-    #[cfg(not(windows))]
-    path
+    let joined = Path::new(file)
+        .parent()
+        .unwrap_or(Path::new("."))
+        .join(relative);
+    host_path_key(&joined)
 }
 
 #[derive(Debug, Serialize)]

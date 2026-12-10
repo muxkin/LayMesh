@@ -2591,7 +2591,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-core"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "base64 0.22.1",
  "color",
@@ -2599,6 +2599,7 @@ dependencies = [
  "cssparser",
  "csv",
  "dlmalloc",
+ "dunce",
  "fontdb",
  "i_overlay",
  "image",
@@ -2629,7 +2630,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-desktop"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "base64 0.22.1",
  "dunce",
@@ -2650,7 +2651,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-language"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "cssparser",
  "laymesh-core",
@@ -2660,7 +2661,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-render"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "base64 0.22.1",
  "earcutr",

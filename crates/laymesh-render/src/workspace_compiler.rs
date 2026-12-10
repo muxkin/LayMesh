@@ -320,12 +320,12 @@ impl WorkspaceCompiler {
             return Ok(CompileOutcome::Cancelled);
         }
 
-        let entry_str = canonical_host_key(entry_path);
+        let entry_str = laymesh_core::model::canonical_host_path_key(entry_path);
         let mut normalized_overlay = BTreeMap::new();
         for (k, v) in overlay_files {
             let p = Path::new(&k);
-            let canon = canonical_host_key(p);
-            let logical = normalize_host_key(p);
+            let canon = laymesh_core::model::canonical_host_path_key(p);
+            let logical = laymesh_core::model::host_path_key(p);
             normalized_overlay.insert(canon, Arc::clone(&v));
             normalized_overlay.entry(logical).or_insert(v);
         }
@@ -774,42 +774,6 @@ fn worker_loop(rx: mpsc::Receiver<WorkerJob>) {
             }
         }
     }
-}
-
-fn format_host_key(path: &Path) -> String {
-    let raw = path.to_string_lossy().into_owned();
-    #[cfg(windows)]
-    {
-        let stripped = if let Some(unc) = raw.strip_prefix(r"\\?\UNC\") {
-            format!("//{unc}")
-        } else {
-            raw.strip_prefix(r"\\?\").unwrap_or(&raw).to_owned()
-        };
-        stripped.replace('\\', "/")
-    }
-    #[cfg(not(windows))]
-    {
-        raw
-    }
-}
-
-fn normalize_host_key(path: &Path) -> String {
-    format_host_key(&laymesh_core::model::normalize_path(path))
-}
-
-fn canonical_host_key(path: &Path) -> String {
-    let resolved = if let Ok(canon) = fs::canonicalize(path) {
-        canon
-    } else if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
-        if let Ok(canon_parent) = fs::canonicalize(parent) {
-            canon_parent.join(name)
-        } else {
-            laymesh_core::model::normalize_path(path)
-        }
-    } else {
-        laymesh_core::model::normalize_path(path)
-    };
-    format_host_key(&resolved)
 }
 
 fn sync_session(

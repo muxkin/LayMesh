@@ -515,6 +515,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "dunce"
+version = "1.0.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
+
+[[package]]
 name = "earcutr"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1282,7 +1288,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-cli"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "base64 0.22.1",
  "ctrlc",
@@ -1304,7 +1310,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-core"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "base64 0.22.1",
  "color",
@@ -1312,6 +1318,7 @@ dependencies = [
  "cssparser",
  "csv",
  "dlmalloc",
+ "dunce",
  "fontdb",
  "i_overlay",
  "image",
@@ -1342,7 +1349,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-language"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "cssparser",
  "laymesh-core",
@@ -1353,7 +1360,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-playback"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "kurbo",
  "laymesh-render",
@@ -1364,7 +1371,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-render"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "base64 0.22.1",
  "earcutr",
@@ -1394,7 +1401,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-tiff-export"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "tiff",
  "wasm-bindgen",
@@ -1402,7 +1409,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-wasm"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "kurbo",
  "laymesh-core",
@@ -1414,7 +1421,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-web-export"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "getrandom 0.3.4",
  "kurbo",

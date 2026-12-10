@@ -17,25 +17,27 @@
 
 ---
 
-<a id="unreleased"></a>
+<a id="v0-10-0"></a>
 
-## `main`（`v0.9.0` 之后开发中）
+## `v0.10.0`（2026-12-10）
+
+**LayMesh Desktop 跨平台桌面工作台、`.lmpk` 项目包、`laymesh[desktop]`、强类型 `SceneNode` IR 与独立函数文档站**
 
 ### 桌面工作台与 Python 可选包
 
-- **LayMesh Desktop 桌面工作台**：新增独立 Tauri v2 + Vue 3 跨平台原生工作室，进程内直连纯 Rust 核心（`laymesh-core`、`laymesh-render`、`laymesh-language`），支持 6 套内置启动模板、即时模板草稿、`.lmpk` 影子自动保存与崩溃恢复。详见[桌面工作台与 `.lmpk` 项目包](desktop.zh-CN.md)。
+- **LayMesh Desktop 桌面工作台**：新增独立 Tauri v2 + Vue 3 跨平台原生工作室，进程内直连纯 Rust 核心（`laymesh-core`、`laymesh-render`、`laymesh-language`），支持 6 套内置启动模板、零弹窗即时模板草稿、`.lmpk` 影子自动保存与崩溃恢复，以及普通本地源码文件夹的纯 VS Code 语义。详见[桌面工作台与 `.lmpk` 项目包](desktop.zh-CN.md)。
 - **`.lmpk` 单文件项目包（Schema v1）**：标准 ZIP 容器封装源码、资源与封面 `preview.png`，打开自动解包至独立会话目录、保存自动重打包并刷新缩略图。
-- **多屏 4K 演讲控制台**：主窗口进入全屏演讲台（激光笔、同步荧光笔墨迹、演讲备注缩放、倒计时、缩略图胶片条与屏幕互换），观众窗口在目标显示器全屏运行 60 Hz 显存 GLSL 页间转场。
-- **Windows 安装包与 `laymesh[desktop]`**：提供免管理员权限的 Windows x64 NSIS 3 安装程序（可选 `.lay`/`.laydoc`/`.lmpk` 文件关联），以及 Python 可选扩展 `pip install "laymesh[desktop]"` 与 `open_desktop`、`install_desktop_shortcuts`、`uninstall_desktop_shortcuts` 接口（见[Python API](python-reference.zh-CN.md)）。
+- **双屏 4K 全屏演讲控制台**：演讲者主窗口与 4K 观众窗口均自动进入全屏（退出自动还原、`F11` 切换、主副屏一键同步互换），集成激光笔、同步荧光笔墨迹、演讲备注缩放、倒计时、缩略图胶片条与 60 Hz 显存 GLSL 125/125 页间转场。
+- **Windows 安装包与 `laymesh[desktop]`**：提供免管理员权限的 Windows x64 NSIS 3 安装程序（可选 `.lay`/`.laydoc`/`.lmpk` 文件关联），以及 Python 可选扩展 `pip install "laymesh[desktop]"`、`laymesh desktop` CLI 入口与 `open_desktop`、`install_desktop_shortcuts`、`uninstall_desktop_shortcuts` 接口（见[Python API](python-reference.zh-CN.md)）。
 
 ### 核心引擎与性能优化
 
 - **强类型 `SceneNode` IR 与写时复制值容器**：将 `Scene.nodes` 与 `NodeCache` 迁移至强类型 `SceneNode` 中间表示（支持无损 JSON 往返），并将 DSL `List`/`Dict` 升级为写时复制 `Shared<T>`。
-- **编译与合成缓存**：新增 CSS / 字形 / 动画多级缓存、并行 lowering、共享 `WorkspaceCompiler` 与单上下文 `DirectWebGL2Transitions`。
+- **编译、路径与合成缓存**：新增 CSS / 字形 / 动画多级缓存、并行 lowering、共享 `WorkspaceCompiler`（统一采用标准 `dunce` 跨平台路径规范化）与单上下文 `DirectWebGL2Transitions`。
 
-### 文档与工程门禁
+### 文档、LSP 直链与工程门禁
 
-- **MATLAB 风格独立函数参考页**：120 个公开接口拆分为中英双语 240 个独立页面（含语法签名、在线可编辑 WASM 示例、分组参数表与 See Also 互链）。
+- **MATLAB 风格独立函数参考页与 LSP 直链**：120 个公开接口拆分为中英双语 240 个独立页面（含语法签名、在线可编辑 WASM 示例、分组参数表与 See Also 互链），LSP 悬停文档、参数提示与诊断 `codeDescription` 直达精确锚点；网页实时编辑器与桌面端共享同一套 CodeMirror 6 语言扩展层。
 - **符号级站内搜索引擎**：覆盖 120 函数、86 样式属性、64 诊断码、87 色图与主题示例，索引体积缩小约 70%，支持分类筛选与精确行锚点直达。
 - **完整诊断手册与可视化速查目录**：补齐 64 个生产 `E_*`/`W_*` 诊断码参考、87 色图可视化色带目录、科研图型视觉选型矩阵与跨导出后端能力矩阵，并在 `check-docs.py` 中接入覆盖率与结构门禁。
 

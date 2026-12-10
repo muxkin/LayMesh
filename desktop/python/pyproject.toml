@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "laymesh-desktop"
-version = "0.9.0"
+version = "0.10.0"
 description = "Native Tauri v2 desktop studio and dual-monitor presentation client for LayMesh"
 readme = "README.md"
 license = "MIT"

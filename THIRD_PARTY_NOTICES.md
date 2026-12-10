@@ -64,6 +64,7 @@ The native executable and WebAssembly module contain the following locked Rust d
 | dlmalloc | 0.2.14 | MIT/Apache-2.0 |
 | dtoa | 1.0.11 | MIT OR Apache-2.0 |
 | dtoa-short | 0.3.5 | MPL-2.0 |
+| dunce | 1.0.5 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | earcutr | 0.5.0 | ISC |
 | ecb | 0.1.2 | MIT |
 | either | 1.19.0 | MIT OR Apache-2.0 |

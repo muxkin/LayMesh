@@ -1,3 +1,9 @@
+# 0.10.0
+
+- Migrate `Scene.nodes` and `NodeCache` to a strongly-typed `SceneNode` IR with copy-on-write DSL `List`/`Dict` containers, multi-tier CSS/glyph/animation caches, parallel lowering, and standard `dunce` cross-platform path normalization.
+- Link LSP hover docs, parameter help, and diagnostic `codeDescription.href` directly to the new per-function API reference pages and exact `E_*`/`W_*` diagnostic anchors.
+- Release alongside the new standalone LayMesh Desktop studio, `.lmpk` project packages, and optional `laymesh[desktop]` Python extra.
+
 # 0.9.0
 
 - Unify native, browser WASM, offline `.zip.html`, and VS Code rendering onto pure-Rust `vello_cpu` and `krilla` PDF, removing C++ Skia, CanvasKit, `resvg`/`tiny-skia`, and `svg2pdf`.
