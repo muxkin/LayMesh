@@ -49,7 +49,11 @@ docs/benchmarks/**/*.log
 
 # LayMesh Desktop (isolated Tauri v2 + Vue 3 workspace)
 desktop/target/
+desktop/dist/
 desktop/frontend/
+desktop/python/build/
+desktop/python/dist/
+desktop/python/laymesh_desktop/_vendor/
 desktop/ui/node_modules/
 desktop/ui/public/staged/
 desktop/poc-report.json

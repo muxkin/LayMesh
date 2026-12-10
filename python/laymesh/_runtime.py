@@ -41,6 +41,16 @@ def override_command() -> list[str] | None:
 def main() -> int:
     """Expose the native engine without a system runtime or recursive PATH lookup."""
     try:
+        if len(sys.argv) >= 2 and sys.argv[1] == "desktop":
+            try:
+                from laymesh_desktop._runtime import main as desktop_main  # type: ignore[import-not-found]
+            except ImportError:
+                print(
+                    'LayMesh Desktop is not installed. Run: python -m pip install "laymesh[desktop]"',
+                    file=sys.stderr,
+                )
+                return 1
+            return desktop_main(sys.argv[2:])
         command = override_command() or bundled_command() or development_command()
         if command is None:
             raise RuntimeError("No native engine. Install a supported LayMesh wheel, or run cargo build --release -p laymesh-cli.")

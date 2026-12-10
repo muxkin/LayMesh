@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "laymesh-desktop"
+version = "0.9.0"
+description = "Native Tauri v2 desktop studio and dual-monitor presentation client for LayMesh"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["laymesh", "scientific-visualization", "presentation", "desktop", "tauri"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Rust",
+  "Environment :: Win32 (MS Windows)",
+  "Environment :: MacOS X",
+  "Environment :: X11 Applications",
+  "Topic :: Scientific/Engineering :: Visualization",
+]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Homepage = "https://muxkin.github.io/LayMesh/"
+Documentation = "https://muxkin.github.io/LayMesh/"
+Repository = "https://github.com/muxkin/LayMesh"
+Issues = "https://github.com/muxkin/LayMesh/issues"
+
+[project.scripts]
+laymesh-desktop = "laymesh_desktop._runtime:main"
+
+[project.gui-scripts]
+laymesh-desktop-gui = "laymesh_desktop._runtime:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["laymesh_desktop*"]
