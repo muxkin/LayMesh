@@ -22,6 +22,7 @@ SHARED_LIVE_FILES = [
     "webgl-compositor.mjs",
     "setup.mjs",
     "help.mjs",
+    "language.mjs",
     "color-math.mjs",
     "color-decorations.mjs",
     "color-panel.mjs",
@@ -112,6 +113,7 @@ export { editingSetup } from './live/setup.mjs';
 export { helpDOM, signatureDOM, positionInfo, helpTheme } from './live/help.mjs';
 export { colorDecorations } from './live/color-decorations.mjs';
 export { fontPicker } from './live/font-picker.mjs';
+export { layLanguage, createLanguageExtensions } from './live/language.mjs';
 """
     barrel_path = out_dir / "cm6.mjs"
     if not barrel_path.is_file() or barrel_path.read_text(encoding="utf-8") != cm_barrel:

@@ -33,9 +33,6 @@ let cm6 = null;
 let view = null;
 let themeComp = null;
 let wrapComp = null;
-let signatureEffect = null;
-let signatureField = null;
-let layLanguage = null;
 let darkTheme = null;
 let lightTheme = null;
 let darkHighlight = null;
@@ -80,50 +77,6 @@ function initStaticCm6(m) {
   cm6 = m;
   themeComp = new m.Compartment();
   wrapComp = new m.Compartment();
-  signatureEffect = m.StateEffect.define();
-  signatureField = m.StateField.define({
-    create: () => null,
-    update(val, tr) {
-      for (const eff of tr.effects) if (eff.is(signatureEffect)) return eff.value;
-      return tr.docChanged || tr.selection ? null : val;
-    },
-    provide: (f) => m.showTooltip.from(f),
-  });
-
-  layLanguage = m.StreamLanguage.define({
-    startState: () => ({ quote: null, raw: false, math: false, css: 0, comment: false }),
-    token(s, state) {
-      if (state.comment) {
-        if (s.skipTo('*/')) { s.match('*/'); state.comment = false; } else s.skipToEnd();
-        return 'comment';
-      }
-      if (state.quote) {
-        if (s.match(state.quote)) { state.quote = null; state.math = false; return 'string'; }
-        if (!state.raw && s.match(/^\$\$?/)) { state.math = !state.math; return 'operator'; }
-        if (!state.raw && s.match(/^\{[^{}]*\}/)) return 'variableName';
-        if (s.match(/^\\./)) return state.math ? 'keyword' : 'escape';
-        s.next();
-        while (!s.eol() && !s.match(state.quote, false) && !['$', '\\', '{'].includes(s.peek())) s.next();
-        return state.math ? 'keyword' : 'string';
-      }
-      if (s.eatSpace()) return null;
-      if (s.match(/^\/\*/)) { state.comment = true; return 'comment'; }
-      if (!state.css && s.match(/^#.*/)) return 'comment';
-      const quote = s.match(/^(rf|fr|r|f)?("""|'''|"|')/);
-      if (quote) { state.quote = quote[2]; state.raw = (quote[1] || '').includes('r'); return 'string'; }
-      if (s.match(/^style\s*(?=\{)/)) { state.css = 1; return 'keyword'; }
-      if (s.peek() === '{') { s.next(); if (state.css) state.css++; return 'bracket'; }
-      if (s.peek() === '}') { s.next(); if (state.css && --state.css === 1) state.css = 0; return 'bracket'; }
-      if (state.css && s.match(/^#[\da-f]{3,8}\b/i)) return 'atom';
-      if (s.match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i)) return 'number';
-      if (s.match(/^(?:for|in|not|and|or|while|break|continue|if|elif|else|return|def|function|import|export|from|as|true|false|True|False|None|null|auto|mm|cm|inch|pt|px|deg|rad|s|ms)\b/)) return 'keyword';
-      if (s.match(/^[\w-]+(?=\s*(?:=|:))/)) return 'propertyName';
-      if (s.match(/^[a-z_]\w*(?=\s*\()/i)) return 'variableName.function';
-      if (s.match(/^[a-z_]\w*/i)) return 'variableName';
-      s.next();
-      return null;
-    },
-  });
 
   darkTheme = m.EditorView.theme({
     '&': { fontSize: '13.5px', height: '100%', lineHeight: '1.7', backgroundColor: '#10141b', color: '#e2ebf0' },
@@ -157,6 +110,7 @@ function initStaticCm6(m) {
     { tag: m.tags.string, color: '#c4e69a' },
     { tag: m.tags.number, color: '#e6b675' },
     { tag: m.tags.atom, color: '#f39c96' },
+    { tag: m.tags.color, color: '#f39c96' },
     { tag: m.tags.comment, color: '#647280', fontStyle: 'italic' },
   ]);
 
@@ -168,6 +122,7 @@ function initStaticCm6(m) {
     { tag: m.tags.string, color: '#2e7d32' },
     { tag: m.tags.number, color: '#a86214' },
     { tag: m.tags.atom, color: '#c0446c' },
+    { tag: m.tags.color, color: '#c0446c' },
     { tag: m.tags.comment, color: '#8c99a0', fontStyle: 'italic' },
   ]);
 }
@@ -178,94 +133,16 @@ function buildExtensions(file) {
   if (file?.endsWith('.json')) {
     langExts.push(m.json());
   } else if (file && /\.(lay|laydoc|lcss|css)$/i.test(file)) {
-    const queryFn = (_ed, f, method, offset = 0, params = {}) => nativeLangQuery(f, method, offset, params);
-    const triggerSig = (v) => {
-      const pos = v.state.selection.main.head;
-      const doc = v.state.doc;
-      nativeLangQuery(file, 'signature', pos).then((res) => {
-        if (res && view === v && v.state.doc === doc && v.state.selection.main.head === pos) {
-          v.dispatch({
-            effects: signatureEffect.of({ pos, above: true, create: () => ({ dom: m.signatureDOM(res, v) }) }),
-          });
-        }
-      });
-    };
-    const jumpDef = async (v) => {
-      const res = await nativeLangQuery(file, 'definition', v.state.selection.main.head);
-      if (!res) return;
-      const target = Array.isArray(res) ? res[0] : res;
-      if (target) emit('open-definition', { target, loadStylesheet: (uri) => nativeLangQuery(uri, 'stylesheetContent') });
-    };
-
     langExts.push(
-      m.colorDecorations({}, file, queryFn),
-      m.helpTheme,
-      /\.(lcss|css)$/i.test(file) ? m.css() : layLanguage,
-      m.autocompletion({
-        defaultKeymap: false,
-        interactionDelay: 0,
-        positionInfo: m.positionInfo,
-        override: [
-          async (ctx) => {
-            const options = await nativeLangQuery(file, 'completions', ctx.pos);
-            if (!options?.length) return null;
-            return {
-              from: Math.min(...options.map((o) => o.from)),
-              to: ctx.pos,
-              options: options.map(({ from, to, info, ...o }) => {
-                const tail = Math.max(0, (to ?? ctx.pos) - ctx.pos);
-                const text = o.apply ?? o.label;
-                return {
-                  ...o,
-                  apply: tail
-                    ? (v, comp, start, end) =>
-                        v.dispatch({
-                          ...m.insertCompletionText(v.state, text, start, end + tail),
-                          annotations: m.pickedCompletion.of(comp),
-                        })
-                    : o.apply,
-                  info: info ? () => m.helpDOM(info) : undefined,
-                };
-              }),
-              validFor: /^[\w@./-]*$/,
-            };
-          },
-        ],
+      ...m.createLanguageExtensions(file, {
+        query: nativeLangQuery,
+        locale: 'zh',
+        isActive: (v) => view === v,
+        linterDelay: 320,
+        onDefinition: (target, loadStylesheet) => {
+          emit('open-definition', { target, loadStylesheet });
+        },
       }),
-      m.hoverTooltip(async (v, pos) => {
-        const doc = v.state.doc;
-        const res = await nativeLangQuery(file, 'hover', pos);
-        if (!res || v.state.doc !== doc) return null;
-        return { pos: res.from, end: res.to, above: true, create: () => ({ dom: m.helpDOM(res.contents) }) };
-      }),
-      m.linter(async (v) => {
-        const doc = v.state.doc;
-        const res = await nativeLangQuery(file, 'diagnostics');
-        if (v.state.doc !== doc || !Array.isArray(res)) return [];
-        return res.map((d) => ({
-          ...d,
-          from: Math.min(doc.length, Math.max(0, d.from ?? 0)),
-          to: Math.min(doc.length, Math.max(0, d.to ?? 0)),
-          actions: d.replacement
-            ? [{ name: '改名', apply: (ed, from, to) => ed.dispatch({ changes: { from, to, insert: d.replacement } }) }]
-            : undefined,
-        }));
-      }, { delay: 320 }),
-      signatureField,
-      m.Prec.highest(m.keymap.of([
-        { key: 'Tab', run: (v) => !v.composing && (m.acceptCompletion(v) || m.indentMore(v)), shift: (v) => !v.composing && m.indentLess(v) },
-        { key: 'Enter', run: (v) => { if (!v.composing) m.closeCompletion(v); return false; } },
-        { key: 'Escape', run: (v) => {
-          const hadSig = Boolean(v.state.field(signatureField, false));
-          v.dispatch({ effects: signatureEffect.of(null) });
-          return m.closeCompletion(v) || hadSig;
-        } },
-        ...m.completionKeymap
-          .filter((b) => !['Enter', 'Escape'].includes(b.key))
-          .map((b) => ({ ...b, run: (v) => !v.composing && b.run(v) })),
-        { key: 'F12', run: (v) => { jumpDef(v); return true; } },
-        { key: 'Mod-Shift-Space', run: (v) => { triggerSig(v); return true; } },
-      ])),
     );
   }
 
