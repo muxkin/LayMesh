@@ -146,12 +146,15 @@ def build(output: Path, target_name: str | None = None, binary: Path | None = No
             dst_bin.chmod(0o755)
 
         extra_copied: list[str] = []
+        lower_exe = data.lower()
         for extra in spec["extra_files"]:
             src_extra = binary.parent / extra
-            if not src_extra.is_file():
+            needed = extra.lower().encode("ascii") in lower_exe
+            if src_extra.is_file():
+                shutil.copy2(src_extra, bin_dir / extra)
+                extra_copied.append(extra)
+            elif needed:
                 raise SystemExit(f"Missing required runtime companion file: {src_extra}")
-            shutil.copy2(src_extra, bin_dir / extra)
-            extra_copied.append(extra)
 
         icon_src = DESKTOP_ROOT / "icons" / spec["icon"]
         if icon_src.is_file():

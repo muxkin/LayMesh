@@ -83,7 +83,8 @@ def main() -> None:
 
             if target.startswith("win-"):
                 check_windows_runtime(exe_bytes)
-                assert vendor + "bin/WebView2Loader.dll" in names, "Missing WebView2Loader.dll in Windows wheel"
+                if b"webview2loader.dll" in exe_bytes.lower():
+                    assert vendor + "bin/WebView2Loader.dll" in names, "Missing WebView2Loader.dll in Windows wheel"
                 assert vendor + "icons/icon.ico" in names, "Missing icon.ico in Windows wheel"
             else:
                 assert z.getinfo(exe_rel).external_attr >> 16 & 0o111, f"Missing +x bit on {exe_rel}"
