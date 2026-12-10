@@ -356,9 +356,11 @@ pub fn normalize_path(p: &Path) -> PathBuf {
     }
     out
 }
-/// Convert a filesystem or virtual path into a canonical `Host` lookup key.
-/// Uses `dunce::simplified` on native platforms so Windows verbatim prefixes are
-/// normalized via the standard crate, and normalizes separators to `/`.
+/// Convert a filesystem or virtual path into a `Host` lookup key.
+/// Trusts `dunce::simplified` on native platforms: normal Windows paths use `/`
+/// as portable keys, while verbatim paths intentionally preserved by `dunce`
+/// (UNC shares, >260 char paths, reserved names) are kept unmodified so Win32
+/// filesystem APIs can always read them.
 pub fn host_path_key(path: &Path) -> String {
     let norm = normalize_path(path);
     #[cfg(not(target_arch = "wasm32"))]
@@ -368,7 +370,14 @@ pub fn host_path_key(path: &Path) -> String {
     let s = clean.to_string_lossy().into_owned();
     #[cfg(windows)]
     {
-        s.replace('\\', "/")
+        if matches!(
+            clean.components().next(),
+            Some(Component::Prefix(p)) if p.kind().is_verbatim()
+        ) {
+            s
+        } else {
+            s.replace('\\', "/")
+        }
     }
     #[cfg(not(windows))]
     {

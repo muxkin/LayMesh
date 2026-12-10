@@ -117,17 +117,19 @@ d = page.add(panel_d, target=c.top_right, offset=(6mm, 0mm))
 page.add(text("A  Free-energy potential", font_size=9pt, font_weight=700, color="#163b33"), target=a.top_left, offset=(4mm, 4mm))
 page.add(formula(r"F(q) = U(q) - T S(q)", font_size=14pt, color="#0f766e"), anchor=center, target=a.center, offset=(0mm, 4mm))
 
-pb = plot(size=(82mm, 34mm), x=axis(range=(0, 6)), y=axis(range=(0, 1.2)))
+ps = plot_style(tick_font_size=7pt)
+
+pb = plot(size=(82mm, 34mm), style=ps, x=axis(range=(0, 6), ticks=[0, 2, 4, 6]), y=axis(range=(0, 1.2), ticks=[0, 0.6, 1.2]))
 pb.line(x=[0, 1, 2, 3, 4, 5, 6], y=[0.1, 0.35, 0.72, 0.95, 0.88, 0.62, 0.40], line_color="#10a47f", line_width=1.4pt)
 page.add(text("B  Dispersion relation", font_size=9pt, font_weight=700, color="#163b33"), target=b.top_left, offset=(4mm, 4mm))
 page.add(pb, target=b.top_left, offset=(4mm, 11mm))
 
-pc = plot(size=(82mm, 34mm), x=axis(range=(0, 5)), y=axis(range=(0, 1.0)))
+pc = plot(size=(82mm, 34mm), style=ps, x=axis(range=(0, 5), ticks=[0, 2.5, 5]), y=axis(range=(0, 1.0), ticks=[0, 0.5, 1.0]))
 pc.scatter(x=[0.6, 1.4, 2.2, 3.1, 4.0, 4.6], y=[0.22, 0.48, 0.61, 0.78, 0.71, 0.86], marker_fill="#d4ab73", marker_size=2.2mm)
 page.add(text("C  Phase coherence", font_size=9pt, font_weight=700, color="#163b33"), target=c.top_left, offset=(4mm, 4mm))
 page.add(pc, target=c.top_left, offset=(4mm, 11mm))
 
-pd = plot(size=(82mm, 34mm), x=axis(range=(0, 5)), y=axis(range=(0, 1.1)))
+pd = plot(size=(82mm, 34mm), style=ps, x=axis(range=(0, 5), ticks=[1, 2, 3, 4]), y=axis(range=(0, 1.1), ticks=[0, 0.5, 1.0]))
 pd.bar(positions=[1, 2, 3, 4], values=[0.42, 0.76, 0.94, 0.63], fill="#163b33")
 page.add(text("D  Relaxation scaling", font_size=9pt, font_weight=700, color="#163b33"), target=d.top_left, offset=(4mm, 4mm))
 page.add(pd, target=d.top_left, offset=(4mm, 11mm))

@@ -25,6 +25,6 @@ fn canonical_windows_paths_remain_readable_and_portable() {
     );
     assert_eq!(
         resolve(r"\\?\UNC\server\share\main.lay", "./image.png"),
-        "//server/share/image.png"
+        r"\\?\UNC\server\share\image.png"
     );
 }
