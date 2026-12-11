@@ -153,8 +153,8 @@ async function compileDeckPage({page,index,total,resourceIds=[]}){
    if(deckContext.entry.endsWith('.laydoc')){deckPlan??=prepare_presentation(edited[key(deckContext.entry)],key(deckContext.entry),encoded);job=deckPlan.page(index,encoded);}else job=prepare_render(edited[path]??assets[path],path,encoded);break;
   }catch(e){const d=detail(e);if(!d.resource||tried.has(d.resource)||Object.hasOwn(edited,d.resource)||!manifest.resources[d.resource])throw e;tried.add(d.resource);await resource(d.resource);}
   compiled=performance.now();draw=job.draw_job();lowered=performance.now();
-  const list=JSON.parse(draw.display_list()),resources=Object.fromEntries(Object.keys(list.resources).filter(id=>!resourceIds.includes(id)).map(id=>[id,draw.resource_bytes(id)])),inspection=JSON.parse(job.inspection()).inspection;serialized=performance.now();
-  self.postMessage({type:'deck-page',page:{id:page.id,name:page.name||page.id,list,resources,inspection},timings:{index,fontsMs:ready-started,compileMs:compiled-ready,lowerMs:lowered-compiled,serializeMs:serialized-lowered}},Object.values(resources).map(b=>b.buffer));
+  const list=JSON.parse(draw.display_list()),resources=Object.fromEntries(Object.keys(list.resources).filter(id=>!resourceIds.includes(id)).map(id=>[id,draw.resource_bytes(id)])),meta=JSON.parse(job.inspection());serialized=performance.now();
+  self.postMessage({type:'deck-page',page:{id:page.id,name:page.name||page.id,list,resources,inspection:meta.inspection,ctxReads:meta.ctxReads||0},timings:{index,fontsMs:ready-started,compileMs:compiled-ready,lowerMs:lowered-compiled,serializeMs:serialized-lowered}},Object.values(resources).map(b=>b.buffer));
  }catch(e){const error=detail(e);error.message=`${index+1}/${total} ${page.name||page.id}: ${error.message}`;throw JSON.stringify(error);}finally{draw?.free();job?.free();}
 }
 async function prepareDeck(data){

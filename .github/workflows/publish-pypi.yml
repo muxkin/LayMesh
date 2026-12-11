@@ -130,7 +130,22 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Install media example dependency on macOS
         if: runner.os == 'macOS'
-        run: brew install ffmpeg
+        shell: bash
+        run: |
+          if command -v ffmpeg >/dev/null 2>&1; then
+            exit 0
+          fi
+          if [ "$(uname -m)" = "arm64" ]; then
+            brew install ffmpeg
+          else
+            # Homebrew dropped macOS Intel x86_64 bottles in Sep 2026; use a prebuilt x86_64 binary in an isolated venv.
+            python -m venv /tmp/ffmpeg-venv
+            /tmp/ffmpeg-venv/bin/pip install --no-cache-dir imageio-ffmpeg
+            ffmpeg_bin=$(/tmp/ffmpeg-venv/bin/python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())")
+            mkdir -p "$HOME/.local/bin"
+            ln -sf "$ffmpeg_bin" "$HOME/.local/bin/ffmpeg"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          fi
       - name: Install media example dependency on Windows
         if: runner.os == 'Windows'
         run: choco install ffmpeg -y
