@@ -17,6 +17,18 @@
 
 ---
 
+<a id="v0-11-1"></a>
+
+## `v0.11.1`（2026-12-11）
+
+**内置只读上下文 `ctx`、`.laydoc` `meta={...}` 透传、细粒度 `ctx` 增量缓存与 LSP 补全诊断**
+
+- **内置只读上下文 `ctx`**：新增确定性、可遮蔽的 `ctx` 内置对象——包含词法模块入口判断 `ctx.is_main`（便于组件模块通过 `if ctx.is_main { ... }` 编写独立预览）、动态文档状态 `ctx.in_document`、自动页码与进度 `ctx.page.{number, index, total, progress, is_first, is_last, id, name, meta}` 及文档上下文 `ctx.doc.{name, meta}`。详见[多页文档 · 只读上下文 `ctx`](documents.zh-CN.md#ctx)。
+- **`.laydoc` `meta={...}` 纯数据透传**：`document(..., meta={...})` 与 `page(..., meta={...})` 支持纯数据字典（保留 `IndexMap` 插入顺序与物理单位如 `12mm`），同时支持在 `.laydoc` 中读取 `doc.meta` / `p.meta`，并支持多个页面复用同一张 `.lay` 模板按页编译。
+- **细粒度增量缓存、LSP 与桌面模板升级**：`CompileSession` 与 `WorkspaceCompiler` 均按实际读取到的 `ctx` 位掩码精确追踪依赖（追加新页或修改 `doc.meta` 仅失效真正读取对应字段的页面）；LSP 新增 `ctx.` / `ctx.page.` / `ctx.doc.` / `ctx.doc.meta.` 补全、双语悬停文档与未知属性 `E_NAME` 静态诊断；桌面工作台内置 `16:9 学术演讲文稿` 模板升级为通过共享 `slides/theme.lay` 演示自动页码、进度条与 `ctx.is_main` 自预览。
+
+---
+
 <a id="v0-10-0"></a>
 
 ## `v0.10.0`（2026-12-10）

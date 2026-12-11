@@ -1288,7 +1288,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-cli"
-version = "0.10.0"
+version = "0.11.1"
 dependencies = [
  "base64 0.22.1",
  "ctrlc",
@@ -1310,7 +1310,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-core"
-version = "0.10.0"
+version = "0.11.1"
 dependencies = [
  "base64 0.22.1",
  "color",
@@ -1349,7 +1349,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-language"
-version = "0.10.0"
+version = "0.11.1"
 dependencies = [
  "cssparser",
  "laymesh-core",
@@ -1360,7 +1360,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-playback"
-version = "0.10.0"
+version = "0.11.1"
 dependencies = [
  "kurbo",
  "laymesh-render",
@@ -1371,7 +1371,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-render"
-version = "0.10.0"
+version = "0.11.1"
 dependencies = [
  "base64 0.22.1",
  "earcutr",
@@ -1401,7 +1401,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-tiff-export"
-version = "0.10.0"
+version = "0.11.1"
 dependencies = [
  "tiff",
  "wasm-bindgen",
@@ -1409,7 +1409,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-wasm"
-version = "0.10.0"
+version = "0.11.1"
 dependencies = [
  "kurbo",
  "laymesh-core",
@@ -1421,7 +1421,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-web-export"
-version = "0.10.0"
+version = "0.11.1"
 dependencies = [
  "getrandom 0.3.4",
  "kurbo",

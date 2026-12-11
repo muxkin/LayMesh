@@ -193,7 +193,7 @@ def install_shortcuts(
             from importlib.metadata import version as _pkg_version
             bundle_version = _pkg_version("laymesh-desktop")
         except Exception:
-            bundle_version = "0.10.0"
+            bundle_version = "0.11.1"
         plist = {
             "CFBundleName": APP_NAME,
             "CFBundleDisplayName": APP_NAME,

@@ -1,3 +1,9 @@
+# 0.11.1
+
+- Add the read-only deterministic built-in `ctx` object (`ctx.is_main`, `ctx.in_document`, `ctx.page.*`, `ctx.doc.*`) and pure-data `meta={...}` passthrough on `document(...)` and `page(...)` in `.laydoc`.
+- Add LSP completions, bilingual hover docs, and static `E_NAME` property validation for `ctx`, `ctx.page`, `ctx.doc`, and `ctx.doc.meta`.
+- Track fine-grained `ctx` read bitmasks in `CompileSession` and `WorkspaceCompiler` so appending pages or editing `doc.meta` only recompiles affected pages.
+
 # 0.10.0
 
 - Migrate `Scene.nodes` and `NodeCache` to a strongly-typed `SceneNode` IR with copy-on-write DSL `List`/`Dict` containers, multi-tier CSS/glyph/animation caches, parallel lowering, and standard `dunce` cross-platform path normalization.

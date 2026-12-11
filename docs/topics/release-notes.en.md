@@ -17,6 +17,18 @@ Review these breaking or output-affecting changes when upgrading across versions
 
 ---
 
+<a id="v0-11-1"></a>
+
+## `v0.11.1` (2026-12-11)
+
+**Read-only built-in `ctx` context, `.laydoc` `meta={...}` passthrough, fine-grained `ctx` incremental caching, and LSP support**
+
+- **Read-only built-in `ctx` context**: Added the deterministic, shadowable `ctx` built-in object with lexical entry detection (`ctx.is_main`, enabling `if ctx.is_main { ... }` self-previews inside reusable component modules), `ctx.in_document`, automatic page numbering and progress (`ctx.page.{number, index, total, progress, is_first, is_last, id, name, meta}`), and document context (`ctx.doc.{name, meta}`). See [Multi-page documents · `ctx`](documents.en.md#ctx).
+- **`.laydoc` `meta={...}` pure-data passthrough**: `document(..., meta={...})` and `page(..., meta={...})` accept pure-data dictionaries (preserving insertion order and physical units such as `12mm`), expose `doc.meta` / `p.meta` inside `.laydoc`, and allow reusing a single `.lay` template across multiple pages with per-page numbering and metadata.
+- **Fine-grained incremental caching, LSP, and Desktop template**: Both `CompileSession` and `WorkspaceCompiler` track exact `ctx` field read masks so appending slides or editing `doc.meta` only invalidates pages that observe those fields; LSP adds completions, bilingual hover docs, and static `E_NAME` diagnostics for `ctx.*`; Desktop's built-in `16:9 Academic Deck` template now demonstrates shared `slides/theme.lay` auto page numbering, progress bars, metadata, and `ctx.is_main` self-preview.
+
+---
+
 <a id="v0-10-0"></a>
 
 ## `v0.10.0` (2026-12-10)

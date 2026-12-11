@@ -11,7 +11,7 @@ ratex-lexer = { git = "https://github.com/muxkin/RaTeX.git", rev = "9e03b1c0f365
 
 [package]
 name = "laymesh-desktop"
-version = "0.10.0"
+version = "0.11.1"
 edition = "2024"
 license = "MIT"
 description = "LayMesh Desktop — cross-platform Tauri v2 studio and presentation client"
