@@ -18,16 +18,39 @@ pub type Scope = Rc<RefCell<Environment>>;
 #[derive(Default, Debug)]
 pub struct Environment {
     pub(crate) birth: u64,
+    pub(crate) is_main_module: Option<bool>,
     pub values: BTreeMap<String, V>,
     pub readonly: Vec<String>,
     pub parent: Option<Scope>,
 }
 impl Environment {
     pub fn root() -> Scope {
+        Self::root_entry()
+    }
+    pub fn root_entry() -> Scope {
         Rc::new(RefCell::new(Self {
             birth: crate::session::queries::birth(),
+            is_main_module: Some(true),
             ..Self::default()
         }))
+    }
+    pub fn root_module() -> Scope {
+        Rc::new(RefCell::new(Self {
+            birth: crate::session::queries::birth(),
+            is_main_module: Some(false),
+            ..Self::default()
+        }))
+    }
+    pub fn is_main(s: &Scope) -> bool {
+        let mut cur = Some(s.clone());
+        while let Some(scope) = cur {
+            let b = scope.borrow();
+            if let Some(is_main) = b.is_main_module {
+                return is_main;
+            }
+            cur = b.parent.clone();
+        }
+        true
     }
     pub fn child(parent: &Scope) -> Scope {
         Rc::new(RefCell::new(Self {
@@ -68,6 +91,217 @@ pub struct AnchorReference {
     pub instance: usize,
     pub name: String,
 }
+pub const CTX_IS_MAIN: u32 = 1 << 0;
+pub const CTX_IN_DOCUMENT: u32 = 1 << 1;
+pub const CTX_PAGE_NUMBER: u32 = 1 << 2;
+pub const CTX_PAGE_INDEX: u32 = 1 << 3;
+pub const CTX_PAGE_TOTAL: u32 = 1 << 4;
+pub const CTX_PAGE_PROGRESS: u32 = 1 << 5;
+pub const CTX_PAGE_IS_FIRST: u32 = 1 << 6;
+pub const CTX_PAGE_IS_LAST: u32 = 1 << 7;
+pub const CTX_PAGE_ID: u32 = 1 << 8;
+pub const CTX_PAGE_NAME: u32 = 1 << 9;
+pub const CTX_PAGE_META: u32 = 1 << 10;
+pub const CTX_DOC_NAME: u32 = 1 << 11;
+pub const CTX_DOC_META: u32 = 1 << 12;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContextView {
+    Root { is_main: bool },
+    Page,
+    Doc,
+}
+
+/// Pure, deterministic, thread-safe metadata value passed from `.laydoc` into pages via `ctx.*.meta`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum MetaValue {
+    Null,
+    Bool(bool),
+    Number(f64, String),
+    Text(String, bool),
+    Color(crate::color::Color),
+    List(Vec<MetaValue>),
+    Dict(indexmap::IndexMap<String, MetaValue>),
+}
+
+impl MetaValue {
+    pub fn from_v(v: &V) -> Option<Self> {
+        Some(match v.value() {
+            V::Null => Self::Null,
+            V::Bool(b) => Self::Bool(*b),
+            V::Number(n, u) => Self::Number(*n, u.clone()),
+            V::Text(s, raw) => Self::Text(s.clone(), *raw),
+            V::Color(c) => Self::Color((**c).clone()),
+            V::List(vs) => Self::List(vs.iter().map(Self::from_v).collect::<Option<Vec<_>>>()?),
+            V::Dict(m) => Self::Dict(
+                m.iter()
+                    .map(|(k, v)| Some((k.clone(), Self::from_v(v)?)))
+                    .collect::<Option<indexmap::IndexMap<_, _>>>()?,
+            ),
+            _ => return None,
+        })
+    }
+    pub fn from_dict_v(v: &V) -> Option<indexmap::IndexMap<String, Self>> {
+        let V::Dict(m) = v.value() else {
+            return None;
+        };
+        m.iter()
+            .map(|(k, v)| Some((k.clone(), Self::from_v(v)?)))
+            .collect()
+    }
+    pub fn to_v(&self) -> V {
+        match self {
+            Self::Null => V::Null,
+            Self::Bool(b) => V::Bool(*b),
+            Self::Number(n, u) => V::Number(*n, u.clone()),
+            Self::Text(s, raw) => V::Text(s.clone(), *raw),
+            Self::Color(c) => V::Color(Rc::new(c.clone())),
+            Self::List(vs) => V::List(vs.iter().map(Self::to_v).collect::<Vec<_>>().into()),
+            Self::Dict(m) => Self::dict_to_v(m),
+        }
+    }
+    pub fn dict_to_v(map: &indexmap::IndexMap<String, Self>) -> V {
+        V::Dict(
+            map.iter()
+                .map(|(k, v)| (k.clone(), v.to_v()))
+                .collect::<indexmap::IndexMap<_, _>>()
+                .into(),
+        )
+    }
+    fn hash_into(&self, h: &mut impl std::hash::Hasher) {
+        use std::hash::Hash;
+        std::mem::discriminant(self).hash(h);
+        match self {
+            Self::Null => {}
+            Self::Bool(b) => b.hash(h),
+            Self::Number(n, u) => {
+                let bits = if *n == 0.0 { 0.0f64.to_bits() } else { n.to_bits() };
+                bits.hash(h);
+                u.hash(h);
+            }
+            Self::Text(s, raw) => {
+                s.hash(h);
+                raw.hash(h);
+            }
+            Self::Color(c) => {
+                c.space.hash(h);
+                for ch in c.channels {
+                    ch.to_bits().hash(h);
+                }
+                c.alpha.to_bits().hash(h);
+                c.mapped.hash(h);
+            }
+            Self::List(vs) => {
+                vs.len().hash(h);
+                for v in vs {
+                    v.hash_into(h);
+                }
+            }
+            Self::Dict(m) => hash_meta_map(m, h),
+        }
+    }
+}
+
+fn hash_meta_map(map: &indexmap::IndexMap<String, MetaValue>, h: &mut impl std::hash::Hasher) {
+    use std::hash::Hash;
+    map.len().hash(h);
+    for (k, v) in map {
+        k.hash(h);
+        v.hash_into(h);
+    }
+}
+
+/// Deterministic page and document context exposed to `.lay` code via the read-only `ctx` object.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PageContext {
+    pub in_document: bool,
+    pub page_index: usize,
+    pub page_number: usize,
+    pub page_total: usize,
+    pub page_id: String,
+    pub page_name: String,
+    #[serde(default, skip_serializing_if = "indexmap::IndexMap::is_empty")]
+    pub page_meta: indexmap::IndexMap<String, MetaValue>,
+    pub doc_name: String,
+    #[serde(default, skip_serializing_if = "indexmap::IndexMap::is_empty")]
+    pub doc_meta: indexmap::IndexMap<String, MetaValue>,
+}
+
+impl Default for PageContext {
+    fn default() -> Self {
+        Self {
+            in_document: false,
+            page_index: 0,
+            page_number: 1,
+            page_total: 1,
+            page_id: String::new(),
+            page_name: String::new(),
+            page_meta: indexmap::IndexMap::new(),
+            doc_name: String::new(),
+            doc_meta: indexmap::IndexMap::new(),
+        }
+    }
+}
+
+impl PageContext {
+    pub fn progress(&self) -> f64 {
+        if self.page_total > 1 {
+            self.page_index as f64 / (self.page_total - 1) as f64
+        } else {
+            1.0
+        }
+    }
+    pub fn is_first(&self) -> bool {
+        self.page_index == 0
+    }
+    pub fn is_last(&self) -> bool {
+        self.page_number >= self.page_total
+    }
+    pub fn fingerprint(&self, mask: u32) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        mask.hash(&mut h);
+        if mask & CTX_IN_DOCUMENT != 0 {
+            self.in_document.hash(&mut h);
+        }
+        if mask & CTX_PAGE_NUMBER != 0 {
+            self.page_number.hash(&mut h);
+        }
+        if mask & CTX_PAGE_INDEX != 0 {
+            self.page_index.hash(&mut h);
+        }
+        if mask & CTX_PAGE_TOTAL != 0 {
+            self.page_total.hash(&mut h);
+        }
+        if mask & CTX_PAGE_PROGRESS != 0 {
+            self.progress().to_bits().hash(&mut h);
+        }
+        if mask & CTX_PAGE_IS_FIRST != 0 {
+            self.is_first().hash(&mut h);
+        }
+        if mask & CTX_PAGE_IS_LAST != 0 {
+            self.is_last().hash(&mut h);
+        }
+        if mask & CTX_PAGE_ID != 0 {
+            self.page_id.hash(&mut h);
+        }
+        if mask & CTX_PAGE_NAME != 0 {
+            self.page_name.hash(&mut h);
+        }
+        if mask & CTX_PAGE_META != 0 {
+            hash_meta_map(&self.page_meta, &mut h);
+        }
+        if mask & CTX_DOC_NAME != 0 {
+            self.doc_name.hash(&mut h);
+        }
+        if mask & CTX_DOC_META != 0 {
+            hash_meta_map(&self.doc_meta, &mut h);
+        }
+        h.finish()
+    }
+}
+
 #[derive(Clone, Debug)]
 pub enum V {
     Null,
@@ -79,6 +313,7 @@ pub enum V {
     /// User dictionaries have insertion order and ordinary value semantics.
     Dict(Shared<indexmap::IndexMap<String, V>>),
     Cmap(crate::colormap::Colormap),
+    Context(ContextView),
     Map(Shared<Args>),
     Object(Rc<RefCell<Object>>),
     Geometry(Rc<crate::geometry_query::Query>),
@@ -505,6 +740,8 @@ pub struct Scene {
     pub fonts: BTreeMap<String, FontAsset>,
     #[serde(skip)]
     pub font_requests: Vec<Json>,
+    #[serde(skip)]
+    pub ctx_reads: u32,
 }
 impl Scene {
     /// Materialize the scene's node tree in the canonical JSON wire schema.

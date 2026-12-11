@@ -10,6 +10,8 @@ Schedule step animations with `s = page.step(...)` and `s.animate(inst, ...)` (u
 
 The [research deck](../examples/deck.laydoc) sequences [question.lay](../examples/slides/question.lay) and [result.lay](../examples/slides/result.lay) using `document` and `page` (which belong only in `.laydoc`). Give all slides identical canvas dimensions when exporting multi-page PPTX.
 
+Use the read-only built-in `ctx` inside `.lay` pages and reusable modules for automatic page numbering (`ctx.page.number`, `index`, `total`, `progress`, `is_first`, `is_last`, `id`, `name`, `meta`), document metadata (`ctx.doc.name`, `ctx.doc.meta`), and lexical self-preview guards (`if ctx.is_main { canvas(...); ... }` — `false` inside imported modules and functions defined in them). Pass pure-data metadata dictionaries from `.laydoc` via `document(..., meta={...})` and `page(..., meta={...})`.
+
 ## Python, Jupyter and CLI export
 
 - **Python / Jupyter**: `from laymesh import render_file, render_source, render_document` binds `{{name}}` placeholders (outside string literals/comments) to Python scalars, NumPy arrays, pandas Series/DataFrame, or Matplotlib Figures. In Jupyter, run `%load_ext laymesh.ipython`, then `%laymesh` or `%%laymesh` (`--save-source` writes a standalone `.lay` + `.assets/` bundle).

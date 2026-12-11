@@ -132,7 +132,7 @@ Names below are ordinary string variables, available without declarations. User 
 | `wave` | `string` | `"wave"` |
 | `perspective` | `string` | `"perspective"` |
 
-<section class="api-entry" data-search="document Create a .laydoc document; doc.add(page) determines page order. name transition">
+<section class="api-entry" data-search="document Create a .laydoc document; doc.add(page) determines page order. name transition meta">
 
 <a id="document"></a>
 
@@ -148,12 +148,13 @@ Returns: A document handle that accepts pages via doc.add(page).
 | --- | --- | --- | --- |
 | `name` | string | Document name | "Untitled" |
 | `transition` | transition\|string | Entering transition; page overrides document default, none disables, omitted inherits LCSS | — |
+| `meta` | dict | Pure-data metadata dictionary exposed to every page via ctx.doc.meta (strings, numbers, booleans, null, colors, lists, and nested dicts) | — |
 
 Runnable example · [document.laydoc](../../examples/manual/document.laydoc)
 
 </section>
 
-<section class="api-entry" data-search="page Reference an independent .lay page; compilation and asset paths belong to that page. src id name transition">
+<section class="api-entry" data-search="page Reference an independent .lay page; compilation and asset paths belong to that page. src id name transition meta">
 
 <a id="page"></a>
 
@@ -173,6 +174,7 @@ Required: `src`.
 | `id` | string | Stable unique page ID; defaults to the file stem | — |
 | `name` | string | Display name; defaults to id | — |
 | `transition` | transition\|string | Entering transition; page overrides document default, none disables, omitted inherits LCSS | — |
+| `meta` | dict | Pure-data metadata dictionary exposed to this page via ctx.page.meta (strings, numbers, booleans, null, colors, lists, and nested dicts) | — |
 
 Runnable example · [page.laydoc](../../examples/manual/page.laydoc)
 
@@ -4506,6 +4508,7 @@ Ordered page orchestration.
 | --- | --- |
 | `name` | `string` |
 | `pages` | `list` |
+| `meta` | `dict` |
 | `add(...)` | `page` |
 
 </section>
@@ -4521,5 +4524,54 @@ Independent page reference.
 | `id` | `string` |
 | `name` | `string` |
 | `src` | `string` |
+| `meta` | `dict` |
+
+</section>
+
+<section class="api-entry" data-search="context">
+
+### context
+
+Read-only built-in compilation context providing entry-module status, page numbering, and document metadata; all fields are deterministic.
+
+| Selection | Type |
+| --- | --- |
+| `is_main` | `bool` |
+| `in_document` | `bool` |
+| `page` | `page_context` |
+| `doc` | `doc_context` |
+
+</section>
+
+<section class="api-entry" data-search="page_context">
+
+### page_context
+
+Read-only context for the current page (defaults to a single page in standalone .lay builds: number=1, index=0, total=1).
+
+| Selection | Type |
+| --- | --- |
+| `number` | `number` |
+| `index` | `number` |
+| `total` | `number` |
+| `progress` | `number` |
+| `is_first` | `bool` |
+| `is_last` | `bool` |
+| `id` | `string` |
+| `name` | `string` |
+| `meta` | `dict` |
+
+</section>
+
+<section class="api-entry" data-search="doc_context">
+
+### doc_context
+
+Read-only context for the enclosing .laydoc document (empty name and empty dict standalone).
+
+| Selection | Type |
+| --- | --- |
+| `name` | `string` |
+| `meta` | `dict` |
 
 </section>

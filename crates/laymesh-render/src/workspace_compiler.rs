@@ -141,6 +141,8 @@ struct PageBaseline {
     compiled: Arc<CompiledPage>,
     deps: BTreeSet<String>,
     fingerprint: u64,
+    ctx_reads: u32,
+    ctx_fingerprint: u64,
 }
 
 enum EvalResult {
@@ -165,6 +167,7 @@ struct OwnedPageSpec {
     file: String,
     loc: laymesh_core::Loc,
     transition: Option<laymesh_core::document::TransitionSpec>,
+    context: laymesh_core::model::PageContext,
 }
 
 impl From<PageSpec> for OwnedPageSpec {
@@ -178,6 +181,7 @@ impl From<PageSpec> for OwnedPageSpec {
             file: p.file,
             loc: p.loc,
             transition: p.transition,
+            context: p.context,
         }
     }
 }
@@ -193,6 +197,7 @@ impl OwnedPageSpec {
             file: self.file,
             loc: self.loc,
             transition: self.transition,
+            context: self.context,
         }
     }
 }
@@ -626,6 +631,8 @@ fn worker_loop(rx: mpsc::Receiver<WorkerJob>) {
                                         compiled: Arc::clone(&arc),
                                         deps: deps.clone(),
                                         fingerprint: fp,
+                                        ctx_reads: 0,
+                                        ctx_fingerprint: 0,
                                     },
                                 );
                                 let _ = reply.send(EvalResult::Ready {
@@ -683,7 +690,9 @@ fn worker_loop(rx: mpsc::Receiver<WorkerJob>) {
 
                 if let Some(base) = baselines.get(&cache_key) {
                     let fp = compute_deps_fingerprint(meta_tag, &base.deps, &overlay, None);
-                    if fp == base.fingerprint {
+                    if fp == base.fingerprint
+                        && page_spec.context.fingerprint(base.ctx_reads) == base.ctx_fingerprint
+                    {
                         let page = if base.compiled.meta.index == page_index
                             && base.compiled.meta.name == label
                         {
@@ -717,6 +726,8 @@ fn worker_loop(rx: mpsc::Receiver<WorkerJob>) {
 
                 match eval {
                     Ok(scene) => {
+                        let ctx_reads = scene.ctx_reads;
+                        let ctx_fingerprint = page_spec.context.fingerprint(ctx_reads);
                         let page_sources = std::mem::take(&mut *sources_rc.borrow_mut());
                         let prev = baselines.get(&cache_key).map(|b| &b.compiled);
                         match build_compiled_page(
@@ -738,6 +749,8 @@ fn worker_loop(rx: mpsc::Receiver<WorkerJob>) {
                                         compiled: Arc::clone(&arc),
                                         deps: deps.clone(),
                                         fingerprint: fp,
+                                        ctx_reads,
+                                        ctx_fingerprint,
                                     },
                                 );
                                 let _ = reply.send(EvalResult::Ready {
@@ -1012,6 +1025,114 @@ mod tests {
             .compile_entry(&doc, BTreeMap::new(), latest_gen, 2)
             .unwrap();
         assert!(matches!(outcome, CompileOutcome::Cancelled));
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn ctx_reads_fine_grained_cache_invalidation() {
+        let root = std::env::temp_dir().join(format!("laymesh-ctx-wsc-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+
+        let p1 = root.join("p1.lay");
+        let p2 = root.join("p2.lay");
+        let p3 = root.join("p3.lay");
+        let p4 = root.join("p4.lay");
+        let doc = root.join("deck.laydoc");
+
+        // p1 reads no ctx; p2 reads only page.number; p3 reads page.total & doc.meta; p4 static.
+        fs::write(&p1, "p = canvas(size=(100mm, 50mm))\np.add(text(\"Static\"))\n").unwrap();
+        fs::write(
+            &p2,
+            "p = canvas(size=(100mm, 50mm))\np.add(text(f\"No {ctx.page.number}\"))\n",
+        )
+        .unwrap();
+        fs::write(
+            &p3,
+            "p = canvas(size=(100mm, 50mm))\np.add(text(f\"{ctx.page.total}:{ctx.doc.meta.get('author', '')}\"))\n",
+        )
+        .unwrap();
+        fs::write(&p4, "p = canvas(size=(100mm, 50mm))\np.add(text(\"Extra\"))\n").unwrap();
+
+        let doc_v1 = r#"
+d = document(name="CtxDeck", meta={"author": "Alice"})
+d.add(page(src="p1.lay", id="p1"))
+d.add(page(src="p2.lay", id="p2"))
+d.add(page(src="p3.lay", id="p3"))
+"#;
+        fs::write(&doc, doc_v1).unwrap();
+
+        let compiler = WorkspaceCompiler::new();
+        let latest_gen = Arc::new(AtomicU64::new(1));
+        let CompileOutcome::Ready(r1) = compiler
+            .compile_entry(&doc, BTreeMap::new(), latest_gen.clone(), 1)
+            .unwrap()
+        else {
+            panic!("expected ready");
+        };
+        assert!(r1.error.is_none());
+        assert_eq!(r1.pages.len(), 3);
+        let id1 = r1.pages[0].content_id;
+        let id2 = r1.pages[1].content_id;
+        let id3 = r1.pages[2].content_id;
+
+        // Append page 4: total changes 3 -> 4, but p1 (no ctx) & p2 (only page.number=2) MUST stay cached!
+        let doc_v2 = r#"
+d = document(name="CtxDeck", meta={"author": "Alice"})
+d.add(page(src="p1.lay", id="p1"))
+d.add(page(src="p2.lay", id="p2"))
+d.add(page(src="p3.lay", id="p3"))
+d.add(page(src="p4.lay", id="p4"))
+"#;
+        let doc_canon = fs::canonicalize(&doc).unwrap_or(doc.clone());
+        let mut overlay = BTreeMap::new();
+        overlay.insert(
+            doc_canon.to_string_lossy().to_string(),
+            Arc::new(doc_v2.as_bytes().to_vec()),
+        );
+        latest_gen.store(2, Ordering::SeqCst);
+        let CompileOutcome::Ready(r2) = compiler
+            .compile_entry(&doc, overlay, latest_gen.clone(), 2)
+            .unwrap()
+        else {
+            panic!("expected ready");
+        };
+        assert!(r2.error.is_none());
+        assert_eq!(r2.pages.len(), 4);
+        assert_eq!(r2.cache_hits, 2, "p1 and p2 must be cache hits");
+        assert_eq!(r2.pages[0].content_id, id1);
+        assert_eq!(r2.pages[1].content_id, id2);
+        assert_ne!(r2.pages[2].content_id, id3, "p3 reads ctx.page.total and must recompile");
+        let id3_v2 = r2.pages[2].content_id;
+        let id4_v2 = r2.pages[3].content_id;
+
+        // Change doc.meta["author"] ONLY: p1, p2, p4 MUST hit cache; ONLY p3 recompiles!
+        let doc_v3 = r#"
+d = document(name="CtxDeck", meta={"author": "Bob"})
+d.add(page(src="p1.lay", id="p1"))
+d.add(page(src="p2.lay", id="p2"))
+d.add(page(src="p3.lay", id="p3"))
+d.add(page(src="p4.lay", id="p4"))
+"#;
+        let mut overlay = BTreeMap::new();
+        overlay.insert(
+            doc_canon.to_string_lossy().to_string(),
+            Arc::new(doc_v3.as_bytes().to_vec()),
+        );
+        latest_gen.store(3, Ordering::SeqCst);
+        let CompileOutcome::Ready(r3) = compiler
+            .compile_entry(&doc, overlay, latest_gen, 3)
+            .unwrap()
+        else {
+            panic!("expected ready");
+        };
+        assert!(r3.error.is_none());
+        assert_eq!(r3.cache_hits, 3, "p1, p2, p4 must stay cached on doc.meta edit");
+        assert_eq!(r3.pages[0].content_id, id1);
+        assert_eq!(r3.pages[1].content_id, id2);
+        assert_ne!(r3.pages[2].content_id, id3_v2);
+        assert_eq!(r3.pages[3].content_id, id4_v2);
 
         let _ = fs::remove_dir_all(&root);
     }

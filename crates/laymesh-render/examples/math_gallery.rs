@@ -163,6 +163,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                                 nodes: vec![SceneNode::from_json_arc(&node)],
                                 warnings: vec![],
                                 font_requests: Default::default(),
+                                ctx_reads: 0,
                                 fonts: fonts
                                     .assets
                                     .iter()

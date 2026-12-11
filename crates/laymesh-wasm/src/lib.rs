@@ -339,7 +339,7 @@ impl RenderJob {
         laymesh_render::render_svg(&self.scene).map_err(|e| JsValue::from_str(&e.to_string()))
     }
     pub fn inspection(&self) -> String {
-        let mut value = json!({"inspection":laymesh_language::inspect::inspect_scene(&self.scene),"warnings":self.scene.warnings,"requestedFonts":self.scene.font_requests});
+        let mut value = json!({"inspection":laymesh_language::inspect::inspect_scene(&self.scene),"warnings":self.scene.warnings,"requestedFonts":self.scene.font_requests,"ctxReads":self.scene.ctx_reads});
         if let Some(document) = &self.document {
             value["document"] = document.clone();
         }

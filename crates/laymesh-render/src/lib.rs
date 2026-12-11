@@ -255,6 +255,7 @@ fn paint_fragment(p: &Json, size: [f64; 2], dpi: f64) -> Result<String> {
         speaker_notes: None,
         fonts: Default::default(),
         font_requests: Default::default(),
+        ctx_reads: 0,
     };
     let list = to_display_list(&scene)?;
     #[cfg(feature = "native")]
@@ -1048,6 +1049,7 @@ mod tests {
             speaker_notes: None,
             fonts: Default::default(),
             font_requests: Default::default(),
+            ctx_reads: 0,
         }
     }
     #[test]

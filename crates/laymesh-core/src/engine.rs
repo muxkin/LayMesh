@@ -39,6 +39,8 @@ pub struct Engine {
     pub canvas: Option<Rc<RefCell<Object>>>,
     pub(crate) document_mode: bool,
     pub(crate) page_transition_override: Option<crate::document::TransitionSpec>,
+    pub(crate) page_context: PageContext,
+    pub(crate) ctx_reads: std::cell::Cell<u32>,
     pub(crate) document: Option<Rc<RefCell<Object>>>,
     pub modules: BTreeMap<String, Scope>,
     pub loading: BTreeSet<String>,
@@ -126,6 +128,8 @@ impl Engine {
             canvas: None,
             document_mode: false,
             page_transition_override: None,
+            page_context: PageContext::default(),
+            ctx_reads: std::cell::Cell::new(0),
             document: None,
             modules: BTreeMap::new(),
             loading: BTreeSet::new(),
@@ -219,6 +223,7 @@ impl Engine {
         self.fonts.bind_host(&self.host);
         self.preview_images.clear();
         self.style_cache.borrow_mut().clear();
+        self.ctx_reads.set(0);
         self.file = file.into();
         self.run_entry(source, file)?;
         let c = self.canvas.clone().ok_or_else(|| {
@@ -248,7 +253,7 @@ impl Engine {
             .filter(|s| !s.is_empty())
             .collect();
         self.speaker_notes = (!notes.is_empty()).then(|| notes.join("\n\n"));
-        let scope = Environment::root();
+        let scope = Environment::root_entry();
         if !matches!(self.run(&stmts, &scope)?, Flow::Normal) {
             return Err(self.error(
                 "E_STATEMENT",
@@ -338,6 +343,7 @@ impl Engine {
                 .collect(),
             fonts: self.fonts.assets.clone(),
             font_requests: self.fonts.requests.values().cloned().collect(),
+            ctx_reads: self.ctx_reads.get(),
         };
         if let Some(sources) = &self.host.object_sources {
             *sources.borrow_mut() = self.collect_object_sources(&scene);
@@ -398,7 +404,7 @@ impl Engine {
         let source =
             String::from_utf8(input).map_err(|_| self.error("E_IMPORT", "模块不是 UTF-8", l))?;
         let stmts = crate::session::parse(&source, path)?;
-        let scope = Environment::root();
+        let scope = Environment::root_module();
         let old = std::mem::replace(&mut self.file, path.into());
         let result = self.run(&stmts, &scope);
         self.file = old;
@@ -824,6 +830,10 @@ impl Engine {
                     v
                 } else if parts[0] == "self" {
                     crate::geometry_query::root(None)
+                } else if parts[0] == "ctx" {
+                    V::Context(ContextView::Root {
+                        is_main: Environment::is_main(s),
+                    })
                 } else if parts[0] == "null" {
                     V::Null
                 } else if let Some(value) = predefined_value(&parts[0]) {
@@ -961,6 +971,8 @@ impl Engine {
         if matches!(op, "==" | "!=") && !matches!((&a, &b), (V::Number(..), V::Number(..))) {
             let eq = match (&a, &b) {
                 (V::Text(a, _), V::Text(b, _)) => a == b,
+                (V::Context(a), V::Context(b)) => a == b,
+                (V::Context(_), _) | (_, V::Context(_)) => false,
                 _ => a.json() == b.json(),
             };
             return Ok(V::Bool(if op == "==" { eq } else { !eq }));
@@ -1044,7 +1056,80 @@ impl Engine {
         }
         Ok(V::Number(n, u))
     }
+    pub(crate) fn record_ctx_read(&self, mask: u32) {
+        if mask != 0 {
+            self.ctx_reads.set(self.ctx_reads.get() | mask);
+            crate::session::queries::record_ctx_read(mask);
+        }
+    }
     pub(crate) fn member(&self, v: V, p: &str, l: Loc) -> Result<V> {
+        if let V::Context(view) = v {
+            return match view {
+                ContextView::Root { is_main } => match p {
+                    "is_main" => {
+                        self.record_ctx_read(CTX_IS_MAIN);
+                        Ok(V::Bool(is_main))
+                    }
+                    "in_document" => {
+                        self.record_ctx_read(CTX_IN_DOCUMENT);
+                        Ok(V::Bool(self.page_context.in_document))
+                    }
+                    "page" => Ok(V::Context(ContextView::Page)),
+                    "doc" => Ok(V::Context(ContextView::Doc)),
+                    _ => Err(self.error("E_NAME", format!("未知 ctx 属性 {p}"), l)),
+                },
+                ContextView::Page => match p {
+                    "number" => {
+                        self.record_ctx_read(CTX_PAGE_NUMBER);
+                        Ok(V::num(self.page_context.page_number as f64))
+                    }
+                    "index" => {
+                        self.record_ctx_read(CTX_PAGE_INDEX);
+                        Ok(V::num(self.page_context.page_index as f64))
+                    }
+                    "total" => {
+                        self.record_ctx_read(CTX_PAGE_TOTAL);
+                        Ok(V::num(self.page_context.page_total as f64))
+                    }
+                    "progress" => {
+                        self.record_ctx_read(CTX_PAGE_PROGRESS);
+                        Ok(V::num(self.page_context.progress()))
+                    }
+                    "is_first" => {
+                        self.record_ctx_read(CTX_PAGE_IS_FIRST);
+                        Ok(V::Bool(self.page_context.is_first()))
+                    }
+                    "is_last" => {
+                        self.record_ctx_read(CTX_PAGE_IS_LAST);
+                        Ok(V::Bool(self.page_context.is_last()))
+                    }
+                    "id" => {
+                        self.record_ctx_read(CTX_PAGE_ID);
+                        Ok(V::text(&self.page_context.page_id))
+                    }
+                    "name" => {
+                        self.record_ctx_read(CTX_PAGE_NAME);
+                        Ok(V::text(&self.page_context.page_name))
+                    }
+                    "meta" => {
+                        self.record_ctx_read(CTX_PAGE_META);
+                        Ok(MetaValue::dict_to_v(&self.page_context.page_meta))
+                    }
+                    _ => Err(self.error("E_NAME", format!("未知 ctx.page 属性 {p}"), l)),
+                },
+                ContextView::Doc => match p {
+                    "name" => {
+                        self.record_ctx_read(CTX_DOC_NAME);
+                        Ok(V::text(&self.page_context.doc_name))
+                    }
+                    "meta" => {
+                        self.record_ctx_read(CTX_DOC_META);
+                        Ok(MetaValue::dict_to_v(&self.page_context.doc_meta))
+                    }
+                    _ => Err(self.error("E_NAME", format!("未知 ctx.doc 属性 {p}"), l)),
+                },
+            };
+        }
         if let V::Cmap(cm) = &v {
             return match p {
                 "name" => Ok(V::text(cm.name())),
@@ -1059,6 +1144,13 @@ impl Engine {
             let o = o.borrow();
             if o.kind == "document" && p == "pages" {
                 return Ok(o.args["__pages"].clone());
+            }
+            if (o.kind == "document" || o.kind == "page") && p == "meta" {
+                return Ok(o
+                    .args
+                    .get("meta")
+                    .cloned()
+                    .unwrap_or_else(|| V::Dict(indexmap::IndexMap::new().into())));
             }
             if (o.kind == "document" && p == "name")
                 || (o.kind == "page" && matches!(p, "id" | "name" | "src"))
@@ -1297,9 +1389,19 @@ impl Engine {
             if parts.len() > 2 {
                 let mut receiver = Environment::get(s, &parts[0])
                     .or_else(|| (parts[0] == "self").then(|| crate::geometry_query::root(None)))
+                    .or_else(|| {
+                        (parts[0] == "ctx").then(|| {
+                            V::Context(ContextView::Root {
+                                is_main: Environment::is_main(s),
+                            })
+                        })
+                    })
                     .ok_or_else(|| self.error("E_NAME", "未知查询对象", l))?;
                 for member in &parts[1..parts.len() - 1] {
                     receiver = self.member(receiver, member, l)?;
+                }
+                if matches!(receiver, V::Dict(_) | V::Cmap(_)) {
+                    return self.value_method(receiver, parts.last().unwrap(), pos, a, l);
                 }
                 return self.geometry_method(receiver, parts.last().unwrap(), pos, a, l);
             }

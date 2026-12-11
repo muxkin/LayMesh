@@ -169,9 +169,9 @@ async function prepareDeck(data){
   self.postMessage({type:'deck-plan',...metadata});
   if(data.planOnly)return;
   for(let i=0;i<metadata.pages.length;i++){
-   const page=metadata.pages[i],cacheKey=page.src+'|'+JSON.stringify(page.transition||null);if(page.src&&seen.has(cacheKey)){const ack=new Promise(resolve=>deckAck=resolve);self.postMessage({type:'deck-alias',page,source:seen.get(cacheKey)});await ack;continue;}if(page.src)seen.set(cacheKey,page.id);self.postMessage({type:'deck-progress',completed:i,total:metadata.pages.length,page:page.name||page.id});
-   let job,draw;try{job=await attempt(()=>plan?plan.page(i,encoded()):prepare_render(data.files[data.entry],key(data.entry),encoded()));draw=job.draw_job();const list=JSON.parse(draw.display_list()),resources=Object.fromEntries(Object.keys(list.resources).map(id=>[id,draw.resource_bytes(id)]));
-    const ack=new Promise(resolve=>deckAck=resolve);self.postMessage({type:'deck-page',page:{id:page.id,name:page.name||page.id,list,resources,inspection:JSON.parse(job.inspection()).inspection}},Object.values(resources).map(b=>b.buffer));await ack;
+   const page=metadata.pages[i],cacheKey=page.src+'|'+JSON.stringify(page.transition||null);if(page.src&&seen.has(cacheKey)){const ack=new Promise(resolve=>deckAck=resolve);self.postMessage({type:'deck-alias',page,source:seen.get(cacheKey)});await ack;continue;}self.postMessage({type:'deck-progress',completed:i,total:metadata.pages.length,page:page.name||page.id});
+   let job,draw;try{job=await attempt(()=>plan?plan.page(i,encoded()):prepare_render(data.files[data.entry],key(data.entry),encoded()));draw=job.draw_job();const list=JSON.parse(draw.display_list()),resources=Object.fromEntries(Object.keys(list.resources).map(id=>[id,draw.resource_bytes(id)])),meta=JSON.parse(job.inspection());if(page.src&&!meta.ctxReads)seen.set(cacheKey,page.id);
+    const ack=new Promise(resolve=>deckAck=resolve);self.postMessage({type:'deck-page',page:{id:page.id,name:page.name||page.id,list,resources,inspection:meta.inspection}},Object.values(resources).map(b=>b.buffer));await ack;
    }catch(e){const error=detail(e);error.message=`${i+1}/${metadata.pages.length} ${page.name||page.id}: ${error.message}`;throw JSON.stringify(error);}finally{draw?.free();job?.free();}
   }
   self.postMessage({type:'deck-ready',prepareMs:performance.now()-started});

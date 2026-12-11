@@ -153,7 +153,7 @@ impl Footprint {
             V::Anchor {
                 reference: Some(r), ..
             } => self.owned += r.name.capacity(),
-            V::Null | V::Bool(_) | V::Anchor { .. } => {}
+            V::Null | V::Bool(_) | V::Anchor { .. } | V::Context(_) => {}
             V::Cmap(_) => {} // The immutable registry is shared by every engine.
             V::Function { .. } => {
                 debug_assert!(false, "Functions cannot enter retained contributions");

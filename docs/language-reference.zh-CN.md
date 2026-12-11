@@ -169,7 +169,7 @@ tile = page.add(card("Example"), target=page.top_left,
                 offset=(spacing, spacing))
 ```
 
-推荐使用 Python 风格的 `from "./mod.lay" import a, b as c`（多行列表可用括号 `from "./mod.lay" import (a, b as c,)`）；旧版 JS 风格 `import { a, b as c } from "./mod.lay"` 同样兼容。模块路径只允许本地相对 `.lay` 文件。模块用 `export` 导出常量、素材、组或函数；可继续导入其他模块，导入名只读。入口画布须在使用导入值前建立，组件模块不能创建或直接绘制入口画布。缺失导出、循环导入均报错。完整例子见[scripted.lay](../examples/scripted.lay)与[card.lay](../examples/components/card.lay)。
+推荐使用 Python 风格的 `from "./mod.lay" import a, b as c`（多行列表可用括号 `from "./mod.lay" import (a, b as c,)`）；旧版 JS 风格 `import { a, b as c } from "./mod.lay"` 同样兼容。模块路径只允许本地相对 `.lay` 文件。模块用 `export` 导出常量、素材、组或函数；可继续导入其他模块，导入名只读。入口画布须在使用导入值前建立，组件模块不能创建或直接绘制入口画布。若希望组件模块既能被导入又可单独预览，可用 `if ctx.is_main { canvas(...); ... }` 守卫预览代码（导入时 `ctx.is_main` 为 `false`，且模块内函数中的 `ctx.is_main` 词法上恒为 `false`，而 `ctx.page.*` / `ctx.doc.*` 读取当前编译页面的页码与元信息；完整字段见[多页文档 · 只读上下文 `ctx`](topics/documents.zh-CN.md#ctx)）。缺失导出、循环导入均报错。完整例子见[scripted.lay](../examples/scripted.lay)与[card.lay](../examples/components/card.lay)。
 
 ## 6. 导出与诊断
 

@@ -25,6 +25,13 @@
           "description": "进入页面的转场；页面覆盖文档默认值，none 关闭，省略继承 LCSS",
           "descriptionEn": "Entering transition; page overrides document default, none disables, omitted inherits LCSS",
           "unit": "none"
+        },
+        {
+          "name": "meta",
+          "type": "dict",
+          "unit": "none",
+          "description": "传递给所有页面 ctx.doc.meta 的纯数据元信息字典（字符串、数值、布尔、null、颜色、列表与嵌套字典）",
+          "descriptionEn": "Pure-data metadata dictionary exposed to every page via ctx.doc.meta (strings, numbers, booleans, null, colors, lists, and nested dicts)"
         }
       ],
       "positional": []
@@ -69,6 +76,13 @@
           "description": "进入页面的转场；页面覆盖文档默认值，none 关闭，省略继承 LCSS",
           "descriptionEn": "Entering transition; page overrides document default, none disables, omitted inherits LCSS",
           "unit": "none"
+        },
+        {
+          "name": "meta",
+          "type": "dict",
+          "unit": "none",
+          "description": "传递给该页 ctx.page.meta 的纯数据元信息字典（字符串、数值、布尔、null、颜色、列表与嵌套字典）",
+          "descriptionEn": "Pure-data metadata dictionary exposed to this page via ctx.page.meta (strings, numbers, booleans, null, colors, lists, and nested dicts)"
         }
       ],
       "positional": []
@@ -19531,7 +19545,8 @@
       "descriptionEn": "Ordered page orchestration.",
       "members": {
         "name": "string",
-        "pages": "list"
+        "pages": "list",
+        "meta": "dict"
       },
       "methods": {
         "add": "page"
@@ -19544,7 +19559,110 @@
       "members": {
         "id": "string",
         "name": "string",
-        "src": "string"
+        "src": "string",
+        "meta": "dict"
+      },
+      "methods": {}
+    },
+    "context": {
+      "description": "只读内置编译上下文，提供模块入口判断、页面信息与文档元信息；所有字段均确定性可复现。",
+      "descriptionEn": "Read-only built-in compilation context providing entry-module status, page numbering, and document metadata; all fields are deterministic.",
+      "members": {
+        "is_main": "bool",
+        "in_document": "bool",
+        "page": "page_context",
+        "doc": "doc_context"
+      },
+      "memberDocs": {
+        "is_main": {
+          "description": "当前所在模块是否为直接编译的入口文件（被 import 导入的模块及其内部函数恒为 false）。",
+          "descriptionEn": "True when the defining module is the directly compiled entry file; false inside imported modules and functions defined in them."
+        },
+        "in_document": {
+          "description": "当前页面是否作为 .laydoc 文档页面编译（独立编译 .lay 时为 false）。",
+          "descriptionEn": "True when compiled as a page inside a .laydoc document; false for standalone .lay compilation."
+        },
+        "page": {
+          "description": "当前页面的页码、总数、进度、标识与自定义元信息。",
+          "descriptionEn": "Current page numbering, total count, progress, identifiers, and page metadata."
+        },
+        "doc": {
+          "description": "所属 .laydoc 文档的名称与自定义元信息。",
+          "descriptionEn": "Enclosing .laydoc document name and document metadata."
+        }
+      },
+      "methods": {}
+    },
+    "page_context": {
+      "description": "当前页面的只读上下文（独立编译 .lay 时默认单页：number=1, index=0, total=1）。",
+      "descriptionEn": "Read-only context for the current page (defaults to a single page in standalone .lay builds: number=1, index=0, total=1).",
+      "members": {
+        "number": "number",
+        "index": "number",
+        "total": "number",
+        "progress": "number",
+        "is_first": "bool",
+        "is_last": "bool",
+        "id": "string",
+        "name": "string",
+        "meta": "dict"
+      },
+      "memberDocs": {
+        "number": {
+          "description": "从 1 开始的页码（独立编译时为 1）。",
+          "descriptionEn": "1-based page number (1 when compiled standalone)."
+        },
+        "index": {
+          "description": "从 0 开始的页面索引（独立编译时为 0）。",
+          "descriptionEn": "0-based page index (0 when compiled standalone)."
+        },
+        "total": {
+          "description": "文档总页数（独立编译时为 1）。",
+          "descriptionEn": "Total page count in the document (1 when compiled standalone)."
+        },
+        "progress": {
+          "description": "归一化阅读进度 0.0..=1.0（total > 1 时为 index / (total - 1)，否则为 1.0）。",
+          "descriptionEn": "Normalized progress in 0.0..=1.0 (index / (total - 1) when total > 1, else 1.0)."
+        },
+        "is_first": {
+          "description": "是否为首页（index == 0）。",
+          "descriptionEn": "True on the first page (index == 0)."
+        },
+        "is_last": {
+          "description": "是否为末页（number == total）。",
+          "descriptionEn": "True on the last page (number == total)."
+        },
+        "id": {
+          "description": ".laydoc 中 page(id=...) 指定的页面标识（独立编译时为空字符串）。",
+          "descriptionEn": "Page ID from page(id=...) in .laydoc (empty string standalone)."
+        },
+        "name": {
+          "description": ".laydoc 中 page(name=...) 指定的页面显示名（独立编译时为空字符串）。",
+          "descriptionEn": "Page display name from page(name=...) in .laydoc (empty string standalone)."
+        },
+        "meta": {
+          "description": ".laydoc 中 page(meta={...}) 透传的只读纯数据字典（默认空字典 {}）。",
+          "descriptionEn": "Pure-data metadata dictionary passed via page(meta={...}) in .laydoc (empty dict {} by default)."
+        }
+      },
+      "methods": {}
+    },
+    "doc_context": {
+      "description": "所属 .laydoc 文档的只读上下文（独立编译 .lay 时为空名称与空字典）。",
+      "descriptionEn": "Read-only context for the enclosing .laydoc document (empty name and empty dict standalone).",
+      "members": {
+        "name": "string",
+        "meta": "dict"
+      },
+      "memberDocs": {
+        "name": {
+          "description": ".laydoc 中 document(name=...) 指定的文档名称（独立编译时为空字符串）。",
+          "descriptionEn": "Document name from document(name=...) in .laydoc (empty string standalone)."
+        },
+        "meta": {
+          "description": ".laydoc 中 document(meta={...}) 透传的只读纯数据字典（默认空字典 {}）。",
+          "descriptionEn": "Pure-data metadata dictionary passed via document(meta={...}) in .laydoc (empty dict {} by default)."
+        }
       },
       "methods": {}
     }

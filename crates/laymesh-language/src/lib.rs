@@ -375,6 +375,16 @@ fn type_info(typ: &str) -> &'static J {
 fn geometry_member_type(typ: &str, name: &str) -> Option<String> {
     type_info(typ)["members"][name].as_str().map(str::to_string)
 }
+fn member_doc(parent_typ: &str, name: &str, member_typ: &str, en: bool) -> String {
+    let entry = &type_info(parent_typ)["memberDocs"][name];
+    if entry.is_object() {
+        let text = desc(entry, en);
+        if !text.is_empty() {
+            return text.to_string();
+        }
+    }
+    desc(type_info(member_typ), en).to_string()
+}
 fn geometry_surface(name: &str) -> Option<String> {
     entries()
         .iter()
@@ -408,11 +418,11 @@ fn expression_type(e: &Expr, lookup: &impl Fn(&str) -> Option<String>) -> Option
         ExprKind::Dict(_) => Some("dict".into()),
         ExprKind::List(_) => Some("list".into()),
         ExprKind::Ref(ps) => {
-            let mut typ = if ps[0] == "self" {
-                "instance".into()
-            } else {
-                lookup(&ps[0])?
-            };
+            let mut typ = lookup(&ps[0]).or_else(|| match ps[0].as_str() {
+                "self" => Some("instance".into()),
+                "ctx" => Some("context".into()),
+                _ => None,
+            })?;
             for member in &ps[1..] {
                 typ = geometry_member_type(&typ, member)?;
             }
@@ -446,11 +456,11 @@ fn expression_type(e: &Expr, lookup: &impl Fn(&str) -> Option<String>) -> Option
                         .unwrap_or_else(|| ps[0].clone()),
                 );
             }
-            let mut typ = if ps[0] == "self" {
-                "instance".into()
-            } else {
-                lookup(&ps[0])?
-            };
+            let mut typ = lookup(&ps[0]).or_else(|| match ps[0].as_str() {
+                "self" => Some("instance".into()),
+                "ctx" => Some("context".into()),
+                _ => None,
+            })?;
             for member in &ps[1..ps.len() - 1] {
                 typ = geometry_member_type(&typ, member)?;
             }
@@ -924,6 +934,9 @@ impl LanguageService {
                 .iter()
                 .any(|t| matches!(t.kind, "string" | "comment") && t.from <= from && t.to >= to)
         {
+            if w == "ctx" {
+                return json!({"from":from,"to":to,"contents":format!("```lay\nctx: context\n```\n\n{}", desc(type_info("context"), en))});
+            }
             if let Some(value) = predefined_value(&w) {
                 return json!({"from":from,"to":to,"contents":variable_doc(&w,value)});
             }
@@ -937,11 +950,10 @@ impl LanguageService {
         if let Some(e) = self.callable(uri, offset, &c) {
             return json!({"from":from,"to":to,"contents":format!("```lay\n{}(...)\n```\n\n{}",e["name"].as_str().unwrap(),e["documentation"].as_str().unwrap())});
         }
-        if let Some(typ) = self
-            .receiver_type(uri, &c.receiver, offset)
-            .and_then(|typ| geometry_member_type(&typ, &c.name))
-        {
-            return json!({"from":from,"to":to,"contents":format!("**{}** → `{typ}`\n\n{}",c.name,desc(&type_info(&typ),en))});
+        if let Some(parent_typ) = self.receiver_type(uri, &c.receiver, offset) {
+            if let Some(typ) = geometry_member_type(&parent_typ, &c.name) {
+                return json!({"from":from,"to":to,"contents":format!("**{}** → `{typ}`\n\n{}",c.name,member_doc(&parent_typ,&c.name,&typ,en))});
+            }
         }
         J::Null
     }
@@ -1411,13 +1423,20 @@ impl LanguageService {
                             .as_deref()
                             .or_else(|| e.as_ref().and_then(|e| e["returns"].as_str()))
                             .unwrap_or("");
+                        let info = e
+                            .as_ref()
+                            .and_then(|e| e["documentation"].as_str())
+                            .map(str::to_string)
+                            .or_else(|| {
+                                selected
+                                    .as_deref()
+                                    .map(|member_typ| member_doc(&typ, n, member_typ, en))
+                            })
+                            .unwrap_or_default();
                         option(
                             n,
                             if e.is_some() { "function" } else { "property" },
-                            e.as_ref()
-                                .and_then(|e| e["documentation"].as_str())
-                                .unwrap_or("")
-                                .into(),
+                            info,
                             if e.is_some() {
                                 format!("{n}(")
                             } else {
@@ -1609,6 +1628,15 @@ impl LanguageService {
             .iter()
             .any(|t| t.kind == "string" && t.from < offset && offset <= t.to)
         {
+            if !shadowed.contains("ctx") {
+                out.push(option(
+                    "ctx",
+                    "variable",
+                    desc(type_info("context"), en).into(),
+                    "ctx".into(),
+                    "context",
+                ));
+            }
             for var in predefined_variables() {
                 let n = var["name"].as_str().unwrap();
                 if !shadowed.contains(n) {
@@ -1800,7 +1828,7 @@ fn diagnostics(service: &LanguageService, uri: &str) -> J {
                 .iter()
                 .map(|v| v["name"].as_str().unwrap().to_string()),
         )
-        .chain(["null", "self"].map(str::to_string))
+        .chain(["null", "self", "ctx"].map(str::to_string))
         .collect();
     fn declare(stmts: &[Stmt], names: &mut BTreeSet<String>) {
         for stmt in stmts {
@@ -1881,6 +1909,35 @@ fn diagnostics(service: &LanguageService, uri: &str) -> J {
                         ),
                         None,
                     )
+                } else if ps[0] == "ctx" && !inferred.contains_key("ctx") && ps.len() > 1 {
+                    let mut typ = "context".to_string();
+                    let mut pos = e.loc.offset + ps[0].len();
+                    for member in &ps[1..] {
+                        if let Some(rel) = source[pos.min(source.len())..].find(member.as_str()) {
+                            pos += rel;
+                        }
+                        if let Some(next) = geometry_member_type(&typ, member) {
+                            typ = next;
+                            pos += member.len();
+                        } else {
+                            report(
+                                pos,
+                                pos + member.len(),
+                                "E_NAME",
+                                format!(
+                                    "{} {}",
+                                    if en {
+                                        "Unknown context property"
+                                    } else {
+                                        "未知 ctx 属性"
+                                    },
+                                    member
+                                ),
+                                None,
+                            );
+                            break;
+                        }
+                    }
                 }
             }
             ExprKind::Call(ps, args) => {
@@ -1925,7 +1982,19 @@ fn diagnostics(service: &LanguageService, uri: &str) -> J {
                     )
                 }
                 let last = ps.last().unwrap();
-                let typ = inferred.get(&ps[0]).map(String::as_str).unwrap_or("");
+                let resolved_typ = if ps.len() > 1 {
+                    let mut current = inferred.get(&ps[0]).cloned().or_else(|| {
+                        (ps[0] == "ctx" && !inferred.contains_key("ctx"))
+                            .then(|| "context".to_string())
+                    });
+                    for member in &ps[1..ps.len() - 1] {
+                        current = current.and_then(|t| geometry_member_type(&t, member));
+                    }
+                    current.unwrap_or_default()
+                } else {
+                    String::new()
+                };
+                let typ = resolved_typ.as_str();
                 let surface =
                     if ps.len() == 2 && ps[0] == "arrow" && !inferred.contains_key("arrow") {
                         ps.join(".")

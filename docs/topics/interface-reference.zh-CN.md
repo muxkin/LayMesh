@@ -132,7 +132,7 @@
 | `wave` | `string` | `"wave"` |
 | `perspective` | `string` | `"perspective"` |
 
-<section class="api-entry" data-search="document 创建 .laydoc 编排文档；通过 doc.add(page) 确定页面顺序。 name transition">
+<section class="api-entry" data-search="document 创建 .laydoc 编排文档；通过 doc.add(page) 确定页面顺序。 name transition meta">
 
 <a id="document"></a>
 
@@ -148,12 +148,13 @@
 | --- | --- | --- | --- |
 | `name` | string | 文档名称 | "Untitled" |
 | `transition` | transition\|string | 进入页面的转场；页面覆盖文档默认值，none 关闭，省略继承 LCSS | — |
+| `meta` | dict | 传递给所有页面 ctx.doc.meta 的纯数据元信息字典（字符串、数值、布尔、null、颜色、列表与嵌套字典） | — |
 
 可运行示例 · [document.laydoc](../../examples/manual/document.laydoc)
 
 </section>
 
-<section class="api-entry" data-search="page 引用独立 .lay 页面；页面独立编译，资源路径相对于原页面。 src id name transition">
+<section class="api-entry" data-search="page 引用独立 .lay 页面；页面独立编译，资源路径相对于原页面。 src id name transition meta">
 
 <a id="page"></a>
 
@@ -173,6 +174,7 @@
 | `id` | string | 稳定且唯一的页面标识；默认文件名 | — |
 | `name` | string | 显示名称；默认 id | — |
 | `transition` | transition\|string | 进入页面的转场；页面覆盖文档默认值，none 关闭，省略继承 LCSS | — |
+| `meta` | dict | 传递给该页 ctx.page.meta 的纯数据元信息字典（字符串、数值、布尔、null、颜色、列表与嵌套字典） | — |
 
 可运行示例 · [page.laydoc](../../examples/manual/page.laydoc)
 
@@ -4506,6 +4508,7 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | --- | --- |
 | `name` | `string` |
 | `pages` | `list` |
+| `meta` | `dict` |
 | `add(...)` | `page` |
 
 </section>
@@ -4521,5 +4524,54 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `id` | `string` |
 | `name` | `string` |
 | `src` | `string` |
+| `meta` | `dict` |
+
+</section>
+
+<section class="api-entry" data-search="context">
+
+### context
+
+只读内置编译上下文，提供模块入口判断、页面信息与文档元信息；所有字段均确定性可复现。
+
+| 选取 | 类型 |
+| --- | --- |
+| `is_main` | `bool` |
+| `in_document` | `bool` |
+| `page` | `page_context` |
+| `doc` | `doc_context` |
+
+</section>
+
+<section class="api-entry" data-search="page_context">
+
+### page_context
+
+当前页面的只读上下文（独立编译 .lay 时默认单页：number=1, index=0, total=1）。
+
+| 选取 | 类型 |
+| --- | --- |
+| `number` | `number` |
+| `index` | `number` |
+| `total` | `number` |
+| `progress` | `number` |
+| `is_first` | `bool` |
+| `is_last` | `bool` |
+| `id` | `string` |
+| `name` | `string` |
+| `meta` | `dict` |
+
+</section>
+
+<section class="api-entry" data-search="doc_context">
+
+### doc_context
+
+所属 .laydoc 文档的只读上下文（独立编译 .lay 时为空名称与空字典）。
+
+| 选取 | 类型 |
+| --- | --- |
+| `name` | `string` |
+| `meta` | `dict` |
 
 </section>

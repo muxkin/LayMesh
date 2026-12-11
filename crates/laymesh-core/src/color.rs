@@ -1,6 +1,6 @@
 //! Shared source colors and deterministic sRGB conversion, independent of rendering.
 use serde::{Deserialize, Serialize};
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Color {
     pub space: String,
     pub channels: [f64; 3],

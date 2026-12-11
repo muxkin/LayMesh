@@ -93,6 +93,7 @@ mod tests {
             speaker_notes: None,
             fonts: Default::default(),
             font_requests: Default::default(),
+            ctx_reads: 0,
         }
     }
 
@@ -207,6 +208,7 @@ mod extraction_tests {
             ],
             fonts: fs.assets,
             font_requests: Default::default(),
+            ctx_reads: 0,
             warnings,
         };
         let bytes = render_pdf(&scene).unwrap();

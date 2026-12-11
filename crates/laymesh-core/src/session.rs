@@ -390,7 +390,13 @@ impl CompileSession {
         file: &str,
         transition: Option<crate::document::TransitionSpec>,
     ) -> Result<Arc<Scene>> {
-        self.evaluate_media(source, file, transition, crate::media::Media::default())
+        self.evaluate_media(
+            source,
+            file,
+            transition,
+            crate::media::Media::default(),
+            crate::model::PageContext::default(),
+        )
     }
     pub fn evaluate_page(&mut self, page: &crate::document::PageSpec) -> Result<Arc<Scene>> {
         let source = self.source(&page.src)?;
@@ -399,6 +405,7 @@ impl CompileSession {
             &page.src,
             page.transition.clone(),
             page.background_media.as_ref().clone(),
+            page.context.clone(),
         )
     }
     pub fn set_media_host(&mut self, host: &Host) {
@@ -411,6 +418,7 @@ impl CompileSession {
         file: &str,
         transition: Option<crate::document::TransitionSpec>,
         media: crate::media::Media,
+        context: crate::model::PageContext,
     ) -> Result<Arc<Scene>> {
         if self.disposed {
             return Err(Diagnostic::new(
@@ -428,6 +436,7 @@ impl CompileSession {
         let compile = || {
             let mut engine = Engine::new(self.host.clone());
             engine.page_transition_override = transition;
+            engine.page_context = context;
             for asset in media.assets.values() {
                 self.host.read(&asset.src, file, Loc::default())?;
             }

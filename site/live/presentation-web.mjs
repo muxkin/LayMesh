@@ -19,8 +19,8 @@ export function webPresentationProvider(editor,base){return async({signal,onProg
     w.postMessage({type:'deck-context',files,entry,fullFonts:editor.module.dataset.modified==='true'});w.initialized=true;
     if(planner)w.postMessage({type:'prepare-deck',files,entry,planOnly:true});else dispatch(w);
    }else if(data.type==='deck-plan'&&!planned){
-    planned=true;timings.planMs=performance.now()-session.started;session.plan(data.pages);const seen=new Map();
-    data.pages.forEach((page,index)=>{const key=page.src+"|"+JSON.stringify(page.transition||null);if(page.src&&seen.has(key))seen.get(key).aliases.push(page);else{const item={page,index,aliases:[],status:'pending',priority:page.id===startPageId?1:0};queue.push(item);if(page.src)seen.set(key,item);}});dispatch(w);
+    planned=true;timings.planMs=performance.now()-session.started;session.plan(data.pages);
+    data.pages.forEach((page,index)=>{queue.push({page,index,aliases:[],status:'pending',priority:page.id===startPageId?1:0});});dispatch(w);
    }else if(data.type==='deck-page'){
     const item=w.item;await(storage=storage.catch(()=>{}).then(async()=>{if(session.closed)return;const before=performance.now();await store.add(data.page);session.ready(store.pages.find(p=>p.id===data.page.id));for(const alias of item.aliases){await store.alias(alias.id,alias.name,item.page.id);session.ready(store.pages.find(p=>p.id===alias.id));}timings.storageMs+=performance.now()-before;}));
     if(session.closed)return;timings.pages.push(data.timings);item.status='ready';w.item=null;

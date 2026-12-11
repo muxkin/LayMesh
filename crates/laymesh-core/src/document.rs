@@ -21,6 +21,8 @@ pub struct PageSpec {
     pub loc: Loc,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transition: Option<TransitionSpec>,
+    #[serde(skip)]
+    pub context: PageContext,
 }
 /// A resolved, lazy document override. `None` inherits page CSS; name=none disables it.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -182,7 +184,7 @@ impl DocumentPlan {
             })
     }
     pub fn compile(&self, host: Host) -> Result<Document> {
-        let mut cache = BTreeMap::<String, Arc<Scene>>::new();
+        let mut cache = BTreeMap::<String, Vec<(PageContext, Arc<Scene>)>>::new();
         let mut pages = Vec::with_capacity(self.pages.len());
         for page in &self.pages {
             let key = format!(
@@ -190,11 +192,20 @@ impl DocumentPlan {
                 page.src,
                 serde_json::to_string(&page.transition).unwrap()
             );
-            let scene = if let Some(scene) = cache.get(&key) {
-                scene.clone()
+            let scene = if let Some(scene) = cache.get(&key).and_then(|entries| {
+                entries.iter().find_map(|(cached_ctx, cached_scene)| {
+                    (page.context.fingerprint(cached_scene.ctx_reads)
+                        == cached_ctx.fingerprint(cached_scene.ctx_reads))
+                    .then(|| cached_scene.clone())
+                })
+            }) {
+                scene
             } else {
                 let scene = Arc::new(compile_page(page, host.clone())?);
-                cache.insert(key, scene.clone());
+                cache
+                    .entry(key)
+                    .or_default()
+                    .push((page.context.clone(), scene.clone()));
                 scene
             };
             pages.push(DocumentPage {
@@ -213,6 +224,7 @@ pub fn compile_page(page: &PageSpec, host: Host) -> Result<Scene> {
     let source = read_page(page, &host)?;
     let mut engine = Engine::new(host);
     engine.page_transition_override = page.transition.clone();
+    engine.page_context = page.context.clone();
     engine.media = page.background_media.as_ref().clone();
     engine.compile(&source, &page.src)
 }
@@ -246,11 +258,44 @@ pub fn plan_source(source: &str, file: &str, host: Host) -> Result<DocumentPlan>
             doc.loc,
         ));
     }
+    let doc_name = string(&doc.args, "name", "Untitled");
+    let doc_meta = doc
+        .args
+        .get("meta")
+        .map(|v| {
+            MetaValue::from_dict_v(v).ok_or_else(|| {
+                engine.error(
+                    "E_TYPE",
+                    "meta 仅接受纯数据字典（字符串、数值、布尔、null、颜色、列表与嵌套字典）",
+                    doc.loc,
+                )
+            })
+        })
+        .transpose()?
+        .unwrap_or_default();
+    let total = pages.len();
     let pages = pages
         .iter()
-        .map(|v| {
+        .enumerate()
+        .map(|(index, v)| {
             let page = v.object().unwrap();
             let page = page.borrow();
+            let id = string(&page.args, "id", "");
+            let name = string(&page.args, "name", "");
+            let page_meta = page
+                .args
+                .get("meta")
+                .map(|v| {
+                    MetaValue::from_dict_v(v).ok_or_else(|| {
+                        engine.error(
+                            "E_TYPE",
+                            "meta 仅接受纯数据字典（字符串、数值、布尔、null、颜色、列表与嵌套字典）",
+                            page.loc,
+                        )
+                    })
+                })
+                .transpose()?
+                .unwrap_or_default();
             Ok(PageSpec {
                 media_key: if engine.media.is_empty() {
                     String::new()
@@ -262,8 +307,8 @@ pub fn plan_source(source: &str, file: &str, host: Host) -> Result<DocumentPlan>
                     )
                 },
                 background_media: std::rc::Rc::new(engine.media.clone()),
-                id: string(&page.args, "id", ""),
-                name: string(&page.args, "name", ""),
+                id: id.clone(),
+                name: name.clone(),
                 src: string(&page.args, "__src", ""),
                 file: page.file.clone(),
                 loc: page.loc,
@@ -274,13 +319,24 @@ pub fn plan_source(source: &str, file: &str, host: Host) -> Result<DocumentPlan>
                 } else {
                     None
                 },
+                context: PageContext {
+                    in_document: true,
+                    page_index: index,
+                    page_number: index + 1,
+                    page_total: total,
+                    page_id: id,
+                    page_name: name,
+                    page_meta,
+                    doc_name: doc_name.clone(),
+                    doc_meta: doc_meta.clone(),
+                },
             })
         })
         .collect::<Result<Vec<_>>>()?;
     Ok(DocumentPlan {
         media: engine.media.clone(),
         schema_version: DOCUMENT_VERSION,
-        name: string(&doc.args, "name", "Untitled"),
+        name: doc_name,
         pages,
     })
 }
@@ -340,11 +396,11 @@ impl Engine {
             if builtin {
                 let name = parts[0].as_str();
                 let allowed: &[&str] = if name == "document" {
-                    &["name", "transition"]
+                    &["name", "transition", "meta"]
                 } else if name == "transition" {
                     &["name", "duration", "easing", "params", "textures"]
                 } else {
-                    &["src", "id", "name", "transition"]
+                    &["src", "id", "name", "transition", "meta"]
                 };
                 if !pos.is_empty() || args.keys().any(|k| !allowed.contains(&k.as_str())) {
                     return Err(self.error(
@@ -361,9 +417,18 @@ impl Engine {
                 if let Some(v) = args.get("transition") {
                     transition_spec(v, &self.file, loc)?;
                 }
+                if let Some(v) = args.get("meta") {
+                    if MetaValue::from_dict_v(v).is_none() {
+                        return Err(self.error(
+                            "E_TYPE",
+                            "meta 仅接受纯数据字典（字符串、数值、布尔、null、颜色、列表与嵌套字典）",
+                            loc,
+                        ));
+                    }
+                }
                 if args
                     .iter()
-                    .any(|(k, v)| k != "transition" && !matches!(v.value(), V::Text(..)))
+                    .any(|(k, v)| !matches!(k.as_str(), "transition" | "meta") && !matches!(v.value(), V::Text(..)))
                 {
                     return Err(self.error("E_TYPE", "文档与页面参数需要字符串", loc));
                 }

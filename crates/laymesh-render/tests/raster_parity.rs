@@ -95,6 +95,7 @@ fn scene(nodes: Vec<Json>) -> Scene {
         speaker_notes: None,
         fonts: Default::default(),
         font_requests: Default::default(),
+        ctx_reads: 0,
     }
 }
 fn close(actual: [u8; 3], expected: [u8; 3], tol: u8) {

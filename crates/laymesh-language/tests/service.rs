@@ -426,3 +426,77 @@ fn in_product_help_links_point_to_per_function_and_diagnostic_pages() {
     );
     assert_eq!(laymesh_language::diagnostic_doc_url("invalid", true), None);
 }
+
+#[test]
+fn ctx_completions_hover_and_diagnostics() {
+    let mut s = LanguageService::new("en");
+
+    // Top-level completion includes `ctx`.
+    let src = "p = canvas(size=(80mm, 40mm))\nx = c";
+    s.update("top.lay", src);
+    let top = s.completions("top.lay", src.len()).to_string();
+    assert!(top.contains("\"label\":\"ctx\""), "{top}");
+
+    // `ctx.` completes root fields.
+    let src = "x = ctx.";
+    s.update("root.lay", src);
+    let root = s.completions("root.lay", src.len()).to_string();
+    for field in ["is_main", "in_document", "page", "doc"] {
+        assert!(root.contains(&format!("\"label\":\"{field}\"")), "{field}: {root}");
+    }
+
+    // `ctx.page.` completes page fields.
+    let src = "x = ctx.page.";
+    s.update("page.lay", src);
+    let page = s.completions("page.lay", src.len()).to_string();
+    for field in [
+        "number", "index", "total", "progress", "is_first", "is_last", "id", "name", "meta",
+    ] {
+        assert!(page.contains(&format!("\"label\":\"{field}\"")), "{field}: {page}");
+    }
+
+    // `ctx.doc.meta.` completes dict methods.
+    let src = "x = ctx.doc.meta.";
+    s.update("meta.lay", src);
+    let meta = s.completions("meta.lay", src.len()).to_string();
+    for method in ["get", "keys", "values", "items"] {
+        assert!(meta.contains(&format!("\"label\":\"{method}\"")), "{method}: {meta}");
+    }
+
+    // Hover on `ctx`, `ctx.is_main`, `ctx.page.progress`.
+    let src = "a = ctx\nb = ctx.is_main\nc = ctx.page.progress\n";
+    s.update("hover.lay", src);
+    let h_ctx = s.hover("hover.lay", src.find("ctx").unwrap() + 1).to_string();
+    assert!(h_ctx.contains("ctx: context"), "{h_ctx}");
+    let h_main = s
+        .hover("hover.lay", src.find("is_main").unwrap() + 2)
+        .to_string();
+    assert!(h_main.contains("bool"), "{h_main}");
+    let h_prog = s
+        .hover("hover.lay", src.find("progress").unwrap() + 2)
+        .to_string();
+    assert!(h_prog.contains("0.0..=1.0"), "{h_prog}");
+
+    // Diagnostics: valid ctx usages + laydoc meta have zero errors; invalid ctx field emits E_NAME.
+    let ok_lay = "p = canvas(size=(80mm, 40mm))\nif ctx.is_main {\n  p.add(text(f\"{ctx.page.number}/{ctx.page.total} {ctx.doc.meta.get('author', '')}\"))\n}\n";
+    s.update("ok.lay", ok_lay);
+    assert_eq!(s.diagnostics("ok.lay").as_array().unwrap().len(), 0);
+
+    let ok_doc = "d = document(name=\"D\", meta={\"author\": \"A\"})\nd.add(page(src=\"ok.lay\", meta={\"sec\": \"1\"}))\n";
+    s.update("ok.laydoc", ok_doc);
+    assert_eq!(s.diagnostics("ok.laydoc").as_array().unwrap().len(), 0);
+
+    let bad_lay = "x = ctx.page.bogus\n";
+    s.update("bad.lay", bad_lay);
+    let diags = s.diagnostics("bad.lay");
+    assert!(
+        diags.as_array().unwrap().iter().any(|d| d["code"] == "E_NAME"),
+        "{diags}"
+    );
+
+    // Shadowed `ctx` suppresses built-in ctx property diagnostic.
+    let shadow_lay = "ctx = {\"x\": 1}\ny = ctx.get(\"x\")\n";
+    s.update("shadow.lay", shadow_lay);
+    assert_eq!(s.diagnostics("shadow.lay").as_array().unwrap().len(), 0);
+}
+

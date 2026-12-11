@@ -33,6 +33,8 @@ pub(crate) struct Record {
     allocations: usize,
     contributions: Option<super::contributions::Contributions>,
     observes_style_geometry: bool,
+    ctx_reads: u32,
+    ctx_fingerprint: u64,
 }
 struct Frame {
     resources: BTreeMap<String, Option<Arc<Vec<u8>>>>,
@@ -47,6 +49,7 @@ struct Frame {
     serial: usize,
     construction: Option<super::contributions::Context>,
     observes_style_geometry: bool,
+    ctx_reads: u32,
 }
 #[derive(Default)]
 pub(crate) struct Queries {
@@ -85,6 +88,20 @@ pub(crate) fn observe_style_geometry() {
         }
         for frame in &mut state.queries.frames {
             frame.observes_style_geometry = true;
+        }
+    }
+}
+pub(crate) fn record_ctx_read(mask: u32) {
+    if mask == 0 {
+        return;
+    }
+    if let Some(state) = active() {
+        let mut state = state.borrow_mut();
+        if state.queries.suspended > 0 {
+            return;
+        }
+        for frame in &mut state.queries.frames {
+            frame.ctx_reads |= mask;
         }
     }
 }
@@ -142,6 +159,7 @@ pub(crate) fn signature(v: &V) -> Option<J> {
                 .collect::<Option<Vec<_>>>()?
         ]),
         V::Function { revision, file, .. } if *revision != 0 => json!(["function", revision, file]),
+        V::Context(c) => json!(["context", format!("{c:?}")]),
         V::Object(o) => super::values::signature(&o.borrow())?,
         _ => return None,
     })
@@ -488,6 +506,11 @@ pub(crate) fn begin(engine: &mut Engine, expr: &Expr, scope: &Scope, key: u64) -
         } else if !super::values::available(&record.value, &state.borrow().syntax) {
             valid = false;
         }
+        if record.ctx_reads != 0
+            && engine.page_context.fingerprint(record.ctx_reads) != record.ctx_fingerprint
+        {
+            valid = false;
+        }
         if valid {
             state
                 .borrow_mut()
@@ -495,6 +518,9 @@ pub(crate) fn begin(engine: &mut Engine, expr: &Expr, scope: &Scope, key: u64) -
                 .touch(super::lifetime::Key::Query(expr.identity, key));
             if record.observes_style_geometry {
                 observe_style_geometry();
+            }
+            if record.ctx_reads != 0 {
+                engine.record_ctx_read(record.ctx_reads);
             }
             let value = if let Some(graph) = &record.contributions {
                 construction(engine);
@@ -561,6 +587,7 @@ pub(crate) fn begin(engine: &mut Engine, expr: &Expr, scope: &Scope, key: u64) -
         serial: engine.serial,
         construction: None,
         observes_style_geometry: false,
+        ctx_reads: 0,
     });
     None
 }
@@ -674,6 +701,8 @@ pub(crate) fn end(
         allocations: engine.serial - frame.serial,
         contributions,
         observes_style_geometry: frame.observes_style_geometry,
+        ctx_reads: frame.ctx_reads,
+        ctx_fingerprint: engine.page_context.fingerprint(frame.ctx_reads),
     };
     state.queries.insert((expr.identity, key), record);
     state.metrics.cache_bytes = state.queries.bytes;
@@ -702,6 +731,8 @@ mod tests {
                 allocations: 0,
                 contributions: None,
                 observes_style_geometry: false,
+                ctx_reads: 0,
+                ctx_fingerprint: 0,
             }
         }
         let data = Arc::new(vec![0; 1024 * 1024]);

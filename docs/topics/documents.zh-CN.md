@@ -38,12 +38,48 @@ for p in pages {
 ## 声明独立页面
 
 ```lay fragment
-cover = page(src="./pages/cover.lay", id="cover", name="封面")
+cover = page(src="./pages/cover.lay", id="cover", name="封面", meta={"section": "概览"})
 ```
 
-`src` 是相对于调用所在文件的本地 `.lay` 路径，包括导入模块或函数所在文件。`id` 是文档内唯一的稳定标识，默认为文件名去掉后缀；`name` 默认为 `id`。可读取 `cover.id`、`cover.name`、`cover.src`。
+`src` 是相对于调用所在文件的本地 `.lay` 路径，包括导入模块或函数所在文件。`id` 是文档内唯一的稳定标识，默认为文件名去掉后缀；`name` 默认为 `id`；可选 `meta` 接受纯数据字典（字符串、数值、布尔、`null`、颜色、列表与嵌套字典），透传给页面内的 `ctx.page.meta`。在 `.laydoc` 内可读取 `cover.id`、`cover.name`、`cover.src`、`cover.meta` 与 `doc.meta`。
 
-页面引用按需加载。各页的变量、单位、布局 DPI 和样式独立；页面内的资源仍相对于原 `.lay` 文件。完整文档编译时，同一源文件且转场配置相同的重复引用共用编译结果，各引用使用不同的 `id`。
+页面引用按需加载。各页的变量、单位、布局 DPI 和样式独立；页面内的资源仍相对于原 `.lay` 文件。完整文档编译时，同一源文件且转场配置与实际读取到的 `ctx` 字段相同的重复引用共用编译结果，各引用使用不同的 `id`；当页面读取了 `ctx.page.number` 或 `ctx.page.meta` 时会自动按页分别编译，方便复用同一张模板 `.lay`。
+
+<a id="ctx"></a>
+
+## 自动页码与只读上下文（`ctx`）
+
+每个 `.lay` 页面和导入模块都可以访问只读内置对象 `ctx`（所有字段均确定性可复现，不含时钟、随机数或宿主机绝对路径；若用户自行绑定同名变量 `ctx = ...` 会按普通作用域遮蔽）：
+
+| 属性 | 类型 | 说明 | 独立编译 `.lay` 默认值 |
+| --- | --- | --- | --- |
+| `ctx.is_main` | `bool` | 词法模块入口判断：入口文件及其函数内为 `true`，被 `import` 导入的模块及其内部函数恒为 `false` | `true`（导入模块为 `false`） |
+| `ctx.in_document` | `bool` | 是否作为 `.laydoc` 文档页面编译 | `false` |
+| `ctx.page.number` | `number` | 从 1 开始的页码 | `1` |
+| `ctx.page.index` | `number` | 从 0 开始的页面索引 | `0` |
+| `ctx.page.total` | `number` | 文档总页数 | `1` |
+| `ctx.page.progress` | `number` | 归一化进度 `0.0..=1.0`（`total > 1` 时为 `index / (total - 1)`，否则 `1.0`） | `1.0` |
+| `ctx.page.is_first` / `ctx.page.is_last` | `bool` | 是否为首页 / 末页 | `true` / `true` |
+| `ctx.page.id` / `ctx.page.name` | `string` | `.laydoc` 中 `page(id=..., name=...)` 的值 | `""` / `""` |
+| `ctx.page.meta` | `dict` | `.laydoc` 中 `page(meta={...})` 透传的纯数据字典 | `{}` |
+| `ctx.doc.name` / `ctx.doc.meta` | `string` / `dict` | `.laydoc` 中 `document(name=..., meta={...})` 的名称与元信息字典 | `""` / `{}` |
+
+在共享组件模块中编写页脚函数时，`ctx.is_main` 遵循词法归属（始终为 `false`），而 `ctx.page.*` / `ctx.doc.*` 遵循调用页面的动态上下文：
+
+```lay fragment
+# theme.lay —— 既可被 slide 导入，也可单独打开预览组件
+export function footer() {
+    author = ctx.doc.meta.get("author", "")
+    return text(f"{author}  {ctx.page.number} / {ctx.page.total}", font_size=8pt)
+}
+
+if ctx.is_main {
+    p = canvas(size=(120mm, 24mm))
+    p.add(footer(), target=p.center, anchor=center)
+}
+```
+
+多页增量编译会按页精确追踪读取过的 `ctx` 字段：追加新页时，未读取 `ctx.page.total` / `is_last` / `progress` 的已有页面直接命中缓存，不会触发整本重编。
 
 <a id="document.add"></a>
 
