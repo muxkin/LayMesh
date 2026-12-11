@@ -55,6 +55,12 @@ async function seek(page,time){
   input.dispatchEvent(new Event('input',{bubbles:true}));
  },time);
 }
+async function replaceEditor(page,locator,value){
+ await locator.click();
+ await page.keyboard.press(process.platform==='darwin'?'Meta+A':'Control+A');
+ await page.keyboard.press('Backspace');
+ await page.keyboard.insertText(value);
+}
 async function navigate(page,relative){
  await page.goto(url(relative));
  const toc=page.locator('.toc-toggle');
@@ -70,7 +76,7 @@ async function anchorProject(page){
  const source=page.locator('.source-panel:not([hidden]) .cm-content');await source.waitFor();
  const text=await source.innerText();assert(text.includes('card_size = (30mm,22mm)'));
  const previous=await page.locator('.example-module').getAttribute('data-generation');
- await source.fill(text.replace('card_size = (30mm,22mm)','card_size = (26mm,22mm)'));await ready(page,previous);
+ await replaceEditor(page,source,text.replace('card_size = (30mm,22mm)','card_size = (26mm,22mm)'));await ready(page,previous);
  const after=await page.evaluate(()=>manualQA.inspection);
  for(const [i,id] of ['library','custom','props'].entries()){
   const old=before.decorations.find(d=>d.id===id),now=after.decorations.find(d=>d.id===id);
@@ -137,7 +143,7 @@ async function combinedProjects(page){
   const source=page.locator('.source-panel:not([hidden]) .cm-content');await source.waitFor();
   if(id==='styled-cards'){
    const previous=await page.locator('.example-module').getAttribute('data-generation');
-   await source.fill((await source.innerText()).replace('box-shadow-blur:2mm','box-shadow-blur:4mm'));await ready(page,previous);
+   await replaceEditor(page,source,(await source.innerText()).replace('box-shadow-blur:2mm','box-shadow-blur:4mm'));await ready(page,previous);
    assert.notEqual(await capture(page),original,'theme blur changes rendered appearance');
    const edited=await page.locator('.example-module').getAttribute('data-generation');
    await page.locator('.live-reset').click();await ready(page,edited);assert.equal(await capture(page),original);
@@ -184,7 +190,7 @@ async function combinedProjects(page){
   await page.locator('.effect-select').selectOption('fadeInUp');await ready(page,previous);
   const catalogSource=page.locator('.source-panel .cm-content').first();
   previous=await page.locator('.example-module').getAttribute('data-generation');
-  await catalogSource.fill((await catalogSource.innerText()).replace('duration=1s','duration=2s'));await ready(page,previous);
+  await replaceEditor(page,catalogSource,(await catalogSource.innerText()).replace('duration=1s','duration=2s'));await ready(page,previous);
   previous=await page.locator('.example-module').getAttribute('data-generation');
   await page.locator('.effect-select').selectOption('bounce');await ready(page,previous);
   assert.equal(await page.evaluate(()=>manualQA.inspection.animation.steps[0].duration),2);
@@ -240,7 +246,7 @@ async function combinedProjects(page){
   const source=page.locator('.source-panel:not([hidden]) .cm-content');
   await source.waitFor();assert((await source.innerText()).includes('box-shadow-blur: 2mm'));
   previous=await page.locator('.example-module').getAttribute('data-generation');
-  await source.fill((await source.innerText()).replace('box-shadow-blur: 2mm','box-shadow-blur: 4mm'));
+  await replaceEditor(page,source,(await source.innerText()).replace('box-shadow-blur: 2mm','box-shadow-blur: 4mm'));
   await ready(page,previous);
   await page.keyboard.press('Escape');await source.blur();
   await page.screenshot({path:path.join(out,'style-theme-editor.png')});
