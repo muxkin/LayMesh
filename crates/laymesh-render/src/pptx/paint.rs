@@ -311,7 +311,9 @@ fn linear_gradient(
             (pos * 100_000.).round() as i64
         );
     }
+    // DrawingML excludes a full turn, which rounding can produce just below 360°.
     let angle = (qy.atan2(qx).to_degrees().rem_euclid(360.) * 60_000.).round() as i64;
+    let angle = angle.rem_euclid(360 * 60_000);
     Ok(Some(format!(
         "<a:gradFill rotWithShape=\"1\"><a:gsLst>{gs}</a:gsLst><a:lin ang=\"{angle}\" scaled=\"0\"/><a:tileRect/></a:gradFill>"
     )))

@@ -17,6 +17,14 @@ Review these breaking or output-affecting changes when upgrading across versions
 
 ---
 
+<a id="v0-11-2"></a>
+
+## `v0.11.2` (2026-12-13)
+
+Fixed a PowerPoint repair prompt for PPTX files containing nearly horizontal linear gradients. The exporter now writes angles that round to 360° as 0° and keeps the gradients editable.
+
+---
+
 <a id="v0-11-1"></a>
 
 ## `v0.11.1` (2026-12-11)

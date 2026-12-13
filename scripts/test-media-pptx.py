@@ -42,6 +42,12 @@ def main():
         r=subprocess.run([str(binary),'render',str(source),'-o',str(out),*args],capture_output=True,text=True,timeout=120)
         assert (r.returncode!=0)==fail,r.stderr
         return r
+    # Exercise the exclusive 360-degree limit in the Open XML validation job.
+    gradient=a.output/'gradient.lay'
+    gradient.write_text('page=canvas(size=(40mm,40mm))\npage.add(rect(size=(20mm,20mm),fill=linear_gradient(start=(0,0.5),end=(1,0.49999999),stops=[(0,"#ff0000"),(1,"#0000ff")])))\n',encoding='utf-8')
+    run(gradient,a.output/'gradient.pptx')
+    gradients,_=inspect(a.output/'gradient.pptx',1)
+    assert [n.get('ang') for n in gradients['ppt/slides/slide1.xml'].findall('.//a:lin',NS)]==['0']
     source=ROOT/'examples/media/powerpoint.laydoc';deck=a.output/'deck.pptx'
     run(source,deck);docs,media=inspect(deck,2)
     assert media['.mp4']==(ROOT/'examples/media/controls.mp4').read_bytes()

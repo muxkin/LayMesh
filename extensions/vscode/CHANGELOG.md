@@ -1,3 +1,7 @@
+# 0.11.2
+
+- Fixed a PowerPoint repair prompt for PPTX files containing nearly horizontal linear gradients. The exporter now writes angles that round to 360° as 0° and keeps the gradients editable.
+
 # 0.11.1
 
 - Add the read-only deterministic built-in `ctx` object (`ctx.is_main`, `ctx.in_document`, `ctx.page.*`, `ctx.doc.*`) and pure-data `meta={...}` passthrough on `document(...)` and `page(...)` in `.laydoc`.

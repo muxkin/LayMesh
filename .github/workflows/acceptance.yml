@@ -97,9 +97,9 @@ jobs:
         if: runner.os == 'Linux'
         with:
           dotnet-version: '8.0.x'
-      - name: Validate media PPTX with Microsoft Open XML
+      - name: Validate media and gradient PPTX with Microsoft Open XML
         if: runner.os == 'Linux'
-        run: dotnet run --project scripts/openxml-validator -- target/media-acceptance/pptx/deck.pptx
+        run: dotnet run --project scripts/openxml-validator -- target/media-acceptance/pptx/deck.pptx target/media-acceptance/pptx/gradient.pptx
       - run: python scripts/check-docs.py --validate-examples --binary target/release/laymesh
       - run: python scripts/build-editors.py --binary target/release/laymesh --prebuilt-wasm target/web-export/laymesh-wasm
       - run: python scripts/package-editor.py --output release/dist/laymesh.vsix

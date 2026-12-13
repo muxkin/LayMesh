@@ -769,6 +769,27 @@ page.add(rect(size=(30mm,20mm),border_radius=4mm,fill="#e6f0ff",border_color="#1
 }
 
 #[test]
+fn gradient_angles_wrap_after_rounding() {
+    let scene = compile(
+        r##"
+page=canvas(size=(160mm,100mm))
+page.add(rect(size=(20mm,20mm),fill=linear_gradient(start=(0,0.5),end=(1,0.49999999),stops=[(0,"#ff0000"),(1,"#0000ff")])),offset=(10mm,10mm))
+page.add(rect(size=(20mm,20mm),fill=linear_gradient(start=(0,0.5),end=(1,0.50000001),stops=[(0,"#ff0000"),(1,"#0000ff")])),offset=(40mm,10mm))
+page.add(rect(size=(20mm,20mm),fill=linear_gradient(start=(0,1),end=(1,0),stops=[(0,"#ff0000"),(1,"#0000ff")])),offset=(70mm,10mm))
+"##,
+    );
+    let (bytes, _) = render_pptx(&scene, &ExportOptions::default()).unwrap();
+    let data = files(&bytes);
+    let slide = xml(&data, "ppt/slides/slide1.xml");
+    let angles: Vec<_> = slide
+        .descendants()
+        .filter(|n| n.tag_name().name() == "lin")
+        .map(|n| n.attribute("ang").unwrap().parse::<i64>().unwrap())
+        .collect();
+    assert_eq!(angles, [0, 0, 315 * 60_000]);
+}
+
+#[test]
 fn gradient_hard_stops_at_endpoints_preserve_stop_order() {
     let scene = compile(
         r##"

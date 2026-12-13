@@ -1,6 +1,6 @@
 {
   "engine": "rust",
-  "rust_version": "0.11.1",
+  "rust_version": "0.11.2",
   "targets": {
     "linux-x64": {
       "rust_target": "x86_64-unknown-linux-gnu",
