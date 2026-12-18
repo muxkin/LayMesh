@@ -1,10 +1,9 @@
 # Ordered value dictionaries, safe updates and pair unpacking.
 page=canvas(size=(100mm,70mm),background="#ffffff")
 d=dict()
-d["B"]={"label":"Beta","color":"#0072b2"}
-d["A"]={"label":"Alpha","color":"#d55e00"}
-copy=d
-copy["B"]["label"]="Copy"
+d=d.set("B",{"label":"Beta","color":"#0072b2"})
+d=d.set("A",{"label":"Alpha","color":"#d55e00"})
+copy=d.set("B",d["B"].set("label","Copy"))
 d=d.update({"C":{"label":"Gamma","color":"#009e73"}})
 keys=d.keys()
 values=d.values()

@@ -1,0 +1,341 @@
+[
+  {
+    "aliases": [
+      "grid",
+      "gridlines",
+      "grid lines",
+      "ax.grid",
+      "网格",
+      "网格线",
+      "坐标轴网格",
+      "主网格",
+      "次网格",
+      "给图加网格"
+    ],
+    "targets": [
+      "axis.grid",
+      "plot_style.grid_color",
+      "plot_style.grid_line_width",
+      "plot_style.grid_line_dash",
+      "grid-color",
+      "grid-line-width",
+      "grid-line-dash",
+      "axis.minor_ticks"
+    ],
+    "examples": [
+      "curve",
+      "grid"
+    ],
+    "usage": "plot(size=(85mm,62mm), x=axis(grid=major), y=axis(grid=major), style=plot_style(grid_color=\"#dddddd\", grid_line_width=0.3pt, grid_line_dash=[1pt,2pt]))"
+  },
+  {
+    "aliases": [
+      "legend",
+      "ax.legend",
+      "图例",
+      "图例位置",
+      "legend position",
+      "loc"
+    ],
+    "targets": [
+      "plot.legend",
+      "plot.legend.position",
+      "legend"
+    ],
+    "examples": [
+      "curve"
+    ],
+    "usage": "chart.legend(position=bottom_right)"
+  },
+  {
+    "aliases": [
+      "errorbar",
+      "error bars",
+      "ax.errorbar",
+      "误差棒",
+      "误差线",
+      "误差条"
+    ],
+    "targets": [
+      "plot.errorbar",
+      "plot.errorbar.yerr",
+      "plot.errorbar.xerr",
+      "plot.errorbar.cap_size"
+    ],
+    "examples": [
+      "bars",
+      "curve"
+    ],
+    "usage": "chart.errorbar(x=[1,2], y=[2,3], yerr=[0.2,0.3])"
+  },
+  {
+    "aliases": [
+      "xlim",
+      "ylim",
+      "set_xlim",
+      "set_ylim",
+      "ax.set_xlim",
+      "ax.set_ylim",
+      "坐标范围",
+      "坐标轴范围",
+      "坐标轴上下限"
+    ],
+    "targets": [
+      "axis.range"
+    ],
+    "examples": [
+      "curve"
+    ],
+    "usage": "axis(range=(0,100))"
+  },
+  {
+    "aliases": [
+      "minor ticks",
+      "minorticks_on",
+      "次刻度",
+      "副刻度"
+    ],
+    "targets": [
+      "axis.minor_ticks",
+      "axis.grid"
+    ],
+    "usage": "axis(minor_ticks=auto, grid=both)"
+  },
+  {
+    "aliases": [
+      "ticks",
+      "xticks",
+      "yticks",
+      "主刻度",
+      "刻度",
+      "刻度标签"
+    ],
+    "targets": [
+      "axis.ticks",
+      "axis.tick_text",
+      "axis.minor_ticks"
+    ],
+    "examples": [
+      "grid"
+    ],
+    "usage": "axis(range=(0,2), ticks=[0,1,2])"
+  },
+  {
+    "aliases": [
+      "broken axis",
+      "brokenaxes",
+      "断轴",
+      "截断坐标轴"
+    ],
+    "targets": [
+      "axis.breaks",
+      "axis.break_gap",
+      "axis.break_mark_size"
+    ],
+    "usage": "axis(range=(0,100), breaks=[(10,90)], ticks=[0,5,95,100])"
+  },
+  {
+    "aliases": [
+      "subplot",
+      "subplots",
+      "plt.subplots",
+      "多子图",
+      "组图",
+      "子图对齐"
+    ],
+    "targets": [
+      "plot.plot_area",
+      "add",
+      "plot"
+    ],
+    "examples": [
+      "grid"
+    ],
+    "usage": "plot(size=(82mm,50mm), plot_area=box(offset=(13mm,7mm), size=(61mm,30mm)))"
+  },
+  {
+    "aliases": [
+      "axhline",
+      "ax.axhline",
+      "水平线",
+      "参考线"
+    ],
+    "targets": [
+      "plot.hline",
+      "plot.vline"
+    ],
+    "examples": [
+      "curve"
+    ],
+    "usage": "chart.hline(y=0.5, line_style=dashed)"
+  },
+  {
+    "aliases": [
+      "axvline",
+      "ax.axvline",
+      "垂直线",
+      "竖线"
+    ],
+    "targets": [
+      "plot.vline"
+    ],
+    "usage": "chart.vline(x=0.5)"
+  },
+  {
+    "aliases": [
+      "scatter",
+      "ax.scatter",
+      "散点图",
+      "散点"
+    ],
+    "targets": [
+      "plot.scatter",
+      "plot.scatter.marker_size"
+    ],
+    "examples": [
+      "curve",
+      "paper_grid"
+    ],
+    "usage": "chart.scatter(x=[1,2], y=[2,3], marker_size=1.5mm)"
+  },
+  {
+    "aliases": [
+      "ax.plot",
+      "plt.plot",
+      "折线图",
+      "曲线图"
+    ],
+    "targets": [
+      "plot.line",
+      "plot.line.line_width"
+    ],
+    "examples": [
+      "curve",
+      "paper"
+    ],
+    "usage": "chart.line(x=[1,2], y=[2,3])"
+  },
+  {
+    "aliases": [
+      "fill_between",
+      "置信带",
+      "置信区间"
+    ],
+    "targets": [
+      "plot.band"
+    ],
+    "examples": [
+      "curve"
+    ],
+    "usage": "chart.band(x=[1,2], lower=[1,2], upper=[2,3])"
+  },
+  {
+    "aliases": [
+      "bar",
+      "ax.bar",
+      "柱状图",
+      "柱形图"
+    ],
+    "targets": [
+      "plot.bar",
+      "plot.bar.data_width"
+    ],
+    "examples": [
+      "bars"
+    ],
+    "usage": "chart.bar(positions=[1,2], values=[2,3], data_width=0.6)"
+  },
+  {
+    "aliases": [
+      "hist",
+      "直方图"
+    ],
+    "targets": [
+      "plot.hist"
+    ],
+    "usage": "chart.hist(values=[0.2,0.8,1.1,1.2,2.4,3.1], bins=[0,1,2,3,4])"
+  },
+  {
+    "aliases": [
+      "boxplot",
+      "箱线图"
+    ],
+    "targets": [
+      "plot.boxplot"
+    ],
+    "usage": "chart.boxplot(values=[1,2,2,3,4,4], position=2)"
+  },
+  {
+    "aliases": [
+      "heatmap",
+      "热图",
+      "热力图"
+    ],
+    "targets": [
+      "plot.heatmap",
+      "plot.colorbar"
+    ],
+    "usage": "chart.heatmap(z=[[1,2],[3,4]], extent=(0,4,0,5))"
+  },
+  {
+    "aliases": [
+      "colorbar",
+      "色条",
+      "色标"
+    ],
+    "targets": [
+      "plot.colorbar"
+    ],
+    "usage": "layer = chart.heatmap(z=[[1,2],[3,4]], extent=(0,4,0,5))\nchart.colorbar(layer, label=\"Value\")"
+  },
+  {
+    "aliases": [
+      "logscale",
+      "set_xscale",
+      "set_yscale",
+      "对数轴"
+    ],
+    "targets": [
+      "axis.scale"
+    ],
+    "usage": "axis(scale=log, range=(1,100))"
+  },
+  {
+    "aliases": [
+      "paper",
+      "paper_grid",
+      "publication",
+      "论文主题",
+      "科研主题"
+    ],
+    "targets": [
+      "plot_style",
+      "plot.style",
+      "axis.grid"
+    ],
+    "examples": [
+      "paper",
+      "paper_grid",
+      "presentation"
+    ]
+  },
+  {
+    "aliases": [
+      "比例尺",
+      "标尺",
+      "scale bar",
+      "显微图",
+      "microscopy"
+    ],
+    "targets": [
+      "add.crop",
+      "group",
+      "rect"
+    ],
+    "examples": [
+      "microscopy"
+    ],
+    "note": "Use the scale_bar helper in microscopy.lay with measured calibration and cropped width.",
+    "noteZh": "使用 microscopy.lay 中的 scale_bar 辅助函数，按实测标定和裁切后的宽度计算。"
+  }
+]

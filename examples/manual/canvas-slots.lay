@@ -1,0 +1,4 @@
+base = canvas(size=(100mm,60mm))
+area = base.add(region(size=(80mm,40mm)), offset=(10mm,10mm))
+p = base.slots(body=area)
+p.add(md("## Results\n\nMeasured values", size=p.body.size), target=p.body.top_left)

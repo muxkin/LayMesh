@@ -1,3 +1,12 @@
+# 0.12.0
+
+- **Migrate brace imports.** Replace `import {card} from "./lib.lay"` with `from "./lib.lay" import card`. Alternatively, write `import "./lib.lay" as lib` and call `lib.card(...)`. Quote enum strings outside built-in enum argument positions.
+- **Check pixel-based layouts.** Implicit canvases created by top-level `add(...)` now use 96 DPI, matching explicit canvases. To retain the earlier conversion, create `canvas(size=(160mm,90mm), layout_dpi=300)` and place materials on it. Export DPI remains independent.
+- Lists and dictionaries support value-based updates, spread and comprehensions. Assignments support tuple unpacking. New standard modules provide tables, academic and dark slide templates, and layout slots.
+- Add Markdown, paragraph line breaking, distributed alignment and font width controls. PPTX export can emit supported equations as editable Office Math.
+- CLI exports have no default total pixel cap. Set a budget with `--max-pixels`. Interactive and library contexts default to one billion pixels. Format and memory limits still apply.
+- Improve cross-file rename, module completion and incremental parsing. The offline skill adds bilingual task search, Matplotlib aliases, parameter paths, engine diagnostics and publication figure templates.
+
 # 0.11.2
 
 - Fixed a PowerPoint repair prompt for PPTX files containing nearly horizontal linear gradients. The exporter now writes angles that round to 360° as 0° and keeps the gradients editable.

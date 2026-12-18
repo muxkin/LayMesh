@@ -1,0 +1,4 @@
+p = canvas(size=(100mm,60mm))
+draft = {"status": "Draft"}
+final = draft.set("status", "Verified")
+p.add(md("**Status** " + final["status"]), offset=(10mm,10mm))

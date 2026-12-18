@@ -56,8 +56,11 @@ fn shape<T: Serialize>(node: &T) -> [u8; 32] {
 fn label(s: &Stmt) -> String {
     match &s.kind {
         StmtKind::Bind(n, ..) => format!("bind:{n}"),
+        StmtKind::BindPattern(p, ..) => format!("bind_pat:{}", serde_json::to_string(p).unwrap()),
+        StmtKind::AssignPath { root, .. } => format!("assign_path:{root}"),
         StmtKind::Function(n, ..) => format!("function:{n}"),
         StmtKind::Import(_, p) => format!("import:{p}"),
+        StmtKind::ImportModule(p, a) => format!("import_mod:{p}:{a}"),
         StmtKind::For(p, ..) => format!("for:{}", serde_json::to_string(p).unwrap()),
         other => format!("{:?}", std::mem::discriminant(other)),
     }
@@ -302,22 +305,32 @@ impl SyntaxCache {
             n.identity = previous.map(|o| o.identity).unwrap_or_else(|| self.id());
             let o = previous.map(|o| &o.kind);
             match &mut n.kind {
-                StmtKind::Bind(_, e, _) | StmtKind::Return(e) | StmtKind::Expr(e) => {
+                StmtKind::Bind(_, e, _)
+                | StmtKind::BindPattern(_, e)
+                | StmtKind::Return(e)
+                | StmtKind::Expr(e) => {
                     let old = match o {
-                        Some(StmtKind::Bind(_, e, _) | StmtKind::Return(e) | StmtKind::Expr(e)) => {
-                            Some(e)
-                        }
+                        Some(
+                            StmtKind::Bind(_, e, _)
+                            | StmtKind::BindPattern(_, e)
+                            | StmtKind::Return(e)
+                            | StmtKind::Expr(e),
+                        ) => Some(e),
                         _ => None,
                     };
                     self.expression(old, e);
                 }
-                StmtKind::SetIndex(a, b) => {
-                    let pair = match o {
-                        Some(StmtKind::SetIndex(a, b)) => (Some(a), Some(b)),
-                        _ => (None, None),
+                StmtKind::AssignPath { indices, value, .. } => {
+                    let (oi, ov) = match o {
+                        Some(StmtKind::AssignPath { indices, value, .. }) => {
+                            (indices.as_slice(), Some(value))
+                        }
+                        _ => (&[][..], None),
                     };
-                    self.expression(pair.0, a);
-                    self.expression(pair.1, b);
+                    for (idx, expr) in indices.iter_mut().enumerate() {
+                        self.expression(oi.get(idx), expr);
+                    }
+                    self.expression(ov, value);
                 }
                 StmtKind::Function(_, params, body, _) => {
                     let (op, ob) = match o {
@@ -371,11 +384,28 @@ impl SyntaxCache {
             .unwrap_or_else(|| self.id());
         let o = old.map(|o| &o.kind);
         match &mut new.kind {
-            ExprKind::Call(_, args) | ExprKind::Method(_, _, args) => {
+            ExprKind::Call(_, args) => {
                 let oa = match o {
-                    Some(ExprKind::Call(_, a) | ExprKind::Method(_, _, a)) => a.as_slice(),
+                    Some(ExprKind::Call(_, a)) => a.as_slice(),
                     _ => &[],
                 };
+                for (i, (n, e)) in args.iter_mut().enumerate() {
+                    let oe = if n.is_some() {
+                        oa.iter().find(|(on, _)| on == n).map(|(_, e)| e)
+                    } else {
+                        oa.get(i).map(|(_, e)| e)
+                    };
+                    self.expression(oe, e);
+                }
+            }
+            ExprKind::Method(r, _, args) | ExprKind::Invoke(r, args) => {
+                let (or, oa) = match o {
+                    Some(ExprKind::Method(r, _, a) | ExprKind::Invoke(r, a)) => {
+                        (Some(r.as_ref()), a.as_slice())
+                    }
+                    _ => (None, &[][..]),
+                };
+                self.expression(or, r);
                 for (i, (n, e)) in args.iter_mut().enumerate() {
                     let oe = if n.is_some() {
                         oa.iter().find(|(on, _)| on == n).map(|(_, e)| e)
@@ -426,8 +456,69 @@ impl SyntaxCache {
                     _ => &[],
                 };
                 for (i, (a, b)) in es.iter_mut().enumerate() {
-                    self.expression(os.get(i).map(|(a, _)| a), a);
+                    if let Some(a) = a {
+                        self.expression(os.get(i).and_then(|(oa, _)| oa.as_ref()), a);
+                    }
                     self.expression(os.get(i).map(|(_, b)| b), b);
+                }
+            }
+            ExprKind::Spread(a) => {
+                let oa = match o {
+                    Some(ExprKind::Spread(a)) => Some(a.as_ref()),
+                    _ => None,
+                };
+                self.expression(oa, a);
+            }
+            ExprKind::Slice(r, start, stop, step) => {
+                let (or, o1, o2, o3) = match o {
+                    Some(ExprKind::Slice(r, s1, s2, s3)) => (
+                        Some(r.as_ref()),
+                        s1.as_deref(),
+                        s2.as_deref(),
+                        s3.as_deref(),
+                    ),
+                    _ => (None, None, None, None),
+                };
+                self.expression(or, r);
+                if let Some(s) = start {
+                    self.expression(o1, s);
+                }
+                if let Some(s) = stop {
+                    self.expression(o2, s);
+                }
+                if let Some(s) = step {
+                    self.expression(o3, s);
+                }
+            }
+            ExprKind::ListComp(body, clauses) => {
+                let (ob, oc) = match o {
+                    Some(ExprKind::ListComp(b, c)) => (Some(b.as_ref()), c.as_slice()),
+                    _ => (None, &[][..]),
+                };
+                self.expression(ob, body);
+                for (i, cl) in clauses.iter_mut().enumerate() {
+                    self.expression(oc.get(i).map(|c| &c.iter), &mut cl.iter);
+                    let oconds = oc.get(i).map(|c| c.conds.as_slice()).unwrap_or(&[]);
+                    for (j, cond) in cl.conds.iter_mut().enumerate() {
+                        self.expression(oconds.get(j), cond);
+                    }
+                }
+            }
+            ExprKind::DictComp(k, v, clauses) => {
+                let (ok, ov, oc) = match o {
+                    Some(ExprKind::DictComp(k, v, c)) => {
+                        (Some(k.as_ref()), Some(v.as_ref()), c.as_slice())
+                    }
+                    _ => (None, None, &[][..]),
+                };
+                self.expression(ok, k);
+                self.expression(ov, v);
+                for (i, cl) in clauses.iter_mut().enumerate() {
+                    self.expression(oc.get(i).map(|c| &c.iter), &mut cl.iter);
+                    let oconds = oc.get(i).map(|c| c.conds.as_slice()).unwrap_or(&[]);
+                    for (j, cond) in cl.conds.iter_mut().enumerate() {
+                        self.expression(oconds.get(j), cond);
+                    }
                 }
             }
             ExprKind::Binary(_, a, b) | ExprKind::Index(a, b) => {
@@ -476,10 +567,15 @@ fn location(source: &str, offset: usize) -> Loc {
 fn visit_stmt(s: &mut Stmt, f: &mut impl FnMut(&mut Loc)) {
     f(&mut s.loc);
     match &mut s.kind {
-        StmtKind::Bind(_, e, _) | StmtKind::Return(e) | StmtKind::Expr(e) => visit_expr(e, f),
-        StmtKind::SetIndex(a, b) => {
-            visit_expr(a, f);
-            visit_expr(b, f);
+        StmtKind::Bind(_, e, _)
+        | StmtKind::BindPattern(_, e)
+        | StmtKind::Return(e)
+        | StmtKind::Expr(e) => visit_expr(e, f),
+        StmtKind::AssignPath { indices, value, .. } => {
+            for idx in indices {
+                visit_expr(idx, f);
+            }
+            visit_expr(value, f);
         }
         StmtKind::Function(_, p, b, _) => {
             for (_, e) in p {
@@ -519,7 +615,7 @@ fn visit_expr(e: &mut Expr, f: &mut impl FnMut(&mut Loc)) {
                 visit_expr(e, f);
             }
         }
-        ExprKind::Method(r, _, a) => {
+        ExprKind::Method(r, _, a) | ExprKind::Invoke(r, a) => {
             visit_expr(r, f);
             for (_, e) in a {
                 visit_expr(e, f);
@@ -532,8 +628,36 @@ fn visit_expr(e: &mut Expr, f: &mut impl FnMut(&mut Loc)) {
         }
         ExprKind::Dict(a) => {
             for (a, b) in a {
-                visit_expr(a, f);
+                if let Some(a) = a {
+                    visit_expr(a, f);
+                }
                 visit_expr(b, f);
+            }
+        }
+        ExprKind::Spread(a) => visit_expr(a, f),
+        ExprKind::Slice(r, s1, s2, s3) => {
+            visit_expr(r, f);
+            for s in [s1, s2, s3].into_iter().flatten() {
+                visit_expr(s, f);
+            }
+        }
+        ExprKind::ListComp(body, clauses) => {
+            visit_expr(body, f);
+            for cl in clauses {
+                visit_expr(&mut cl.iter, f);
+                for c in &mut cl.conds {
+                    visit_expr(c, f);
+                }
+            }
+        }
+        ExprKind::DictComp(k, v, clauses) => {
+            visit_expr(k, f);
+            visit_expr(v, f);
+            for cl in clauses {
+                visit_expr(&mut cl.iter, f);
+                for c in &mut cl.conds {
+                    visit_expr(c, f);
+                }
             }
         }
         ExprKind::Binary(_, a, b) | ExprKind::Index(a, b) => {
@@ -613,7 +737,7 @@ mod tests {
 fn collect_origins(statements: &[Stmt], file: &str, origins: &mut HashMap<u64, CallOrigin>) {
     fn expression(e: &Expr, file: &str, origins: &mut HashMap<u64, CallOrigin>) {
         match &e.kind {
-            ExprKind::Call(_, args) | ExprKind::Method(_, _, args) => {
+            ExprKind::Call(_, args) | ExprKind::Method(_, _, args) | ExprKind::Invoke(_, args) => {
                 let mut position = 0;
                 let mut arguments = BTreeMap::new();
                 for (name, e) in args {
@@ -640,7 +764,7 @@ fn collect_origins(statements: &[Stmt], file: &str, origins: &mut HashMap<u64, C
                         arguments,
                     },
                 );
-                if let ExprKind::Method(r, _, _) = &e.kind {
+                if let ExprKind::Method(r, _, _) | ExprKind::Invoke(r, _) = &e.kind {
                     expression(r, file, origins);
                 }
             }
@@ -651,8 +775,36 @@ fn collect_origins(statements: &[Stmt], file: &str, origins: &mut HashMap<u64, C
             }
             ExprKind::Dict(a) => {
                 for (a, b) in a {
-                    expression(a, file, origins);
+                    if let Some(a) = a {
+                        expression(a, file, origins);
+                    }
                     expression(b, file, origins);
+                }
+            }
+            ExprKind::Spread(a) => expression(a, file, origins),
+            ExprKind::Slice(r, s1, s2, s3) => {
+                expression(r, file, origins);
+                for s in [s1.as_deref(), s2.as_deref(), s3.as_deref()].into_iter().flatten() {
+                    expression(s, file, origins);
+                }
+            }
+            ExprKind::ListComp(body, clauses) => {
+                expression(body, file, origins);
+                for cl in clauses {
+                    expression(&cl.iter, file, origins);
+                    for c in &cl.conds {
+                        expression(c, file, origins);
+                    }
+                }
+            }
+            ExprKind::DictComp(k, v, clauses) => {
+                expression(k, file, origins);
+                expression(v, file, origins);
+                for cl in clauses {
+                    expression(&cl.iter, file, origins);
+                    for c in &cl.conds {
+                        expression(c, file, origins);
+                    }
                 }
             }
             ExprKind::Index(a, b) | ExprKind::Binary(_, a, b) => {
@@ -665,12 +817,15 @@ fn collect_origins(statements: &[Stmt], file: &str, origins: &mut HashMap<u64, C
     }
     for statement in statements {
         match &statement.kind {
-            StmtKind::Bind(_, e, _) | StmtKind::Return(e) | StmtKind::Expr(e) => {
-                expression(e, file, origins)
-            }
-            StmtKind::SetIndex(a, b) => {
-                expression(a, file, origins);
-                expression(b, file, origins);
+            StmtKind::Bind(_, e, _)
+            | StmtKind::BindPattern(_, e)
+            | StmtKind::Return(e)
+            | StmtKind::Expr(e) => expression(e, file, origins),
+            StmtKind::AssignPath { indices, value, .. } => {
+                for idx in indices {
+                    expression(idx, file, origins);
+                }
+                expression(value, file, origins);
             }
             StmtKind::Function(_, p, b, _) => {
                 for (_, e) in p {

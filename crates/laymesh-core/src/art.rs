@@ -374,10 +374,8 @@ impl Engine {
         {
             return true;
         }
-        n.details()
-            .and_then(NodeDetails::text)
-            .is_some_and(|t| {
-                t.runs.iter().any(|r| match r {
+        n.details().and_then(NodeDetails::text).is_some_and(|t| {
+            t.runs.iter().any(|r| match r {
                 TextRun::Glyph { extra, .. } => {
                     extra.contains_key("text_fill")
                         || extra.contains_key("text_stroke_color")
@@ -509,6 +507,7 @@ impl Engine {
                 b.guess_segment_properties();
                 let shaped = rustybuzz::shape(&face, &[], b);
                 let scale = jnum(run, "fontSize", 3.) / face.units_per_em() as f64;
+                let scale_x = scale * jnum(run, "fontWidth", 1.);
                 let mut x = jnum(run, "x", 0.);
                 let baseline = jnum(run, "baseline", 0.);
                 semantics += jstr(run, "content", "");
@@ -525,11 +524,11 @@ impl Engine {
                             out.0
                         })
                         .clone();
-                    let center = x + pos.x_advance as f64 * scale / 2.;
+                    let center = x + pos.x_advance as f64 * scale_x / 2.;
                     let mut p = Affine::translate((
-                        x + pos.x_offset as f64 * scale,
+                        x + pos.x_offset as f64 * scale_x,
                         baseline - pos.y_offset as f64 * scale,
-                    )) * Affine::scale(scale)
+                    )) * Affine::scale_non_uniform(scale_x, scale)
                         * raw;
                     if let Some(r) = &route {
                         let d = start + center;
@@ -547,7 +546,7 @@ impl Engine {
                         .cloned()
                         .unwrap_or_else(|| run["color"].clone());
                     paths.push((p, fill, run.clone()));
-                    x += pos.x_advance as f64 * scale;
+                    x += pos.x_advance as f64 * scale_x;
                 }
             } else if run["kind"] == "box" {
                 let mut p = Rect::new(

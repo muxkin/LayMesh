@@ -62,3 +62,60 @@ Missing rows break lines/bands, skip scatter/error bars, or become transparent h
 ## Limits and related topics
 
 [Plot area and physical size](plot-area.en.md) · [Axes and ticks](axes.en.md) · [Labels and scientific notation](axes.en.md#labels) · [Legends and shared colorbars](legends.en.md) · [Data anchors and annotations](annotations.en.md)
+
+## Display tables
+
+```lay
+from "@laymesh/table" import tabular
+
+page = canvas(size=(160mm,90mm))
+rows = [["A", 25, 465], ["B", 200, 351], ["C", 300, null]]
+report = tabular(rows, header=["ID", "T (°C)", "UTS (MPa)"],
+    widths=[30mm,40mm,60mm], align=["left","right","right"],
+    style="three-line")
+page.add(report, offset=(15mm,10mm))
+```
+
+[tabular](../../examples/manual/tabular.lay) turns a list of rows into a placeable group. Use `table(src=...)` to read data. For a loaded dataset `d`, pass `zip(d["time"], d["signal"])` as the first argument.
+
+Supply equal-length rows and an optional separate `header`. Null values display as blanks. Equal columns share a default total width of 120mm. Set `width` for a new total or pass physical column `widths` to override it. Set `align="center"` for all cells or supply a list of strings. Text wraps inside each column. Rows fit their tallest cell plus padding and center their contents vertically.
+
+Choose `style="grid"`, `"striped"` or `"three-line"`. Customize `font_size`, `padding`, `color`, `header_fill`, `stripe_fill`, `rule_color` and `rule_width`. Plain text supports inline math. Set `markdown=true` for Markdown. PPTX keeps ordinary text and rules individually editable. Change rows or columns in the source and export again.
+
+### Table themes
+
+Combine presets and custom classes with `class`. Importing the module loads its scoped stylesheet. [Run the cell highlighting example](../../examples/manual/table-styles.lay).
+
+```lay
+from "@laymesh/table" import tabular, cell
+
+style {
+    .results .table-header { background: #174560; color: white; }
+    .results .table-last-col { text-align: right; }
+    .results .best { background: #d4f3e9; color: #006750; font-weight: 700; }
+}
+
+page = canvas(size=(160mm,90mm), background="#ffffff", font_family="DejaVu Sans")
+rows = [["A", 42], ["B", cell(57, class="best")], ["C", 49]]
+page.add(tabular(rows, header=["Sample","Score"], class="results table-striped",
+    width=140mm), offset=(10mm,10mm))
+```
+
+| Choice | Classes | Behavior |
+| --- | --- | --- |
+| Borders | `table-bordered`, `table-borderless`, `table-three-line` | Pick one. The default is a full grid |
+| Rows | `table-striped` | Alternate body row backgrounds. Alone it keeps only the outside horizontal rules and header separator |
+| Density | `table-compact`, `table-spacious` | Pick one. Padding affects wrapping and row height |
+| Dark theme | `table-dark` | Combine with other classes |
+
+Selectors follow `.table` → `.table-header` or `.table-body` → `.table-row` → `.table-cell`. Body rows alternate `.table-odd` and `.table-even` starting at one. End cells also have `.table-first-col` and `.table-last-col`. Rules share `.table-rule` and carry one of `.table-top-rule`, `.table-bottom-rule`, `.table-row-rule` or `.table-column-rule`.
+
+The module reads typography, color and `text-align` from these classes. Use `padding` on cells, `background` on the table, sections, rows or cells, and `line-width` and `line-color` on rules. Theme variables include `--table-header-fill`, `--table-stripe-fill`, `--table-rule-color` and `--table-borders` (`grid`, `horizontal`, `none` or `three-line`).
+
+Explicit layout arguments override corresponding theme values. Use `cell(value, class="best", align="right", markdown=true)` for local alignment and Markdown overrides. Declare styles and the canvas before calling the table function so that measurements use the intended theme.
+
+### Read styles in custom components
+
+[Run the computed_style example](../../examples/manual/computed_style.lay). The call `computed_style(class="item", parent=["panel","row"], kind="group")` resolves a target under two virtual ancestor groups on the canvas. Read a declared property with `s.font_size` or supply a fallback with `s.get("font_size",10pt)`. Space-separated classes are available as `s.class_list`.
+
+LCSS names use underscores in the result. When padding is specified, `s.padding` retains the scalar or list and `s.padding_left` and its counterparts give the four expanded lengths. Custom variables such as `s["--accent"]` are substituted strings. Queries return declared or inherited values without creating graphical objects.

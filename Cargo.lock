@@ -1288,7 +1288,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-cli"
-version = "0.11.2"
+version = "0.12.0"
 dependencies = [
  "base64 0.22.1",
  "ctrlc",
@@ -1310,7 +1310,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-core"
-version = "0.11.2"
+version = "0.12.0"
 dependencies = [
  "base64 0.22.1",
  "color",
@@ -1325,6 +1325,7 @@ dependencies = [
  "indexmap",
  "kurbo",
  "moxcms",
+ "pulldown-cmark",
  "ratex-font",
  "ratex-katex-fonts",
  "ratex-layout",
@@ -1349,7 +1350,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-language"
-version = "0.11.2"
+version = "0.12.0"
 dependencies = [
  "cssparser",
  "laymesh-core",
@@ -1360,7 +1361,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-playback"
-version = "0.11.2"
+version = "0.12.0"
 dependencies = [
  "kurbo",
  "laymesh-render",
@@ -1371,7 +1372,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-render"
-version = "0.11.2"
+version = "0.12.0"
 dependencies = [
  "base64 0.22.1",
  "earcutr",
@@ -1385,7 +1386,9 @@ dependencies = [
  "lopdf",
  "moxcms",
  "png",
+ "ratex-font",
  "ratex-katex-fonts",
+ "ratex-parser",
  "rayon",
  "roxmltree 0.21.1",
  "serde",
@@ -1401,7 +1404,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-tiff-export"
-version = "0.11.2"
+version = "0.12.0"
 dependencies = [
  "tiff",
  "wasm-bindgen",
@@ -1409,7 +1412,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-wasm"
-version = "0.11.2"
+version = "0.12.0"
 dependencies = [
  "kurbo",
  "laymesh-core",
@@ -1421,7 +1424,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-web-export"
-version = "0.11.2"
+version = "0.12.0"
 dependencies = [
  "getrandom 0.3.4",
  "kurbo",
@@ -1845,6 +1848,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "pulldown-cmark"
+version = "0.13.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3db2be46835f013dd3f4fa7f5f7402c537787b54ebb6fe2b94bbdd7e2669bb7b"
+dependencies = [
+ "bitflags",
+ "memchr",
+ "unicase",
 ]
 
 [[package]]

@@ -129,8 +129,9 @@ impl Writer<'_> {
             let height = n.hint["mediaPosterSize"][1]
                 .as_u64()
                 .unwrap_or(im.height() as u64) as u32;
-            if width as u64 * height as u64 > 100_000_000 {
-                return Err(error("Video poster exceeds 100,000,000 pixels"));
+            let budget = crate::active_max_pixels();
+            if width as u64 * height as u64 > budget {
+                return Err(error(format!("Video poster exceeds {budget} pixels")));
             }
             let mut full = image::RgbaImage::new(width, height);
             image::imageops::overlay(

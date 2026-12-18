@@ -31,6 +31,7 @@ pub mod preview_chart_anchors;
 mod query_path;
 pub mod scene_ir;
 pub mod session;
+pub mod stdlib;
 pub mod style;
 pub mod text;
 mod unit_diagnostics;

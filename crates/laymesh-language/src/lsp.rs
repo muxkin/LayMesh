@@ -100,6 +100,8 @@ fn workspace_files(root_uri: &str) -> Vec<(String, String)> {
                     "build",
                     "bin",
                     "licenses",
+                    "migration",
+                    "vendor",
                     "__pycache__",
                     ".ipynb_checkpoints",
                     "coverage",
@@ -115,9 +117,9 @@ fn workspace_files(root_uri: &str) -> Vec<(String, String)> {
                 }
                 walk(root, &path, root_uri, files);
             } else if kind.is_file()
-                && path
-                    .extension()
-                    .is_some_and(|ext| ext == "lay" || ext == "lcss" || ext == "css")
+                && path.extension().is_some_and(|ext| {
+                    ext == "lay" || ext == "laydoc" || ext == "lcss" || ext == "css"
+                })
             {
                 if let (Ok(relative), Ok(source)) =
                     (path.strip_prefix(root), std::fs::read_to_string(&path))
@@ -177,7 +179,8 @@ fn locations(service: &LanguageService, items: J, highlight: bool) -> J {
                 if highlight {
                     json!({"range":r,"kind":o["kind"]})
                 } else {
-                    json!({"uri":o["uri"],"range":r})
+                    let out_uri = crate::stylesheets::library_uri(o["uri"].as_str().unwrap());
+                    json!({"uri":out_uri,"range":r})
                 }
             })
             .collect::<Vec<_>>()
@@ -208,14 +211,17 @@ fn dependencies(
             dependencies(service, &target, opened, seen);
         }
     }
-    // Actual module imports only; ordinary strings ending in .css are not dependencies.
-    let ts = crate::index::tokens(&text);
+    // Actual module imports only (`from "..." import ...` and `import "..." as ...`).
+    let ts: Vec<_> = crate::index::tokens(&text)
+        .into_iter()
+        .filter(|t| t.kind != "comment")
+        .collect();
     for (i, t) in ts.iter().enumerate() {
-        if t.kind == "string" && i > 0 && ts[i - 1].text == "from" {
+        if t.kind == "string" && i > 0 && matches!(ts[i - 1].text.as_str(), "from" | "import") {
             if let Ok(e) = laymesh_core::parser::expression(&t.text, uri) {
                 if let laymesh_core::parser::ExprKind::String(name, _, false) = e.kind {
-                    if name.ends_with(".lay") || name.ends_with(".laydoc") {
-                        dependencies(service, &crate::resolve(uri, &name), opened, seen);
+                    if !name.starts_with("@laymesh/") {
+                        dependencies(service, &crate::resolve_module(uri, &name), opened, seen);
                     }
                 }
             }
@@ -430,7 +436,7 @@ pub fn serve() -> io::Result<()> {
  "laymesh/documentColors"=>{result=service.document_colors(uri);let source=service.documents.get(uri).map(String::as_str).unwrap_or("");for v in result.as_array_mut().unwrap(){for key in ["from","to"]{v[key]=json!(crate::utf16_offset(source,v[key].as_u64().unwrap()as usize));}}},
  "textDocument/hover"=>{dependencies(&mut service,uri,&opened,&mut BTreeSet::new());let h=service.hover(uri,at);if !h.is_null(){result=json!({"contents":docs(h["contents"].as_str().unwrap_or(""),markdown[1]),"range":range(&service,uri,h["from"].as_u64().unwrap_or(0)as usize,h["to"].as_u64().unwrap_or(0)as usize)})}},
  "textDocument/signatureHelp"=>{dependencies(&mut service,uri,&opened,&mut BTreeSet::new());let s=service.signature(uri,at);if !s.is_null(){let label=s["label"].as_str().unwrap();let params:Vec<J>=s["parameters"].as_array().unwrap().iter().map(|v|{let label=if labels{v["label"].clone()}else{let a=crate::byte_offset(label,v["label"][0].as_u64().unwrap()as usize);let b=crate::byte_offset(label,v["label"][1].as_u64().unwrap()as usize);json!(&label[a..b])};json!({"label":label,"documentation":docs(v["documentation"].as_str().unwrap_or(""),markdown[2])})}).collect();result=json!({"signatures":[{"label":label,"documentation":docs(s["documentation"].as_str().unwrap_or(""),markdown[2]),"parameters":params}],"activeSignature":0,"activeParameter":s["activeParameter"]})}},
- "textDocument/definition"=>{dependencies(&mut service,uri,&opened,&mut BTreeSet::new());let d=service.definition(uri,at);if !d.is_null(){let convert=|d:&J|json!({"uri":d["uri"],"range":range(&service,d["uri"].as_str().unwrap(),d["from"].as_u64().unwrap()as usize,d["to"].as_u64().unwrap()as usize)});result=if let Some(ds)=d.as_array(){json!(ds.iter().map(convert).collect::<Vec<_>>())}else{convert(&d)};}},
+ "textDocument/definition"=>{dependencies(&mut service,uri,&opened,&mut BTreeSet::new());let d=service.definition(uri,at);if !d.is_null(){let convert=|d:&J|{let raw_uri=d["uri"].as_str().unwrap();let out_uri=crate::stylesheets::library_uri(raw_uri);json!({"uri":out_uri,"range":range(&service,raw_uri,d["from"].as_u64().unwrap()as usize,d["to"].as_u64().unwrap()as usize)})};result=if let Some(ds)=d.as_array(){json!(ds.iter().map(convert).collect::<Vec<_>>())}else{convert(&d)};}},
  "laymesh/stylesheetContent"=>{result=service.stylesheet_content(p["uri"].as_str().unwrap_or(uri));},
  "textDocument/references"=>{result=locations(&service,service.references(uri,at,p["context"]["includeDeclaration"].as_bool().unwrap_or(false)),false)},
  "textDocument/documentHighlight"=>{result=locations(&service,service.highlights(uri,at),true)},

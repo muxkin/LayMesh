@@ -179,6 +179,7 @@ pub(crate) fn formula(
     }
     let mut node = base("formula", (right - left) * size, (ascent + depth) * size);
     node["source"] = json!(source);
+    node["mathSize"] = json!(size);
     node["ascent"] = json!(ascent * size);
     node["mathFont"] = json!(asset.family);
     node["mathFontFace"] = json!(

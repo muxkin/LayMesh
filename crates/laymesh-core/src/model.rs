@@ -19,6 +19,7 @@ pub type Scope = Rc<RefCell<Environment>>;
 pub struct Environment {
     pub(crate) birth: u64,
     pub(crate) is_main_module: Option<bool>,
+    pub(crate) function_boundary: bool,
     pub values: BTreeMap<String, V>,
     pub readonly: Vec<String>,
     pub parent: Option<Scope>,
@@ -59,11 +60,40 @@ impl Environment {
             ..Self::default()
         }))
     }
+    pub fn function_scope(parent: &Scope) -> Scope {
+        Rc::new(RefCell::new(Self {
+            birth: crate::session::queries::birth(),
+            function_boundary: true,
+            parent: Some(parent.clone()),
+            ..Self::default()
+        }))
+    }
+    fn has_in_current_frame(s: &Scope, key: &str) -> bool {
+        let b = s.borrow();
+        if b.values.contains_key(key) {
+            return true;
+        }
+        if b.function_boundary {
+            return false;
+        }
+        b.parent
+            .as_ref()
+            .is_some_and(|p| Self::has_in_current_frame(p, key))
+    }
     pub fn get(s: &Scope, key: &str) -> Option<V> {
         let x = s.borrow();
         let value = x.values.get(key).cloned();
         crate::session::queries::read(s, Some(x.birth), key, value.as_ref());
         value.or_else(|| x.parent.as_ref().and_then(|p| Self::get(p, key)))
+    }
+    pub fn is_readonly(s: &Scope, key: &str) -> bool {
+        let b = s.borrow();
+        if b.values.contains_key(key) {
+            return b.readonly.iter().any(|r| r == key);
+        }
+        b.parent
+            .as_ref()
+            .is_some_and(|p| Self::is_readonly(p, key))
     }
     pub fn set(s: &Scope, key: String, value: V) -> bool {
         if s.borrow().values.contains_key(&key) {
@@ -75,10 +105,12 @@ impl Environment {
             s.borrow_mut().values.insert(key, value);
             return true;
         }
-        let parent = s.borrow().parent.clone();
-        if let Some(p) = parent {
-            if Self::get(&p, &key).is_some() {
-                return Self::set(&p, key, value);
+        if !s.borrow().function_boundary {
+            let parent = s.borrow().parent.clone();
+            if let Some(p) = parent {
+                if Self::has_in_current_frame(&p, &key) {
+                    return Self::set(&p, key, value);
+                }
             }
         }
         crate::session::queries::write(s, &key, None, &value);
@@ -315,7 +347,12 @@ pub enum V {
     Cmap(crate::colormap::Colormap),
     Context(ContextView),
     Map(Shared<Args>),
+    Module {
+        path: String,
+        exports: Shared<BTreeMap<String, V>>,
+    },
     Object(Rc<RefCell<Object>>),
+    Slotted(Rc<RefCell<Object>>, Shared<BTreeMap<String, V>>),
     Geometry(Rc<crate::geometry_query::Query>),
     /// A measured scalar/vector carries its selector for dependency replay.
     Measured(Rc<crate::geometry_query::Query>, Box<V>),
@@ -453,10 +490,15 @@ impl V {
         }
     }
     pub fn object(&self) -> Option<Rc<RefCell<Object>>> {
-        if let Self::Object(o) = self {
-            Some(o.clone())
-        } else {
-            None
+        match self {
+            Self::Object(o) | Self::Slotted(o, _) => Some(o.clone()),
+            _ => None,
+        }
+    }
+    pub fn slots(&self) -> Option<&Shared<BTreeMap<String, V>>> {
+        match self {
+            Self::Slotted(_, s) => Some(s),
+            _ => None,
         }
     }
     pub fn json(&self) -> Json {
@@ -486,12 +528,27 @@ impl V {
                     .map(|(k, v)| (k, v.json()))
                     .collect::<BTreeMap<_, _>>()
             ),
+            Self::Module { path, .. } => json!({"module": path}),
             Self::Object(o) => {
                 let o = o.borrow();
                 let mut j = args_json(&o.args);
                 j["kind"] = json!(o.kind);
                 j["file"] = json!(o.file);
                 j["loc"] = json!(o.loc);
+                j
+            }
+            Self::Slotted(o, slots) => {
+                let o = o.borrow();
+                let mut j = args_json(&o.args);
+                j["kind"] = json!(o.kind);
+                j["file"] = json!(o.file);
+                j["loc"] = json!(o.loc);
+                j["slots"] = json!(
+                    slots
+                        .iter()
+                        .map(|(k, v)| (k, v.json()))
+                        .collect::<BTreeMap<_, _>>()
+                );
                 j
             }
             _ => Json::Null,
@@ -642,11 +699,32 @@ pub fn resolve(file: &str, relative: &str) -> String {
     if relative.starts_with("@laymesh/") {
         return relative.into();
     }
+    let is_abs = Path::new(relative).is_absolute()
+        || relative.starts_with('/')
+        || (relative.len() > 2 && relative.as_bytes()[1] == b':');
+    if !is_abs && let Some(rest) = file.strip_prefix("@laymesh/") {
+        let joined = Path::new(rest)
+            .parent()
+            .unwrap_or(Path::new(""))
+            .join(relative);
+        let norm = normalize_path(&joined);
+        let s = norm.to_string_lossy().replace('\\', "/");
+        return format!("@laymesh/{}", s.trim_start_matches('/'));
+    }
     let joined = Path::new(file)
         .parent()
         .unwrap_or(Path::new("."))
         .join(relative);
     host_path_key(&joined)
+}
+
+pub fn resolve_module(file: &str, module: &str) -> String {
+    let resolved = resolve(file, module);
+    if Path::new(&resolved).extension().is_none() {
+        format!("{resolved}.lay")
+    } else {
+        resolved
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -665,6 +743,8 @@ pub struct Host {
     /// byte-vector map remains available to one-shot/native callers.
     pub shared_files: BTreeMap<String, Arc<Vec<u8>>>,
     pub native: bool,
+    /// Optional input image decode pixel cap (`None` = 1,000,000,000; `Some(0)` = unlimited).
+    pub max_image_pixels: Option<u64>,
     pub media_ffmpeg: Option<String>,
     pub media_ffmpeg_resolver: Option<Rc<dyn Fn() -> Result<String>>>,
     /// Optional preview resource journal, shared by cloned hosts. Failed reads
@@ -684,6 +764,10 @@ impl Host {
         if let Some(css) = crate::style::bundled_stylesheet(path) {
             crate::session::queries::resource(self, path, Some(css.as_bytes()));
             return Ok(css.as_bytes().to_vec());
+        }
+        if let Some(src) = crate::stdlib::bundled_file(path) {
+            crate::session::queries::resource(self, path, Some(src.as_bytes()));
+            return Ok(src.as_bytes().to_vec());
         }
         if let Some(dependencies) = &self.dependencies {
             dependencies.borrow_mut().insert(path.to_owned());

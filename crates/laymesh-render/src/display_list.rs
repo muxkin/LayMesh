@@ -317,7 +317,8 @@ fn resolved_scene_path(n: &SceneNode, transform: Affine) -> BezPath {
     let magnification = ((a + d).hypot(b - c) + (a - d).hypot(b + c)) / 2.;
     if !has_recipe || magnification <= 1. + 1e-12 {
         return transform
-            * BezPath::from_svg(det.and_then(|d| d.d.as_deref()).unwrap_or("")).unwrap_or_default();
+            * BezPath::from_svg(det.and_then(|d| d.d.as_deref()).unwrap_or(""))
+                .unwrap_or_default();
     }
     laymesh_core::geometry::resolved_path(&n.to_json(), transform)
 }
@@ -741,6 +742,7 @@ impl Builder<'_> {
             jnum(n, "x", 0.),
             jnum(n, "baseline", 0.),
             jnum(n, "width", 0.),
+            jnum(n, "fontWidth", 1.),
             jnum(n, "fontSize", 3.),
             jstr(n, "fontFamily", ""),
             jnum(n, "fontWeight", 400.) as u16,
@@ -755,6 +757,7 @@ impl Builder<'_> {
         x: f64,
         baseline: f64,
         width: f64,
+        stretch: f64,
         size: f64,
         key: &str,
         weight: u16,
@@ -819,7 +822,8 @@ impl Builder<'_> {
                     guard.insert(raw_key, Arc::clone(&arc));
                     arc
                 };
-                outlines.push(Affine::new([scale, 0., 0., -scale, g.x, g.y]) * (*base_path).clone());
+                outlines
+                    .push(Affine::new([scale, 0., 0., -scale, g.x, g.y]) * (*base_path).clone());
             }
             let arc = Arc::new(CachedGlyphRun {
                 glyphs,
@@ -845,11 +849,15 @@ impl Builder<'_> {
             family: font.family.clone(),
             weight,
             italic,
-            width,
+            width: width / stretch,
             ascent: run.ascent,
             descent: run.descent,
         });
         result.transform = Affine::translate((x, baseline));
+        if stretch != 1. {
+            result.transform *= Affine::scale_non_uniform(stretch, 1.);
+            result.hint["fontWidth"] = json!(stretch);
+        }
         Ok(result)
     }
     fn image(&mut self, n: &Json) -> Result<DrawNode> {
@@ -1068,6 +1076,7 @@ impl Builder<'_> {
                 }
                 let mut result = DrawNode::group(children);
                 result.semantic = Some(jstr(n, "source", "").into());
+                result.hint = json!({"mathSize":n["mathSize"]});
                 result.transform = Affine::translate((jnum(n, "x", 0.), jnum(n, "y", 0.)));
                 Ok(result)
             }
@@ -1137,6 +1146,7 @@ impl Builder<'_> {
                             font_family,
                             font_weight,
                             font_italic,
+                            extra,
                             color,
                             ..
                         } => {
@@ -1145,6 +1155,7 @@ impl Builder<'_> {
                                 *x,
                                 *baseline,
                                 *width,
+                                extra.get("fontWidth").and_then(Json::as_f64).unwrap_or(1.),
                                 *font_size,
                                 font_family,
                                 *font_weight,
@@ -1349,6 +1360,19 @@ impl Builder<'_> {
             json!({"kind": n.kind.as_str(), "radius": det.and_then(|d| d.radius)})
         };
         result.hint["logicalKind"] = json!(n.kind.as_str());
+        if n.kind == NodeKind::Text
+            && let Some(layout) = n.extra("textLayout")
+            && let Some(text) = det.and_then(|d| d.text())
+        {
+            let mut layout = layout.clone();
+            layout["source"] = json!(text.content);
+            layout["lineHeight"] = json!(text.line_height);
+            layout["frame"] = json!([w, h]);
+            result.hint["textLayout"] = layout;
+        }
+        if n.kind == NodeKind::Formula {
+            result.hint["mathSize"] = n.extra("mathSize").cloned().unwrap_or(Json::Null);
+        }
         if let Some(media_id) = n.extra("mediaId").filter(|v| v.is_string()) {
             result.hint["mediaId"] = media_id.clone();
             result.hint["mediaPosterExplicit"] = n
@@ -1363,7 +1387,9 @@ impl Builder<'_> {
             );
             result.hint["mediaPosterSize"] = json!([
                 source_img.map(|s| s["width"].clone()).unwrap_or(Json::Null),
-                source_img.map(|s| s["height"].clone()).unwrap_or(Json::Null),
+                source_img
+                    .map(|s| s["height"].clone())
+                    .unwrap_or(Json::Null),
             ]);
             result.hint["mediaBounds"] = if let DrawKind::Image { rect, .. } = &result.kind {
                 json!([rect.x0, rect.y0, rect.x1, rect.y1])
@@ -1733,12 +1759,10 @@ fn lower_reusing<'a>(
     if !scene.background.is_null() && scene.background != "none" {
         let rect = Rect::new(0., 0., scene.width, scene.height);
         let paint = b.paint(&scene.background, rect)?;
-        nodes.push(Cow::Owned(path_node(
-            rect.to_path(0.001),
-            paint,
-            None,
-            false,
-        )));
+        let mut background = path_node(rect.to_path(0.001), paint, None, false);
+        // Keep source identity: a user-drawn full-page shape is still selectable.
+        background.hint = json!({"canvasBackground": true});
+        nodes.push(Cow::Owned(background));
     }
     let reusable = previous.filter(|(old, _)| reuse::context_matches(old, scene));
     let mut previous_nodes = BTreeMap::new();
@@ -1769,8 +1793,7 @@ fn lower_reusing<'a>(
                 slots.push(NodeSlot::Reused(Cow::Borrowed(*draw)));
                 continue;
             }
-            if let Some(changes) =
-                reuse::translations(old, n, draw, *index, base_idx + slots.len())
+            if let Some(changes) = reuse::translations(old, n, draw, *index, base_idx + slots.len())
             {
                 translations.extend(changes);
                 slots.push(NodeSlot::Reused(Cow::Borrowed(*draw)));

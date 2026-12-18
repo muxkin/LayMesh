@@ -953,8 +953,11 @@ impl Engine {
             node: Some(n.clone()),
             parent: owner.borrow().id,
         };
+        let is_region = def.borrow().kind == "region";
         instance.args.insert("__material".into(), V::Object(def));
-        owner.borrow_mut().nodes.push(n.clone());
+        if !is_region {
+            owner.borrow_mut().nodes.push(n.clone());
+        }
         let mut o = owner.borrow_mut();
         if o.kind != "canvas" {
             o.width = o.width.max(n.x + n.width);
@@ -1021,7 +1024,9 @@ impl Engine {
                 a.insert("dy".into(), V::mm(dy));
             }
         }
-        if matches!(o.kind.as_str(), "rect" | "ellipse") && placement.contains_key("size") {
+        if matches!(o.kind.as_str(), "rect" | "ellipse" | "region")
+            && placement.contains_key("size")
+        {
             let original = pair(&o.args, "size", [o.width, o.height], &self.unit, self.dpi);
             let size = pair(&a, "size", original, &self.unit, self.dpi);
             a.insert(
@@ -1078,6 +1083,7 @@ impl Engine {
         if !matches!(
             o.kind.as_str(),
             "group"
+                | "region"
                 | "rect"
                 | "ellipse"
                 | "line"
@@ -1093,16 +1099,30 @@ impl Engine {
         }
         let l = o.loc;
         let size = pair(a, "size", [f64::NAN, f64::NAN], &self.unit, self.dpi);
+        if o.kind == "region" {
+            if !size[0].is_finite() || !size[1].is_finite() || size[0] <= 0. || size[1] <= 0. {
+                return Err(self.error("E_LAYOUT", "region 的 size 必须为两个正长度", l));
+            }
+            return Ok(SceneNode::new(NodeKind::Group, size[0], size[1]));
+        }
         let mut n: SceneNode = match o.kind.as_str() {
             "text" | "span" | "formula" => {
                 let mut spec = self.text_spec(a, &o.file, l)?;
+                if !a.contains_key("align")
+                    && let Some(value) = a.get("text_align")
+                {
+                    spec["align"] = value.json();
+                }
                 spec["kind"] = json!(o.kind);
                 for key in ["font_size", "line_height"] {
                     if let Some(v) = a.get(key) {
                         spec[key] = json!(value_length(v, "pt", self.dpi).unwrap_or(10. * PT));
                     }
                 }
-                let node = crate::text::layout_text_scene(
+                if a.contains_key("__markdown") {
+                    crate::text::markdown_spans(&mut spec, &o.file, l)?;
+                }
+                let mut node = crate::text::layout_text_scene(
                     &spec,
                     if size[0].is_finite() {
                         Some(size[0])
@@ -1114,6 +1134,18 @@ impl Engine {
                     &o.file,
                     l,
                 )?;
+                if o.kind == "text" && size[1].is_finite() {
+                    let h = size[1];
+                    if h <= 0. {
+                        return Err(self.error("E_LAYOUT", "文字框高度必须为正", l));
+                    }
+                    let measured = node.height;
+                    if measured > h + 1e-6 {
+                        self.warnings.push(crate::Diagnostic::new("W_TEXT_OVERFLOW",format!("文字高度溢出：指定 {h:.3} mm，实际 {measured:.3} mm，超出 {:.3} mm",measured-h),&o.file,l));
+                    }
+                    node.details_mut().content_height = Some(measured);
+                    node.height = h;
+                }
                 if o.kind == "text" && Engine::needs_decorate_text(&node, a) {
                     let mut raw = node.to_json();
                     self.decorate_text(&mut raw, a, l)?;
@@ -1147,7 +1179,13 @@ impl Engine {
                     } else {
                         m.poster.as_ref().clone()
                     };
-                    crate::assets::load(&bytes, "poster.png", &o.file, l)?
+                    crate::assets::load_with_limit(
+                        &bytes,
+                        "poster.png",
+                        &o.file,
+                        l,
+                        self.host.max_image_pixels,
+                    )?
                 } else {
                     self.load_image(&path, &o.file, l)?
                 };
@@ -1207,8 +1245,10 @@ impl Engine {
                 let det = node.details_mut();
                 if o.kind == "video" {
                     det.extra.insert("mediaId".into(), json!(media_id));
-                    det.extra
-                        .insert("mediaPosterExplicit".into(), json!(a.contains_key("poster")));
+                    det.extra.insert(
+                        "mediaPosterExplicit".into(),
+                        json!(a.contains_key("poster")),
+                    );
                     if let Some(c) = a.get("crop").and_then(V::object) {
                         let c = c.borrow();
                         det.extra.insert(
@@ -1232,10 +1272,8 @@ impl Engine {
                 det.extra
                     .insert("fit".into(), json!(string(a, "fit", "contain")));
                 if source_image.is_object() {
-                    source_image["crop"]["x"] =
-                        json!(jnum(&source_image["crop"], "x", 0.).round());
-                    source_image["crop"]["y"] =
-                        json!(jnum(&source_image["crop"], "y", 0.).round());
+                    source_image["crop"]["x"] = json!(jnum(&source_image["crop"], "x", 0.).round());
+                    source_image["crop"]["y"] = json!(jnum(&source_image["crop"], "y", 0.).round());
                     source_image["crop"]["width"] = json!(cw);
                     source_image["crop"]["height"] = json!(ch);
                     det.extra.insert("sourceImage".into(), source_image);
@@ -1377,27 +1415,7 @@ impl Engine {
         if n.width < 0. || n.height < 0. {
             return Err(self.error("E_LAYOUT", "尺寸不能为负", l));
         }
-        let padding = a
-            .get("padding")
-            .map(|v| {
-                let v: Vec<V> = if let V::List(v) = v {
-                    (**v).clone()
-                } else {
-                    vec![v.clone()]
-                };
-                let v: Vec<_> = v
-                    .iter()
-                    .map(|v| value_length(v, &self.unit, self.dpi).unwrap_or(0.))
-                    .collect();
-                match v.as_slice() {
-                    [a] => [*a; 4],
-                    [v, h] => [*v, *h, *v, *h],
-                    [t, h, b] => [*t, *h, *b, *h],
-                    [t, r, b, l] => [*t, *r, *b, *l],
-                    _ => [0.; 4],
-                }
-            })
-            .unwrap_or([0.; 4]);
+        let padding = self.resolved_padding(a);
         if let Some(mut config) = self.art_three_d(a, l)? {
             if matches!(o.kind.as_str(), "group" | "plot" | "video") {
                 return Err(self.error(
@@ -1460,7 +1478,11 @@ impl Engine {
                     .unwrap_or_else(|| PaintValue::Solid("none".into())),
                 self.stroke_spec(a, false, length(a, "border_width", 0., "pt", self.dpi)),
             );
-            let mut g = SceneNode::group(gw, gh, vec![std::sync::Arc::new(back), std::sync::Arc::new(n)]);
+            let mut g = SceneNode::group(
+                gw,
+                gh,
+                vec![std::sync::Arc::new(back), std::sync::Arc::new(n)],
+            );
             let det = g.details_mut();
             det.content_width = Some(gw);
             det.content_height = Some(gh);
@@ -1852,7 +1874,8 @@ impl Engine {
         if o.kind == "line" {
             let (dx, dy) = crate::endpoints::line_vector(self, a, l)?;
             if dx == 0. && dy == 0. {
-                det.extra.insert("zeroAngle".into(), json!(num(a, "angle", 0.)));
+                det.extra
+                    .insert("zeroAngle".into(), json!(num(a, "angle", 0.)));
                 has_zero_angle = true;
             }
             det.extra.insert(

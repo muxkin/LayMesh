@@ -118,7 +118,7 @@ fn stylesheet_and_import_share_inline_overrides_important_and_explicit_parameter
 fn module_animation_defaults_are_scoped_and_entry_theme_can_override_them() {
     let mut h = Host::default();
     h.files.insert("/card.lay".into(), b"style{@keyframes reveal{from{opacity:0}to{opacity:1}} .local{animation:reveal 1s both; background:red}}\nexport function card(){return rect(size=(10,10),class=\"local\")}".to_vec());
-    let source = "import {card} from \"card.lay\"\np=canvas(size=(30,20))\nstyle{.local{animation-duration:2s;background:blue}}\na=p.add(card())\ns=p.step()\ns.animate(a)";
+    let source = "from \"card.lay\" import card\np=canvas(size=(30,20))\nstyle{.local{animation-duration:2s;background:blue}}\na=p.add(card())\ns=p.step()\ns.animate(a)";
     let s = compile_source(source, "/main.lay", h.clone()).unwrap();
     assert_eq!(
         s.nodes[0]

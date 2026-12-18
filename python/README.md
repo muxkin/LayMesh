@@ -133,7 +133,7 @@ from laymesh import render_file
 render_file("figure.lay", output="figure.pptx")
 ```
 
-CLI and Jupyter magics also accept `-o figure.pptx`. Each canvas becomes one slide; text is editable, formulas use grouped outlines, and complex effects may fall back locally to PNG. Fonts are not embedded. `dpi` controls fallback resolution only (default 1200).
+CLI and Jupyter magics also accept `-o figure.pptx`. Each canvas becomes one slide; text is editable, formulas default to outlines (`pptx_math_mode="auto"` enables supported Office equations), and complex effects may fall back locally to PNG. Set `pptx_embed_fonts=True` to include eligible static text fonts. `dpi` controls fallback resolution only (default 1200).
 
 多页文档使用 `render_document("report.laydoc", output="report.pdf")`；`page=2` 导出单页，`preview_page=2` 只选择 JPEG 预览页。编排文件复用 Lay 语法，详见 [多页文档](https://muxkin.github.io/LayMesh/docs/topics/documents.zh-CN.html)。
 

@@ -22,6 +22,20 @@ impl Engine {
                 }
             }
         }
+        if name == "region" {
+            let values = a.get("size").map(V::list).unwrap_or_default();
+            if values.len() != 2
+                || values
+                    .iter()
+                    .any(|v| self.len(v, l).map_or(true, |x| x <= 0.))
+            {
+                return Err(self.error(
+                    "E_LAYOUT",
+                    "region 的 size 需要两个正物理长度（不支持 auto）",
+                    l,
+                ));
+            }
+        }
         for key in ["start_head", "end_head"] {
             if let Some(v) = a.get(key) {
                 if crate::endpoints::head_args(v).is_none() {
@@ -74,6 +88,11 @@ impl Engine {
             .is_some_and(|v| !matches!(v, V::Bool(_)))
         {
             return Err(self.error("E_FONT", "math_text_fallback 需要布尔值", l));
+        }
+        if let Some(v) = a.get("font_width")
+            && !matches!(v.value(), V::Number(x, unit) if unit.is_empty() && x.is_finite() && *x > 0.)
+        {
+            return Err(self.error("E_FONT", "font_width 需要正比例，例如 80% 或 0.8", l));
         }
         if let Some(V::Number(weight, u)) = a.get("font_weight") {
             if !u.is_empty() || weight.fract() != 0. || !(100.0..=900.0).contains(weight) {

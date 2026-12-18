@@ -1,0 +1,20 @@
+import "@laymesh/ppt/academic" as academic
+
+p = academic.cover(
+  title="Coupled Field Topology",
+  subtitle="Declarative millimeter-exact scientific slides\npowered by @laymesh/ppt",
+)
+
+card = p.add(rect(size=p.body.size, class="ppt-callout"), target=p.body.top_left)
+eq = p.add(
+  formula(r"\mathcal{F}[q] = \int \left(\frac{\kappa}{2}|\nabla q|^2 + f(q)\right)\mathrm{d}V", font_size=13pt, color="#0f766e"),
+  anchor=center,
+  target=card.center,
+  offset=(0mm, -14mm),
+)
+p.add(
+  text("Variational functional\n& spectral damping", class="ppt-caption", align=center),
+  anchor=top_center,
+  target=eq.bottom_center,
+  offset=(0mm, 6mm),
+)

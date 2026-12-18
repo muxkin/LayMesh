@@ -74,7 +74,7 @@ fn nested_loop_symbols_and_dictionary_braces_have_no_false_diagnostics() {
             .iter()
             .any(|o| o["label"] == "ys")
     );
-    for input in ["d={\"x\":missing}", "d={}\nd[\"x\"]=missing"] {
+    for input in ["d={\"x\":missing}", "d={}\nd=d.set(\"x\",missing)"] {
         s.update("/test.lay", input);
         assert!(
             s.diagnostics("/test.lay")

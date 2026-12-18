@@ -377,8 +377,9 @@ impl<'a> PdfPainter<'a> {
                     .iter()
                     .map(|t| t.pixels.width() as u64 * t.pixels.height() as u64)
                     .sum::<u64>();
-                if self.effect_pixels > crate::raster::MAX_PIXELS {
-                    return Err(error("PDF effects exceed the 100000000-pixel budget"));
+                let budget = crate::active_max_pixels();
+                if self.effect_pixels > budget {
+                    return Err(error(format!("PDF effects exceed the {budget}-pixel budget")));
                 }
                 tiles
             } else {
@@ -553,8 +554,9 @@ impl<'a> PdfPainter<'a> {
         let w = (b.width() * density).ceil().max(1.0) as u32;
         let h = (b.height() * density).ceil().max(1.0) as u32;
         self.effect_pixels += w as u64 * h as u64;
-        if self.effect_pixels > crate::raster::MAX_PIXELS {
-            return Err(error("PDF local effects exceed the 100000000-pixel budget"));
+        let budget = crate::active_max_pixels();
+        if self.effect_pixels > budget {
+            return Err(error(format!("PDF local effects exceed the {budget}-pixel budget")));
         }
         let mut local = node.clone();
         local.transform = Affine::IDENTITY;
@@ -619,10 +621,11 @@ impl<'a> PdfPainter<'a> {
         }
         let (w, h) = crate::raster_dimensions(b.width(), b.height(), density * 25.4, "png")?;
         self.effect_pixels += w as u64 * h as u64;
-        if self.effect_pixels > crate::raster::MAX_PIXELS {
-            return Err(error(
-                "PDF local fills/effects exceed the 100000000-pixel budget",
-            ));
+        let budget = crate::active_max_pixels();
+        if self.effect_pixels > budget {
+            return Err(error(format!(
+                "PDF local fills/effects exceed the {budget}-pixel budget",
+            )));
         }
         let tile_list = DisplayList {
             nodes: vec![local],

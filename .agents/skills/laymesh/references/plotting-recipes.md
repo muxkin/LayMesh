@@ -1,6 +1,8 @@
 # Plot geometry, layers and scientific typography
 
-[Curve with measurement uncertainties](../examples/curve.lay) separates the model line, open markers, and error bars into distinct layers with `frame=box` (full 4-sided border, ticks on bottom/left only) and semantic legend placement (`position=top_left`). Okabe–Ito blue (`#0072b2`) and vermilion (`#d55e00`) stay distinguishable in grayscale; for more series, query `palette` or `cmap`.
+**Grid lines.** Use `x=axis(grid=major)` and `y=axis(grid=major)` independently. Use `grid=none` to hide lines and `axis(minor_ticks=auto, grid=both)` for both tick levels. Configure appearance with `plot_style(grid_color="#dddddd", grid_line_width=0.3pt, grid_line_dash=[1pt, 2pt])` passed as the plot style. See [paper](../examples/paper.lay) and [paper with grid](../examples/paper_grid.lay).
+
+[Curve with measurement uncertainties](../examples/curve.lay) separates the model line, open markers, and error bars into distinct layers with `frame=box` (full 4-sided border, ticks on bottom/left only) and semantic legend placement (`position=bottom_right`). Okabe–Ito blue (`#0072b2`) and vermilion (`#d55e00`) stay distinguishable in grayscale; for more series, query `palette` or `cmap`.
 
 [CSV means and uncertainties](../examples/bars.lay) reads [counts.csv](../examples/assets/counts.csv) via `table(src=...)` by column name. Keep axis ranges, ticks, `positions`, `values`, `data_width`, `baseline`, and `chart.data(...)` coordinates unitless in the DSL and put scientific units in axis labels. `marker_size` is a physical bounding-box diameter or side length, never area.
 

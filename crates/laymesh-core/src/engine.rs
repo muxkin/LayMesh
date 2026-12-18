@@ -60,7 +60,7 @@ pub struct Engine {
     preview_images: BTreeMap<String, Json>,
     session_fonts: Option<Rc<RefCell<crate::session::State>>>,
     pub(crate) current_site: u64,
-    query_path: Vec<u64>,
+    pub(crate) query_path: Vec<u64>,
     call_origins: BTreeMap<(String, usize), (V, V)>,
     cyclic_scopes: Vec<std::rc::Weak<RefCell<Environment>>>,
 }
@@ -96,6 +96,10 @@ enum Flow {
     Break,
     Continue,
 }
+enum PreparedCall {
+    Done(V, bool),
+    UserFn(V, Vec<V>, Args, Loc),
+}
 impl Engine {
     pub(crate) fn load_image(&mut self, path: &str, file: &str, loc: Loc) -> Result<Json> {
         let preview = crate::asset_cache::is_preview();
@@ -105,7 +109,8 @@ impl Engine {
             }
         }
         let bytes = self.host.read(path, file, loc)?;
-        let asset = crate::assets::load(&bytes, path, file, loc)?;
+        let asset =
+            crate::assets::load_with_limit(&bytes, path, file, loc, self.host.max_image_pixels)?;
         if preview {
             self.preview_images.insert(path.into(), asset.clone());
         }
@@ -315,6 +320,9 @@ impl Engine {
             }
             animation = Some(a);
         }
+        // Group measurement and placement can replay the same text recipe.
+        // Retain distinct widths/heights and locations, suppress exact repeats.
+        let mut overflows = BTreeSet::new();
         let scene = Scene {
             speaker_notes: self.speaker_notes.clone(),
             media: self.media.clone(),
@@ -338,6 +346,10 @@ impl Engine {
             warnings: self
                 .warnings
                 .iter()
+                .filter(|w| {
+                    w.code != "W_TEXT_OVERFLOW"
+                        || overflows.insert((&w.file, w.loc.offset, &w.message))
+                })
                 .cloned()
                 .chain(self.css_diagnostics())
                 .collect(),
@@ -355,7 +367,11 @@ impl Engine {
             keys.insert(node.source_key());
             // Plot internals are generated drawing geometry. Only the placed
             // plot and any containing authored group have source locations.
-            if node.details().and_then(|d| d.plot_bounds.as_ref()).is_none() {
+            if node
+                .details()
+                .and_then(|d| d.plot_bounds.as_ref())
+                .is_none()
+            {
                 for child in &node.children {
                     collect_visible_keys(child, keys);
                 }
@@ -508,21 +524,61 @@ impl Engine {
     fn run_other_statement(&mut self, stmt: &Stmt, scope: &Scope) -> Result<Flow> {
         match &stmt.kind {
             StmtKind::Bind(..) | StmtKind::Return(..) | StmtKind::If(..) => unreachable!(),
-            StmtKind::SetIndex(target, value) => self.set_index(target, value, scope, stmt.loc)?,
+            StmtKind::BindPattern(pat, expr) => {
+                let value = self.eval(expr, scope)?;
+                let bindings = self.bind_pattern(pat, value, stmt.loc)?;
+                for (name, val) in bindings {
+                    self.bind_value(&name, val, scope, stmt.loc)?;
+                }
+            }
+            StmtKind::AssignPath {
+                root,
+                indices,
+                op,
+                value,
+            } => {
+                if Environment::is_readonly(scope, root) {
+                    return Err(self.error("E_BINDING", "导入的名字不可赋值", stmt.loc));
+                }
+                let current = Environment::get(scope, root)
+                    .ok_or_else(|| self.error("E_NAME", format!("未知名称 {root}"), stmt.loc))?;
+                let mut eval_indices = Vec::with_capacity(indices.len());
+                for idx_expr in indices {
+                    eval_indices.push((self.eval(idx_expr, scope)?, idx_expr.loc));
+                }
+                let rhs = self.eval(value, scope)?;
+                let updated = self.update_collection_path(
+                    &current,
+                    &eval_indices,
+                    op.as_deref(),
+                    rhs,
+                    stmt.loc,
+                )?;
+                self.bind_value(root, updated, scope, stmt.loc)?;
+            }
             StmtKind::Expr(e) => {
-                if !matches!(&e.kind, ExprKind::Call(parts, _) if
-                    (parts.len() == 1 && matches!(parts[0].as_str(), "add" | "canvas")
-                        && !Self::has_authored_function(scope, &parts[0]))
-                    || (parts.len() == 2 && (matches!(parts[1].as_str(), "add" | "fuse" | "animate" | "play")
-                        || Environment::get(scope, &parts[0]).and_then(|v| v.object()).is_some_and(|o| o.borrow().kind == "plot"))))
-                {
+                if !matches!(
+                    &e.kind,
+                    ExprKind::Call(..) | ExprKind::Method(..) | ExprKind::Invoke(..)
+                ) {
                     return Err(self.error(
                         "E_STATEMENT",
-                        "独立语句可调用 canvas、add 或容器方法",
+                        "独立语句只能调用画布/模板构造函数、add 或容器动作方法",
                         stmt.loc,
                     ));
                 }
-                let value = self.eval(e, scope)?;
+                let had_canvas = self.canvas.is_some();
+                let (value, allowed_action) = self.eval_statement_call(e, scope)?;
+                let created_canvas = !had_canvas
+                    && self.canvas.is_some()
+                    && value.object().is_some_and(|o| o.borrow().kind == "canvas");
+                if !allowed_action && !created_canvas {
+                    return Err(self.error(
+                        "E_STATEMENT",
+                        "独立语句可调用 canvas/页面模板、add 或容器动作方法；纯值函数请赋值给变量",
+                        stmt.loc,
+                    ));
+                }
                 if let Some(instance) = value.object().filter(|o| o.borrow().kind == "instance") {
                     self.unnamed_instances += 1;
                     let name = format!("@{}", self.unnamed_instances);
@@ -534,7 +590,7 @@ impl Engine {
             StmtKind::Continue => return Ok(Flow::Continue),
             StmtKind::Import(ns, path) => {
                 crate::session::queries::effect();
-                let path = resolve(&self.file, path);
+                let path = resolve_module(&self.file, path);
                 let m = self.module(&path, stmt.loc)?;
                 for (n, a) in ns {
                     let v = Environment::get(&m, n).ok_or_else(|| {
@@ -543,6 +599,17 @@ impl Engine {
                     scope.borrow_mut().values.insert(a.clone(), v);
                     scope.borrow_mut().readonly.push(a.clone());
                 }
+            }
+            StmtKind::ImportModule(path, alias) => {
+                crate::session::queries::effect();
+                let path = resolve_module(&self.file, path);
+                let m = self.module(&path, stmt.loc)?;
+                let exports = m.borrow().values.clone().into();
+                scope
+                    .borrow_mut()
+                    .values
+                    .insert(alias.clone(), V::Module { path, exports });
+                scope.borrow_mut().readonly.push(alias.clone());
             }
             StmtKind::Style(css) => {
                 crate::session::queries::effect();
@@ -672,7 +739,15 @@ impl Engine {
         let candidate = session
             && matches!(
                 &e.kind,
-                ExprKind::Call(..) | ExprKind::List(_) | ExprKind::Dict(_) | ExprKind::Binary(..)
+                ExprKind::Call(..)
+                    | ExprKind::Method(..)
+                    | ExprKind::Invoke(..)
+                    | ExprKind::List(_)
+                    | ExprKind::Dict(_)
+                    | ExprKind::ListComp(..)
+                    | ExprKind::DictComp(..)
+                    | ExprKind::Slice(..)
+                    | ExprKind::Binary(..)
             );
         if !candidate {
             return self.eval_uncached(e, s);
@@ -683,7 +758,8 @@ impl Engine {
         if matches!(&e.kind, ExprKind::Call(parts, _) if
             (parts.len() == 1 && parts[0] == "add"
                 && !Self::has_authored_function(s, "add"))
-            || (parts.len() == 2 && matches!(parts[1].as_str(), "add" | "fuse" | "animate" | "step")))
+            || (parts.len() >= 2 && matches!(parts.last().unwrap().as_str(), "add" | "fuse" | "animate" | "step" | "play")))
+            || matches!(&e.kind, ExprKind::Method(_, m, _) if matches!(m.as_str(), "add" | "fuse" | "animate" | "step" | "play"))
         {
             self.query_path.push(e.site);
             let result = self.eval_uncached(e, s);
@@ -713,15 +789,96 @@ impl Engine {
         // Debug builds also need to honor the 64-call limit on small native stacks.
         // Drop the larger expression dispatch frame before entering user code.
         match &e.kind {
-            ExprKind::Call(parts, args) => {
-                if parts.len() == 1 && parts[0] == "add" && self.canvas.is_none() {
-                    self.ensure_implicit_canvas(s, e.loc)?;
-                }
-                let (pos, named) = self.eval_call_arguments(args, s, e.loc)?;
-                self.call(parts, pos, named, s, e.loc)
+            ExprKind::Call(..) | ExprKind::Method(..) | ExprKind::Invoke(..) => {
+                self.eval_call_expr(e, s).map(|(v, _)| v)
             }
             ExprKind::Binary(op, a, b) => self.eval_binary(op, a, b, s, e.loc),
             _ => self.eval_other(e, s),
+        }
+    }
+    fn eval_statement_call(&mut self, e: &Expr, s: &Scope) -> Result<(V, bool)> {
+        let old = std::mem::replace(&mut self.current_site, e.site);
+        self.query_path.push(e.site);
+        let result = self.eval_call_expr(e, s);
+        self.query_path.pop();
+        self.current_site = old;
+        result
+    }
+    fn eval_call_expr(&mut self, e: &Expr, s: &Scope) -> Result<(V, bool)> {
+        match self.prepare_call_expr(e, s)? {
+            PreparedCall::Done(v, allowed) => Ok((v, allowed)),
+            PreparedCall::UserFn(callee, pos, named, loc) => {
+                Ok((self.invoke_function(callee, pos, named, loc)?, false))
+            }
+        }
+    }
+    #[inline(never)]
+    fn prepare_call_expr(&mut self, e: &Expr, s: &Scope) -> Result<PreparedCall> {
+        crate::session::checkpoint(&self.file, e.loc)?;
+        match &e.kind {
+            ExprKind::Call(parts, args) => {
+                if parts.len() == 1 {
+                    let name = parts[0].as_str();
+                    if let Some(func @ V::Function { .. }) = Environment::get(s, name) {
+                        let (pos, named) =
+                            self.eval_call_arguments_for_api(None, args, s, e.loc)?;
+                        return Ok(PreparedCall::UserFn(func, pos, named, e.loc));
+                    }
+                    if name == "add" && self.canvas.is_none() {
+                        self.ensure_implicit_canvas(s, e.loc)?;
+                    }
+                    let (pos, named) =
+                        self.eval_call_arguments_for_api(Some(name), args, s, e.loc)?;
+                    let allowed_stmt = matches!(name, "add" | "canvas");
+                    return Ok(PreparedCall::Done(
+                        self.call_builtin(parts, pos, named, s, e.loc)?,
+                        allowed_stmt,
+                    ));
+                }
+                if parts.len() == 2
+                    && crate::arrows::is_arrow(&parts.join("."))
+                    && Environment::get(s, &parts[0]).is_none()
+                {
+                    let qualified = parts.join(".");
+                    let (pos, named) =
+                        self.eval_call_arguments_for_api(Some(&qualified), args, s, e.loc)?;
+                    return Ok(PreparedCall::Done(
+                        self.call_builtin(parts, pos, named, s, e.loc)?,
+                        false,
+                    ));
+                }
+                let mut receiver = self.resolve_root_ref(&parts[0], s, e.loc)?;
+                for member in &parts[1..parts.len() - 1] {
+                    receiver = self.member(receiver, member, e.loc)?;
+                }
+                let method = parts.last().unwrap();
+                self.eval_and_dispatch_member(receiver, method, args, s, e.loc)
+            }
+            ExprKind::Method(receiver_expr, method, args) => {
+                let receiver = self.eval(receiver_expr, s)?;
+                self.eval_and_dispatch_member(receiver, method, args, s, e.loc)
+            }
+            ExprKind::Invoke(callee_expr, args) => {
+                let callee = self.eval(callee_expr, s)?;
+                let (pos, named) = self.eval_call_arguments_for_api(None, args, s, e.loc)?;
+                Ok(PreparedCall::UserFn(callee, pos, named, e.loc))
+            }
+            _ => unreachable!(),
+        }
+    }
+    fn resolve_root_ref(&self, name: &str, s: &Scope, l: Loc) -> Result<V> {
+        if let Some(v) = Environment::get(s, name) {
+            Ok(v)
+        } else if name == "self" {
+            Ok(crate::geometry_query::root(None))
+        } else if name == "ctx" {
+            Ok(V::Context(ContextView::Root {
+                is_main: Environment::is_main(s),
+            }))
+        } else if name == "null" {
+            Ok(V::Null)
+        } else {
+            Err(self.error("E_NAME", format!("未知名称 {name}"), l))
         }
     }
     #[inline(never)]
@@ -735,8 +892,11 @@ impl Engine {
         }
         // Establish layout DPI and the CSS viewport before evaluating the material.
         let args = Args::from([
-            ("size".into(), V::List(vec![V::num(160.), V::num(90.)].into())),
-            ("layout_dpi".into(), V::num(300.)),
+            (
+                "size".into(),
+                V::List(vec![V::num(160.), V::num(90.)].into()),
+            ),
+            ("layout_dpi".into(), V::num(96.)),
         ]);
         self.call_builtin(&["canvas".into()], vec![], args, s, loc)?;
         Ok(())
@@ -814,33 +974,76 @@ impl Engine {
                 *raw,
             ),
             ExprKind::List(es) => {
-                V::List(es.iter().map(|e| self.eval(e, s)).collect::<Result<_>>()?)
+                let mut out = Vec::with_capacity(es.len());
+                for item in es {
+                    if let ExprKind::Spread(inner) = &item.kind {
+                        match self.eval(inner, s)?.value() {
+                            V::List(xs) => {
+                                if out.len() + xs.len() > 100_000 {
+                                    return Err(self.error(
+                                        "E_LIMIT",
+                                        "列表长度超过 100,000 上限",
+                                        item.loc,
+                                    ));
+                                }
+                                out.extend(xs.iter().cloned());
+                            }
+                            _ => {
+                                return Err(self.error(
+                                    "E_TYPE",
+                                    "列表展开 ... 需要列表值",
+                                    item.loc,
+                                ));
+                            }
+                        }
+                    } else {
+                        out.push(self.eval(item, s)?);
+                    }
+                }
+                V::List(out.into())
+            }
+            ExprKind::Spread(_) => {
+                return Err(self.error(
+                    "E_SYNTAX",
+                    "... 展开只能用于列表 [...] 或字典 {...} 字面量",
+                    l,
+                ));
             }
             ExprKind::Dict(es) => {
                 let mut d = indexmap::IndexMap::new();
                 for (key, value) in es {
-                    let k = self.eval(key, s)?;
-                    let k = self.key(&k, key.loc)?;
-                    d.insert(k, self.eval(value, s)?);
+                    if let Some(key) = key {
+                        let k = self.eval(key, s)?;
+                        let k = self.key(&k, key.loc)?;
+                        d.insert(k, self.eval(value, s)?);
+                    } else {
+                        match self.eval(value, s)?.value() {
+                            V::Dict(map) => {
+                                for (k, v) in map.iter() {
+                                    d.insert(k.clone(), v.clone());
+                                }
+                            }
+                            V::Map(map) => {
+                                for (k, v) in map.iter() {
+                                    d.insert(k.clone(), v.clone());
+                                }
+                            }
+                            _ => {
+                                return Err(self.error(
+                                    "E_TYPE",
+                                    "字典展开 ... 需要字典或数据表值",
+                                    value.loc,
+                                ));
+                            }
+                        }
+                    }
                 }
                 V::Dict(d.into())
             }
+            ExprKind::ListComp(body, clauses) => self.eval_list_comp(body, clauses, s, l)?,
+            ExprKind::DictComp(k, v, clauses) => self.eval_dict_comp(k, v, clauses, s, l)?,
             ExprKind::Ref(parts) => {
-                let mut v = if let Some(v) = Environment::get(s, &parts[0]) {
-                    v
-                } else if parts[0] == "self" {
-                    crate::geometry_query::root(None)
-                } else if parts[0] == "ctx" {
-                    V::Context(ContextView::Root {
-                        is_main: Environment::is_main(s),
-                    })
-                } else if parts[0] == "null" {
-                    V::Null
-                } else if let Some(value) = predefined_value(&parts[0]) {
-                    V::text(value)
-                } else {
-                    return Err(self.error("E_NAME", format!("未知名称 {}", parts[0]), l));
-                };
+                let mut v = self.resolve_root_ref(&parts[0], s, l)?;
                 for p in &parts[1..] {
                     v = self.member(v, p, l)?;
                 }
@@ -854,11 +1057,13 @@ impl Engine {
                         self.geometry_step(&q, crate::geometry_query::Step::Index(b), l)?
                     }
                     V::List(vs) => {
-                        let i = self.scalar(&b, l)?;
-                        if i.fract() != 0. || i < 0. || i as usize >= vs.len() {
-                            return Err(self.error("E_INDEX", "索引超出范围", l));
-                        }
-                        vs[i as usize].clone()
+                        let idx = self.resolve_list_index(&b, vs.len(), l)?;
+                        vs[idx].clone()
+                    }
+                    V::Text(text, raw) => {
+                        let chars: Vec<char> = text.chars().collect();
+                        let idx = self.resolve_list_index(&b, chars.len(), l)?;
+                        V::Text(chars[idx].to_string(), raw)
                     }
                     V::Dict(m) => {
                         let key = self.key(&b, l)?;
@@ -872,6 +1077,13 @@ impl Engine {
                     _ => return Err(self.error("E_INDEX", "对象不支持索引", l)),
                 }
             }
+            ExprKind::Slice(target, start, stop, step) => {
+                let target_v = self.eval(target, s)?;
+                let start_v = start.as_ref().map(|e| self.eval(e, s)).transpose()?;
+                let stop_v = stop.as_ref().map(|e| self.eval(e, s)).transpose()?;
+                let step_v = step.as_ref().map(|e| self.eval(e, s)).transpose()?;
+                self.eval_slice(target_v, start_v, stop_v, step_v, l)?
+            }
             ExprKind::Unary(op, a) => {
                 let v = self.eval(a, s)?;
                 match (op.as_str(), v.value().clone()) {
@@ -884,23 +1096,199 @@ impl Engine {
                 let receiver = self.eval(receiver, s)?;
                 self.member(receiver, name, l)?
             }
-            ExprKind::Method(receiver, name, args) => {
-                let receiver = self.eval(receiver, s)?;
-                let (pos, named) = self.eval_arguments(args, s, l)?;
-                self.value_method(receiver, name, pos, named, l)?
-            }
-            ExprKind::Call(..) | ExprKind::Binary(..) => unreachable!(),
+            ExprKind::Call(..)
+            | ExprKind::Method(..)
+            | ExprKind::Invoke(..)
+            | ExprKind::Binary(..) => unreachable!(),
         })
+    }
+    pub fn param_accepts_bare_word(p: &Json, word: &str) -> bool {
+        let Some(mapped) = predefined_value(word) else {
+            return false;
+        };
+        if let Some(vals) = p["values"].as_array() {
+            if vals
+                .iter()
+                .any(|v| v.as_str() == Some(mapped) || v.as_str() == Some(word))
+            {
+                return true;
+            }
+        }
+        let pname = p["name"].as_str().unwrap_or("");
+        let ptype = p["type"].as_str().unwrap_or("");
+        if pname == "fill_rule" && matches!(mapped, "nonzero" | "evenodd") {
+            return true;
+        }
+        if pname == "junction" && matches!(mapped, "miter" | "bevel" | "round") {
+            return true;
+        }
+        if pname == "theta_zero" && matches!(mapped, "east" | "north" | "west" | "south") {
+            return true;
+        }
+        if pname == "theta_direction" && matches!(mapped, "ccw" | "cw") {
+            return true;
+        }
+        if pname == "radar_frame" && matches!(mapped, "polygon" | "circle") {
+            return true;
+        }
+        if matches!(pname, "x_axis" | "y_axis") && matches!(mapped, "x" | "y" | "x2" | "y2") {
+            return true;
+        }
+        if pname == "hatch" && matches!(mapped, "slash" | "cross" | "dots" | "none") {
+            return true;
+        }
+        if pname == "width_unit" && matches!(mapped, "deg" | "rad") {
+            return true;
+        }
+        if pname == "direction"
+            && matches!(
+                mapped,
+                "normal" | "reverse" | "alternate" | "alternate-reverse"
+            )
+        {
+            return true;
+        }
+        if pname == "play_state" && matches!(mapped, "running" | "paused") {
+            return true;
+        }
+        if pname == "fill" && matches!(mapped, "forwards" | "backwards" | "both") {
+            return true;
+        }
+        if pname == "math_font" && matches!(mapped, "ratex-katex" | "mathjax-newcm" | "mathjax-tex")
+        {
+            return true;
+        }
+        if pname.ends_with("style")
+            && matches!(
+                mapped,
+                "none"
+                    | "solid"
+                    | "dashed"
+                    | "dotted"
+                    | "dash_dot"
+                    | "double"
+                    | "triple"
+                    | "dash"
+                    | "long_dash"
+                    | "single"
+            )
+        {
+            return true;
+        }
+        if mapped == "none"
+            && (ptype.contains("color")
+                || ptype.contains("paint")
+                || ptype.contains("transition")
+                || matches!(
+                    pname,
+                    "background"
+                        | "fill"
+                        | "marker_fill"
+                        | "outlier_fill"
+                        | "three_d"
+                        | "under"
+                        | "over"
+                ))
+        {
+            return true;
+        }
+        if mapped == "auto" && (ptype.contains("auto") || pname == "size") {
+            return true;
+        }
+        false
+    }
+    fn eval_arg_with_enum(&mut self, e: &Expr, param: Option<&Json>, s: &Scope) -> Result<V> {
+        if let Some(p) = param {
+            if let ExprKind::Ref(parts) = &e.kind {
+                if parts.len() == 1
+                    && !matches!(parts[0].as_str(), "self" | "ctx" | "null")
+                    && Environment::get(s, &parts[0]).is_none()
+                    && Self::param_accepts_bare_word(p, &parts[0])
+                {
+                    let val = predefined_value(&parts[0]).unwrap_or(&parts[0]);
+                    return Ok(V::text(val));
+                }
+            }
+            if (p["name"] == "size" || p["type"].as_str().is_some_and(|t| t.contains("auto")))
+                && let ExprKind::List(items) = &e.kind
+            {
+                let mut out = Vec::with_capacity(items.len());
+                for item in items {
+                    if let ExprKind::Ref(parts) = &item.kind
+                        && parts.len() == 1
+                        && parts[0] == "auto"
+                        && Environment::get(s, "auto").is_none()
+                    {
+                        out.push(V::text("auto"));
+                    } else {
+                        out.push(self.eval(item, s)?);
+                    }
+                }
+                return Ok(V::List(out.into()));
+            }
+        }
+        self.eval(e, s)
+    }
+    fn method_api_name(receiver: &V, method: &str) -> Option<String> {
+        if let V::Module { .. } = receiver {
+            return None;
+        }
+        if let Some(slots) = receiver.slots() {
+            if slots.contains_key(method) {
+                return None;
+            }
+        }
+        if let Some(o) = receiver.object() {
+            let kind = o.borrow().kind.clone();
+            return match (kind.as_str(), method) {
+                ("document", "add") => Some("document.add".into()),
+                ("canvas" | "group", "add") => Some("add".into()),
+                ("canvas" | "group", "fuse") => Some("fuse".into()),
+                ("canvas", "step") => Some("step".into()),
+                ("canvas", "slots") => None,
+                ("step", "animate") => Some("animate".into()),
+                ("canvas", "play") => Some("canvas.play".into()),
+                ("step", "play") => Some("step.play".into()),
+                ("document", "play") => Some("document.play".into()),
+                (_, "play") => None,
+                ("instance" | "plot", "data" | "axis") => Some(format!("instance.{method}")),
+                ("plot", m) => Some(format!("plot.{m}")),
+                _ => None,
+            };
+        }
+        match receiver.value() {
+            V::Dict(_) | V::Map(_) => Some(format!("dict.{method}")),
+            V::List(_) => Some(format!("list.{method}")),
+            V::Cmap(_) => Some(format!("cmap.{method}")),
+            V::Geometry(_) => API["api"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|e| {
+                    e["geometryMethod"] == true
+                        && e["name"].as_str().unwrap().rsplit('.').next() == Some(method)
+                })
+                .and_then(|e| e["name"].as_str().map(str::to_owned)),
+            _ => None,
+        }
     }
     // Drop argument provenance temporaries before entering a user function.
     // This keeps the 64-call budget safe on ordinary native/WASM stacks.
     #[inline(never)]
-    fn eval_call_arguments(
+    fn eval_call_arguments_for_api(
         &mut self,
+        api_name: Option<&str>,
         args: &[(Option<String>, Expr)],
         s: &Scope,
         l: Loc,
     ) -> Result<(Vec<V>, Args)> {
+        let api_entry = api_name.and_then(|name| {
+            API["api"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|v| v["name"] == name)
+        });
         let mut pos = vec![];
         let mut named = Args::new();
         let mut origins = Args::new();
@@ -908,7 +1296,21 @@ impl Engine {
         let cached_origins = self.call_origins.get(&origin_key).cloned();
         let mut saw_named = false;
         for (n, e) in args {
-            let v = self.eval(e, s)?;
+            let param_schema = api_entry.and_then(|api| {
+                let target_name = if let Some(name) = n.as_deref() {
+                    Some(name)
+                } else {
+                    api["positional"]
+                        .as_array()
+                        .and_then(|p| p.get(pos.len()))
+                        .and_then(Json::as_str)
+                }?;
+                api["parameters"]
+                    .as_array()?
+                    .iter()
+                    .find(|p| p["name"].as_str() == Some(target_name))
+            });
+            let v = self.eval_arg_with_enum(e, param_schema, s)?;
             let mut loc = e.loc;
             if let ExprKind::String(_, raw, formatted) = &e.kind {
                 let prefix = 1 + usize::from(*raw) + usize::from(*formatted);
@@ -947,12 +1349,50 @@ impl Engine {
         named.insert("__call_origin".into(), call);
         Ok((pos, named))
     }
-    fn binary(&self, op: &str, a: &V, b: &V, l: Loc) -> Result<V> {
+    pub(crate) fn binary(&self, op: &str, a: &V, b: &V, l: Loc) -> Result<V> {
         let a = a.value().clone();
         let b = b.value().clone();
         if op == "+" {
             if matches!(&a, V::Text(..)) && matches!(&b, V::Text(..)) {
                 return Ok(V::text(a.as_str() + &b.as_str()));
+            }
+            if let (V::List(xs), V::List(ys)) = (&a, &b) {
+                if xs.len() + ys.len() > 100_000 {
+                    return Err(self.error("E_LIMIT", "列表长度超过 100,000 上限", l));
+                }
+                let mut out = Vec::with_capacity(xs.len() + ys.len());
+                out.extend(xs.iter().cloned());
+                out.extend(ys.iter().cloned());
+                return Ok(V::List(out.into()));
+            }
+            if let (V::Dict(da), V::Dict(db)) = (&a, &b) {
+                let mut out = (**da).clone();
+                for (k, v) in db.iter() {
+                    out.insert(k.clone(), v.clone());
+                }
+                return Ok(V::Dict(out.into()));
+            }
+        }
+        if op == "*" {
+            if let (V::List(xs), num @ V::Number(..)) | (num @ V::Number(..), V::List(xs)) =
+                (&a, &b)
+            {
+                let n = self.scalar(num, l)?;
+                if n.fract() != 0. {
+                    return Err(self.error("E_TYPE", "列表重复次数必须为整数", l));
+                }
+                if n <= 0. {
+                    return Ok(V::List(Vec::new().into()));
+                }
+                let count = n as usize;
+                if xs.len().saturating_mul(count) > 100_000 {
+                    return Err(self.error("E_LIMIT", "列表长度超过 100,000 上限", l));
+                }
+                let mut out = Vec::with_capacity(xs.len() * count);
+                for _ in 0..count {
+                    out.extend(xs.iter().cloned());
+                }
+                return Ok(V::List(out.into()));
             }
         }
         if matches!(op, "and" | "or") {
@@ -962,10 +1402,27 @@ impl Engine {
             return Err(self.error("E_TYPE", "逻辑运算需要布尔值", l));
         }
         if op == "in" || op == "not in" {
-            let V::Dict(d) = &b else {
-                return Err(self.error("E_TYPE", "in 需要字典", l));
+            let contains = match &b {
+                V::Dict(d) => d.contains_key(&self.key(&a, l)?),
+                V::Map(m) => m.contains_key(&self.key(&a, l)?),
+                V::List(xs) => {
+                    let mut found = false;
+                    for item in xs.iter() {
+                        if let Ok(V::Bool(true)) = self.binary("==", &a, item, l) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    found
+                }
+                V::Text(haystack, _) => {
+                    let V::Text(needle, _) = &a else {
+                        return Err(self.error("E_TYPE", "字符串的 in 查询需要字符串子串", l));
+                    };
+                    haystack.contains(needle)
+                }
+                _ => return Err(self.error("E_TYPE", "in 需要列表、字典、数据表或字符串", l)),
             };
-            let contains = d.contains_key(&self.key(&a, l)?);
             return Ok(V::Bool(if op == "in" { contains } else { !contains }));
         }
         if matches!(op, "==" | "!=") && !matches!((&a, &b), (V::Number(..), V::Number(..))) {
@@ -1130,6 +1587,23 @@ impl Engine {
                 },
             };
         }
+        if let V::Module { path, exports } = &v {
+            return exports
+                .get(p)
+                .cloned()
+                .ok_or_else(|| self.error("E_IMPORT", format!("模块 {path} 没有导出 {p}"), l));
+        }
+        if let Some(slots) = v.slots() {
+            if let Some(val) = slots.get(p) {
+                return Ok(val.clone());
+            }
+        }
+        if let V::Dict(entries) = &v {
+            return entries
+                .get(p)
+                .cloned()
+                .ok_or_else(|| self.error("E_NAME", format!("字典中没有属性 {p}"), l));
+        }
         if let V::Cmap(cm) = &v {
             return match p {
                 "name" => Ok(V::text(cm.name())),
@@ -1165,7 +1639,12 @@ impl Engine {
                 p,
                 "bounds" | "path" | "centerline" | "ink" | "plot_area" | "axes"
             ) {
-                if !matches!(o.kind.as_str(), "instance" | "canvas") {
+                let valid = if p == "bounds" {
+                    matches!(o.kind.as_str(), "instance" | "canvas" | "group")
+                } else {
+                    matches!(o.kind.as_str(), "instance" | "canvas")
+                };
+                if !valid {
                     return Err(self.error("E_TYPE", "几何查询需要已放置实例", l));
                 }
                 let q = crate::geometry_query::Query {
@@ -1182,11 +1661,15 @@ impl Engine {
         if yes(&o.args, "__consumed", false) {
             return Err(self.error("E_FUSE", "已融合的实例不能再次引用", l));
         }
-        if matches!(p, "width" | "height") {
-            if !matches!(o.kind.as_str(), "instance" | "canvas") {
+        if matches!(p, "width" | "height" | "size") {
+            if !matches!(o.kind.as_str(), "instance" | "canvas" | "group") {
                 return Err(self.error("E_TYPE", "素材定义没有可读取的实例尺寸", l));
             }
-            return Ok(V::mm(if p == "width" { o.width } else { o.height }));
+            return Ok(match p {
+                "width" => V::mm(o.width),
+                "height" => V::mm(o.height),
+                _ => V::List(vec![V::mm(o.width), V::mm(o.height)].into()),
+            });
         }
         if matches!(p, "start" | "end") {
             let n = o
@@ -1197,8 +1680,8 @@ impl Engine {
                 .extra("endpoints")
                 .and_then(|e| e[if p == "start" { 0 } else { 1 }].as_array())
                 .ok_or_else(|| self.error("E_LAYOUT", "端点需要线段或箭头实例", l))?;
-            let xy = n.transform()
-                * kurbo::Point::new(q[0].as_f64().unwrap(), q[1].as_f64().unwrap());
+            let xy =
+                n.transform() * kurbo::Point::new(q[0].as_f64().unwrap(), q[1].as_f64().unwrap());
             return Ok(V::Anchor {
                 owner: o.parent,
                 x: xy.x,
@@ -1262,33 +1745,209 @@ impl Engine {
         }
         Err(self.error("E_NAME", format!("未知属性 {p}"), l))
     }
-    fn call(&mut self, parts: &[String], pos: Vec<V>, a: Args, s: &Scope, l: Loc) -> Result<V> {
-        if parts.len() == 1 {
-            if let Some(V::Function {
-                revision: _,
-                params,
-                body,
-                scope,
-                file,
-            }) = Environment::get(s, &parts[0])
-            {
-                if self.calls >= 64 {
-                    return Err(self.error("E_LIMIT", "函数调用深度超过 64", l));
-                }
-                let local = self.bind_call_arguments(&params, pos, a, &scope, l)?;
-                let old = std::mem::replace(&mut self.file, file);
-                self.calls += 1;
-                crate::session::queries::call_depth(self.calls);
-                let result = self.run(&body, &local);
-                self.calls -= 1;
-                self.file = old;
-                return Ok(match result? {
-                    Flow::Return(v) => v,
-                    _ => V::Null,
-                });
+    #[inline(never)]
+    fn invoke_function(&mut self, callee: V, pos: Vec<V>, a: Args, l: Loc) -> Result<V> {
+        let V::Function {
+            revision: _,
+            params,
+            body,
+            scope,
+            file,
+        } = callee
+        else {
+            return Err(self.error("E_CALL", "目标不是可调用函数", l));
+        };
+        if self.calls >= 64 {
+            return Err(self.error("E_LIMIT", "函数调用深度超过 64", l));
+        }
+        let local = self.bind_call_arguments(&params, pos, a, &scope, l)?;
+        let old = std::mem::replace(&mut self.file, file);
+        self.calls += 1;
+        crate::session::queries::call_depth(self.calls);
+        let result = self.run(&body, &local);
+        self.calls -= 1;
+        self.file = old;
+        // A bundled module has no editable source on disk. Point input errors
+        // at the call in the importing document instead.
+        let result = result.map_err(|mut err| {
+            if err.code == "E_ARG" && err.file.starts_with("@laymesh/") {
+                err.file = self.file.clone();
+                err.loc = l;
+            }
+            err
+        });
+        Ok(match result? {
+            Flow::Return(v) => v,
+            _ => V::Null,
+        })
+    }
+    #[inline(never)]
+    fn eval_and_dispatch_member(
+        &mut self,
+        receiver: V,
+        method: &str,
+        args: &[(Option<String>, Expr)],
+        s: &Scope,
+        l: Loc,
+    ) -> Result<PreparedCall> {
+        let api_name = Self::method_api_name(&receiver, method);
+        let (pos, mut a) = self.eval_call_arguments_for_api(api_name.as_deref(), args, s, l)?;
+        if let V::Module { path, exports } = &receiver {
+            let callee = exports.get(method).cloned().ok_or_else(|| {
+                self.error("E_IMPORT", format!("模块 {path} 没有导出 {method}"), l)
+            })?;
+            return Ok(PreparedCall::UserFn(callee, pos, a, l));
+        }
+        if let Some(slots) = receiver.slots() {
+            if let Some(slot_val) = slots.get(method) {
+                return Ok(PreparedCall::UserFn(slot_val.clone(), pos, a, l));
             }
         }
-        self.call_builtin(parts, pos, a, s, l)
+        if let Some(state) = crate::session::active()
+            && let Some(api) = &api_name
+        {
+            *state
+                .borrow_mut()
+                .metrics
+                .evaluated_builtin_calls
+                .entry(api.clone())
+                .or_default() += 1;
+        }
+        if let Some(owner) = receiver.object() {
+            let kind = owner.borrow().kind.clone();
+            if method == "play" {
+                return Ok(PreparedCall::Done(self.play_media(owner, pos, a, l)?, true));
+            }
+            if matches!(kind.as_str(), "document" | "page") {
+                return Ok(PreparedCall::Done(
+                    self.document_method(owner, method, &pos, &a, l)?,
+                    method == "add",
+                ));
+            }
+            if method == "slots" && kind == "canvas" {
+                return Ok(PreparedCall::Done(
+                    self.canvas_slots(receiver, pos, a, l)?,
+                    false,
+                ));
+            }
+            match method {
+                "step" if kind == "canvas" => {
+                    return Ok(PreparedCall::Done(
+                        self.animation_method(owner, method, pos, a, l)?,
+                        false,
+                    ));
+                }
+                "animate" if kind == "step" => {
+                    return Ok(PreparedCall::Done(
+                        self.animation_method(owner, method, pos, a, l)?,
+                        true,
+                    ));
+                }
+                "add" if matches!(kind.as_str(), "canvas" | "group") => {
+                    return Ok(PreparedCall::Done(self.add(owner, pos, a, l)?, true));
+                }
+                "fuse" if matches!(kind.as_str(), "canvas" | "group") => {
+                    return Ok(PreparedCall::Done(self.fuse(owner, pos, a, l)?, true));
+                }
+                "data" | "axis" => {
+                    return Ok(PreparedCall::Done(
+                        self.data_anchor(owner, method, pos, a, l)?,
+                        false,
+                    ));
+                }
+                _ => {
+                    if kind != "plot" {
+                        return Err(self.error("E_NAME", format!("对象没有方法 {method}"), l));
+                    }
+                    if owner.borrow().sealed {
+                        return Err(self.error("E_PLOT", "已经放置的图表不能再修改", l));
+                    }
+                    self.validate_args(&format!("plot.{method}"), &mut a, &pos, l)?;
+                    crate::plot::validate_layer(self, &owner.borrow(), method, &a, l)?;
+                    let mut handle = a.clone();
+                    handle.insert("_type".into(), V::text(method));
+                    handle.insert("_index".into(), V::num(owner.borrow().layers.len() as f64));
+                    handle.insert("_owner".into(), V::Object(owner.clone()));
+                    let item = self.object("plotLayer", handle, l);
+                    if method == "add_axis" {
+                        owner.borrow_mut().layers.push(("add_axis".into(), a));
+                    } else {
+                        for (i, v) in pos.into_iter().enumerate() {
+                            a.insert(format!("_{i}"), v);
+                        }
+                        owner.borrow_mut().layers.push((method.into(), a));
+                    }
+                    return Ok(PreparedCall::Done(item, true));
+                }
+            }
+        }
+        let val = match receiver.value() {
+            V::List(_) | V::Dict(_) | V::Map(_) | V::Cmap(_) => {
+                self.value_method(receiver.value().clone(), method, pos, a, l)?
+            }
+            V::Geometry(_) => self.geometry_method(receiver, method, pos, a, l)?,
+            _ => return Err(self.error("E_CALL", format!("对象不支持方法调用 .{method}()"), l)),
+        };
+        Ok(PreparedCall::Done(val, false))
+    }
+    fn canvas_slots(&self, receiver: V, pos: Vec<V>, mut a: Args, l: Loc) -> Result<V> {
+        a.retain(|k, _| !k.starts_with("__"));
+        if !pos.is_empty() || a.is_empty() {
+            return Err(self.error(
+                "E_ARG",
+                "slots 需要至少一个命名插槽参数，如 p.slots(body=body)",
+                l,
+            ));
+        }
+        let owner = receiver.object().unwrap();
+        let mut merged: BTreeMap<String, V> =
+            receiver.slots().map(|s| (**s).clone()).unwrap_or_default();
+        for (k, v) in a {
+            if matches!(
+                k.as_str(),
+                "add"
+                    | "fuse"
+                    | "step"
+                    | "play"
+                    | "slots"
+                    | "width"
+                    | "height"
+                    | "size"
+                    | "bounds"
+                    | "path"
+                    | "ink"
+                    | "centerline"
+                    | "plot_area"
+                    | "axes"
+                    | "start"
+                    | "end"
+                    | "top_left"
+                    | "top_center"
+                    | "top_right"
+                    | "middle_left"
+                    | "center"
+                    | "middle_right"
+                    | "bottom_left"
+                    | "bottom_center"
+                    | "bottom_right"
+            ) || k.starts_with("plot_")
+            {
+                return Err(self.error(
+                    "E_NAME",
+                    format!("插槽名 {k} 与画布内置属性或方法冲突"),
+                    l,
+                ));
+            }
+            if merged.contains_key(&k) {
+                return Err(self.error(
+                    "E_BINDING",
+                    format!("画布插槽 {k} 已存在，不能覆盖已有插槽"),
+                    l,
+                ));
+            }
+            merged.insert(k, v);
+        }
+        Ok(V::Slotted(owner, merged.into()))
     }
     #[inline(never)]
     fn bind_call_arguments(
@@ -1304,7 +1963,7 @@ impl Engine {
         if pos.len() > params.len() {
             return Err(self.error("E_ARG", "位置参数过多", l));
         }
-        let local = Environment::child(scope);
+        let local = Environment::function_scope(scope);
         for (i, (n, d)) in params.iter().enumerate() {
             if i < pos.len() && a.contains_key(n) {
                 return Err(self.error("E_ARG", format!("重复参数 {n}"), l));
@@ -1343,11 +2002,6 @@ impl Engine {
                 .entry(qualified.clone())
                 .or_default() += 1;
         }
-        if parts.len() == 2 && parts[1] == "play" {
-            if let Some(owner) = Environment::get(s, &parts[0]).and_then(|v| v.object()) {
-                return self.play_media(owner, pos, a, l);
-            }
-        }
         if let Some(result) = self.document_call(parts, &pos, &a, s, l) {
             return result;
         }
@@ -1378,81 +2032,6 @@ impl Engine {
                 return Err(self.error("E_ARG", "direction 需要非零无单位向量", l));
             }
             return Ok(V::Map(a.into()));
-        }
-        if parts.len() > 1 {
-            if let Some(receiver @ (V::Dict(_) | V::Cmap(_))) = Environment::get(s, &parts[0]) {
-                if parts.len() != 2 {
-                    return Err(self.error("E_CALL", "字典方法通过索引选择嵌套值", l));
-                }
-                return self.value_method(receiver, parts.last().unwrap(), pos, a, l);
-            }
-            if parts.len() > 2 {
-                let mut receiver = Environment::get(s, &parts[0])
-                    .or_else(|| (parts[0] == "self").then(|| crate::geometry_query::root(None)))
-                    .or_else(|| {
-                        (parts[0] == "ctx").then(|| {
-                            V::Context(ContextView::Root {
-                                is_main: Environment::is_main(s),
-                            })
-                        })
-                    })
-                    .ok_or_else(|| self.error("E_NAME", "未知查询对象", l))?;
-                for member in &parts[1..parts.len() - 1] {
-                    receiver = self.member(receiver, member, l)?;
-                }
-                if matches!(receiver, V::Dict(_) | V::Cmap(_)) {
-                    return self.value_method(receiver, parts.last().unwrap(), pos, a, l);
-                }
-                return self.geometry_method(receiver, parts.last().unwrap(), pos, a, l);
-            }
-            if let Some(receiver @ V::Geometry(_)) = Environment::get(s, &parts[0])
-                .or_else(|| (parts[0] == "self").then(|| crate::geometry_query::root(None)))
-            {
-                return self.geometry_method(receiver, parts.last().unwrap(), pos, a, l);
-            }
-            let owner = Environment::get(s, &parts[0])
-                .and_then(|v| v.object())
-                .ok_or_else(|| {
-                    self.error("E_CALL", format!("不允许调用 {}", parts.join(".")), l)
-                })?;
-            let method = parts.last().unwrap().as_str();
-            match method {
-                "step" if owner.borrow().kind == "canvas" => {
-                    return self.animation_method(owner, method, pos, a, l);
-                }
-                "animate" if owner.borrow().kind == "step" => {
-                    return self.animation_method(owner, method, pos, a, l);
-                }
-                "add" => return self.add(owner, pos, a, l),
-                "fuse" => return self.fuse(owner, pos, a, l),
-                "data" | "axis" => return self.data_anchor(owner, method, pos, a, l),
-                _ => {
-                    let kind = owner.borrow().kind.clone();
-                    if kind != "plot" {
-                        return Err(self.error("E_NAME", format!("对象没有方法 {method}"), l));
-                    }
-                    if owner.borrow().sealed {
-                        return Err(self.error("E_PLOT", "已经放置的图表不能再修改", l));
-                    }
-                    self.validate_args(&format!("plot.{method}"), &mut a, &pos, l)?;
-                    crate::plot::validate_layer(self, &owner.borrow(), method, &a, l)?;
-                    let mut handle = a.clone();
-                    handle.insert("_type".into(), V::text(method));
-                    handle.insert("_index".into(), V::num(owner.borrow().layers.len() as f64));
-                    handle.insert("_owner".into(), V::Object(owner.clone()));
-                    let item = self.object("plotLayer", handle, l);
-                    if method == "add_axis" {
-                        owner.borrow_mut().layers.push(("add_axis".into(), a));
-                    } else {
-                        let mut a = a;
-                        for (i, v) in pos.into_iter().enumerate() {
-                            a.insert(format!("_{i}"), v);
-                        }
-                        owner.borrow_mut().layers.push((method.into(), a));
-                    }
-                    return Ok(item);
-                }
-            }
         }
         let name = parts[0].as_str();
         if let Some(result) = self.collection_builtin(name, &pos, a.clone(), l) {
@@ -1507,6 +2086,16 @@ impl Engine {
                         .collect(),
                 ));
             }
+            "fail" => {
+                self.validate_args(name, &mut a, &pos, l)?;
+                if !pos.is_empty() && a.contains_key("message") {
+                    return Err(self.error("E_ARG", "重复参数 message", l));
+                }
+                let Some(V::Text(message, _)) = pos.first().or_else(|| a.get("message")) else {
+                    return Err(self.error("E_ARG", "fail 需要字符串 message", l));
+                };
+                return Err(self.error("E_ARG", message, l));
+            }
             "len" => {
                 if pos.len() != 1 {
                     return Err(self.error("E_ARG", "len 需要一个参数", l));
@@ -1514,9 +2103,10 @@ impl Engine {
                 return Ok(V::num(match &pos[0] {
                     V::List(a) => a.len(),
                     V::Dict(a) => a.len(),
+                    V::Map(a) => a.len(),
                     V::Text(s, _) => s.chars().count(),
                     V::Geometry(q) => self.geometry_items(q, l)?.len(),
-                    _ => return Err(self.error("E_TYPE", "len 需要列表或字符串", l)),
+                    _ => return Err(self.error("E_TYPE", "len 需要列表、字典、数据表或字符串", l)),
                 } as f64));
             }
             "append" => {
@@ -1589,6 +2179,19 @@ impl Engine {
             }
         }
         self.validate_definition(name, &a, l)?;
+        if name == "computed_style" {
+            return self.computed_style(&a, l);
+        }
+        if name == "is_dict" {
+            return Ok(V::Bool(matches!(a["value"].value(), V::Dict(_))));
+        }
+        if name == "md" {
+            if !matches!(a.get("content").map(V::value), Some(V::Text(..))) {
+                return Err(self.error("E_ARG", "md 需要 Markdown 字符串", l));
+            }
+            a.insert("__markdown".into(), V::Bool(true));
+            return Ok(self.object("text", a, l));
+        }
         crate::plot::validate_definition(self, name, &a, l)?;
         if matches!(name, "rgb" | "hsv" | "oklch") {
             let names = match name {
@@ -1636,14 +2239,45 @@ impl Engine {
                 return Err(self.error("E_UNIT", "无效画布单位或 DPI", l));
             }
             if let Some(v) = a.get("stylesheet") {
-                let files: Vec<V> = if let V::List(v) = v {
-                    (**v).clone()
-                } else {
-                    vec![v.clone()]
-                };
+                fn collect_sheets(v: &V, out: &mut Vec<String>) {
+                    if let V::List(items) = v {
+                        for item in items.iter() {
+                            collect_sheets(item, out);
+                        }
+                    } else {
+                        let s = v.as_str();
+                        if !s.is_empty() {
+                            out.push(s);
+                        }
+                    }
+                }
+                let mut files = Vec::new();
+                collect_sheets(v, &mut files);
                 for f in files {
-                    let path = resolve(&self.file, &f.as_str());
-                    let bytes = self.host.read(&path, &self.file, l)?;
+                    let primary = resolve(&self.file, &f);
+                    let (path, bytes) = match self.host.read(&primary, &self.file, l) {
+                        Ok(bytes) => (primary, bytes),
+                        Err(primary_err) => {
+                            if let Some(entry) = self
+                                .css_entry_file
+                                .as_deref()
+                                .filter(|entry| *entry != self.file && !f.starts_with("@laymesh/"))
+                            {
+                                let fallback = resolve(entry, &f);
+                                match self.host.read(&fallback, entry, l) {
+                                    Ok(bytes) => (fallback, bytes),
+                                    Err(fallback_err) => {
+                                        if self.file.starts_with("@laymesh/") {
+                                            return Err(fallback_err);
+                                        }
+                                        return Err(primary_err);
+                                    }
+                                }
+                            } else {
+                                return Err(primary_err);
+                            }
+                        }
+                    };
                     self.stylesheet(
                         &String::from_utf8_lossy(&bytes),
                         &path,
@@ -1968,10 +2602,7 @@ mod preview_image_tests {
             .files
             .insert("/image.png".into(), png([0, 0, 255]));
         let scene = compile_source(source, "/main.lay", engine.host.clone()).unwrap();
-        assert_ne!(
-            scene.nodes[0].extra("rasterKey"),
-            Some(&first["rasterKey"])
-        );
+        assert_ne!(scene.nodes[0].extra("rasterKey"), Some(&first["rasterKey"]));
     }
 }
 
@@ -1986,16 +2617,16 @@ first = add(rect(size=(40mm, 24mm), fill="#2563eb"), offset=(10mm, 10mm))
 add(rect(size=(96px, 20mm)), target=first.bottom_right)
 "##;
         let explicit = format!(
-            "page = canvas(size=(160mm, 90mm), layout_dpi=300)\n{}",
+            "page = canvas(size=(160mm, 90mm))\n{}",
             placements.replace("add(", "page.add(")
         );
         let explicit = compile_source(&explicit, "/main.lay", Host::default()).unwrap();
 
         assert_eq!([explicit.width, explicit.height], [160., 90.]);
-        assert_eq!(explicit.layout_dpi, 300.);
+        assert_eq!(explicit.layout_dpi, 96.);
 
         let mut session = crate::session::CompileSession::new(false);
-        for header in ["", "canvas(size=(160mm, 90mm), layout_dpi=300)\n", ""] {
+        for header in ["", "canvas(size=(160mm, 90mm))\n", ""] {
             let scene = session
                 .evaluate(&format!("{header}{placements}"), "/main.lay", None)
                 .unwrap();

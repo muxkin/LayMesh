@@ -140,7 +140,7 @@ class Exports(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary)/'中文 # 导出';root.mkdir();main=root/'main.lay';module=root/'colors.lay';dest=root/'图形.png'
             main.write_text('page=canvas(size=(1,1))');module.write_text('export shade="#000000"')
-            source='import {shade} from "./colors.lay"\npage=canvas(size=(25.4mm,12.7mm),background=shade)'
+            source='from "./colors.lay" import shade\npage=canvas(size=(25.4mm,12.7mm),background=shade)'
             request=dict(type='export',file=main.as_posix(),source=source,overlays={module.as_posix():'export shade="#12ab34"'},output=str(dest),options=dict(dpi=144))
             invalid={**request,'id':1,'options':dict(quality=90)}
             good={**request,'id':2}
@@ -191,7 +191,7 @@ class Exports(unittest.TestCase):
             root=Path(temporary);main=root/'main.lay';module=root/'label.lay';dest=root/'editor.pptx'
             main.write_text('page=canvas(size=(64mm,36mm))',encoding='utf-8')
             module.write_text('export label="Disk"',encoding='utf-8')
-            source='import {label} from "./label.lay"\npage=canvas(size=(64mm,36mm))\npage.add(text(label))'
+            source='from "./label.lay" import label\npage=canvas(size=(64mm,36mm))\npage.add(text(label))'
             request=dict(type='export',file=main.as_posix(),source=source,overlays={module.as_posix():'export label="Unsaved"'},output=str(dest),options={})
             requests=[{**request,'id':1,'options':dict(quality=90)},{**request,'id':2},{**request,'id':3,'source':'page=unknown()'}]
             child=subprocess.run([*_command(),'preview','--stdio'],input='\n'.join(map(json.dumps,requests))+'\n',capture_output=True,text=True)

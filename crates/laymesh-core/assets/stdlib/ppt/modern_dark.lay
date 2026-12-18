@@ -1,0 +1,461 @@
+# LayMesh Standard Library: @laymesh/ppt/modern_dark.lay
+from "@laymesh/ppt/common.lay" import (
+    resolve_meta,
+    header_bar,
+    progress_footer,
+    split_cols,
+    split_grid,
+)
+
+DEFAULT_ACCENT = "#38bdf8"
+DEFAULT_RULE = "#243347"
+DEFAULT_TRACK = "#1e293b"
+DEFAULT_FOOTER_INK = "#7a8da6"
+
+## @lang zh-CN
+## 创建现代深色科技风封面幻灯片画布，附带右侧 p.body 封面视觉扩展插槽。
+## @param {string} title - 报告主标题。
+## @param {string} subtitle - 报告副标题。
+## @param {string} author - 演讲者或团队署名；为空时读取 ctx.doc.meta["author"]。
+## @param {string} venue - 会议或发布场合；为空时读取 ctx.doc.meta["venue"]。
+## @param {string} date - 日期字符串；为空时读取 ctx.doc.meta["date"]。
+## @param {string} kicker - 顶部眉签标签；为空时默认使用 venue。
+## @param {color} accent - 主题强调色；为空时读取 ctx.doc.meta["accent"] 或默认天青蓝。
+## @param {size} size - 幻灯片尺寸，默认 (320mm, 180mm)。
+## @param {string|list} stylesheet - 附加样式表。
+## @returns {canvas} 携带 p.body 插槽的画布句柄。
+## @lang en
+## Create a modern dark tech cover slide canvas with a right-side p.body visual slot.
+## @param {string} title - Main presentation title.
+## @param {string} subtitle - Presentation subtitle.
+## @param {string} author - Speaker or team name; falls back to ctx.doc.meta["author"].
+## @param {string} venue - Event or conference name; falls back to ctx.doc.meta["venue"].
+## @param {string} date - Date string; falls back to ctx.doc.meta["date"].
+## @param {string} kicker - Top eyebrow label; defaults to venue when empty.
+## @param {color} accent - Accent color; falls back to ctx.doc.meta["accent"].
+## @param {size} size - Slide dimensions, (320mm, 180mm) by default.
+## @param {string|list} stylesheet - Extra stylesheet path or list.
+## @returns {canvas} Canvas handle carrying the p.body slot.
+export function cover(
+    title,
+    subtitle="",
+    author="",
+    venue="",
+    date="",
+    kicker="",
+    accent="",
+    size=(320mm, 180mm),
+    stylesheet=[],
+) {
+    w, h = size
+    act = resolve_meta(accent, "accent", DEFAULT_ACCENT)
+    auth = resolve_meta(author, "author", "")
+    ven = resolve_meta(venue, "venue", "")
+    dt = resolve_meta(date, "date", "")
+    top_tag = kicker
+    if top_tag == "" {
+        top_tag = ven
+    }
+
+    p = canvas(size=size, stylesheet=["@laymesh/ppt/modern_dark.lcss", stylesheet])
+
+    # Subtle top glow bar & dark glass right showcase panel
+    p.add(rect(size=(w, 1.5mm), fill=act), offset=(0mm, 0mm))
+    p.add(
+        rect(size=(82mm, h - 30mm), fill="#131c27", border_color=DEFAULT_RULE, border_width=0.35mm, border_radius=4mm),
+        anchor=top_right,
+        target=p.top_right,
+        offset=(-18mm, 15mm),
+    )
+
+    pad_x = 24mm
+    text_w = w - pad_x - 112mm
+    cursor_y = 32mm
+
+    t_inst = null
+    if top_tag != "" {
+        tag_inst = p.add(text(top_tag, class="ppt-cover-kicker", color=act), offset=(pad_x, cursor_y))
+        t_inst = p.add(
+            text(title, class="ppt-cover-title", size=(text_w, auto)),
+            target=tag_inst.bottom_left,
+            offset=(0mm, 6mm),
+        )
+    } else {
+        t_inst = p.add(text(title, class="ppt-cover-title", size=(text_w, auto)), offset=(pad_x, cursor_y + 8mm))
+    }
+
+    bar_anchor = t_inst.bottom_left
+    if subtitle != "" {
+        sub_inst = p.add(
+            text(subtitle, class="ppt-cover-subtitle", size=(text_w, auto)),
+            target=t_inst.bottom_left,
+            offset=(0mm, 5mm),
+        )
+        bar_anchor = sub_inst.bottom_left
+    }
+
+    rule_inst = p.add(
+        rect(size=(52mm, 1.4mm), fill=act, border_radius=0.7mm),
+        target=bar_anchor,
+        offset=(0mm, 8mm),
+    )
+
+    meta_line = auth
+    if meta_line != "" and dt != "" {
+        meta_line = f"{auth}   ·   {dt}"
+    } else if dt != "" {
+        meta_line = dt
+    }
+    if meta_line != "" {
+        p.add(text(meta_line, class="ppt-cover-meta"), target=rule_inst.bottom_left, offset=(0mm, 7mm))
+    }
+
+    hero_box = p.add(
+        region(size=(74mm, h - 38mm)),
+        anchor=top_right,
+        target=p.top_right,
+        offset=(-22mm, 19mm),
+    )
+    return p.slots(body=hero_box)
+}
+
+## @lang zh-CN
+## 创建现代深色章节过渡页画布，展示醒目的章节编号与标题，并提供 p.body 扩展版心插槽。
+## @param {string} title - 章节标题。
+## @param {string} subtitle - 章节副标题。
+## @param {string} number - 章节编号（如 "01"）；为空时自动格式化当前页码。
+## @param {string} kicker - 顶部标签。
+## @param {color} accent - 主题强调色。
+## @param {size} size - 幻灯片尺寸，默认 (320mm, 180mm)。
+## @param {string|list} stylesheet - 附加样式表。
+## @returns {canvas} 携带 p.body 与 p.footer 插槽的画布句柄。
+## @lang en
+## Create a modern dark section divider slide canvas exposing p.body and p.footer slots.
+## @param {string} title - Section title.
+## @param {string} subtitle - Optional section subtitle.
+## @param {string} number - Section number label; defaults to formatted page number.
+## @param {string} kicker - Top eyebrow label.
+## @param {color} accent - Accent color override.
+## @param {size} size - Slide dimensions, (320mm, 180mm) by default.
+## @param {string|list} stylesheet - Extra stylesheet path or list.
+## @returns {canvas} Canvas handle carrying p.body and p.footer slots.
+export function section(
+    title,
+    subtitle="",
+    number="",
+    kicker="CHAPTER",
+    accent="",
+    size=(320mm, 180mm),
+    stylesheet=[],
+) {
+    w, h = size
+    pad_x = 24mm
+    inner_w = w - pad_x * 2
+    act = resolve_meta(accent, "accent", DEFAULT_ACCENT)
+
+    p = canvas(size=size, stylesheet=["@laymesh/ppt/modern_dark.lcss", stylesheet])
+    p.add(rect(size=(w, 1.5mm), fill=act), offset=(0mm, 0mm))
+
+    num_label = number
+    if num_label == "" {
+        if ctx.page.number < 10 {
+            num_label = f"0{ctx.page.number}"
+        } else {
+            num_label = f"{ctx.page.number}"
+        }
+    }
+
+    num_inst = p.add(text(num_label, class="ppt-section-num", color=act), offset=(pad_x, 42mm))
+    if kicker != "" {
+        p.add(
+            text(kicker, class="ppt-kicker", color=act),
+            anchor=bottom_left,
+            target=num_inst.top_left,
+            offset=(0mm, -2mm),
+        )
+    }
+    t_inst = p.add(
+        text(title, class="ppt-section-title", size=(inner_w, auto)),
+        target=num_inst.bottom_left,
+        offset=(0mm, 3mm),
+    )
+    bottom_ref = t_inst.bottom_left
+    if subtitle != "" {
+        sub_inst = p.add(
+            text(subtitle, class="ppt-cover-subtitle", size=(inner_w * 0.82, auto)),
+            target=t_inst.bottom_left,
+            offset=(0mm, 4mm),
+        )
+        bottom_ref = sub_inst.bottom_left
+    }
+
+    ftr = p.add(
+        progress_footer(width=inner_w, accent=act, track=DEFAULT_TRACK, ink=DEFAULT_FOOTER_INK),
+        anchor=bottom_left,
+        target=p.bottom_left,
+        offset=(pad_x, -11mm),
+    )
+    rem_h = max(16mm, h - 11mm - ftr.height - 108mm)
+    body_box = p.add(region(size=(inner_w, rem_h)), target=bottom_ref, offset=(0mm, 8mm))
+    return p.slots(body=body_box, footer=ftr)
+}
+
+## @lang zh-CN
+## 创建现代深色单栏正文幻灯片画布；自动测量多行标题高度并生成安全版心插槽 p.body。
+## @param {string} title - 幻灯片标题。
+## @param {string} subtitle - 可选副标题。
+## @param {string} kicker - 可选章节眉签；为空时读取 ctx.page.meta["section"]。
+## @param {value} footer - 可选高阶页脚函数 footer(width)。
+## @param {bool} show_footer - 是否显示底部页脚。
+## @param {length} pad_x - 左右边距，默认 24mm。
+## @param {length} pad_top - 顶部边距，默认 15mm。
+## @param {length} pad_bottom - 底部边距，默认 10mm。
+## @param {length} body_gap - 页眉与正文版心间距，默认 6.5mm。
+## @param {color} accent - 主题强调色。
+## @param {size} size - 幻灯片尺寸，默认 (320mm, 180mm)。
+## @param {string|list} stylesheet - 附加样式表。
+## @returns {canvas} 携带 p.header、p.body（及 p.footer）插槽的画布句柄。
+## @lang en
+## Create a modern dark single-column slide canvas with dynamically computed p.body safe region.
+## @param {string} title - Slide title.
+## @param {string} subtitle - Optional subtitle.
+## @param {string} kicker - Optional section kicker; falls back to ctx.page.meta["section"].
+## @param {value} footer - Optional custom footer builder function footer(width).
+## @param {bool} show_footer - Whether to display the footer.
+## @param {length} pad_x - Horizontal margin (default 24mm).
+## @param {length} pad_top - Top margin (default 15mm).
+## @param {length} pad_bottom - Bottom margin (default 10mm).
+## @param {length} body_gap - Vertical gap below header (default 6.5mm).
+## @param {color} accent - Accent color override.
+## @param {size} size - Slide dimensions, (320mm, 180mm) by default.
+## @param {string|list} stylesheet - Extra stylesheet path or list.
+## @returns {canvas} Canvas handle carrying p.header, p.body (and p.footer) slots.
+export function slide(
+    title,
+    subtitle="",
+    kicker="",
+    footer=null,
+    show_footer=true,
+    pad_x=24mm,
+    pad_top=15mm,
+    pad_bottom=10mm,
+    body_gap=6.5mm,
+    accent="",
+    size=(320mm, 180mm),
+    stylesheet=[],
+) {
+    w, h = size
+    inner_w = w - pad_x * 2
+    act = resolve_meta(accent, "accent", DEFAULT_ACCENT)
+
+    p = canvas(size=size, stylesheet=["@laymesh/ppt/modern_dark.lcss", stylesheet])
+    p.add(rect(size=(w, 1.2mm), fill=act), offset=(0mm, 0mm))
+    hdr = p.add(
+        header_bar(title, subtitle=subtitle, kicker=kicker, width=inner_w, accent=act, rule_color=DEFAULT_RULE),
+        offset=(pad_x, pad_top),
+    )
+
+    if show_footer {
+        ftr_mat = null
+        if footer != null {
+            ftr_mat = footer(inner_w)
+        } else {
+            ftr_mat = progress_footer(width=inner_w, accent=act, track=DEFAULT_TRACK, ink=DEFAULT_FOOTER_INK)
+        }
+        ftr = p.add(ftr_mat, anchor=bottom_left, target=p.bottom_left, offset=(pad_x, -pad_bottom))
+        footer_reserve = pad_bottom + ftr.height + 5.5mm
+        body_h = max(20mm, h - pad_top - hdr.height - body_gap - footer_reserve)
+        body = p.add(region(size=(inner_w, body_h)), target=hdr.bottom_left, offset=(0mm, body_gap))
+        return p.slots(header=hdr, body=body, footer=ftr)
+    }
+
+    body_h = max(20mm, h - pad_top - hdr.height - body_gap - pad_bottom)
+    body = p.add(region(size=(inner_w, body_h)), target=hdr.bottom_left, offset=(0mm, body_gap))
+    return p.slots(header=hdr, body=body)
+}
+
+## @lang zh-CN
+## 创建现代深色左右双栏幻灯片画布，在 slide(...) 版心上组合划分出 p.left 与 p.right。
+## @param {string} title - 幻灯片标题。
+## @param {string} subtitle - 可选副标题。
+## @param {string} kicker - 可选章节眉签。
+## @param {number} ratio - 左栏宽度比例（0–1，默认 0.5）。
+## @param {length} gap - 左右栏间距，默认 10mm。
+## @param {value} footer - 可选自定义页脚函数 footer(width)。
+## @param {bool} show_footer - 是否显示底部页脚。
+## @param {color} accent - 主题强调色。
+## @param {size} size - 幻灯片尺寸，默认 (320mm, 180mm)。
+## @param {string|list} stylesheet - 附加样式表。
+## @returns {canvas} 携带 p.header、p.body、p.left、p.right（及 p.footer）插槽的画布句柄。
+## @lang en
+## Create a modern dark two-column slide canvas exposing p.left and p.right slots.
+## @param {string} title - Slide title.
+## @param {string} subtitle - Optional subtitle.
+## @param {string} kicker - Optional section kicker.
+## @param {number} ratio - Left column width fraction (default 0.5).
+## @param {length} gap - Column spacing (default 10mm).
+## @param {value} footer - Optional custom footer builder function footer(width).
+## @param {bool} show_footer - Whether to display the footer.
+## @param {color} accent - Accent color override.
+## @param {size} size - Slide dimensions, (320mm, 180mm) by default.
+## @param {string|list} stylesheet - Extra stylesheet path or list.
+## @returns {canvas} Canvas handle carrying p.header, p.body, p.left, p.right (and p.footer) slots.
+export function two_col(
+    title,
+    subtitle="",
+    kicker="",
+    ratio=0.5,
+    gap=10mm,
+    footer=null,
+    show_footer=true,
+    accent="",
+    size=(320mm, 180mm),
+    stylesheet=[],
+) {
+    p = slide(
+        title,
+        subtitle=subtitle,
+        kicker=kicker,
+        footer=footer,
+        show_footer=show_footer,
+        accent=accent,
+        size=size,
+        stylesheet=stylesheet,
+    )
+    left, right = split_cols(p, p.body, ratio=ratio, gap=gap)
+    return p.slots(left=left, right=right)
+}
+
+## @lang zh-CN
+## 创建现代深色 2×2 四宫格幻灯片画布，提供 p.a、p.b、p.c、p.d 四个版心插槽。
+## @param {string} title - 幻灯片标题。
+## @param {string} subtitle - 可选副标题。
+## @param {string} kicker - 可选章节眉签。
+## @param {length} gap_x - 列间距，默认 10mm。
+## @param {length} gap_y - 行间距，默认 8mm。
+## @param {value} footer - 可选自定义页脚函数 footer(width)。
+## @param {bool} show_footer - 是否显示底部页脚。
+## @param {color} accent - 主题强调色。
+## @param {size} size - 幻灯片尺寸，默认 (320mm, 180mm)。
+## @param {string|list} stylesheet - 附加样式表。
+## @returns {canvas} 携带 p.header、p.body、p.a、p.b、p.c、p.d（及 p.footer）插槽的画布句柄。
+## @lang en
+## Create a modern dark 2x2 grid slide canvas exposing p.a, p.b, p.c, and p.d slots.
+## @param {string} title - Slide title.
+## @param {string} subtitle - Optional subtitle.
+## @param {string} kicker - Optional section kicker.
+## @param {length} gap_x - Horizontal gap (default 10mm).
+## @param {length} gap_y - Vertical gap (default 8mm).
+## @param {value} footer - Optional custom footer builder function footer(width).
+## @param {bool} show_footer - Whether to display the footer.
+## @param {color} accent - Accent color override.
+## @param {size} size - Slide dimensions, (320mm, 180mm) by default.
+## @param {string|list} stylesheet - Extra stylesheet path or list.
+## @returns {canvas} Canvas handle carrying p.header, p.body, p.a, p.b, p.c, p.d (and p.footer) slots.
+export function grid_2x2(
+    title,
+    subtitle="",
+    kicker="",
+    gap_x=10mm,
+    gap_y=8mm,
+    footer=null,
+    show_footer=true,
+    accent="",
+    size=(320mm, 180mm),
+    stylesheet=[],
+) {
+    p = slide(
+        title,
+        subtitle=subtitle,
+        kicker=kicker,
+        footer=footer,
+        show_footer=show_footer,
+        accent=accent,
+        size=size,
+        stylesheet=stylesheet,
+    )
+    a, b, c, d = split_grid(p, p.body, gap_x=gap_x, gap_y=gap_y)
+    return p.slots(a=a, b=b, c=c, d=d)
+}
+
+## @lang zh-CN
+## 创建现代深色结束致谢页画布，附带下部 p.body 扩展版心插槽。
+## @param {string} title - 结束页主标题，默认 "Questions & Discussion"。
+## @param {string} subtitle - 副标题，默认 "Thank you for listening."。
+## @param {string} contact - 可选联系方式或仓库链接。
+## @param {string} kicker - 顶部标签，默认 "NEXT STEPS & Q&A"。
+## @param {color} accent - 主题强调色。
+## @param {size} size - 幻灯片尺寸，默认 (320mm, 180mm)。
+## @param {string|list} stylesheet - 附加样式表。
+## @returns {canvas} 携带 p.body 与 p.footer 插槽的画布句柄。
+## @lang en
+## Create a modern dark closing / Q&A slide canvas with a lower p.body slot.
+## @param {string} title - Closing heading.
+## @param {string} subtitle - Closing subtitle.
+## @param {string} contact - Optional contact or repository URL.
+## @param {string} kicker - Top eyebrow label.
+## @param {color} accent - Accent color override.
+## @param {size} size - Slide dimensions, (320mm, 180mm) by default.
+## @param {string|list} stylesheet - Extra stylesheet path or list.
+## @returns {canvas} Canvas handle carrying p.body and p.footer slots.
+export function ending(
+    title="Questions & Discussion",
+    subtitle="Thank you for listening.",
+    contact="",
+    kicker="NEXT STEPS & Q&A",
+    accent="",
+    size=(320mm, 180mm),
+    stylesheet=[],
+) {
+    w, h = size
+    pad_x = 24mm
+    inner_w = w - pad_x * 2
+    act = resolve_meta(accent, "accent", DEFAULT_ACCENT)
+
+    p = canvas(size=size, stylesheet=["@laymesh/ppt/modern_dark.lcss", stylesheet])
+    p.add(rect(size=(w, 1.5mm), fill=act), offset=(0mm, 0mm))
+
+    k = p.add(text(kicker, class="ppt-kicker", color=act), offset=(pad_x, 42mm))
+    t = p.add(
+        text(title, class="ppt-ending-title", size=(inner_w, auto)),
+        target=k.bottom_left,
+        offset=(0mm, 5mm),
+    )
+    ref_pt = t.bottom_left
+    if subtitle != "" {
+        sub = p.add(
+            text(subtitle, class="ppt-cover-subtitle", size=(inner_w, auto)),
+            target=t.bottom_left,
+            offset=(0mm, 4mm),
+        )
+        ref_pt = sub.bottom_left
+    }
+    rule = p.add(rect(size=(48mm, 1.2mm), fill=act, border_radius=0.6mm), target=ref_pt, offset=(0mm, 7mm))
+    last_pt = rule.bottom_left
+    if contact != "" {
+        c_inst = p.add(text(contact, class="ppt-cover-meta"), target=rule.bottom_left, offset=(0mm, 6mm))
+        last_pt = c_inst.bottom_left
+    }
+
+    ftr = p.add(
+        progress_footer(width=inner_w, accent=act, track=DEFAULT_TRACK, ink=DEFAULT_FOOTER_INK),
+        anchor=bottom_left,
+        target=p.bottom_left,
+        offset=(pad_x, -11mm),
+    )
+    body_box = p.add(region(size=(inner_w, 30mm)), target=last_pt, offset=(0mm, 8mm))
+    return p.slots(body=body_box, footer=ftr)
+}
+
+if ctx.is_main {
+    p = two_col(
+        title="Modern Dark Two-Column Template",
+        subtitle="Built-in @laymesh/ppt/modern_dark standard library preview",
+        kicker="TELEMETRY",
+        ratio=0.44,
+    )
+    card = p.add(rect(size=p.left.size, class="ppt-callout"), target=p.left.top_left)
+    p.add(formula(r"\hat{H}\psi = E\psi", font_size=20pt, color="#38bdf8"), anchor=center, target=card.center)
+    p.add(rect(size=p.right.size, class="ppt-card"), target=p.right.top_left)
+    p.add(text("Right figure slot (p.right)", class="ppt-caption"), anchor=center, target=p.right.center)
+}

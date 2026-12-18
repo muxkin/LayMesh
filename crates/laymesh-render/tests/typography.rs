@@ -123,7 +123,7 @@ fn imported_span_paths_keep_defining_module_and_warning_locations() {
         include_bytes!("../../../tests/assets/LayMeshTest.ttc").to_vec(),
     );
     h.files.insert("/fixture/parts/title.lay".into(),b"export function title() { return text(spans=[span(\"A\",font_family=[\"./local.ttc#LayMeshTestSecond\"])],font_size=10 pt) }".to_vec());
-    let s=compile_source("page=canvas(size=(40 mm,20 mm))\nimport {title} from \"./parts/title.lay\"\npage.add(title())","/fixture/main.lay",h).unwrap();
+    let s=compile_source("page=canvas(size=(40 mm,20 mm))\nfrom \"./parts/title.lay\" import title\npage.add(title())","/fixture/main.lay",h).unwrap();
     let n0 = s.nodes[0].to_json();
     assert_eq!(n0["runs"][0]["fontPath"], "/fixture/parts/local.ttc");
     assert_eq!(n0["runs"][0]["fontFace"], "LayMeshTestSecond");
@@ -229,7 +229,7 @@ fn span_returned_from_another_module_keeps_its_font_origin() {
         include_bytes!("../../../tests/assets/LayMeshTest.ttc").to_vec(),
     );
     h.files.insert("/fixture/parts/label.lay".into(),b"export function label() { return span(\"A\",font_family=[\"./local.ttc#LayMeshTestSecond\"]) }".to_vec());
-    let s=compile_source("page=canvas(size=(40 mm,20 mm))\nimport {label} from \"./parts/label.lay\"\npage.add(text(spans=[label()],font_size=10 pt))","/fixture/main.lay",h).unwrap();
+    let s=compile_source("page=canvas(size=(40 mm,20 mm))\nfrom \"./parts/label.lay\" import label\npage.add(text(spans=[label()],font_size=10 pt))","/fixture/main.lay",h).unwrap();
     assert_eq!(
         s.nodes[0].to_json()["runs"][0]["fontPath"],
         "/fixture/parts/local.ttc"

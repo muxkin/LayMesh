@@ -110,6 +110,24 @@ impl Footprint {
     pub fn value(&mut self, value: &V) {
         match value {
             V::Object(object) => self.object(object),
+            V::Slotted(object, slots) => {
+                self.object(object);
+                self.block(
+                    9,
+                    slots.allocation(),
+                    slots.len() * (std::mem::size_of::<V>() + std::mem::size_of::<String>() + 64),
+                    |this| {
+                        for (k, v) in slots.iter() {
+                            this.owned += k.capacity();
+                            this.value(v);
+                        }
+                    },
+                );
+            }
+            V::Module { path, exports } => {
+                self.owned += path.capacity();
+                self.block(10, exports.allocation(), 64, |this| this.args(exports));
+            }
             V::Number(_, unit) | V::Text(unit, _) => self.owned += unit.capacity(),
             V::List(values) => {
                 self.block(

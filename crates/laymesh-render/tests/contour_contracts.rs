@@ -19,7 +19,7 @@ fn build(c: &J) -> Scene {
             .insert(k.clone(), v.as_str().unwrap().as_bytes().to_vec());
     }
     compile_source(
-        &laymesh_core::migration::migrate_arrows(c["source"].as_str().unwrap()),
+        &laymesh_core::migration::migrate_legacy_corpus(c["source"].as_str().unwrap()),
         "/fixtures/contour.lay",
         h,
     )

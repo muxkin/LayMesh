@@ -10,10 +10,24 @@ Review these breaking or output-affecting changes when upgrading across versions
 
 | Version | Area | Summary | Migration / Reference |
 | --- | --- | --- | --- |
+| `v0.12.0` | Modules and canvases | Brace imports removed. Implicit canvases now use 96 DPI. | [Migration notes](#v0-12-0) |
 | `v0.9.0` | Native & web rendering | Removed C++ Skia, CanvasKit, `resvg`/`tiny-skia`, and legacy `svg2pdf`; unified on pure-Rust `vello_cpu` + `krilla` PDF + WebGL2 4K compositor | [Engine architecture](../architecture.en.md) · [Export matrix](export.en.md#backend-matrix) |
 | `v0.8.1` | Entry page syntax | `canvas(...)` may be omitted in favor of top-level `add(...)` (auto-creates a `160 × 90 mm`, 300 DPI transparent canvas) | [Basic concepts](concepts.en.md) |
 | `v0.7.2` | Gradients & colormaps | Modern gradients default to CSS Color 4 OKLab interpolation; colormap presets standardized on Matplotlib 3.11.2 LUTs (87 canonical / 174 with `_r`), which may subtly alter legacy `cividis`/`RdBu` output | [Fills and gradients](fills.en.md#gradients) · [Colormap presets](heatmaps.en.md#cmaps) |
 | `v0.5.0` | Unified API & arrows | Line arrows moved to `line(..., end_head=head(...))` while `arrow(...)` creates filled shape arrows; open strokes use `line_*` and closed contours use `border_*` | [Unified API migration](migration.en.md) |
+
+---
+
+<a id="v0-12-0"></a>
+
+## `v0.12.0` (2026-12-18)
+
+- **Migrate brace imports.** Replace `import {card} from "./lib.lay"` with `from "./lib.lay" import card`. Alternatively, write `import "./lib.lay" as lib` and call `lib.card(...)`. Quote enum strings outside built-in enum argument positions.
+- **Check pixel-based layouts.** Implicit canvases created by top-level `add(...)` now use 96 DPI, matching explicit canvases. To retain the earlier conversion, create `canvas(size=(160mm,90mm), layout_dpi=300)` and place materials on it. Export DPI remains independent.
+- Lists and dictionaries support value-based updates, spread and comprehensions. Assignments support tuple unpacking. New standard modules provide tables, academic and dark slide templates, and layout slots.
+- Add Markdown, paragraph line breaking, distributed alignment and font width controls. PPTX export can emit supported equations as editable Office Math.
+- CLI exports have no default total pixel cap. Set a budget with `--max-pixels`. Interactive and library contexts default to one billion pixels. Format and memory limits still apply.
+- Improve cross-file rename, module completion and incremental parsing. The offline skill adds bilingual task search, Matplotlib aliases, parameter paths, engine diagnostics and publication figure templates.
 
 ---
 

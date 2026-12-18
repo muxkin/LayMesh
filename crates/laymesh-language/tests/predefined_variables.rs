@@ -71,7 +71,7 @@ fn value_completion_handles_quotes_nested_calls_positional_and_shadowing() {
     assert_eq!(o["apply"], "round");
     assert_eq!(o["from"], text.find("roxx").unwrap());
     assert_eq!(o["to"], text.find("roxx").unwrap() + 4);
-    let text = "custom=round\nline(length=20mm,start_cap=";
+    let text = "custom=\"round\"\nline(length=20mm,start_cap=";
     assert!(
         service(text)
             .completions("test.lay", text.len())
@@ -83,8 +83,17 @@ fn value_completion_handles_quotes_nested_calls_positional_and_shadowing() {
 }
 #[test]
 fn predefined_names_have_no_unknown_name_diagnostics() {
-    let text = "page=canvas(size=(80mm,60mm))\nopts=[round,triangle,top_left,ratex_katex]\npage.add(line(length=10mm,start_cap=opts[0]),anchor=top_left)";
+    let text = "page=canvas(size=(80mm,60mm))\npage.add(line(length=10mm,start_cap=round,end_head=head(shape=triangle)),anchor=top_left)\npage.add(formula(\"x\",math_font=ratex_katex))";
     assert_eq!(service(text).diagnostics("test.lay"), serde_json::json!([]));
+    let bad = "page=canvas(size=(80mm,60mm))\nopts=[round]";
+    assert!(
+        service(bad)
+            .diagnostics("test.lay")
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["code"] == "E_NAME")
+    );
 }
 
 #[test]
@@ -98,7 +107,7 @@ fn option_diagnostics_respect_shadowed_variables() {
             .iter()
             .any(|d| d["code"] == "E_VALUE")
     );
-    let t = "triangle=round\nline(length=20mm,start_cap=triangle)";
+    let t = "triangle=\"round\"\nline(length=20mm,start_cap=triangle)";
     assert!(
         !service(t)
             .diagnostics("test.lay")

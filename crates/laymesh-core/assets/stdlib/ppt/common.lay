@@ -1,0 +1,216 @@
+# LayMesh Standard Library: @laymesh/ppt/common.lay
+
+## @lang zh-CN
+## 按「显式参数 → ctx.doc.meta → 默认值」优先级读取演示文稿元信息。
+## @param {value} explicit - 调用处显式传入的值（空字符串或 null 视为未指定）。
+## @param {string} key - 在 ctx.doc.meta 中查找的键名。
+## @param {value} fallback - 兜底默认值。
+## @returns {value} 解析后的元信息值。
+## @lang en
+## Resolve presentation metadata with precedence: explicit argument -> ctx.doc.meta -> fallback.
+## @param {value} explicit - Explicitly supplied value (empty string or null falls through).
+## @param {string} key - Metadata key in ctx.doc.meta.
+## @param {value} fallback - Fallback value when unset.
+## @returns {value} Resolved metadata value.
+export function resolve_meta(explicit, key, fallback="") {
+    if explicit != "" and explicit != null {
+        return explicit
+    }
+    val = ctx.doc.meta.get(key, "")
+    if val != "" and val != null {
+        return val
+    }
+    return fallback
+}
+
+## @lang zh-CN
+## 构建自适应多行折行的幻灯片页眉组合（含可选章节眉签、主标题、副标题与底部分隔线）。
+## @param {string} title - 幻灯片标题（支持 $...$ 行内公式与自动折行）。
+## @param {string} subtitle - 可选副标题。
+## @param {string} kicker - 可选顶部章节眉签；为空时自动尝试读取 ctx.page.meta["section"]。
+## @param {length} width - 页眉排版总宽度。
+## @param {color} accent - 主题强调色。
+## @param {color} rule_color - 底部分隔细线颜色。
+## @returns {group} 可直接用 p.add(...) 放置的页眉组合素材。
+## @lang en
+## Build a reflow-aware slide header group with optional section kicker, wrapped title, subtitle, and divider rule.
+## @param {string} title - Slide title (supports $...$ inline math and automatic wrapping).
+## @param {string} subtitle - Optional subtitle.
+## @param {string} kicker - Optional section kicker; falls back to ctx.page.meta["section"] when empty.
+## @param {length} width - Total header layout width.
+## @param {color} accent - Theme accent color.
+## @param {color} rule_color - Bottom divider rule color.
+## @returns {group} Header group material ready for p.add(...).
+export function header_bar(title, subtitle="", kicker="", width=272mm, accent="#0f766e", rule_color="#d5deda") {
+    g = group()
+    sec = kicker
+    if sec == "" {
+        sec = ctx.page.meta.get("section", "")
+    }
+    t = null
+    if sec != "" {
+        label = sec
+        if ctx.in_document {
+            num_str = f"{ctx.page.number}"
+            if ctx.page.number < 10 {
+                num_str = f"0{ctx.page.number}"
+            }
+            label = f"{num_str}  /  {sec}"
+        }
+        k = g.add(text(label, class="ppt-kicker", color=accent), offset=(5.6mm, 0mm))
+        g.add(
+            rect(size=(3.2mm, 3.2mm), fill=accent, border_radius=0.8mm),
+            anchor=middle_left,
+            target=k.middle_left,
+            offset=(-5.6mm, 0mm),
+        )
+        t = g.add(
+            text(title, class="ppt-title", size=(width, auto)),
+            target=k.bottom_left,
+            offset=(-5.6mm, 2.2mm),
+        )
+    } else {
+        t = g.add(text(title, class="ppt-title", size=(width, auto)), offset=(0mm, 0mm))
+    }
+    last_anchor = t.bottom_left
+    if subtitle != "" {
+        sub = g.add(
+            text(subtitle, class="ppt-subtitle", size=(width, auto)),
+            target=t.bottom_left,
+            offset=(0mm, 1.8mm),
+        )
+        last_anchor = sub.bottom_left
+    }
+    g.add(
+        rect(size=(width, 0.35mm), fill=rule_color),
+        target=last_anchor,
+        offset=(0mm, 3.6mm),
+    )
+    return g
+}
+
+## @lang zh-CN
+## 构建自动读取 ctx 页码进度与作者/会议元信息的幻灯片页脚组合。
+## @param {length} width - 页脚总宽度。
+## @param {string} author - 作者/团队署名；为空时读取 ctx.doc.meta["author"]。
+## @param {string} venue - 会议/场合名称；为空时读取 ctx.doc.meta["venue"]。
+## @param {color} accent - 进度条强调色。
+## @param {color} track - 进度条底轨颜色。
+## @param {color} ink - 页脚文字颜色。
+## @returns {group} 可复用的页脚组合素材。
+## @lang en
+## Build a slide footer group with automatic ctx progress bar, author/venue metadata, and page counter.
+## @param {length} width - Total footer width.
+## @param {string} author - Author or lab name; falls back to ctx.doc.meta["author"].
+## @param {string} venue - Venue or event name; falls back to ctx.doc.meta["venue"].
+## @param {color} accent - Progress bar accent color.
+## @param {color} track - Progress track background color.
+## @param {color} ink - Footer text color.
+## @returns {group} Reusable footer group material.
+export function progress_footer(width=272mm, author="", venue="", accent="#0f766e", track="#dfe7e3", ink="#5a7770") {
+    g = group()
+    auth = resolve_meta(author, "author", "")
+    ven = resolve_meta(venue, "venue", "")
+    act = resolve_meta(accent, "accent", "#0f766e")
+
+    fill_w = max(6mm, width * ctx.page.progress)
+    g.add(rect(size=(width, 0.8mm), fill=track, border_radius=0.4mm), offset=(0mm, 0mm))
+    g.add(rect(size=(fill_w, 0.8mm), fill=act, border_radius=0.4mm), offset=(0mm, 0mm))
+
+    meta_label = ""
+    if auth != "" and ven != "" {
+        meta_label = f"{auth}  ·  {ven}"
+    } else if auth != "" {
+        meta_label = auth
+    } else if ven != "" {
+        meta_label = ven
+    } else if ctx.doc.name != "" {
+        meta_label = ctx.doc.name
+    } else {
+        meta_label = "LayMesh Presentation"
+    }
+
+    g.add(text(meta_label, class="ppt-footer-text", color=ink), offset=(0mm, 3.4mm))
+    g.add(
+        text(f"{ctx.page.number} / {ctx.page.total}", class="ppt-footer-page", color=ink),
+        anchor=top_right,
+        offset=(width, 3.4mm),
+    )
+    return g
+}
+
+## @lang zh-CN
+## 将一个版心区域按给定比例与间距水平划分为左右两个零图元 region。
+## @param {canvas} p - 目标画布容器。
+## @param {instance} area - 父版心区域实例（如 p.body）。
+## @param {number} ratio - 左栏占可用宽度的比例（0–1 之间，默认 0.5）。
+## @param {length} gap - 左右两栏之间的水平间距。
+## @returns {list} 包含 (left, right) 两个版心区域实例的二元列表，可直接解构赋值。
+## @lang en
+## Partition a layout region horizontally into (left, right) zero-ink sub-regions.
+## @param {canvas} p - Target canvas container.
+## @param {instance} area - Parent layout region instance (such as p.body).
+## @param {number} ratio - Fraction of available width allocated to the left column (default 0.5).
+## @param {length} gap - Horizontal gap between the two columns.
+## @returns {list} A 2-tuple (left, right) of placed layout region instances.
+export function split_cols(p, area, ratio=0.5, gap=10mm) {
+    avail_w = area.width - gap
+    left_w = avail_w * ratio
+    right_w = avail_w - left_w
+    left_box = p.add(region(size=(left_w, area.height)), target=area.top_left)
+    right_box = p.add(region(size=(right_w, area.height)), target=left_box.top_right, offset=(gap, 0mm))
+    return (left_box, right_box)
+}
+
+## @lang zh-CN
+## 将一个版心区域按给定比例与间距垂直划分为上下两个零图元 region。
+## @param {canvas} p - 目标画布容器。
+## @param {instance} area - 父版心区域实例（如 p.body）。
+## @param {number} ratio - 上半区占可用高度的比例（默认 0.5）。
+## @param {length} gap - 上下两区之间的垂直间距。
+## @returns {list} 包含 (top, bottom) 两个版心区域实例的二元列表。
+## @lang en
+## Partition a layout region vertically into (top, bottom) zero-ink sub-regions.
+## @param {canvas} p - Target canvas container.
+## @param {instance} area - Parent layout region instance (such as p.body).
+## @param {number} ratio - Fraction of available height allocated to the top row (default 0.5).
+## @param {length} gap - Vertical gap between the two rows.
+## @returns {list} A 2-tuple (top, bottom) of placed layout region instances.
+export function split_rows(p, area, ratio=0.5, gap=8mm) {
+    avail_h = area.height - gap
+    top_h = avail_h * ratio
+    bot_h = avail_h - top_h
+    top_box = p.add(region(size=(area.width, top_h)), target=area.top_left)
+    bot_box = p.add(region(size=(area.width, bot_h)), target=top_box.bottom_left, offset=(0mm, gap))
+    return (top_box, bot_box)
+}
+
+## @lang zh-CN
+## 将一个版心区域等分为 2×2 四宫格零图元 region（依次为左上 a、右上 b、左下 c、右下 d）。
+## @param {canvas} p - 目标画布容器。
+## @param {instance} area - 父版心区域实例（如 p.body）。
+## @param {length} gap_x - 列间距。
+## @param {length} gap_y - 行间距。
+## @returns {list} 包含 (a, b, c, d) 四个版心区域实例的四元列表。
+## @lang en
+## Partition a layout region into a 2x2 grid of zero-ink sub-regions (top-left a, top-right b, bottom-left c, bottom-right d).
+## @param {canvas} p - Target canvas container.
+## @param {instance} area - Parent layout region instance (such as p.body).
+## @param {length} gap_x - Horizontal column gap.
+## @param {length} gap_y - Vertical row gap.
+## @returns {list} A 4-tuple (a, b, c, d) of placed layout region instances.
+export function split_grid(p, area, gap_x=10mm, gap_y=8mm) {
+    cell_w = (area.width - gap_x) / 2
+    cell_h = (area.height - gap_y) / 2
+    a = p.add(region(size=(cell_w, cell_h)), target=area.top_left)
+    b = p.add(region(size=(cell_w, cell_h)), target=a.top_right, offset=(gap_x, 0mm))
+    c = p.add(region(size=(cell_w, cell_h)), target=a.bottom_left, offset=(0mm, gap_y))
+    d = p.add(region(size=(cell_w, cell_h)), target=c.top_right, offset=(gap_x, 0mm))
+    return (a, b, c, d)
+}
+
+if ctx.is_main {
+    p = canvas(size=(320mm, 70mm), stylesheet="@laymesh/ppt/academic.lcss")
+    p.add(header_bar("Common Chrome Preview", subtitle="Reflow-aware header & progress footer", kicker="COMPONENTS"), offset=(24mm, 10mm))
+    p.add(progress_footer(), offset=(24mm, 54mm))
+}

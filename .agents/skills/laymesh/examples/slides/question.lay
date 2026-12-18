@@ -1,11 +1,7 @@
-page = canvas(name="Research question", size=(160 mm, 90 mm), background="#0f2436",
+page = canvas(name="Research question", size=(160 mm, 90 mm),
+              background=linear_gradient(start=(0, 0), end=(1, 1),
+                  stops=[(0, "#0f2436"), (0.58, "#17364a"), (1, "#1e4b5f")]),
               font_family="DejaVu Sans")
-
-page.add(rect(
-  size=(160 mm, 90 mm),
-  fill=linear_gradient(start=(0, 0), end=(1, 1),
-                       stops=[(0, "#0f2436"), (0.58, "#17364a"), (1, "#1e4b5f")]),
-))
 
 pill = page.add(
   rect(size=(52 mm, 5.8 mm), border_radius=2.9 mm, fill="#22576b",

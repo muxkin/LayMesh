@@ -484,6 +484,10 @@ def _export_args(output: Path | None, options: Mapping[str, object]) -> list[str
     if output is None:
         raise LayMeshBridgeError("导出编码参数需要 output 文件")
     suffix = output.suffix.lower()
+    if "pptx_embed_fonts" in explicit and (suffix != ".pptx" or not isinstance(explicit["pptx_embed_fonts"], bool)):
+        raise LayMeshBridgeError("pptx_embed_fonts 仅用于 PPTX，须为布尔值")
+    if "pptx_math_mode" in explicit and (suffix != ".pptx" or explicit["pptx_math_mode"] not in ("auto", "vector", "omml")):
+        raise LayMeshBridgeError("pptx_math_mode 仅用于 PPTX，须为 vector、omml 或 auto")
     jpeg = suffix in {".jpg", ".jpeg"}
     tiff = suffix in {".tif", ".tiff"}
     webp = suffix == ".webp"
@@ -495,6 +499,9 @@ def _export_args(output: Path | None, options: Mapping[str, object]) -> list[str
         elif key == "html_image_quality": valid = valid and type(value) in {int, float} and math.isfinite(value) and 0 <= value <= 100
         else: valid = False
         if not valid: raise LayMeshBridgeError("无效的 HTML 参数：" + key)
+    max_pixels = explicit.get("max_pixels")
+    if max_pixels is not None and (type(max_pixels) is not int or max_pixels < 0):
+        raise LayMeshBridgeError("max_pixels 须为 >= 0 的整数（0 表示不设上限）")
     quality = explicit.get("quality")
     if quality is not None and (not (jpeg or webp) or isinstance(quality, bool) or not isinstance(quality, (int, float)) or not math.isfinite(quality) or not (1 if jpeg else 0) <= quality <= 100):
         raise LayMeshBridgeError("quality 仅用于 JPEG（1–100）或 WebP（0–100）")
@@ -720,11 +727,13 @@ def render_document(
 def render_source(
     source: str, *, namespace: Mapping[str, object] | None = None,
     base_dir: Path | str | None = None, output: Path | str | None = None,
-    dpi: float | None = None, plot_dpi: float = 300,
+    dpi: float | None = None, max_pixels: int | None = None, plot_dpi: float = 300,
     save_source: Path | str | None = None, show_warnings: bool | None = None,
     quality: float | None = None, compression: str | None = None, background: str | None = None,
     webp_lossless: bool | None = None, webp_method: int | None = None,
     webp_alpha_quality: int | None = None, webp_near_lossless: int | None = None,
+    pptx_embed_fonts: bool | None = None,
+    pptx_math_mode: str | None = None,
     pdf_image_compression: str | None = None,
     pdf_jpeg_quality: int | None = None,
     pdf_downsample: bool | None = None,
@@ -745,7 +754,7 @@ def render_source(
         source, namespace=namespace or {}, base_dir=Path(base_dir or Path.cwd()),
         output=output, dpi=dpi, plot_dpi=plot_dpi, config=config,
         save_source=save_source, original=None, show_warnings=show_warnings,
-        export_options=dict(html_editable=html_editable, html_embed_fonts=html_embed_fonts, html_image_compression=html_image_compression, html_image_quality=html_image_quality, quality=quality, compression=compression, background=background,
+        export_options=dict(pptx_embed_fonts=pptx_embed_fonts, pptx_math_mode=pptx_math_mode, max_pixels=max_pixels, html_editable=html_editable, html_embed_fonts=html_embed_fonts, html_image_compression=html_image_compression, html_image_quality=html_image_quality, quality=quality, compression=compression, background=background,
                             webp_lossless=webp_lossless, webp_method=webp_method,
                             webp_alpha_quality=webp_alpha_quality, webp_near_lossless=webp_near_lossless,
                             pdf_image_compression=pdf_image_compression, pdf_jpeg_quality=pdf_jpeg_quality, pdf_downsample=pdf_downsample, pdf_preserve_16bit=pdf_preserve_16bit, pdf_preserve_alpha=pdf_preserve_alpha, pdf_alpha_background=pdf_alpha_background, pdf_recompress_jpeg=pdf_recompress_jpeg, pdf_auto_palette_limit=pdf_auto_palette_limit, pdf_auto_flatness_threshold=pdf_auto_flatness_threshold),
@@ -754,11 +763,13 @@ def render_source(
 
 def render_file(
     file: Path | str, *, namespace: Mapping[str, object] | None = None,
-    output: Path | str | None = None, dpi: float | None = None,
+    output: Path | str | None = None, dpi: float | None = None, max_pixels: int | None = None,
     plot_dpi: float = 300, save_source: Path | str | None = None, show_warnings: bool | None = None,
     quality: float | None = None, compression: str | None = None, background: str | None = None,
     webp_lossless: bool | None = None, webp_method: int | None = None,
     webp_alpha_quality: int | None = None, webp_near_lossless: int | None = None,
+    pptx_embed_fonts: bool | None = None,
+    pptx_math_mode: str | None = None,
     pdf_image_compression: str | None = None,
     pdf_jpeg_quality: int | None = None,
     pdf_downsample: bool | None = None,
@@ -780,7 +791,7 @@ def render_file(
         source, namespace=namespace or {},
         base_dir=file.parent, output=output, dpi=dpi, config=config,
         plot_dpi=plot_dpi, save_source=save_source, original=file, show_warnings=show_warnings,
-        export_options=dict(html_editable=html_editable, html_embed_fonts=html_embed_fonts, html_image_compression=html_image_compression, html_image_quality=html_image_quality, quality=quality, compression=compression, background=background,
+        export_options=dict(pptx_embed_fonts=pptx_embed_fonts, pptx_math_mode=pptx_math_mode, max_pixels=max_pixels, html_editable=html_editable, html_embed_fonts=html_embed_fonts, html_image_compression=html_image_compression, html_image_quality=html_image_quality, quality=quality, compression=compression, background=background,
                             webp_lossless=webp_lossless, webp_method=webp_method,
                             webp_alpha_quality=webp_alpha_quality, webp_near_lossless=webp_near_lossless,
                             pdf_image_compression=pdf_image_compression, pdf_jpeg_quality=pdf_jpeg_quality, pdf_downsample=pdf_downsample, pdf_preserve_16bit=pdf_preserve_16bit, pdf_preserve_alpha=pdf_preserve_alpha, pdf_alpha_background=pdf_alpha_background, pdf_recompress_jpeg=pdf_recompress_jpeg, pdf_auto_palette_limit=pdf_auto_palette_limit, pdf_auto_flatness_threshold=pdf_auto_flatness_threshold),

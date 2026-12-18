@@ -235,7 +235,8 @@ def check_skill(registry: dict) -> list[str]:
     required = ["SKILL.md", "LICENSE", "scripts/lookup_api.py", "references/api-index.json",
                 "references/diagnostics.md", "references/syntax-and-layout.md",
                 "references/figures-and-media.md", "references/plotting-recipes.md",
-                "references/styling-and-export.md", "evals/cases.json"]
+                "references/styling-and-export.md", "evals/cases.json", "scripts/doctor.py",
+                "references/topics.json", "evals/check_lookup.py"]
     for name in required:
         if not (SKILL / name).is_file():
             problems.append(f"Missing portable skill file {name}")
@@ -263,7 +264,16 @@ def check_skill(registry: dict) -> list[str]:
     with tempfile.TemporaryDirectory(prefix="laymesh-portable-skill-") as tmp:
         copy = Path(tmp) / "laymesh"
         shutil.copytree(SKILL, copy)
+        suite = subprocess.run([sys.executable, "-I", "-S", "-B", str(copy / "evals/check_lookup.py")],
+                               cwd=tmp, capture_output=True, text=True, encoding="utf-8")
+        if suite.returncode:
+            problems.append(f"Portable lookup regression: {suite.stderr.strip()}")
         for args, expected in ((["plot.bar"], "data_width"), (["--search", "shadow"], "shadow"),
+                               (["--zh", "--search", "网格"], "axis.grid"),
+                               (["axis.grid"], "none, major, both"),
+                               (["xlim", "--brief"], "axis.range"),
+                               (["grid", "--json", "--limit", "1"], "axis.grid"),
+                               (["误差棒", "--examples"], "chart.errorbar("),
                                (["--list", "geometry"], "path"), (["--version"], "laymeshVersion")):
             if expected == "laymeshVersion":
                 expected = json.loads(read(copy / "references/api-index.json"))[expected]
@@ -281,7 +291,10 @@ def external_resource(code: str) -> str | None:
         if token == "import" and tokens[i + 1:i + 2] == ["{"]:
             return "module import"
         if token == "from" and i + 2 < len(tokens) and tokens[i + 1][:1] in ('"', "'") and tokens[i + 2] == "import":
-            return "module import"
+            # Bundled modules are available in the isolated example directory.
+            module = tokens[i + 1][1:-1]
+            if not re.fullmatch(r"@laymesh/[a-zA-Z0-9_/-]+(?:\.lay)?", module):
+                return "module import"
         if tokens[i + 1:i + 2] == ["("]:
             if token in {"image", "image_fill", "audio", "video", "table", "page"}:
                 return token

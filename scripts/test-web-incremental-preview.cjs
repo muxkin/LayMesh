@@ -14,7 +14,7 @@ fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, 'theme.lcss'), '.accent { border-color: #e04020; border-width: 1mm; }\n');
   const image = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#ff0000"/></svg>';
   fs.writeFileSync(path.join(out, 'pixel.svg'), image);
-  for (const id of ['a', 'b', 'c']) fs.writeFileSync(path.join(out, id+'.lay'), 'import { tile } from "shared.lay"\np=canvas(size=(60mm,40mm),background="#ffffff",stylesheet="theme.lcss")\np.add(tile(),offset=(8mm,8mm))\n');
+  for (const id of ['a', 'b', 'c']) fs.writeFileSync(path.join(out, id+'.lay'), 'from "shared.lay" import tile\np=canvas(size=(60mm,40mm),background="#ffffff",stylesheet="theme.lcss")\np.add(tile(),offset=(8mm,8mm))\n');
   fs.appendFileSync(path.join(out, 'a.lay'), 'p.add(image(src="pixel.svg"),size=(3mm,3mm),offset=(40mm,30mm))\n');
   const doc = 'd=document(name="Incremental preview")\n'+['a','b','c'].map(id=>'d.add(page(src="'+id+'.lay",id="'+id+'",transition=transition(name="fade",duration=300ms)))').join('\n')+'\n';
   fs.writeFileSync(path.join(out, 'deck.laydoc'), doc);

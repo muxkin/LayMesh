@@ -1,0 +1,10 @@
+from "@laymesh/table" import tabular
+page = canvas(size=(160mm,90mm), background="#ffffff")
+data = [
+    ["AA2024", 465, "Measured at room temperature"],
+    ["AA6061", 310, "Check the specimen orientation and heat treatment before comparing values."],
+    ["Control", null, "Pending"]
+]
+report = tabular(data, header=["Alloy", "UTS (MPa)", "Notes"],
+    widths=[32mm,32mm,76mm], align=["left","right","left"])
+page.add(report, offset=(10mm,10mm))

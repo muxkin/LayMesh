@@ -5,7 +5,7 @@ fn only_entry_top_level_triple_literals_are_notes() {
         第一段
         保留换行
     """
-import {thing} from "part.lay"
+from "part.lay" import thing
 value = '''不是备注'''
 p = canvas(size=(20,20))
 function unused() { '''函数里的备注''' }

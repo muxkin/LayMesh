@@ -24,11 +24,15 @@ pub fn library_uri(path: &str) -> String {
         .unwrap_or_else(|| path.into())
 }
 pub fn content(uri: &str) -> Option<&'static str> {
-    laymesh_core::style::bundled_stylesheet(&library_path(uri))
+    let p = library_path(uri);
+    laymesh_core::style::bundled_stylesheet(&p)
+        .or_else(|| laymesh_core::stdlib::bundled_file(&p))
 }
 pub fn target(uri: &str, path: &str) -> String {
     if path.starts_with("@laymesh/") {
         library_uri(path)
+    } else if uri.starts_with(SCHEME) {
+        library_uri(&crate::resolve(&library_path(uri), path))
     } else {
         crate::resolve(uri, path)
     }
@@ -326,7 +330,7 @@ fn stylesheet_refs(
 }
 fn calls(expr: &Expr, values: &BTreeMap<String, Vec<String>>, source: &str, out: &mut Index) {
     match &expr.kind {
-        ExprKind::Call(_, args) | ExprKind::Method(_, _, args) => {
+        ExprKind::Call(_, args) | ExprKind::Method(_, _, args) | ExprKind::Invoke(_, args) => {
             for (name, e) in args {
                 if name.as_deref() == Some("stylesheet") {
                     stylesheet_refs(e, values, source, out);
@@ -337,6 +341,34 @@ fn calls(expr: &Expr, values: &BTreeMap<String, Vec<String>>, source: &str, out:
         ExprKind::List(es) => {
             for e in es {
                 calls(e, values, source, out)
+            }
+        }
+        ExprKind::Spread(e) => calls(e, values, source, out),
+        ExprKind::Dict(es) => {
+            for (k, v) in es {
+                if let Some(k) = k {
+                    calls(k, values, source, out);
+                }
+                calls(v, values, source, out);
+            }
+        }
+        ExprKind::ListComp(body, clauses) => {
+            calls(body, values, source, out);
+            for cl in clauses {
+                calls(&cl.iter, values, source, out);
+                for c in &cl.conds {
+                    calls(c, values, source, out);
+                }
+            }
+        }
+        ExprKind::DictComp(k, v, clauses) => {
+            calls(k, values, source, out);
+            calls(v, values, source, out);
+            for cl in clauses {
+                calls(&cl.iter, values, source, out);
+                for c in &cl.conds {
+                    calls(c, values, source, out);
+                }
             }
         }
         _ => {}
@@ -390,7 +422,10 @@ pub fn inline_ranges(source: &str) -> Vec<(usize, usize)> {
     out
 }
 pub fn document(source: &str, uri: &str) -> Index {
-    if uri.ends_with(".css") || uri.ends_with(".lcss") || content(uri).is_some() {
+    if !uri.ends_with(".lay")
+        && !uri.ends_with(".laydoc")
+        && (uri.ends_with(".css") || uri.ends_with(".lcss") || content(uri).is_some())
+    {
         return parse(
             source,
             uri,
@@ -409,19 +444,44 @@ pub fn document(source: &str, uri: &str) -> Index {
         out.imports.extend(parsed.imports);
     }
     if let Ok(stmts) = parser::parse(source, uri) {
-        let mut values = BTreeMap::new();
-        for stmt in stmts {
-            match stmt.kind {
-                StmtKind::Bind(name, e, _) => {
-                    calls(&e, &values, source, &mut out);
-                    if let Some(v) = constants(&e, &values) {
-                        values.insert(name, v);
+        fn scan_stmts(
+            stmts: &[parser::Stmt],
+            values: &mut BTreeMap<String, Vec<String>>,
+            source: &str,
+            out: &mut Index,
+        ) {
+            for stmt in stmts {
+                match &stmt.kind {
+                    StmtKind::Bind(name, e, _) => {
+                        calls(e, values, source, out);
+                        if let Some(v) = constants(e, values) {
+                            values.insert(name.clone(), v);
+                        }
                     }
+                    StmtKind::BindPattern(_, e) | StmtKind::Expr(e) | StmtKind::Return(e) => {
+                        calls(e, values, source, out)
+                    }
+                    StmtKind::AssignPath { indices, value, .. } => {
+                        for idx in indices {
+                            calls(idx, values, source, out);
+                        }
+                        calls(value, values, source, out);
+                    }
+                    StmtKind::Function(_, _, body, _)
+                    | StmtKind::For(_, _, body)
+                    | StmtKind::While(_, body) => scan_stmts(body, values, source, out),
+                    StmtKind::If(branches, other) => {
+                        for (_, body) in branches {
+                            scan_stmts(body, values, source, out);
+                        }
+                        scan_stmts(other, values, source, out);
+                    }
+                    _ => {}
                 }
-                StmtKind::Expr(e) => calls(&e, &values, source, &mut out),
-                _ => {}
             }
         }
+        let mut values = BTreeMap::new();
+        scan_stmts(&stmts, &mut values, source, &mut out);
     } else {
         // Recover completed imports while the surrounding Lay call is unfinished.
         for t in &ts {
@@ -451,14 +511,26 @@ impl LanguageService {
         content(uri).unwrap_or_else(|| self.source(uri))
     }
     pub fn stylesheet_content(&self, uri: &str) -> J {
-        content(uri).map(|text|json!({"uri":library_uri(&library_path(uri)),"text":text,"languageId":"css","readOnly":true})).unwrap_or(J::Null)
+        content(uri)
+            .map(|text| {
+                let lib_uri = library_uri(&library_path(uri));
+                let lang = if lib_uri.ends_with(".lay") || lib_uri.ends_with(".laydoc") {
+                    "laymesh"
+                } else if lib_uri.ends_with(".lcss") {
+                    "lcss"
+                } else {
+                    "css"
+                };
+                json!({"uri":lib_uri,"text":text,"languageId":lang,"readOnly":true})
+            })
+            .unwrap_or(J::Null)
     }
     fn css_index(&self, uri: &str) -> Arc<Index> {
         if let Some(index) = BUNDLED.get(&library_uri(&library_path(uri))) {
             return index.clone();
         }
         use std::hash::{Hash, Hasher};
-        let source = self.source(uri);
+        let source = self.stylesheet_source(uri);
         let mut hash = std::collections::hash_map::DefaultHasher::new();
         source.hash(&mut hash);
         let fingerprint = hash.finish();
@@ -507,6 +579,38 @@ impl LanguageService {
                 continue;
             }
             self.visit_stylesheets(&dest, active, seen, symbols, issues, root, Some((a, b)));
+        }
+        if uri.ends_with(".lay") {
+            let doc_idx = self.document_index(uri);
+            let mod_uris = doc_idx
+                .imports
+                .iter()
+                .map(|i| crate::resolve_module(uri, &i.source))
+                .chain(
+                    doc_idx
+                        .symbols
+                        .iter()
+                        .filter_map(|s| s.typ.strip_prefix("module:").map(str::to_string)),
+                );
+            for mod_uri in mod_uris {
+                if seen.insert(format!("laymod:{mod_uri}")) {
+                    let mod_idx = self.css_index(&mod_uri);
+                    for (sheet_path, _, _) in &mod_idx.imports {
+                        let dest = target(&mod_uri, sheet_path);
+                        if content(&dest).is_some() || self.documents.contains_key(&dest) {
+                            self.visit_stylesheets(
+                                &dest,
+                                active,
+                                seen,
+                                symbols,
+                                &mut vec![],
+                                root,
+                                None,
+                            );
+                        }
+                    }
+                }
+            }
         }
         let _ = root;
         symbols.extend(index.symbols.clone());

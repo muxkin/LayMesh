@@ -293,7 +293,7 @@ fn gray_alpha_tiff(
     use tiff::tags::Tag;
     let fail = |e| error("E_TIFF", format!("TIFF 无法读取：{e}"), file, loc);
     let (width, height) = decoder.dimensions().map_err(fail)?;
-    if u64::from(width) * u64::from(height) > 100_000_000 {
+    if u64::from(width) * u64::from(height) > 300_000_000 {
         return Err(error("E_ASSET", "图片像素数超过上限", file, loc));
     }
     let orientation = decoder
@@ -571,16 +571,48 @@ fn cmyk_jpeg(
         image::RgbImage::from_raw(width as u32, height as u32, rgb).unwrap(),
     ))
 }
+pub const DEFAULT_MAX_IMAGE_PIXELS: u64 = 1_000_000_000;
+
+pub fn effective_max_image_pixels(max_pixels: Option<u64>) -> u64 {
+    match max_pixels {
+        None => DEFAULT_MAX_IMAGE_PIXELS,
+        Some(0) => u64::MAX,
+        Some(n) => n,
+    }
+}
+
 pub fn load(bytes: &[u8], path: &str, file: &str, loc: Loc) -> Result<Json> {
+    load_with_limit(bytes, path, file, loc, None)
+}
+
+pub fn load_with_limit(
+    bytes: &[u8],
+    path: &str,
+    file: &str,
+    loc: Loc,
+    max_pixels: Option<u64>,
+) -> Result<Json> {
+    let pixel_budget = effective_max_image_pixels(max_pixels);
     let key = crate::asset_cache::input_key(bytes, path);
     if let Some(asset) = crate::asset_cache::get_input(&key) {
+        let w = asset["width"].as_u64().unwrap_or(0);
+        let h = asset["height"].as_u64().unwrap_or(0);
+        if asset["mime"].as_str() != Some("image/svg+xml") && w.saturating_mul(h) > pixel_budget {
+            return Err(error("E_ASSET", "图片像素数超过上限", file, loc));
+        }
         return Ok(asset);
     }
-    let asset = load_uncached(bytes, path, file, loc)?;
+    let asset = load_uncached(bytes, path, file, loc, pixel_budget)?;
     crate::asset_cache::put_input(key, &asset);
     Ok(asset)
 }
-fn load_uncached(bytes: &[u8], path: &str, file: &str, loc: Loc) -> Result<Json> {
+fn load_uncached(
+    bytes: &[u8],
+    path: &str,
+    file: &str,
+    loc: Loc,
+    pixel_budget: u64,
+) -> Result<Json> {
     let ext = path.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
     if ext == "svg" {
         let xml = std::str::from_utf8(bytes)
@@ -716,8 +748,16 @@ fn load_uncached(bytes: &[u8], path: &str, file: &str, loc: Loc) -> Result<Json>
         // otherwise make a valid ICC tag unavailable on small images.
         Box::new(decoder)
     } else {
+        let mut reader = image::ImageReader::with_format(Cursor::new(bytes), format);
+        if pixel_budget == u64::MAX {
+            reader.no_limits();
+        } else {
+            let mut limits = image::Limits::default();
+            limits.max_alloc = Some(pixel_budget.saturating_mul(8));
+            reader.limits(limits);
+        }
         Box::new(
-            image::ImageReader::with_format(Cursor::new(bytes), format)
+            reader
                 .into_decoder()
                 .map_err(|e| error("E_ASSET", format!("图片无法解码：{path}: {e}"), file, loc))?,
         )
@@ -734,12 +774,19 @@ fn load_uncached(bytes: &[u8], path: &str, file: &str, loc: Loc) -> Result<Json>
         })
         .transpose()?;
     let (w, h) = decoder.dimensions();
-    if u64::from(w) * u64::from(h) > 100_000_000 {
+    if u64::from(w) * u64::from(h) > pixel_budget {
         return Err(error("E_ASSET", "图片像素数超过上限", file, loc));
     }
     if format == ImageFormat::Tiff {
+        let limits = if pixel_budget == u64::MAX {
+            image::Limits::no_limits()
+        } else {
+            let mut l = image::Limits::default();
+            l.max_alloc = Some(pixel_budget.saturating_mul(8));
+            l
+        };
         decoder
-            .set_limits(image::Limits::default())
+            .set_limits(limits)
             .map_err(|e| error("E_ASSET", format!("图片解码限制：{e}"), file, loc))?;
     }
     let mut image = if format == ImageFormat::Jpeg

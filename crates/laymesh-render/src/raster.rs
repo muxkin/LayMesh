@@ -22,7 +22,7 @@ use vello_cpu::{Pixmap, RenderContext, Resources};
 #[cfg(feature = "pdf")]
 use vello_cpu::RenderSettings;
 
-pub const MAX_PIXELS: u64 = 100_000_000;
+pub const MAX_PIXELS: u64 = crate::DEFAULT_MAX_PIXELS;
 
 #[derive(Clone, Debug)]
 pub struct RasterFrame {
@@ -327,7 +327,7 @@ impl PreparedRaster {
         states: &BTreeMap<String, NodeFrame>,
     ) -> Result<RasterFrame> {
         validate(r, w, h)?;
-        if w <= u16::MAX as u32 && h <= u16::MAX as u32 {
+        if w <= u16::MAX as u32 && h <= u16::MAX as u32 && (w as u64 * h as u64) <= 67_108_864 {
             let w16 = w as u16;
             let h16 = h as u16;
             let region_bits = [
@@ -416,9 +416,17 @@ impl PreparedRaster {
             });
         }
 
-        // Tiled fallback for extreme aspect ratios exceeding u16::MAX in one dimension.
+        // Tiled fallback for large frames (> 67 MP) or dimensions exceeding u16::MAX.
         const TILE: u32 = 8192;
-        let mut rgba = vec![0u8; w as usize * h as usize * 4];
+        let byte_len = (w as usize)
+            .checked_mul(h as usize)
+            .and_then(|px| px.checked_mul(4))
+            .filter(|&n| isize::try_from(n).is_ok())
+            .ok_or_else(|| error("导出像素缓冲区超过当前平台寻址上限"))?;
+        let mut rgba = Vec::new();
+        rgba.try_reserve_exact(byte_len)
+            .map_err(|_| error("内存不足，无法分配导出像素缓冲区"))?;
+        rgba.resize(byte_len, 0u8);
         let mut surfaces = self.surfaces.borrow_mut();
         let mut layers = self.layers.borrow_mut();
         let mut painter = VelloPainter::with_caches(
@@ -489,8 +497,12 @@ pub fn dimensions(width: f64, height: f64, dpi: f64) -> Result<(u32, u32)> {
     }
     let w = (width * dpi / 25.4).round().max(1.);
     let h = (height * dpi / 25.4).round().max(1.);
-    if w * h > MAX_PIXELS as f64 || w > u32::MAX as f64 || h > u32::MAX as f64 {
-        return Err(error("导出像素数超过 100000000 上限"));
+    let budget = crate::active_max_pixels();
+    if w > i32::MAX as f64 || h > i32::MAX as f64 {
+        return Err(error("导出画幅单边像素超过 i32::MAX 上限"));
+    }
+    if budget < u64::MAX && w * h > budget as f64 {
+        return Err(error(format!("导出像素数超过 {budget} 安全上限")));
     }
     Ok((w as u32, h as u32))
 }
@@ -565,10 +577,11 @@ pub(crate) fn effect_tiles(
         let ww = (b.width() * density).ceil().max(1.) as u32;
         let hh = (b.height() * density).ceil().max(1.) as u32;
         total += ww as u64 * hh as u64;
-        if total > MAX_PIXELS {
-            return Err(error(
-                "PDF effects exceed the 100000000-pixel budget; reduce DPI or effect size",
-            ));
+        let budget = crate::active_max_pixels();
+        if total > budget {
+            return Err(error(format!(
+                "PDF effects exceed the {budget}-pixel budget; reduce DPI, effect size, or raise max_pixels",
+            )));
         }
         let overlap = ((pad
             + e.offset[0].abs().max(e.offset[1].abs())

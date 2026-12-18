@@ -75,7 +75,7 @@ exports.run = async function () {
   evidence.tests.push('Apply native quick fix; document changes and obsolete diagnostic disappears');
   const library = path.join(directory, 'card.lay');
   fs.writeFileSync(library, '## Reusable card.\nexport function card(title) {return group()}');
-  const imported = 'import {card as tile} from "./card.lay"\ntile("hello")';
+  const imported = 'from "./card.lay" import card as tile\ntile("hello")';
   const importEdit = new vscode.WorkspaceEdit();
   importEdit.replace(uri, new vscode.Range(document.positionAt(0), document.positionAt(document.getText().length)), imported);
   await vscode.workspace.applyEdit(importEdit);
@@ -89,7 +89,7 @@ exports.run = async function () {
     change.replace(doc.uri, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), text);
     assert(await vscode.workspace.applyEdit(change));
   };
-  const call = 'import {card} from "./card.lay"\ncard(';
+  const call = 'from "./card.lay" import card\ncard(';
   await replace(document, call);
   const querySignature = () => vscode.commands.executeCommand('vscode.executeSignatureHelpProvider', uri, new vscode.Position(1, 5));
   const libraryDoc = await vscode.workspace.openTextDocument(vscode.Uri.file(library));

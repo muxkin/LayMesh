@@ -7,13 +7,13 @@ use tiff::{
 };
 use wasm_bindgen::prelude::*;
 fn encode(w: u32, h: u32, rgba: &[u8], dpi: f64, compression: &str) -> Result<Vec<u8>, String> {
+    let px = (w as u64).saturating_mul(h as u64);
     if !dpi.is_finite()
         || dpi <= 0.
         || dpi > 25400.
         || w == 0
         || h == 0
-        || w as u64 * h as u64 > 100_000_000
-        || rgba.len() as u64 != w as u64 * h as u64 * 4
+        || rgba.len() as u64 != px.saturating_mul(4)
     {
         return Err("Invalid TIFF size, resolution or pixel buffer".into());
     }

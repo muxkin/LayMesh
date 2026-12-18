@@ -110,7 +110,7 @@ fn module_rules_do_not_leak_and_external_rules_override_module_defaults() {
     h.files.insert("/parts/module.lay".into(),b"style { rect.local { fill: red; } }\nexport function card(){return rect(size=(10,10),class=\"local\")}".to_vec());
     h.files
         .insert("/theme.lcss".into(), b"rect {border-color:blue;}".to_vec());
-    let source = "import {card} from \"./parts/module.lay\"\npage=canvas(size=(60,40),stylesheet=\"./theme.lcss\")\npage.add(card())\npage.add(rect(size=(10,10),class=\"local\"),offset=(12,0))";
+    let source = "from \"./parts/module.lay\" import card\npage=canvas(size=(60,40),stylesheet=\"./theme.lcss\")\npage.add(card())\npage.add(rect(size=(10,10),class=\"local\"),offset=(12,0))";
     let s = compile_source(source, "/main.lay", h.clone()).unwrap();
     assert_eq!(
         s.nodes[0].fill.as_ref().and_then(PaintValue::as_str),

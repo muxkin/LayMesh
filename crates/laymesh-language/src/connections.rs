@@ -155,15 +155,49 @@ pub(super) fn diagnostics(service: &LanguageService, uri: &str, stmts: &[Stmt]) 
                     expression(service, uri, arg, out);
                 }
             }
+            ExprKind::Invoke(callee, args) => {
+                expression(service, uri, callee, out);
+                for (_, arg) in args {
+                    expression(service, uri, arg, out);
+                }
+            }
             ExprKind::List(values) => {
                 for value in values {
                     expression(service, uri, value, out);
                 }
             }
+            ExprKind::Spread(value) => expression(service, uri, value, out),
             ExprKind::Dict(values) => {
                 for (a, b) in values {
-                    expression(service, uri, a, out);
+                    if let Some(a) = a {
+                        expression(service, uri, a, out);
+                    }
                     expression(service, uri, b, out);
+                }
+            }
+            ExprKind::Slice(r, s1, s2, s3) => {
+                expression(service, uri, r, out);
+                for s in [s1.as_deref(), s2.as_deref(), s3.as_deref()].into_iter().flatten() {
+                    expression(service, uri, s, out);
+                }
+            }
+            ExprKind::ListComp(body, clauses) => {
+                expression(service, uri, body, out);
+                for cl in clauses {
+                    expression(service, uri, &cl.iter, out);
+                    for c in &cl.conds {
+                        expression(service, uri, c, out);
+                    }
+                }
+            }
+            ExprKind::DictComp(k, v, clauses) => {
+                expression(service, uri, k, out);
+                expression(service, uri, v, out);
+                for cl in clauses {
+                    expression(service, uri, &cl.iter, out);
+                    for c in &cl.conds {
+                        expression(service, uri, c, out);
+                    }
                 }
             }
             ExprKind::Index(a, b) | ExprKind::Binary(_, a, b) => {
@@ -179,12 +213,15 @@ pub(super) fn diagnostics(service: &LanguageService, uri: &str, stmts: &[Stmt]) 
     fn statements(service: &LanguageService, uri: &str, stmts: &[Stmt], out: &mut Vec<Value>) {
         for stmt in stmts {
             match &stmt.kind {
-                StmtKind::Bind(_, value, _) | StmtKind::Expr(value) | StmtKind::Return(value) => {
-                    expression(service, uri, value, out)
-                }
-                StmtKind::SetIndex(a, b) => {
-                    expression(service, uri, a, out);
-                    expression(service, uri, b, out);
+                StmtKind::Bind(_, value, _)
+                | StmtKind::BindPattern(_, value)
+                | StmtKind::Expr(value)
+                | StmtKind::Return(value) => expression(service, uri, value, out),
+                StmtKind::AssignPath { indices, value, .. } => {
+                    for idx in indices {
+                        expression(service, uri, idx, out);
+                    }
+                    expression(service, uri, value, out);
                 }
                 StmtKind::Function(_, params, body, _) => {
                     for (_, value) in params {

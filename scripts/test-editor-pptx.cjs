@@ -6,7 +6,7 @@ const directory=fs.mkdtempSync(path.join(os.tmpdir(),'laymesh-editor-pptx-'));
 const uri=file=>({scheme:'file',fsPath:file});
 const main=uri(path.join(directory,'main.lay')),dependency=uri(path.join(directory,'label.lay')),destination=uri(path.join(directory,'figure.pptx'));
 fs.writeFileSync(main.fsPath,'page=canvas(size=(64mm,36mm))');fs.writeFileSync(dependency.fsPath,'export label="Disk"');
-const docs=[{uri:main,isDirty:true,getText:()=> 'import {label} from "./label.lay"\npage=canvas(size=(64mm,36mm))\npage.add(text(label))\npage.add(rect(size=(10mm,10mm),fill=gradient(css="conic-gradient(red,blue)")),offset=(30mm,10mm))'},
+const docs=[{uri:main,isDirty:true,getText:()=> 'from "./label.lay" import label\npage=canvas(size=(64mm,36mm))\npage.add(text(label))\npage.add(rect(size=(10mm,10mm),fill=gradient(css="conic-gradient(red,blue)")),offset=(30mm,10mm))'},
  {uri:dependency,isDirty:true,getText:()=> 'export label="Unsaved editor text"'}];
 const commands=new Map(),dialogs=[],errors=[],warnings=[],context={subscriptions:[],extensionUri:uri(path.join(root,'extensions/vscode'))};
 const disposable=()=>({dispose(){}});

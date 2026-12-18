@@ -14,9 +14,9 @@ with tempfile.TemporaryDirectory(prefix='laymesh-vscode-bindings-') as temporary
  Image.new('RGB',(20,10),(30,150,220)).save(assets/'图片.bmp')
  (project/'main.lay').write_text('page=canvas(size=(60mm,30mm))\nrec=rect(size=(10mm,8mm))\nimg1=image(src="./中文 # assets/图片.bmp")\ncopy=rec\npage.add(img1,size=(20mm,20mm))\npage.add(copy,offset=(30mm,0))',encoding='utf-8')
  (project/'lib.lay').write_text('export amount=10',encoding='utf-8')
- (project/'alias.lay').write_text('import {amount as w} from "./lib.lay"\nlabel=f"中文 😀 {w}"',encoding='utf-8')
- (project/'caller.lay').write_text('import {amount} from "./lib.lay"\nresult=amount',encoding='utf-8')
- (project/'target').mkdir();(project/'target/ignored.lay').write_text('import {amount} from "../lib.lay"\nx=amount',encoding='utf-8')
+ (project/'alias.lay').write_text('from "./lib.lay" import amount as w\nlabel=f"中文 😀 {w}"',encoding='utf-8')
+ (project/'caller.lay').write_text('from "./lib.lay" import amount\nresult=amount',encoding='utf-8')
+ (project/'target').mkdir();(project/'target/ignored.lay').write_text('from "../lib.lay" import amount\nx=amount',encoding='utf-8')
  empty=base/'empty-path';empty.mkdir()
  env={**os.environ,'PATH':str(empty),'LAYMESH_BINDINGS_ROOT':str(project),'LAYMESH_BINDINGS_EVIDENCE':str(args.output)}
  env.pop('ELECTRON_RUN_AS_NODE',None)

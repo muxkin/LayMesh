@@ -349,7 +349,8 @@
           "descriptionEn": "Text line height; unitless values are pt",
           "default": "1.2 × font_size"
         }
-      ]
+      ],
+      "returnType": "canvas"
     },
     {
       "name": "image",
@@ -657,6 +658,15 @@
           "example": "10pt"
         },
         {
+          "name": "font_width",
+          "unit": "none",
+          "type": "number",
+          "description": "字形水平缩放，正比例。80% 等于 0.8，字高和行内公式不变。",
+          "descriptionEn": "Positive horizontal glyph scale. 80% equals 0.8. Height and inline math stay unchanged.",
+          "default": "100%",
+          "example": "80%"
+        },
+        {
           "name": "font_weight",
           "unit": "none",
           "type": "integer",
@@ -712,7 +722,8 @@
             "left",
             "center",
             "right",
-            "justify"
+            "justify",
+            "distributed"
           ],
           "valueDescriptions": {
             "left": {
@@ -728,8 +739,34 @@
               "en": "Right side or right alignment, according to the parameter"
             },
             "justify": {
-              "zh": "按可用宽度两端对齐",
-              "en": "Justify within the available width"
+              "zh": "两端对齐，段尾保留自然间距",
+              "en": "Justify except the final line of each paragraph"
+            },
+            "distributed": {
+              "zh": "分散对齐，在字素间均分剩余宽度，含单行和段尾。用 size=(80mm, auto) 指定行宽。",
+              "en": "Spread graphemes across each line including the last. Set the width with size=(80mm, auto)."
+            }
+          }
+        },
+        {
+          "name": "linebreak",
+          "unit": "none",
+          "type": "enum",
+          "description": "按段落选择断行算法，不改变字号",
+          "descriptionEn": "Line breaking per paragraph without changing font size",
+          "default": "greedy",
+          "values": [
+            "greedy",
+            "optimized"
+          ],
+          "valueDescriptions": {
+            "greedy": {
+              "zh": "依次填满每行",
+              "en": "Fill one line at a time"
+            },
+            "optimized": {
+              "zh": "按整段最小化行尾空白平方和",
+              "en": "Minimize total squared raggedness"
             }
           }
         },
@@ -970,6 +1007,396 @@
       ]
     },
     {
+      "name": "md",
+      "description": "将 Markdown 标题、段落、列表、强调、代码与公式排成原生文字素材。",
+      "descriptionEn": "Lay out Markdown headings, paragraphs, lists, emphasis, code and math as native text.",
+      "returns": {
+        "zh": "可重复放置的文字素材。",
+        "en": "Reusable text material."
+      },
+      "required": [
+        "content"
+      ],
+      "parameters": [
+        {
+          "name": "content",
+          "unit": "none",
+          "type": "string",
+          "description": "Markdown 源字符串，支持 $…$ 和 $$…$$ 数学公式",
+          "descriptionEn": "Markdown source with inline and display math"
+        },
+        {
+          "name": "size",
+          "unit": "geometry",
+          "type": "(length | auto, length | auto)",
+          "description": "二维物理尺寸 (宽,高)；auto 保持比例或自然排版",
+          "descriptionEn": "Physical (width,height); auto preserves aspect or natural layout",
+          "example": "(80, auto)"
+        },
+        {
+          "name": "class",
+          "unit": "none",
+          "type": "string",
+          "description": "空格分隔的 LCSS 类名",
+          "descriptionEn": "Space-separated LCSS class names",
+          "default": "\"\"",
+          "example": "\"paper annotation\""
+        },
+        {
+          "name": "font_family",
+          "unit": "none",
+          "type": "string | string[]",
+          "description": "系统字体族名、字体文件路径或有序列表；不内置正文字体；缺字警告并显示方框。",
+          "descriptionEn": "System family, font file path or ordered list. No body fonts are bundled; missing glyphs warn and render as boxes.",
+          "default": "system sans-serif"
+        },
+        {
+          "name": "math_font",
+          "unit": "none",
+          "type": "string",
+          "description": "数学字体：默认 ratex-katex；也可指定带 OpenType MATH 表的已安装字体名称或字体文件路径。旧 mathjax-* 名称警告后映射到默认字体。",
+          "descriptionEn": "Math font: ratex-katex by default, or an installed font name / file path with an OpenType MATH table. Legacy mathjax-* names warn and map to the default.",
+          "default": "ratex-katex (inherit)",
+          "example": "\"XITS Math\""
+        },
+        {
+          "name": "math_text_fallback",
+          "unit": "none",
+          "type": "boolean",
+          "description": "公式文本使用 font_family 与文本字体回退，并按实际字形尺寸排版；false 仅检查数学字体覆盖。数学符号仍使用 math_font。",
+          "descriptionEn": "Shape formula text with font_family and text fallback using actual glyph metrics; false checks only math-font coverage. Mathematical symbols retain math_font.",
+          "default": "true (inherit)"
+        },
+        {
+          "name": "font_size",
+          "unit": "pt",
+          "type": "length",
+          "description": "字号；省略单位时为 pt；未指定时继承",
+          "descriptionEn": "Font size in pt when unitless; inherits when omitted",
+          "default": "10pt",
+          "example": "10pt"
+        },
+        {
+          "name": "font_width",
+          "unit": "none",
+          "type": "number",
+          "description": "字形水平缩放，正比例。80% 等于 0.8，字高和行内公式不变。",
+          "descriptionEn": "Positive horizontal glyph scale. 80% equals 0.8. Height and inline math stay unchanged.",
+          "default": "100%",
+          "example": "80%"
+        },
+        {
+          "name": "font_weight",
+          "unit": "none",
+          "type": "integer",
+          "description": "字体字重，100–900",
+          "descriptionEn": "Font weight, 100–900",
+          "default": "400"
+        },
+        {
+          "name": "font_style",
+          "unit": "none",
+          "type": "enum",
+          "description": "正体或斜体",
+          "descriptionEn": "Normal or italic",
+          "default": "normal",
+          "values": [
+            "normal",
+            "italic"
+          ],
+          "valueDescriptions": {
+            "normal": {
+              "zh": "正常字形",
+              "en": "Upright font style"
+            },
+            "italic": {
+              "zh": "斜体字形",
+              "en": "Italic font style"
+            }
+          }
+        },
+        {
+          "name": "color",
+          "unit": "none",
+          "type": "color",
+          "description": "文字颜色或数据系列基础配色",
+          "descriptionEn": "Text color or base series color"
+        },
+        {
+          "name": "line_height",
+          "unit": "pt",
+          "type": "length",
+          "description": "文字行高；裸值为 pt",
+          "descriptionEn": "Text line height; unitless values are pt",
+          "default": "1.2 × font_size"
+        },
+        {
+          "name": "align",
+          "unit": "none",
+          "type": "enum",
+          "description": "文字在排版框中的水平对齐方式",
+          "descriptionEn": "Horizontal text alignment in its frame",
+          "default": "left",
+          "values": [
+            "left",
+            "center",
+            "right",
+            "justify",
+            "distributed"
+          ],
+          "valueDescriptions": {
+            "left": {
+              "zh": "左侧或左对齐，依参数用途",
+              "en": "Left side or left alignment, according to the parameter"
+            },
+            "center": {
+              "zh": "中心对齐",
+              "en": "Center alignment"
+            },
+            "right": {
+              "zh": "右侧或右对齐，依参数用途",
+              "en": "Right side or right alignment, according to the parameter"
+            },
+            "justify": {
+              "zh": "两端对齐，段尾保留自然间距",
+              "en": "Justify except the final line of each paragraph"
+            },
+            "distributed": {
+              "zh": "分散对齐，在字素间均分剩余宽度，含单行和段尾。用 size=(80mm, auto) 指定行宽。",
+              "en": "Spread graphemes across each line including the last. Set the width with size=(80mm, auto)."
+            }
+          }
+        },
+        {
+          "name": "linebreak",
+          "unit": "none",
+          "type": "enum",
+          "description": "按段落选择断行算法，不改变字号",
+          "descriptionEn": "Line breaking per paragraph without changing font size",
+          "default": "greedy",
+          "values": [
+            "greedy",
+            "optimized"
+          ],
+          "valueDescriptions": {
+            "greedy": {
+              "zh": "依次填满每行",
+              "en": "Fill one line at a time"
+            },
+            "optimized": {
+              "zh": "按整段最小化行尾空白平方和",
+              "en": "Minimize total squared raggedness"
+            }
+          }
+        },
+        {
+          "name": "background",
+          "unit": "none",
+          "type": "paint",
+          "description": "对象区域的底色或填充，不是文字或轴线颜色",
+          "descriptionEn": "Background paint for the object region, separate from text or lines",
+          "default": "none"
+        },
+        {
+          "name": "padding",
+          "unit": "geometry",
+          "type": "length | length[]",
+          "description": "内部留白；一个值或上、右、下、左四个值",
+          "descriptionEn": "Inner spacing; one value or top, right, bottom, left",
+          "default": "0"
+        },
+        {
+          "name": "border_radius",
+          "unit": "geometry",
+          "type": "length",
+          "description": "底框圆角的物理半径",
+          "descriptionEn": "Physical corner radius of the box",
+          "default": "0"
+        },
+        {
+          "name": "border_color",
+          "unit": "none",
+          "type": "color",
+          "description": "封闭轮廓颜色，none 表示无边框",
+          "descriptionEn": "Closed-outline color; none disables the border",
+          "default": "none"
+        },
+        {
+          "name": "border_width",
+          "unit": "pt",
+          "type": "length",
+          "description": "封闭轮廓线宽；裸值为 pt",
+          "descriptionEn": "Closed-outline width; unitless values are pt"
+        },
+        {
+          "name": "border_style",
+          "unit": "none",
+          "type": "enum",
+          "description": "边框线型；与填充独立",
+          "descriptionEn": "Border line pattern, independent of fill",
+          "default": "solid",
+          "values": [
+            "none",
+            "solid",
+            "dashed",
+            "dotted",
+            "dash_dot",
+            "double",
+            "triple"
+          ],
+          "valueDescriptions": {
+            "none": {
+              "zh": "不绘制此项",
+              "en": "Do not draw this item"
+            },
+            "solid": {
+              "zh": "连续实线",
+              "en": "Continuous solid stroke"
+            },
+            "dashed": {
+              "zh": "虚线；可用 dash 参数覆盖长度",
+              "en": "Dashed stroke; explicit dash values override the pattern"
+            },
+            "dotted": {
+              "zh": "点线",
+              "en": "Dotted stroke"
+            },
+            "dash_dot": {
+              "zh": "点划线",
+              "en": "Dash-dot stroke"
+            },
+            "double": {
+              "zh": "双线描边",
+              "en": "Double compound stroke"
+            },
+            "triple": {
+              "zh": "三线描边",
+              "en": "Triple compound stroke"
+            }
+          }
+        },
+        {
+          "name": "border_dash",
+          "unit": "pt",
+          "type": "length[]",
+          "description": "交替的边框线段和间隔长度列表；须成对",
+          "descriptionEn": "Alternating border segments and gaps, in pairs"
+        },
+        {
+          "name": "border_dash_offset",
+          "unit": "pt",
+          "type": "length",
+          "description": "虚线相位；裸值为 pt",
+          "descriptionEn": "Border dash phase; unitless values are pt",
+          "default": "0"
+        },
+        {
+          "name": "border_cap",
+          "unit": "none",
+          "type": "enum",
+          "description": "轮廓虚线端点形状",
+          "descriptionEn": "Outline dash endpoint shape",
+          "default": "butt",
+          "values": [
+            "butt",
+            "round",
+            "square"
+          ],
+          "valueDescriptions": {
+            "butt": {
+              "zh": "平端帽，不向端点外延伸",
+              "en": "Flat cap; does not extend beyond the endpoint"
+            },
+            "round": {
+              "zh": "圆端帽，向外延伸半个线宽",
+              "en": "Round cap; extends half the stroke width"
+            },
+            "square": {
+              "zh": "方端帽，向外延伸半个线宽",
+              "en": "Square cap; extends half the stroke width"
+            }
+          }
+        },
+        {
+          "name": "border_join",
+          "unit": "none",
+          "type": "enum",
+          "description": "轮廓交点形状",
+          "descriptionEn": "Outline join",
+          "default": "miter",
+          "values": [
+            "miter",
+            "round",
+            "bevel"
+          ],
+          "valueDescriptions": {
+            "miter": {
+              "zh": "延长边缘形成尖角，受尖角限制约束",
+              "en": "Extend edges to a pointed join, subject to the miter limit"
+            },
+            "round": {
+              "zh": "以圆弧连接相邻描边边缘",
+              "en": "Join adjacent stroke edges with a circular arc"
+            },
+            "bevel": {
+              "zh": "以平边截去连接尖角",
+              "en": "Cut off the corner with a straight edge"
+            }
+          }
+        },
+        {
+          "name": "border_miter_limit",
+          "unit": "none",
+          "type": "value",
+          "description": "尖角的最大延伸与线宽之比",
+          "descriptionEn": "Maximum miter extension relative to line width",
+          "default": "4"
+        },
+        {
+          "name": "border_opacity",
+          "unit": "none",
+          "type": "value",
+          "description": "边框独立透明度 0–1",
+          "descriptionEn": "Independent border opacity, 0–1",
+          "default": "1"
+        },
+        {
+          "name": "text_fill",
+          "type": "paint",
+          "unit": "none",
+          "description": "字形填充 / Glyph paint; defaults to color",
+          "descriptionEn": "字形填充 / Glyph paint; defaults to color"
+        },
+        {
+          "name": "text_stroke_color",
+          "type": "color",
+          "unit": "none",
+          "description": "字形描边颜色 / Glyph stroke color",
+          "descriptionEn": "字形描边颜色 / Glyph stroke color",
+          "default": "none"
+        },
+        {
+          "name": "text_stroke_width",
+          "type": "length",
+          "unit": "pt",
+          "description": "字形描边宽度 / Glyph stroke width",
+          "descriptionEn": "字形描边宽度 / Glyph stroke width",
+          "default": "0"
+        },
+        {
+          "name": "effects",
+          "type": "effect[]",
+          "unit": "none",
+          "description": "阴影、发光、倒影与柔边效果",
+          "descriptionEn": "Shadow, glow, reflection and soft-edge effects",
+          "default": "[]"
+        }
+      ],
+      "positional": [
+        "content"
+      ]
+    },
+    {
       "name": "span",
       "description": "定义 text(spans=[...]) 内的一段文字及局部字体或颜色覆盖。span 本身不是可以独立放置的素材。",
       "descriptionEn": "Define a run inside text(spans=[...]) with local font/color overrides. A span is not independently placed material.",
@@ -1026,6 +1453,15 @@
           "descriptionEn": "Font size in pt when unitless; inherits when omitted",
           "default": "继承 / inherit",
           "example": "10pt"
+        },
+        {
+          "name": "font_width",
+          "unit": "none",
+          "type": "number",
+          "description": "字形水平缩放，正比例。80% 等于 0.8，字高和行内公式不变。",
+          "descriptionEn": "Positive horizontal glyph scale. 80% equals 0.8. Height and inline math stay unchanged.",
+          "default": "继承 / inherit",
+          "example": "80%"
         },
         {
           "name": "font_weight",
@@ -1449,10 +1885,24 @@
         {
           "name": "fill_rule",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "自交和孔洞的填充规则 nonzero/evenodd",
           "descriptionEn": "Interior winding rule: nonzero/evenodd",
-          "default": "nonzero"
+          "default": "nonzero",
+          "values": [
+            "nonzero",
+            "evenodd"
+          ],
+          "valueDescriptions": {
+            "nonzero": {
+              "zh": "非零环绕数填充",
+              "en": "Fill regions with nonzero winding"
+            },
+            "evenodd": {
+              "zh": "奇偶交点填充",
+              "en": "Fill regions with odd crossing count"
+            }
+          }
         },
         {
           "name": "background",
@@ -1680,10 +2130,24 @@
         {
           "name": "fill_rule",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "自交和孔洞的填充规则 nonzero/evenodd",
           "descriptionEn": "Interior winding rule: nonzero/evenodd",
-          "default": "nonzero"
+          "default": "nonzero",
+          "values": [
+            "nonzero",
+            "evenodd"
+          ],
+          "valueDescriptions": {
+            "nonzero": {
+              "zh": "非零环绕数填充",
+              "en": "Fill regions with nonzero winding"
+            },
+            "evenodd": {
+              "zh": "奇偶交点填充",
+              "en": "Fill regions with odd crossing count"
+            }
+          }
         },
         {
           "name": "border_color",
@@ -2396,7 +2860,8 @@
       "returns": {
         "zh": "material",
         "en": "material"
-      }
+      },
+      "returnType": "group"
     },
     {
       "name": "path",
@@ -2433,10 +2898,24 @@
         {
           "name": "fill_rule",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "自交和孔洞的填充规则 nonzero/evenodd",
           "descriptionEn": "Interior winding rule: nonzero/evenodd",
-          "default": "nonzero"
+          "default": "nonzero",
+          "values": [
+            "nonzero",
+            "evenodd"
+          ],
+          "valueDescriptions": {
+            "nonzero": {
+              "zh": "非零环绕数填充",
+              "en": "Fill regions with nonzero winding"
+            },
+            "evenodd": {
+              "zh": "奇偶交点填充",
+              "en": "Fill regions with odd crossing count"
+            }
+          }
         },
         {
           "name": "border_color",
@@ -2710,10 +3189,24 @@
         {
           "name": "fill_rule",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "自交和孔洞的填充规则 nonzero/evenodd",
           "descriptionEn": "Interior winding rule: nonzero/evenodd",
-          "default": "nonzero"
+          "default": "nonzero",
+          "values": [
+            "nonzero",
+            "evenodd"
+          ],
+          "valueDescriptions": {
+            "nonzero": {
+              "zh": "非零环绕数填充",
+              "en": "Fill regions with nonzero winding"
+            },
+            "evenodd": {
+              "zh": "奇偶交点填充",
+              "en": "Fill regions with odd crossing count"
+            }
+          }
         },
         {
           "name": "border_color",
@@ -2919,10 +3412,24 @@
         {
           "name": "fill_rule",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "自交和孔洞的填充规则 nonzero/evenodd",
           "descriptionEn": "Interior winding rule: nonzero/evenodd",
-          "default": "nonzero"
+          "default": "nonzero",
+          "values": [
+            "nonzero",
+            "evenodd"
+          ],
+          "valueDescriptions": {
+            "nonzero": {
+              "zh": "非零环绕数填充",
+              "en": "Fill regions with nonzero winding"
+            },
+            "evenodd": {
+              "zh": "奇偶交点填充",
+              "en": "Fill regions with odd crossing count"
+            }
+          }
         },
         {
           "name": "line_color",
@@ -3211,10 +3718,24 @@
         {
           "name": "fill_rule",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "自交和孔洞的填充规则 nonzero/evenodd",
           "descriptionEn": "Interior winding rule: nonzero/evenodd",
-          "default": "nonzero"
+          "default": "nonzero",
+          "values": [
+            "nonzero",
+            "evenodd"
+          ],
+          "valueDescriptions": {
+            "nonzero": {
+              "zh": "非零环绕数填充",
+              "en": "Fill regions with nonzero winding"
+            },
+            "evenodd": {
+              "zh": "奇偶交点填充",
+              "en": "Fill regions with odd crossing count"
+            }
+          }
         },
         {
           "name": "line_color",
@@ -3503,10 +4024,24 @@
         {
           "name": "fill_rule",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "自交和孔洞的填充规则 nonzero/evenodd",
           "descriptionEn": "Interior winding rule: nonzero/evenodd",
-          "default": "nonzero"
+          "default": "nonzero",
+          "values": [
+            "nonzero",
+            "evenodd"
+          ],
+          "valueDescriptions": {
+            "nonzero": {
+              "zh": "非零环绕数填充",
+              "en": "Fill regions with nonzero winding"
+            },
+            "evenodd": {
+              "zh": "奇偶交点填充",
+              "en": "Fill regions with odd crossing count"
+            }
+          }
         },
         {
           "name": "border_color",
@@ -3737,10 +4272,24 @@
         {
           "name": "fill_rule",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "自交和孔洞的填充规则 nonzero/evenodd",
           "descriptionEn": "Interior winding rule: nonzero/evenodd",
-          "default": "nonzero"
+          "default": "nonzero",
+          "values": [
+            "nonzero",
+            "evenodd"
+          ],
+          "valueDescriptions": {
+            "nonzero": {
+              "zh": "非零环绕数填充",
+              "en": "Fill regions with nonzero winding"
+            },
+            "evenodd": {
+              "zh": "奇偶交点填充",
+              "en": "Fill regions with odd crossing count"
+            }
+          }
         },
         {
           "name": "border_color",
@@ -3955,10 +4504,24 @@
         {
           "name": "fill_rule",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "自交和孔洞的填充规则 nonzero/evenodd",
           "descriptionEn": "Interior winding rule: nonzero/evenodd",
-          "default": "nonzero"
+          "default": "nonzero",
+          "values": [
+            "nonzero",
+            "evenodd"
+          ],
+          "valueDescriptions": {
+            "nonzero": {
+              "zh": "非零环绕数填充",
+              "en": "Fill regions with nonzero winding"
+            },
+            "evenodd": {
+              "zh": "奇偶交点填充",
+              "en": "Fill regions with odd crossing count"
+            }
+          }
         },
         {
           "name": "border_color",
@@ -5033,7 +5596,8 @@
       ],
       "positional": [
         "material"
-      ]
+      ],
+      "returnType": "instance"
     },
     {
       "name": "fuse",
@@ -5057,9 +5621,29 @@
         {
           "name": "junction",
           "unit": "none",
-          "type": "value",
-          "description": "融合连接方式",
-          "descriptionEn": "Fusion junction mode"
+          "type": "enum",
+          "description": "融合连接方式 miter/bevel/round",
+          "descriptionEn": "Fusion junction mode: miter/bevel/round",
+          "default": "miter",
+          "values": [
+            "miter",
+            "bevel",
+            "round"
+          ],
+          "valueDescriptions": {
+            "miter": {
+              "zh": "尖角连接",
+              "en": "Miter join"
+            },
+            "bevel": {
+              "zh": "斜角连接",
+              "en": "Bevel join"
+            },
+            "round": {
+              "zh": "圆角连接",
+              "en": "Round join"
+            }
+          }
         },
         {
           "name": "radius",
@@ -5079,10 +5663,24 @@
         {
           "name": "fill_rule",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "自交和孔洞的填充规则 nonzero/evenodd",
           "descriptionEn": "Interior winding rule: nonzero/evenodd",
-          "default": "nonzero"
+          "default": "nonzero",
+          "values": [
+            "nonzero",
+            "evenodd"
+          ],
+          "valueDescriptions": {
+            "nonzero": {
+              "zh": "非零环绕数填充",
+              "en": "Fill regions with nonzero winding"
+            },
+            "evenodd": {
+              "zh": "奇偶交点填充",
+              "en": "Fill regions with odd crossing count"
+            }
+          }
         },
         {
           "name": "opacity",
@@ -5243,7 +5841,8 @@
       "returns": {
         "zh": "instance",
         "en": "instance"
-      }
+      },
+      "returnType": "instance"
     },
     {
       "name": "linear_gradient",
@@ -5526,7 +6125,7 @@
         "zh": "table",
         "en": "table"
       },
-      "returnType": "dict"
+      "returnType": "table"
     },
     {
       "name": "array",
@@ -5550,7 +6149,8 @@
       "returns": {
         "zh": "number[] | number[][]",
         "en": "number[] | number[][]"
-      }
+      },
+      "returnType": "list"
     },
     {
       "name": "plot",
@@ -5700,18 +6300,58 @@
         {
           "name": "theta_zero",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "零角方向 east/north/west/south",
           "descriptionEn": "Zero-angle direction: east/north/west/south",
-          "default": "east"
+          "default": "east",
+          "values": [
+            "east",
+            "north",
+            "west",
+            "south"
+          ],
+          "valueDescriptions": {
+            "east": {
+              "zh": "右侧",
+              "en": "Right"
+            },
+            "north": {
+              "zh": "上方",
+              "en": "Top"
+            },
+            "west": {
+              "zh": "左侧",
+              "en": "Left"
+            },
+            "south": {
+              "zh": "下方",
+              "en": "Bottom"
+            }
+          },
+          "quotedValues": true
         },
         {
           "name": "theta_direction",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "角度递增方向 ccw/cw",
           "descriptionEn": "Increasing-angle direction: ccw/cw",
-          "default": "ccw"
+          "default": "ccw",
+          "values": [
+            "ccw",
+            "cw"
+          ],
+          "valueDescriptions": {
+            "ccw": {
+              "zh": "逆时针",
+              "en": "Counterclockwise"
+            },
+            "cw": {
+              "zh": "顺时针",
+              "en": "Clockwise"
+            }
+          },
+          "quotedValues": true
         },
         {
           "name": "r_label_angle",
@@ -5752,10 +6392,25 @@
         {
           "name": "radar_frame",
           "unit": "none",
-          "type": "value",
+          "type": "enum",
           "description": "雷达框形状 polygon/circle",
           "descriptionEn": "Radar frame shape: polygon/circle",
-          "default": "polygon"
+          "default": "polygon",
+          "values": [
+            "polygon",
+            "circle"
+          ],
+          "valueDescriptions": {
+            "polygon": {
+              "zh": "多边形边框",
+              "en": "Polygonal frame"
+            },
+            "circle": {
+              "zh": "圆形边框",
+              "en": "Circular frame"
+            }
+          },
+          "quotedValues": true
         },
         {
           "name": "class",
@@ -13767,6 +14422,92 @@
       }
     },
     {
+      "name": "is_dict",
+      "description": "判断值是否为字典。",
+      "descriptionEn": "Check whether a value is a user dictionary.",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "value",
+          "unit": "none",
+          "description": "待判断的值",
+          "descriptionEn": "Value to inspect"
+        }
+      ],
+      "required": [
+        "value"
+      ],
+      "positional": [
+        "value"
+      ],
+      "returns": {
+        "zh": "布尔值",
+        "en": "Boolean"
+      }
+    },
+    {
+      "name": "computed_style",
+      "description": "在当前画布下计算组件的 LCSS 样式并返回字典。支持点号读取和 get 默认值。",
+      "descriptionEn": "Resolve LCSS under the current canvas for a component. Read the resulting dictionary by member name or get with a fallback.",
+      "parameters": [
+        {
+          "name": "class",
+          "type": "string",
+          "unit": "none",
+          "description": "空格分隔的类名",
+          "descriptionEn": "Space-separated class names",
+          "default": "\"\""
+        },
+        {
+          "name": "parent",
+          "type": "value",
+          "unit": "none",
+          "description": "父级类名字符串或从外到内的类名字符串列表",
+          "descriptionEn": "Parent class string or list of ancestor class strings from outermost to innermost",
+          "default": "null"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "unit": "none",
+          "description": "选择器中的元素类型",
+          "descriptionEn": "Element type for selector matching",
+          "default": "\"group\""
+        }
+      ],
+      "positional": [
+        "class"
+      ],
+      "returns": {
+        "zh": "样式字典",
+        "en": "Style dictionary"
+      }
+    },
+    {
+      "name": "fail",
+      "description": "主动报告参数错误并停止求值，供自定义函数检查输入。",
+      "descriptionEn": "Stop evaluation with an argument diagnostic from a user-defined function.",
+      "parameters": [
+        {
+          "name": "message",
+          "type": "string",
+          "unit": "none",
+          "description": "错误消息",
+          "descriptionEn": "Error message"
+        }
+      ],
+      "positional": [
+        "message"
+      ],
+      "required": [
+        "message"
+      ],
+      "returns": {
+        "zh": "不返回，产生 E_ARG",
+        "en": "Raises E_ARG without returning"
+      }
+    },
+    {
       "name": "str",
       "description": "将支持的数值、布尔值或字符串转换为文字，长度包含单位。可拼接为标签，不执行任意格式表达式。",
       "descriptionEn": "Convert supported numeric/boolean/string values to text, retaining length units. Use it in labels without evaluating arbitrary formatting expressions.",
@@ -18642,6 +19383,137 @@
       ],
       "positional": [],
       "required": []
+    },
+    {
+      "name": "region",
+      "description": "创建纯几何版心布局区域素材，不绘制任何图元。通过 canvas.add 或 group.add 放置后获得具备 9 个标准锚点及 .size / .width / .height / .bounds 的版心实例，专用于 PPT 模板与多栏排版。",
+      "descriptionEn": "Create a zero-ink geometric layout region material. Place it with canvas.add or group.add to obtain a layout instance with 9 standard anchors and .size / .width / .height / .bounds for slide templates and multi-column layouts.",
+      "returnType": "region",
+      "returns": {
+        "zh": "可放置但不产生绘制图元的纯布局区域素材。",
+        "en": "Placeable zero-ink layout region material."
+      },
+      "required": [
+        "size"
+      ],
+      "positional": [
+        "size"
+      ],
+      "parameters": [
+        {
+          "name": "size",
+          "unit": "geometry",
+          "type": "(length, length)",
+          "description": "区域二维物理尺寸 (宽, 高)，两个长度必须为正，不支持 auto",
+          "descriptionEn": "2D physical dimensions (width, height); both lengths must be positive, auto is unsupported"
+        }
+      ]
+    },
+    {
+      "name": "canvas.slots",
+      "description": "函数式扩展画布的只读具名插槽（如 p.slots(body=body, left=left, right=right)），返回携带这些具名属性的新画布句柄，原句柄不变。插槽名不可覆盖画布内置成员，也不可重复覆盖同名插槽。",
+      "descriptionEn": "Functionally project a new canvas handle carrying read-only named slots (e.g. p.slots(body=body, left=left, right=right)) without mutating the original handle. Slot names cannot shadow built-in canvas members or overwrite existing slots.",
+      "returnType": "canvas",
+      "returns": {
+        "zh": "附带只读具名插槽的新画布句柄。",
+        "en": "A new canvas handle carrying the read-only named slots."
+      },
+      "required": [],
+      "positional": [],
+      "parameters": []
+    },
+    {
+      "name": "dict.set",
+      "description": "返回设置或新增单个键值对后的新字典；已有键保持原插入位置，新键追加在末尾，原字典不变。",
+      "descriptionEn": "Return a new dictionary with key bound to value; existing keys preserve order, new keys append at the end, and the original dictionary is unchanged.",
+      "returnType": "dict",
+      "returns": {
+        "zh": "dict",
+        "en": "dict"
+      },
+      "required": [
+        "key",
+        "value"
+      ],
+      "positional": [
+        "key",
+        "value"
+      ],
+      "parameters": [
+        {
+          "name": "key",
+          "type": "string",
+          "unit": "none",
+          "description": "字符串字典键",
+          "descriptionEn": "String dictionary key"
+        },
+        {
+          "name": "value",
+          "type": "value",
+          "unit": "none",
+          "description": "绑定的值",
+          "descriptionEn": "Bound value"
+        }
+      ]
+    },
+    {
+      "name": "list.append",
+      "description": "返回在末尾追加一个元素后的新列表，原列表不变。",
+      "descriptionEn": "Return a new list with value appended at the end, leaving the original list unchanged.",
+      "returnType": "list",
+      "returns": {
+        "zh": "list",
+        "en": "list"
+      },
+      "required": [
+        "value"
+      ],
+      "positional": [
+        "value"
+      ],
+      "parameters": [
+        {
+          "name": "value",
+          "type": "value",
+          "unit": "none",
+          "description": "待追加的元素",
+          "descriptionEn": "Element to append"
+        }
+      ]
+    },
+    {
+      "name": "list.set",
+      "description": "返回替换指定索引（支持负索引）处元素后的新列表，原列表不变。",
+      "descriptionEn": "Return a new list with the element at index (supports negative indices) replaced by value, leaving the original list unchanged.",
+      "returnType": "list",
+      "returns": {
+        "zh": "list",
+        "en": "list"
+      },
+      "required": [
+        "index",
+        "value"
+      ],
+      "positional": [
+        "index",
+        "value"
+      ],
+      "parameters": [
+        {
+          "name": "index",
+          "type": "number",
+          "unit": "none",
+          "description": "整数索引（负数表示从末尾倒数）",
+          "descriptionEn": "Integer index (negative counts from the end)"
+        },
+        {
+          "name": "value",
+          "type": "value",
+          "unit": "none",
+          "description": "替换后的新元素",
+          "descriptionEn": "Replacement element value"
+        }
+      ]
     }
   ],
   "styleProperties": [
@@ -18652,6 +19524,7 @@
     "font_weight",
     "font_style",
     "color",
+    "text_align",
     "line_height",
     "background",
     "padding",
@@ -18717,9 +19590,27 @@
         "ink": "ink",
         "plot_area": "component",
         "axes": "axes",
-        "centerline": "geometry_path"
+        "centerline": "geometry_path",
+        "width": "number",
+        "height": "number",
+        "size": "list",
+        "start": "anchor",
+        "end": "anchor",
+        "plot_top_left": "anchor",
+        "plot_top_center": "anchor",
+        "plot_top_right": "anchor",
+        "plot_middle_left": "anchor",
+        "plot_center": "anchor",
+        "plot_middle_right": "anchor",
+        "plot_bottom_left": "anchor",
+        "plot_bottom_center": "anchor",
+        "plot_bottom_right": "anchor"
       },
-      "methods": {},
+      "methods": {
+        "data": "anchor",
+        "axis": "anchor",
+        "play": "null"
+      },
       "description": "已放置实例的明确几何视图。",
       "descriptionEn": "Explicit geometry views of a placed instance."
     },
@@ -18908,13 +19799,62 @@
     "step": {
       "members": {},
       "methods": {
-        "animate": "null"
+        "animate": "null",
+        "play": "null"
       },
       "description": "演示步骤",
       "descriptionEn": "Presentation step"
+    },
+    "canvas": {
+      "description": "物理画布容器；支持放置素材、创建动画步骤及通过 slots(...) 扩展只读版心插槽。",
+      "descriptionEn": "Physical page canvas; accepts materials, animation steps, and read-only named slots via slots(...).",
+      "members": {
+        "width": "number",
+        "height": "number",
+        "size": "list",
+        "top_left": "anchor",
+        "top_center": "anchor",
+        "top_right": "anchor",
+        "middle_left": "anchor",
+        "center": "anchor",
+        "middle_right": "anchor",
+        "bottom_left": "anchor",
+        "bottom_center": "anchor",
+        "bottom_right": "anchor",
+        "bounds": "bounds",
+        "path": "geometry_path",
+        "ink": "ink"
+      },
+      "methods": {
+        "add": "instance",
+        "fuse": "instance",
+        "step": "step",
+        "slots": "canvas",
+        "play": "null"
+      }
+    },
+    "group": {
+      "description": "带局部坐标系的可复用组合容器；放置前可通过 add/fuse 装配子元素并读取当前尺寸。",
+      "descriptionEn": "Reusable group container with local coordinates; assemble children via add/fuse and query dimensions before placement.",
+      "members": {
+        "width": "number",
+        "height": "number",
+        "size": "list",
+        "top_left": "anchor",
+        "bounds": "bounds"
+      },
+      "methods": {
+        "add": "instance",
+        "fuse": "instance"
+      }
     }
   },
   "predefinedVariables": [
+    {
+      "name": "arc",
+      "type": "string",
+      "value": "arc"
+    },
     {
       "name": "auto",
       "type": "string",
@@ -19016,6 +19956,11 @@
       "value": "container"
     },
     {
+      "name": "content",
+      "type": "string",
+      "value": "content"
+    },
+    {
       "name": "count",
       "type": "string",
       "value": "count"
@@ -19066,6 +20011,11 @@
       "value": "display"
     },
     {
+      "name": "distributed",
+      "type": "string",
+      "value": "distributed"
+    },
+    {
       "name": "dot",
       "type": "string",
       "value": "dot"
@@ -19096,6 +20046,11 @@
       "value": "evenodd"
     },
     {
+      "name": "greedy",
+      "type": "string",
+      "value": "greedy"
+    },
+    {
       "name": "horizontal",
       "type": "string",
       "value": "horizontal"
@@ -19119,6 +20074,11 @@
       "name": "inline",
       "type": "string",
       "value": "inline"
+    },
+    {
+      "name": "inner",
+      "type": "string",
+      "value": "inner"
     },
     {
       "name": "inout",
@@ -19221,6 +20181,11 @@
       "value": "normal"
     },
     {
+      "name": "object",
+      "type": "string",
+      "value": "object"
+    },
+    {
       "name": "offset",
       "type": "string",
       "value": "offset"
@@ -19231,9 +20196,19 @@
       "value": "open"
     },
     {
+      "name": "optimized",
+      "type": "string",
+      "value": "optimized"
+    },
+    {
       "name": "out",
       "type": "string",
       "value": "out"
+    },
+    {
+      "name": "outer",
+      "type": "string",
+      "value": "outer"
     },
     {
       "name": "outgoing",
@@ -19244,6 +20219,11 @@
       "name": "parent",
       "type": "string",
       "value": "parent"
+    },
+    {
+      "name": "perspective",
+      "type": "string",
+      "value": "perspective"
     },
     {
       "name": "plain",
@@ -19466,6 +20446,11 @@
       "value": "vertical"
     },
     {
+      "name": "wave",
+      "type": "string",
+      "value": "wave"
+    },
+    {
       "name": "x",
       "type": "string",
       "value": "x"
@@ -19474,41 +20459,6 @@
       "name": "y",
       "type": "string",
       "value": "y"
-    },
-    {
-      "name": "outer",
-      "type": "string",
-      "value": "outer"
-    },
-    {
-      "name": "inner",
-      "type": "string",
-      "value": "inner"
-    },
-    {
-      "name": "content",
-      "type": "string",
-      "value": "content"
-    },
-    {
-      "name": "object",
-      "type": "string",
-      "value": "object"
-    },
-    {
-      "name": "arc",
-      "type": "string",
-      "value": "arc"
-    },
-    {
-      "name": "wave",
-      "type": "string",
-      "value": "wave"
-    },
-    {
-      "name": "perspective",
-      "type": "string",
-      "value": "perspective"
     }
   ],
   "valueTypes": {
@@ -19521,7 +20471,8 @@
         "values": "list",
         "items": "list",
         "get": "value",
-        "update": "dict"
+        "update": "dict",
+        "set": "dict"
       },
       "index": "value",
       "methodPrefix": "dict"
@@ -19549,7 +20500,8 @@
         "meta": "dict"
       },
       "methods": {
-        "add": "page"
+        "add": "page",
+        "play": "null"
       },
       "methodPrefix": "document"
     },
@@ -19665,6 +20617,61 @@
         }
       },
       "methods": {}
+    },
+    "list": {
+      "description": "不可变有序列表；追加或替换元素返回新列表。",
+      "descriptionEn": "Immutable ordered list; appending or replacing elements returns a new list.",
+      "members": {},
+      "methods": {
+        "append": "list",
+        "set": "list"
+      },
+      "index": "value",
+      "methodPrefix": "list"
+    },
+    "table": {
+      "description": "按列名索引的只读数据表。",
+      "descriptionEn": "Read-only data table indexed by column name.",
+      "members": {},
+      "methods": {
+        "keys": "list",
+        "values": "list",
+        "items": "list",
+        "get": "value"
+      },
+      "index": "list",
+      "methodPrefix": "dict"
+    },
+    "string": {
+      "description": "不可变 UTF-8 文本字符串（普通字符串支持 $...$ 行内公式，r\"...\" 为原始字符串）。",
+      "descriptionEn": "Immutable UTF-8 string (normal strings render $...$ inline math; r\"...\" disables math parsing).",
+      "members": {},
+      "methods": {},
+      "index": "string"
+    },
+    "number": {
+      "description": "标量或带物理单位的数值（几何长度、点、角度、时间）。",
+      "descriptionEn": "Unitless scalar or physical quantity (length, points, angle, duration).",
+      "members": {},
+      "methods": {}
+    },
+    "bool": {
+      "description": "布尔值 true 或 false。",
+      "descriptionEn": "Boolean value true or false.",
+      "members": {},
+      "methods": {}
+    },
+    "color": {
+      "description": "不可变颜色值。",
+      "descriptionEn": "Immutable color value.",
+      "members": {},
+      "methods": {}
+    },
+    "null": {
+      "description": "空值 null。",
+      "descriptionEn": "Null value.",
+      "members": {},
+      "methods": {}
     }
   },
   "cssProperties": [
@@ -19744,6 +20751,43 @@
       "description": "文字颜色；currentColor 供边框和阴影引用当前计算颜色。",
       "descriptionEn": "Text color; currentColor lets borders and shadows use the computed color.",
       "default": "#555555"
+    },
+    {
+      "name": "text-align",
+      "unit": "none",
+      "type": "enum",
+      "description": "继承的文字水平对齐方式。显式 align 参数优先。",
+      "descriptionEn": "Inherited horizontal text alignment. An explicit align argument takes precedence.",
+      "default": "left",
+      "values": [
+        "left",
+        "center",
+        "right",
+        "justify",
+        "distributed"
+      ],
+      "valueDescriptions": {
+        "left": {
+          "zh": "左侧或左对齐，依参数用途",
+          "en": "Left side or left alignment, according to the parameter"
+        },
+        "center": {
+          "zh": "中心对齐",
+          "en": "Center alignment"
+        },
+        "right": {
+          "zh": "右侧或右对齐，依参数用途",
+          "en": "Right side or right alignment, according to the parameter"
+        },
+        "justify": {
+          "zh": "两端对齐，段尾保留自然间距",
+          "en": "Justify except the final line of each paragraph"
+        },
+        "distributed": {
+          "zh": "分散对齐，在字素间均分剩余宽度，含单行和段尾。用 size=(80mm, auto) 指定行宽。",
+          "en": "Spread graphemes across each line including the last. Set the width with size=(80mm, auto)."
+        }
+      }
     },
     {
       "name": "line-height",

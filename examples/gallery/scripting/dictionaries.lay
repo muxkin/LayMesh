@@ -1,10 +1,9 @@
 # Insertion order controls the layout; assigning a dictionary copies its values.
 page=canvas(size=(150mm,90mm),background="#ffffff")
 labels=dict()
-labels["B"]="Baseline"
-labels["A"]="Annealed"
-copy=labels
-copy["B"]="Changed copy"
+labels=labels.set("B","Baseline")
+labels=labels.set("A","Annealed")
+copy=labels.set("B","Changed copy")
 labels=labels.update({"C":"Cold worked"})
 keys=labels.keys()
 values=labels.values()

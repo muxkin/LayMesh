@@ -38,11 +38,11 @@ with tempfile.TemporaryDirectory(prefix='laymesh-editor-regression-',ignore_clea
    const base=new URL('live/',document.querySelector('script[src$="app.js"]').src),worker=new Worker(new URL('worker.js',base),{type:'module'});let serial=0;const pending=new Map();
    await new Promise((resolve,reject)=>{worker.onerror=e=>reject(Error(e.message));worker.onmessage=({data})=>{if(data.type==='ready')resolve();else if(data.type==='result'||data.type==='error'){pending.get(data.id)?.(data);pending.delete(data.id)}};worker.postMessage({type:'init',base:base.href})});
    const run=files=>new Promise((resolve,reject)=>{const id=++serial,t=setTimeout(()=>reject(Error('Worker transition timeout')),20000);pending.set(id,d=>{clearTimeout(t);resolve(d)});worker.postMessage({type:'run',id,entry:'examples/gallery/images/png.lay',files})});
-   const source='import {card} from "../containers/card-component.lay"\\npage=canvas(size=(120,80),stylesheet="../../language/paper.lcss")\\npage.add(card("Imported"))';
+   const source='from "../containers/card-component.lay" import card\\npage=canvas(size=(120,80),stylesheet="../../language/paper.lcss")\\npage.add(card("Imported"))';
    const result=await run({'examples/gallery/images/png.lay':source});
    const edited=await run({'examples/gallery/images/png.lay':source,'examples/gallery/containers/card-component.lay':'export function card(label) {return rect(size=(20,10),fill="#e31234")}'});
-   const cycleSource='import {card} from "../containers/card-component.lay"\\npage=canvas(size=(120,80))\\npage.add(card("Cycle"))';
-   const cycle=await run({'examples/gallery/images/png.lay':cycleSource,'examples/gallery/containers/card-component.lay':'import {card} from "../containers/card-component.lay"\\nexport alias=card'});
+   const cycleSource='from "../containers/card-component.lay" import card\\npage=canvas(size=(120,80))\\npage.add(card("Cycle"))';
+   const cycle=await run({'examples/gallery/images/png.lay':cycleSource,'examples/gallery/containers/card-component.lay':'from "../containers/card-component.lay" import card\\nexport alias=card'});
    const recovered=await run({'examples/gallery/images/png.lay':source});worker.terminate();
    return {imported:{type:result.type,error:result.error,metrics:result.metrics},edited:{type:edited.type,error:edited.error,hasUnsavedColor:edited.svg?.includes('#e31234')},cycle:{type:cycle.type,error:cycle.error},recovered:{type:recovered.type,error:recovered.error}};
   })()''')

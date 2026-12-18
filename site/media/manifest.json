@@ -10,7 +10,7 @@
     "version": 3,
     "engine": "rust-vello-ratex"
   },
-  "engine": "866ae3ca2eeed625de8bb2fffe64b68f4f5fbcfe6fab36858dc2261df907b03b",
+  "engine": "90110ca60830938d8c8183462a9dc1672d8eed5eb4d8bfdb2f2829252c71033c",
   "items": {
     "examples/gallery/images/png.lay": {
       "fingerprint": "a70af5c46afeb2c3544125c9a6ce75c01033e1a34d3ebdf00779bef43770d8e8",
@@ -1090,7 +1090,7 @@
       ]
     },
     "examples/gallery/shapes/line-endpoints.lay": {
-      "fingerprint": "9b695bc8f6de6c469c2bde05422bddac20f73c31990644c7f638032c76ea2f13",
+      "fingerprint": "65722ed1e76e44d145ef89979dee0f48917c159776dbaa1dcc0999e5be905a97",
       "dependencies": [
         "examples/gallery/shapes/line-endpoints.lay"
       ],
@@ -1402,7 +1402,7 @@
       ]
     },
     "examples/gallery/scripting/dictionaries.lay": {
-      "fingerprint": "07aba3eb0fef11306997864cc05d7ad437a1ca7e4b0fba0d81403709f0e7abb2",
+      "fingerprint": "aa052132f846410bce3df68416fe633ff003e0f4627b0672ed05671b1533635b",
       "dependencies": [
         "examples/gallery/scripting/dictionaries.lay"
       ],
@@ -4833,6 +4833,32 @@
         }
       ]
     },
+    "examples/manual/canvas-slots.lay": {
+      "fingerprint": "cb6687552404694582b697b584e07f0c5d8eab39c657964147ff20d76b1e0062",
+      "dependencies": [
+        "examples/manual/canvas-slots.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-canvas-slots-960.webp",
+          "width": 960,
+          "height": 576,
+          "sha256": "9d2464d8d1b4e935be2cccb21c9ca53ebb36f751ad11b301add667b7dcf7cddc"
+        },
+        {
+          "file": "site/media/manual-canvas-slots-1920.webp",
+          "width": 1920,
+          "height": 1152,
+          "sha256": "99a170e8c0fd4d638e88e337b19447726c9720567fdcbd55a23f386d5a93bc61"
+        },
+        {
+          "file": "site/media/manual-canvas-slots-3840.webp",
+          "width": 3840,
+          "height": 2304,
+          "sha256": "1f64f01954e19d178ee485ce348eb62733e52097084f35c57b901a1108f4b36a"
+        }
+      ]
+    },
     "examples/manual/canvas.lay": {
       "fingerprint": "dddf9bd0c98bb45e5b74f175a4f3b1ecd71a544fc90e8170bbd200f5a8bdbafd",
       "dependencies": [
@@ -5093,6 +5119,32 @@
         }
       ]
     },
+    "examples/manual/computed_style.lay": {
+      "fingerprint": "6783768119bf8e1c90082f5ff7f6984ea5a7be0cf8559fbef28b49cdd4174581",
+      "dependencies": [
+        "examples/manual/computed_style.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-computed_style-960.webp",
+          "width": 960,
+          "height": 427,
+          "sha256": "5acc4392cc9d0bb03905fe186c2508456ba4196a0edce4397e3e4331c46eecbd"
+        },
+        {
+          "file": "site/media/manual-computed_style-1920.webp",
+          "width": 1920,
+          "height": 854,
+          "sha256": "e93a50158dd2315448efd50b637bd4ded9b72d10a971eba5dfd898f9444a09aa"
+        },
+        {
+          "file": "site/media/manual-computed_style-3840.webp",
+          "width": 3840,
+          "height": 1707,
+          "sha256": "7a3ccefb9c92a9f89e62af96fecee97b80b018bff3f6ddb4502ab0c604030111"
+        }
+      ]
+    },
     "examples/manual/conic_gradient.lay": {
       "fingerprint": "4db1b8ebeb0e8d562ee536a07b947517648588984d38f0aaaf668e116203a904",
       "dependencies": [
@@ -5250,6 +5302,32 @@
         }
       ]
     },
+    "examples/manual/dict-set.lay": {
+      "fingerprint": "f65d9a1bf9996802f02c299ce29039e0147ef380cd4f80efd0a61c621824b19f",
+      "dependencies": [
+        "examples/manual/dict-set.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-dict-set-960.webp",
+          "width": 960,
+          "height": 576,
+          "sha256": "38461954759aa678ccf075d64d748f9293dad67b47ceb961fe440cb84d14075d"
+        },
+        {
+          "file": "site/media/manual-dict-set-1920.webp",
+          "width": 1920,
+          "height": 1152,
+          "sha256": "01addfb6837fe1eff6756fb27a2600e8661b15751e091c106d0e1d370b6831a1"
+        },
+        {
+          "file": "site/media/manual-dict-set-3840.webp",
+          "width": 3840,
+          "height": 2304,
+          "sha256": "6edaa7b227a04b5c1cc53e7249c5e56d812f39b98fd50121bd8706c1c3e6a1e0"
+        }
+      ]
+    },
     "examples/manual/dict-update.lay": {
       "fingerprint": "14fa528fffeb146d049a39e68e7432978fa3bb587c2c2384f23548d8d3921f9e",
       "dependencies": [
@@ -5303,7 +5381,7 @@
       ]
     },
     "examples/manual/dict.lay": {
-      "fingerprint": "3f2c1e8aaaf4f3fd5300914c3dad47bca0f97ae93bafff54dd8dc3a1e0e229a3",
+      "fingerprint": "b6c2992411fb2cf4ee399dd40b930181ebf2829311577d05b0091334ccf18ebc",
       "dependencies": [
         "examples/manual/dict.lay"
       ],
@@ -5329,7 +5407,7 @@
       ]
     },
     "examples/manual/dictionaries.lay": {
-      "fingerprint": "509024493b5df2ac6c98fa3f017bb04bc92f9f089115858b2f30bceb1f3b6458",
+      "fingerprint": "d10df6d3a74cc26e3b0f328f1c9381cf16c60e81b447df35da227d693c9ad2b0",
       "dependencies": [
         "examples/manual/dictionaries.lay"
       ],
@@ -5488,6 +5566,32 @@
           "width": 3840,
           "height": 2033,
           "sha256": "e27ec281a3efacc0047c733c71a80554c7d728bbedc66d6a063fd78eb9a4704b"
+        }
+      ]
+    },
+    "examples/manual/fail.lay": {
+      "fingerprint": "4b4f0b4a375ae7f4642765d45a1a981968db24cf1844137bc5ad94290edf1a82",
+      "dependencies": [
+        "examples/manual/fail.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-fail-960.webp",
+          "width": 960,
+          "height": 480,
+          "sha256": "9ce956ca3653462fc25d05d89de909bf8874b285fb45e12bdd46f99639d93652"
+        },
+        {
+          "file": "site/media/manual-fail-1920.webp",
+          "width": 1920,
+          "height": 960,
+          "sha256": "6eb5618f03c903c5a05582158b9a08ecc710b0b0512ce207af473c1fdb9cf17a"
+        },
+        {
+          "file": "site/media/manual-fail-3840.webp",
+          "width": 3840,
+          "height": 1920,
+          "sha256": "01c520b65a2898225912bea50602ae3132e004bde694f1f603a21918e847d95b"
         }
       ]
     },
@@ -5883,6 +5987,32 @@
         }
       ]
     },
+    "examples/manual/is_dict.lay": {
+      "fingerprint": "b55124ccdb364830d243d29563ecd8dcb58c10b4e11b10815faf65ba7fa1bd74",
+      "dependencies": [
+        "examples/manual/is_dict.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-is_dict-960.webp",
+          "width": 960,
+          "height": 427,
+          "sha256": "53da52637f23031b98aaf95f5484497ed58c9f52b539065d51c6729f30a47ffa"
+        },
+        {
+          "file": "site/media/manual-is_dict-1920.webp",
+          "width": 1920,
+          "height": 854,
+          "sha256": "1d4e5cf9a629e665527ad8d2b52285e0a4d572e3b6d10edc524e148515bfc58a"
+        },
+        {
+          "file": "site/media/manual-is_dict-3840.webp",
+          "width": 3840,
+          "height": 1707,
+          "sha256": "8ef44c80de12e26dbaa187cbc8a72623bf5cc4a695013c347117944cca2f3d31"
+        }
+      ]
+    },
     "examples/manual/legend.lay": {
       "fingerprint": "6e9ff3d66a4096e26fe9c08c2ca58afcce7ee16abf40a7e12e5230de3be1407d",
       "dependencies": [
@@ -6013,6 +6143,58 @@
         }
       ]
     },
+    "examples/manual/list-append.lay": {
+      "fingerprint": "4d6a9dc1a23bc8c5af892b1ffda5a530f292eabb13cad4225bfd666f1dcbc98d",
+      "dependencies": [
+        "examples/manual/list-append.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-list-append-960.webp",
+          "width": 960,
+          "height": 576,
+          "sha256": "20a6978d49592a5982828ec96b25b037937bc5a75590bb7679eb07055b2e3181"
+        },
+        {
+          "file": "site/media/manual-list-append-1920.webp",
+          "width": 1920,
+          "height": 1152,
+          "sha256": "acca01c27a7780674ee23e5c3ec8414904a3b40804b05761d1105ffbd29fcdbf"
+        },
+        {
+          "file": "site/media/manual-list-append-3840.webp",
+          "width": 3840,
+          "height": 2304,
+          "sha256": "862b811f362b660b5287c17377d70eb2a453fe37ddddc14cac8da4f0dd8e5d6c"
+        }
+      ]
+    },
+    "examples/manual/list-set.lay": {
+      "fingerprint": "a27bf069e4767750cfbdac7ef30ee629bbeb647f796627c34cbd48b592c70d36",
+      "dependencies": [
+        "examples/manual/list-set.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-list-set-960.webp",
+          "width": 960,
+          "height": 576,
+          "sha256": "f3103265c3fd3bd3efa5e4c35c40f3808bd8174189223f749e1ea08f09ec465a"
+        },
+        {
+          "file": "site/media/manual-list-set-1920.webp",
+          "width": 1920,
+          "height": 1152,
+          "sha256": "c49b24e4387199140e84e48cdede0ba949e92c0a2e153040534a598fa8283319"
+        },
+        {
+          "file": "site/media/manual-list-set-3840.webp",
+          "width": 3840,
+          "height": 2304,
+          "sha256": "3c7aac3164f08ff35d4dca7633126408cccd7a01761211e612fc1bab05285c83"
+        }
+      ]
+    },
     "examples/manual/max.lay": {
       "fingerprint": "efdcf592ccc5d0ebf5fc76f3a5937159681420475ee30689d91823a6d609a24d",
       "dependencies": [
@@ -6036,6 +6218,32 @@
           "width": 3840,
           "height": 2880,
           "sha256": "ce2d38c8c07e3b9f05f9b328042a78a7d137329e9b78c4662d59cc3cde1e1b3d"
+        }
+      ]
+    },
+    "examples/manual/md.lay": {
+      "fingerprint": "3c8fde9f1f9469b2e2c96edbc7df2b00b04e06ea7c0dad2af80c5375084fcfdf",
+      "dependencies": [
+        "examples/manual/md.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-md-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "58199876afc947706329456fec159147997f3335aab6d47cd5a4feeef3be8b99"
+        },
+        {
+          "file": "site/media/manual-md-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "1a5db0cb27e929b3607d23c01111277ddb27e687b38a2eb4a77542b47cf5c2d0"
+        },
+        {
+          "file": "site/media/manual-md-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "87fe6a9bab1632778fa23f4414ae2812ec80e2040344dfca440a576adad3c167"
         }
       ]
     },
@@ -7211,6 +7419,32 @@
         }
       ]
     },
+    "examples/manual/region.lay": {
+      "fingerprint": "45e128ab9eeec823a3c56d792d8c9f25a51823292c3b5f591e08033703f29c87",
+      "dependencies": [
+        "examples/manual/region.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-region-960.webp",
+          "width": 960,
+          "height": 576,
+          "sha256": "dd4a4441390fb629d01dc680cea5c73eaaa9c12b6f477152d5bc31c85bc98ce0"
+        },
+        {
+          "file": "site/media/manual-region-1920.webp",
+          "width": 1920,
+          "height": 1152,
+          "sha256": "b6f73343c9f9c592deaa9b0faf73a1783f2ab6a384abad32c201de3f576d722c"
+        },
+        {
+          "file": "site/media/manual-region-3840.webp",
+          "width": 3840,
+          "height": 2304,
+          "sha256": "e79f165265f69b92c6b21312465e40f2d21f5e9bc47ad53ec647f25c3f52f52d"
+        }
+      ]
+    },
     "examples/manual/rgb.lay": {
       "fingerprint": "7f724e0d742c728e799ef185385d341c7114db9f35e0c30ee90d1b399c3340d6",
       "dependencies": [
@@ -7500,6 +7734,32 @@
         }
       ]
     },
+    "examples/manual/table-styles.lay": {
+      "fingerprint": "e62b62fcb5d3b27b4c681f5959b9c76bfd7c4f53ec9ca547d062b56e49b5078d",
+      "dependencies": [
+        "examples/manual/table-styles.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-table-styles-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "72627cf5bacfa43f6ac6efaac4b5ad79415b9d75a094a24894b36aaef0b76230"
+        },
+        {
+          "file": "site/media/manual-table-styles-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "2e59bcd09bc476d5db9778c20eed5c825dbe10ec14809c3b4ee092a8a651549a"
+        },
+        {
+          "file": "site/media/manual-table-styles-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "b93401175e9d077010d6587c554158b9479c04acac2d36642b6c9899c444b46c"
+        }
+      ]
+    },
     "examples/manual/table.lay": {
       "fingerprint": "0e8a7a72a0d5360284ef4be16c386a8bd9d65593093db12213cb4a9a6b1aea55",
       "dependencies": [
@@ -7524,6 +7784,32 @@
           "width": 3840,
           "height": 2880,
           "sha256": "e6b8a437ab1e2ab2e5e83937b3b4f281d83df4f901d131059e7aa9ed9114d701"
+        }
+      ]
+    },
+    "examples/manual/tabular.lay": {
+      "fingerprint": "c8413d3bc7b38201db03f581ebab62fc7438dbec33bfd77af9bc8fffd09148c4",
+      "dependencies": [
+        "examples/manual/tabular.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/manual-tabular-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "810c4b0228d395296476866e7227065b3d909d0cd46546efc6b918dd23bdc72e"
+        },
+        {
+          "file": "site/media/manual-tabular-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "fe90cf76b88ed6201a27defa1dfd58b6ac1401c0852d65b68364f4e3b95327fd"
+        },
+        {
+          "file": "site/media/manual-tabular-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "13ec197459f01e708ffabd5e89a500ad146766728d38b37ce9251ab253990302"
         }
       ]
     },
@@ -7686,7 +7972,7 @@
       ]
     },
     "examples/manual/variables-strings.lay": {
-      "fingerprint": "e2aba9346f284d3929517a26f3ce44374d4655e7490023f8a7002c3a3081ae4a",
+      "fingerprint": "aef83c1beb31c273d22f063f2cb13dfcd1207c600d5346cc483655314dcfd0f2",
       "dependencies": [
         "examples/manual/variables-strings.lay"
       ],
@@ -8309,6 +8595,36 @@
           "width": 3840,
           "height": 1749,
           "sha256": "8c7a0078f3a2f50fd943172d0627cddb4e423fcd772c2ea5d693c3d0669aa536"
+        }
+      ]
+    },
+    "examples/ppt/showcase.laydoc": {
+      "fingerprint": "3f1a5b214c7c0bc3a4b52e63a8e67cfe91d6297c0ea69bc2f71b04bc9b31fae0",
+      "dependencies": [
+        "examples/ppt/showcase.laydoc",
+        "examples/ppt/slides/01-cover.lay",
+        "examples/ppt/slides/02-two-col.lay",
+        "examples/ppt/slides/03-dark-grid.lay",
+        "examples/ppt/slides/04-ending.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/ppt-showcase-960.webp",
+          "width": 960,
+          "height": 540,
+          "sha256": "4eaf9e0216ffa5ca82a22d572b055e66657661c7936d15697efd575ec0fd450b"
+        },
+        {
+          "file": "site/media/ppt-showcase-1920.webp",
+          "width": 1920,
+          "height": 1080,
+          "sha256": "94e8789775f21c9fe0cf28fbb9d5c966194d3e9ba3ded8fa52f2f87968e724a7"
+        },
+        {
+          "file": "site/media/ppt-showcase-3840.webp",
+          "width": 3840,
+          "height": 2160,
+          "sha256": "6e072b66680b889ac779a337160dd2a60cdc6613075b0bdd7f43b44a7a46c4ac"
         }
       ]
     },

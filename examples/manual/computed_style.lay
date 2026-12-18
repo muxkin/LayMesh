@@ -1,0 +1,6 @@
+style {
+    .report .note { padding: 2mm; color: #135b63; }
+}
+page = canvas(size=(90mm,40mm))
+s = computed_style(class="note", parent="report")
+page.add(text("Report",color=s.color),offset=(s.padding,s.padding))

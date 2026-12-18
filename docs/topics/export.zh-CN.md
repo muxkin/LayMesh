@@ -13,8 +13,8 @@
 | 特性 / 能力 | PDF (`krilla`) | SVG | PPTX (`DrawingML`) | 位图 (`PNG/TIFF/WebP/JPEG`) | 离线包 (`.zip.html`) | 视频 / 动图 (`MP4/GIF`) | Desktop (`.lmpk`) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **矢量图形与路径** | 原生矢量 | 原生可编辑路径 | 原生可编辑形状 | 按 `--dpi` 光栅化 | WASM 实时按视口渲染 | 按 `--width` 逐帧光栅化 | 4K WebGL2 实时渲染 |
-| **普通文字** | 嵌入字体、可选中 | `<text>` 可选中 | 可编辑文本框（不嵌入字体，触发 `W_PPTX_FONT`） | 光栅化 | 矢量轮廓（可选 `--html-embed-fonts`） | 光栅化 | 系统字体实时渲染 |
-| **LaTeX 数学公式** | 矢量字形 + `ActualText` 可选中语义 | 矢量路径 | 矢量形状 | 光栅化 | 矢量轮廓 | 光栅化 | 实时矢量渲染 |
+| **普通文字** | 嵌入字体、可选中 | `<text>` 可选中 | 可编辑文本框（可选嵌入，未嵌入时触发 `W_PPTX_FONT`） | 光栅化 | 矢量轮廓（可选 `--html-embed-fonts`） | 光栅化 | 系统字体实时渲染 |
+| **LaTeX 数学公式** | 矢量字形 + `ActualText` 可选中语义 | 矢量路径 | 矢量轮廓或 OMML | 光栅化 | 矢量轮廓 | 光栅化 | 实时矢量渲染 |
 | **16-bit 颜色与透明** | 保留原始 16-bit / Alpha（可配置） | 8-bit sRGB + Alpha | 8-bit sRGB + Alpha | PNG/TIFF 支持 16-bit 与 Alpha；JPEG 不透明 | 8-bit sRGB + Alpha | 不透明合成（`--background`） | 实时透明合成 |
 | **阴影 / 发光 / 柔边 / 倒影 / 3D** | `vello_cpu` 高 DPI 局部分块嵌入，主体保矢量 | 局部嵌入高 DPI PNG，主体保矢量 | 局部高 DPI PNG 回退，主体保可编辑 | `vello_cpu` 全原生逐像素一致 | `vello_cpu` WASM + WebGL2 合成 | `vello_cpu` 逐帧原生渲染 | `vello_cpu` + WebGL2 原生渲染 |
 | **锥形 / 重复渐变与多层背景** | `vello_cpu` 高 DPI 分块精确还原 | 复杂渐变局部高 DPI PNG 回退 | 线性渐变原生；复杂渐变局部回退 | 全原生精确还原 | 全原生精确还原 | 全原生精确还原 | 全原生精确还原 |
@@ -78,7 +78,7 @@ laymesh render figure.lay -o figure.webp --dpi 300 --webp-lossless false --quali
 | 格式 | 编码参数及默认值 | 透明度与分辨率 |
 | --- | --- | --- |
 | SVG | 不接受位图编码参数 | 保留矢量图形、物理页面尺寸及透明度 |
-| PPTX | `dpi` 仅控制局部 PNG 回退，默认 1200 | 单页或同尺寸多页文档，内嵌媒体；文字为文本框，公式及几何为可编辑形状；不嵌入字体 |
+| PPTX | `dpi` 仅控制局部 PNG 回退，默认 1200 | 单页或同尺寸多页文档，内嵌媒体；文字为文本框，公式可选矢量轮廓或 OMML，几何为可编辑形状；可选完整字体嵌入 |
 | PDF | `pdf_image_compression=auto`、`pdf_jpeg_quality=90`、`pdf_downsample=true` | 文字和公式保持矢量；位图采用 JPEG 或无损 Flate，不采用 WebP |
 | PNG | `compression=fast/default/best`，默认 `default` | RGBA；写入 DPI 元数据 |
 | JPEG | `quality=1–100`，默认 90；`background="#ffffff"` | 不支持 Alpha；先与底色合成；写入 DPI 元数据 |
@@ -98,20 +98,44 @@ WebP 还支持 `--webp-alpha-quality 0–100`（默认 100；降低需使用有�
 
 ## PPTX 可编辑导出
 
-需要 LayMesh 0.5.0 或更新版本。
+基础 PPTX 导出需要 LayMesh 0.5.0 或更新版本。公式模式请以当前引擎的 `laymesh --help` 是否列出 `--pptx-math-mode` 为准。
+
+画布的 `background` 写入幻灯片背景属性，不占用可选中的图形。纯色和可表达的渐变使用原生填充，复杂背景可回退为背景图片。需要能拖动的底板时才显式放置矩形。
+
+| `--pptx-math-mode` | 适用场景 |
+| --- | --- |
+| `vector`（默认） | 固定公式外观，保留轮廓，不能直接改写公式 |
+| `auto` | 可转换的公式写成 Office 数学对象，其他公式沿用图形导出并提示 `W_PPTX_MATH` |
+| `omml` | 要求公式可编辑。遇到不支持的结构或效果时终止导出 |
+
+OMML 对象附带单个矢量形状作为兼容版本。只读取兼容版本的应用可以显示公式，但无法编辑数学结构。支持常见分式、根式、上下标、求和、积分、矩阵与分段函数。按整个表达式转换，部分命令和非等比变换不支持。Office 可能按本机数学字体重新排版，交付前请检查行内间距、上下限和边界。普通文本框也依赖目标机器的字体。
+
+```sh
+laymesh render examples/export/pptx-editable.lay -o equations.pptx --pptx-math-mode auto
+```
+
+项目配置 (`.laymesh.json`)
+
+```json
+{"export":{"pptx":{"math_mode":"auto"}}}
+```
+
+Python `render_file(..., pptx_math_mode="omml")` · VS Code `laymesh.export.pptx.mathMode`.
 
 ```sh
 laymesh render examples/export/pptx-editable.lay -o figure.pptx
 laymesh render figure.lay -o figure.pptx --dpi 300
 ```
 
-每份源码生成一张幻灯片，保留画布物理尺寸、背景和绘制顺序。普通文字按已布局的文字段生成可修改文本框，关闭自动缩放；公式转为可解组的矢量轮廓，不能直接修改为另一条公式。矩形、圆角矩形、椭圆和直线使用 DrawingML 原生预设；可表达的自定义路径合并填充与描边，保留可编辑的线宽、颜色、虚线、连接和对称端帽。非均匀缩放的描边、偏移虚线及装饰端点保留精确矢量轮廓。源码显式分组与公式分组保留，布局及 SVG 包装分组去除。图表保留组成它的形状与文字，不生成原生数据图表。
+每份源码生成一张幻灯片，保留画布物理尺寸、背景和绘制顺序。普通多行文字和支持的 Markdown 富文本按对象合并成可编辑文本框，显式断行保留为段落，自动换行由接收软件重排。关闭自动缩放。行内公式、缺字或艺术变换可能需要分开导出。默认公式为可解组的矢量轮廓。矩形、圆角矩形、椭圆和直线使用 DrawingML 原生预设；可表达的自定义路径合并填充与描边，保留可编辑的线宽、颜色、虚线、连接和对称端帽。非均匀缩放的描边、偏移虚线及装饰端点保留精确矢量轮廓。源码显式分组与公式分组保留，布局及 SVG 包装分组去除。图表保留组成它的形状与文字，不生成原生数据图表。
 
 PNG/JPEG 图片作为独立资源嵌入并复用。矩形裁剪、圆角形状及箭头的图片填充支持 `contain/cover/stretch`、旋转、缩放、镜像和透明度，无需新增栅格回退。带留白的 `contain` 填充导出为带图片填充的可编辑形状，在 LibreOffice 中也保留留白。原生 SVG/PDF/位图的图片填充同样按形状实际宽高比适配。色标透明度一致的线性渐变保留为可编辑渐变填充；径向渐变、色标透明度变化、纹理、复杂裁剪或蒙版、滤镜、重叠对象的组透明度、多轮廓奇偶填充以及无法精确表示的文字或图片变换按最小完整子树转为透明 PNG；其他对象继续保持可编辑。正常栅格回退保持静默；技术原因保留在导出对象名称中。效果流程允许只回退阴影层，保留主体为矢量。
 
-`--dpi` 只控制局部回退图片的像素尺寸，沿用默认 1200，支持项目配置 `export.pptx.dpi`；不改变幻灯片大小。每个回退图片仍受 100000000 像素上限约束。`quality`、`compression`、`background`、`pdf_*`、`webp_*` 不适用于 PPTX。`--warnings hide` 可隐藏导出警告，失败仍保留原目标文件。
+`--dpi` 只控制局部回退图片的像素尺寸，沿用默认 1200，支持项目配置 `export.pptx.dpi`；不改变幻灯片大小。回退图片遵循导出像素预算。`quality`、`compression`、`background`、`pdf_*`、`webp_*` 不适用于 PPTX。`--warnings hide` 可隐藏导出警告，失败仍保留原目标文件。
 
-不嵌入字体。导出机缺少字形时仍保留原始可编辑文字；目标软件的字体替换决定其显示。`W_PPTX_FONT` 列出目标机器所需字体，字体替换可能改变文字排版。幻灯片宽高须在 25.4–1422.4 mm（1–56 英寸）之间；透明画布在演示软件中使用默认幻灯片底色。CLI、Python/Jupyter 和 VS Code 均可导出 PPTX；兼容性验证须区分 LibreOffice 打开、往返保存与 PowerPoint 实机检查。
+默认不嵌入字体。可用 `laymesh render slides.laydoc -o slides.pptx --pptx-embed-fonts`，项目配置 `export.pptx.embed_fonts=true`，Python `pptx_embed_fonts=True` 或 VS Code `laymesh.export.pptx.embedFonts` 开启。请确认字体许可允许随文档分发。导出器按 OS/2 的 fsType 检查可编辑嵌入权限，保存实际使用的完整静态字面，跨页去重。中文字体可能使文件增大数十 MB。受限字体、可变字体和缺失资源会跳过并提示 `W_PPTX_FONT`。此选项适用于普通可编辑文字，OMML 数学字体仍由目标软件决定。
+
+导出机缺少字形时仍保留原始可编辑文字；目标软件的字体替换决定其显示。`W_PPTX_FONT` 列出目标机器所需字体，字体替换可能改变文字排版。幻灯片宽高须在 25.4–1422.4 mm（1–56 英寸）之间；透明画布在演示软件中使用默认幻灯片底色。CLI、Python/Jupyter 和 VS Code 均可导出 PPTX；兼容性验证须区分 LibreOffice 打开、往返保存与 PowerPoint 实机检查。
 
 [完整示例源码](../../examples/export/pptx-editable.lay) · [原生几何和图片适配验收例](../../examples/export/pptx-native.lay) · [复合描边验收例](../../examples/export/pptx-strokes.lay)
 

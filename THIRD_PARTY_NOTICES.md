@@ -184,6 +184,7 @@ The native executable and WebAssembly module contain the following locked Rust d
 | potential_utf | 0.1.6 | Unicode-3.0 |
 | ppv-lite86 | 0.2.21 | MIT OR Apache-2.0 |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
+| pulldown-cmark | 0.13.6 | MIT |
 | pxfm | 0.1.30 | BSD-3-Clause OR Apache-2.0 |
 | quick-error | 2.0.1 | MIT/Apache-2.0 |
 | quinn | 0.11.12 | MIT OR Apache-2.0 |

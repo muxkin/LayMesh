@@ -1,0 +1,12 @@
+from "@laymesh/table" import tabular, cell
+
+style {
+    .results .table-header { background: #174560; color: white; }
+    .results .table-last-col { text-align: right; }
+    .results .best { background: #d4f3e9; color: #006750; font-weight: 700; }
+}
+
+page = canvas(size=(160mm,90mm), background="#ffffff", font_family="DejaVu Sans")
+rows = [["A", 42], ["B", cell(57, class="best")], ["C", 49]]
+page.add(tabular(rows, header=["Sample","Score"], class="results table-striped",
+    width=140mm), offset=(10mm,10mm))

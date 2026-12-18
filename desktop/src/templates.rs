@@ -144,7 +144,8 @@ page.add(pd, target=d.top_left, offset=(4mm, 11mm))
   meta={
     "author": "LayMesh Lab",
     "venue": "FIELD STUDIES / 2026",
-    "accent": "#10a47f",
+    "date": "2026-12",
+    "accent": "#0f766e",
   },
   transition=transition(name="InvertedPageCurl", duration=650ms, easing="ease-in-out")
 )
@@ -152,83 +153,56 @@ doc.add(page(src="slides/01-cover.lay", id="cover", name="研究概览", meta={"
 doc.add(page(src="slides/02-method.lay", id="method", name="能量景观", meta={"section": "METHODOLOGY"}, transition=transition(name="cube", duration=650ms)))
 doc.add(page(src="slides/03-outlook.lay", id="outlook", name="总结与展望", meta={"section": "OUTLOOK"}, transition=transition(name="fade", duration=500ms)))
 "##;
-            let theme = r##"# 共享页眉与自动页码组件：被幻灯片 import 时仅导出函数；直接预览本文件时由 ctx.is_main 渲染组件预览
-export function section_kicker(color="#66dbb4") {
-    section = ctx.page.meta.get("section", "PREVIEW")
-    return text(f"0{ctx.page.number} / {section}", font_size=10pt, color=color)
-}
-
-export function slide_footer(ink="#82b3a5", track="#1d443c") {
-    author = ctx.doc.meta.get("author", "LayMesh Lab")
-    venue = ctx.doc.meta.get("venue", "FIELD STUDIES / 2026")
-    accent = ctx.doc.meta.get("accent", "#10a47f")
-    bar_w = 268mm
-    fill_w = max(8mm, bar_w * ctx.page.progress)
-    g = group()
-    g.add(rect(size=(bar_w, 0.9mm), fill=track, border_radius=0.45mm), offset=(0mm, 0mm))
-    g.add(rect(size=(fill_w, 0.9mm), fill=accent, border_radius=0.45mm), offset=(0mm, 0mm))
-    g.add(text(f"{author} · {venue}", font_size=9.5pt, color=ink), offset=(0mm, 4.5mm))
-    g.add(text(f"{ctx.page.number} / {ctx.page.total}", font_size=9.5pt, font_weight=700, color=ink), offset=(bar_w, 4.5mm), anchor=top_right)
-    return g
-}
-
-if ctx.is_main {
-    p = canvas(size=(320mm, 44mm), background="#102925")
-    p.add(section_kicker(), offset=(26mm, 8mm))
-    p.add(slide_footer(), offset=(26mm, 22mm))
-}
-"##;
             let s1 = r##""""
 1. 开场介绍研究背景与核心问题。
-2. 强调毫米级物理排版、ctx 自动页码与 4K 硬件加速演示。
+2. 使用 @laymesh/ppt/academic 标准库模板，自动承接 .laydoc 的 author / venue / accent 元信息。
 """
-from "./theme.lay" import slide_footer
+import "@laymesh/ppt/academic" as academic
 
-venue = ctx.doc.meta.get("venue", "FIELD STUDIES / 2026")
-accent = ctx.doc.meta.get("accent", "#10a47f")
-
-page = canvas(size=(320mm, 180mm), background="#102925")
-page.add(text(venue, font_size=10pt, color="#66dbb4"), offset=(26mm, 28mm))
-page.add(text("Field Atlas", font_size=46pt, font_weight=700, color="#f6f4eb"), offset=(26mm, 46mm))
-page.add(text("Computational landscapes in materials science", font_size=16pt, color="#a7d8c9"), offset=(26mm, 84mm))
-page.add(rect(size=(64mm, 1.5mm), fill=accent), offset=(26mm, 102mm))
-page.add(slide_footer(), offset=(26mm, 152mm))
+p = academic.cover(
+    title="Field Atlas",
+    subtitle="Computational landscapes in coupled materials science",
+)
+card = p.add(rect(size=p.body.size, class="ppt-callout"), target=p.body.top_left)
+p.add(formula(r"\mathcal{F}[q] = \int \left(\frac{\kappa}{2}|\nabla q|^2 + f(q)\right)\mathrm{d}V", font_size=13pt, color="#0f766e"), anchor=center, target=card.center)
 "##;
             let s2 = r##""""
 1. 结合公式说明双参数自由能模型。
-2. 按住画布拖动可使用激光笔或荧光笔标注重点。
+2. p.left 与 p.right 由双栏模板自动划分，随标题高度自适应，无需手写魔法偏移。
 """
-from "./theme.lay" import section_kicker, slide_footer
+import "@laymesh/ppt/academic" as academic
 
-page = canvas(size=(320mm, 180mm), background="#f6f4eb")
-page.add(section_kicker(color="#10a47f"), offset=(24mm, 20mm))
-page.add(text("Energy landscape", font_size=32pt, font_weight=700, color="#163b33"), offset=(24mm, 32mm))
-page.add(formula(r"F(q) = U(q) - T S(q)", font_size=22pt, color="#0d9472"), offset=(24mm, 78mm))
+p = academic.two_col(
+    title="Energy landscape",
+    subtitle="Coupled damping and order-parameter relaxation",
+    ratio=0.42,
+)
+box_l = p.add(rect(size=p.left.size, class="ppt-callout"), target=p.left.top_left)
+p.add(formula(r"F(q) = U(q) - T S(q)", font_size=20pt, color="#0f766e"), anchor=center, target=box_l.center)
+
 xs = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 ys = [0.2, 0.45, 0.82, 0.65, 0.40, 0.72, 0.94, 0.58, 0.25]
 plt = plot(
-  size=(140mm, 92mm),
+  size=p.right.size,
   x=axis(range=(0, 8), label="Order parameter q"),
-  y=axis(range=(0, 1.05), label=r"$F / F_0$"),
+  y=axis(range=(0, 1.05), label="$F / F_0$"),
 )
-plt.line(x=xs, y=ys, line_color="#10a47f", line_width=2.2pt, label="Coupled mode")
+plt.line(x=xs, y=ys, line_color="#0f766e", line_width=2.2pt, label="Coupled mode")
 plt.legend(position="top_right")
-page.add(plt, offset=(154mm, 44mm))
-page.add(slide_footer(ink="#4e6f66", track="#dce5df"), offset=(26mm, 152mm))
+p.add(plt, target=p.right.top_left)
 "##;
             let s3 = r##""""
-总结三点核心贡献，开放现场提问；按 G 键可随时调出全页网格跳回任意页。
+总结核心贡献，开放现场提问；按 G 键可随时调出全页网格跳回任意页。
 """
-from "./theme.lay" import section_kicker, slide_footer
+import "@laymesh/ppt/academic" as academic
 
-page = canvas(size=(320mm, 180mm), background="#102925")
-page.add(section_kicker(), offset=(26mm, 28mm))
-page.add(text("Questions & Discussion", font_size=36pt, font_weight=700, color="#f6f4eb"), offset=(26mm, 54mm))
-page.add(text("Thank you for listening.", font_size=16pt, color="#a7d8c9"), offset=(26mm, 92mm))
-page.add(slide_footer(), offset=(26mm, 152mm))
+academic.ending(
+    title="Questions & Discussion",
+    subtitle="Thank you for listening.",
+    contact="https://github.com/muxkin/LayMesh",
+)
 "##;
             fs::write(dir.join("deck.laydoc"), deck).map_err(|e| e.to_string())?;
-            fs::write(dir.join("slides/theme.lay"), theme).map_err(|e| e.to_string())?;
             fs::write(dir.join("slides/01-cover.lay"), s1).map_err(|e| e.to_string())?;
             fs::write(dir.join("slides/02-method.lay"), s2).map_err(|e| e.to_string())?;
             fs::write(dir.join("slides/03-outlook.lay"), s3).map_err(|e| e.to_string())?;

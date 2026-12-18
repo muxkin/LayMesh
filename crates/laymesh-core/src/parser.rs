@@ -44,17 +44,33 @@ pub struct Expr {
     pub loc: Loc,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct CompClause {
+    pub pattern: Pattern,
+    pub iter: Expr,
+    pub conds: Vec<Expr>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum ExprKind {
     Number(f64, String),
     String(String, bool, bool),
     Bool(bool),
     Ref(Vec<String>),
     List(Vec<Expr>),
-    Dict(Vec<(Expr, Expr)>),
+    Spread(Box<Expr>),
+    Dict(Vec<(Option<Expr>, Expr)>),
+    ListComp(Box<Expr>, Vec<CompClause>),
+    DictComp(Box<Expr>, Box<Expr>, Vec<CompClause>),
     Call(Vec<String>, Vec<(Option<String>, Expr)>),
     Index(Box<Expr>, Box<Expr>),
+    Slice(
+        Box<Expr>,
+        Option<Box<Expr>>,
+        Option<Box<Expr>>,
+        Option<Box<Expr>>,
+    ),
     Member(Box<Expr>, String),
     Method(Box<Expr>, String, Vec<(Option<String>, Expr)>),
+    Invoke(Box<Expr>, Vec<(Option<String>, Expr)>),
     Unary(String, Box<Expr>),
     Binary(String, Box<Expr>, Box<Expr>),
 }
@@ -70,12 +86,19 @@ pub struct Stmt {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum StmtKind {
     Bind(String, Expr, bool),
-    SetIndex(Expr, Expr),
+    BindPattern(Pattern, Expr),
+    AssignPath {
+        root: String,
+        indices: Vec<Expr>,
+        op: Option<String>,
+        value: Expr,
+    },
     Expr(Expr),
     /// A standalone, non-interpolated triple-quoted speaker note.
     Note(String),
     Style(String),
     Import(Vec<(String, String)>, String),
+    ImportModule(String, String),
     Function(String, Vec<(String, Option<Expr>)>, Vec<Stmt>, bool),
     If(Vec<(Expr, Vec<Stmt>)>, Vec<Stmt>),
     For(Pattern, Expr, Vec<Stmt>),
@@ -278,7 +301,12 @@ pub fn tokenize(s: &str, file: &str) -> Result<Vec<Token>> {
                     i += 1;
                 }
             }
-        } else if b"=<>!".contains(&b[i]) && b.get(i + 1) == Some(&b'=') {
+            if b.get(i) == Some(&b'%') {
+                i += 1;
+            }
+        } else if s[i..].starts_with("...") {
+            i += 3;
+        } else if b"=<>!+-*/".contains(&b[i]) && b.get(i + 1) == Some(&b'=') {
             i += 2;
         } else if b"=<>+-*/.,:(){}[]".contains(&b[i]) {
             i += 1;
@@ -445,38 +473,133 @@ impl<'a> Parser<'a> {
         }
         Ok(r)
     }
+    fn call_args(&mut self) -> Result<Vec<(Option<String>, Expr)>> {
+        let mut args = vec![];
+        while self.peek() != ")" {
+            let name = if self.ts.get(self.i + 1).is_some_and(|t| t.text == "=") {
+                let n = self.ident()?;
+                self.take();
+                Some(n)
+            } else {
+                None
+            };
+            args.push((name, self.expr(0)?));
+            if !self.eat(",") {
+                break;
+            }
+        }
+        self.need(")")?;
+        Ok(args)
+    }
+    fn comp_clauses(&mut self) -> Result<Vec<CompClause>> {
+        let mut clauses = vec![];
+        while self.eat("for") {
+            let mut pat = self.pattern(0)?;
+            if self.eat(",") {
+                let mut ps = vec![pat, self.pattern(0)?];
+                while self.eat(",") {
+                    ps.push(self.pattern(0)?);
+                }
+                pat = Pattern::Tuple(ps);
+            }
+            let mut names = std::collections::BTreeSet::new();
+            if pat
+                .names()
+                .iter()
+                .filter(|n| n.as_str() != "_")
+                .any(|n| !names.insert(n.clone()))
+            {
+                return Err(self.err("Duplicate loop binding"));
+            }
+            self.need("in")?;
+            let iter = self.expr(0)?;
+            let mut conds = vec![];
+            while self.eat("if") {
+                conds.push(self.expr(0)?);
+            }
+            clauses.push(CompClause {
+                pattern: pat,
+                iter,
+                conds,
+            });
+        }
+        Ok(clauses)
+    }
+    fn try_tuple_pattern(&mut self) -> Result<Option<Pattern>> {
+        let saved = self.i;
+        let first = match self.pattern(0) {
+            Ok(p) => p,
+            Err(_) => {
+                self.i = saved;
+                return Ok(None);
+            }
+        };
+        let mut pat = first;
+        if self.eat(",") {
+            let mut ps = vec![pat];
+            if self.peek() != "=" {
+                loop {
+                    match self.pattern(0) {
+                        Ok(next) => ps.push(next),
+                        Err(_) => {
+                            self.i = saved;
+                            return Ok(None);
+                        }
+                    }
+                    if !self.eat(",") || self.peek() == "=" {
+                        break;
+                    }
+                }
+            }
+            pat = Pattern::Tuple(ps);
+        }
+        if !self.eat("=") {
+            self.i = saved;
+            return Ok(None);
+        }
+        let mut names = std::collections::BTreeSet::new();
+        if pat
+            .names()
+            .iter()
+            .filter(|n| n.as_str() != "_")
+            .any(|n| !names.insert(n.clone()))
+        {
+            return Err(self.err("解构赋值存在重复变量名"));
+        }
+        Ok(Some(pat))
+    }
     fn stmt(&mut self) -> Result<Stmt> {
         let at = self.ts[self.i].loc;
         let exported = self.eat("export");
         let kind = match self.peek() {
             "import" => {
-                self.take();
-                self.need("{")?;
-                let mut names = vec![];
-                loop {
-                    if self.peek() == "}" && !names.is_empty() {
-                        break;
-                    }
-                    let n = self.ident()?;
-                    let a = if self.eat("as") {
-                        self.ident()?
-                    } else {
-                        n.clone()
-                    };
-                    names.push((n, a));
-                    if !self.eat(",") {
-                        break;
-                    }
+                if exported {
+                    return Err(self.err("export 不能用于 import"));
                 }
-                self.need("}")?;
-                self.need("from")?;
+                self.take();
+                if self.peek() == "{" {
+                    return Err(self.err(
+                        "import { ... } from 已废弃，请改用 from \"...\" import ... 或 import \"...\" as ...",
+                    ));
+                }
                 let t = self.take();
                 if !t.string {
-                    return Err(self.err("Expected module path"));
+                    return Err(self.err("import 需要模块路径字符串，如 import \"@laymesh/ppt/academic\" as academic"));
                 }
-                StmtKind::Import(names, decode(&t.text, self.file, t.loc)?.0)
+                let path = decode(&t.text, self.file, t.loc)?.0;
+                let alias = if self.eat("as") {
+                    self.ident()?
+                } else {
+                    default_module_alias(&path).ok_or_else(|| {
+                        self.err("该模块路径需要显式指定 as 别名，如 import \"...\" as theme")
+                    })?
+                };
+                StmtKind::ImportModule(path, alias)
             }
             "from" if self.ts.get(self.i + 1).is_some_and(|t| t.string) => {
+                if exported {
+                    return Err(self.err("export 不能用于 from ... import"));
+                }
                 self.take();
                 let t = self.take();
                 let path = decode(&t.text, self.file, t.loc)?.0;
@@ -584,14 +707,71 @@ impl<'a> Parser<'a> {
                 self.take();
                 StmtKind::Bind(n, self.expr(0)?, exported)
             }
+            _ if self
+                .ts
+                .get(self.i + 1)
+                .is_some_and(|t| matches!(t.text.as_str(), "+=" | "-=" | "*=" | "/="))
+                && self
+                    .peek()
+                    .as_bytes()
+                    .first()
+                    .is_some_and(|c| c.is_ascii_alphabetic() || *c == b'_') =>
+            {
+                if exported {
+                    return Err(self.err("export 只支持单个具名变量或函数"));
+                }
+                let root = self.ident()?;
+                let op_tok = self.take().text;
+                StmtKind::AssignPath {
+                    root,
+                    indices: vec![],
+                    op: Some(op_tok[..1].to_string()),
+                    value: self.expr(0)?,
+                }
+            }
             _ => {
+                if matches!(self.peek(), "(")
+                    || self
+                        .peek()
+                        .as_bytes()
+                        .first()
+                        .is_some_and(|c| c.is_ascii_alphabetic() || *c == b'_')
+                {
+                    if let Some(pat) = self.try_tuple_pattern()? {
+                        if exported {
+                            return Err(self.err("export 只支持单个具名变量或函数"));
+                        }
+                        let rhs = self.expr(0)?;
+                        return Ok(Stmt {
+                            identity: 0,
+                            revision: 0,
+                            kind: match pat {
+                                Pattern::Name(n) => StmtKind::Bind(n, rhs, false),
+                                tuple => StmtKind::BindPattern(tuple, rhs),
+                            },
+                            loc: at,
+                        });
+                    }
+                }
                 let token = self.ts[self.i].clone();
                 let e = self.expr(0)?;
-                if self.eat("=") {
-                    if exported || !matches!(e.kind, ExprKind::Index(..)) {
-                        return Err(self.err("Assignment needs a dictionary index"));
+                if matches!(self.peek(), "=" | "+=" | "-=" | "*=" | "/=") {
+                    if exported {
+                        return Err(self.err("export 只支持单个具名变量或函数"));
                     }
-                    StmtKind::SetIndex(e, self.expr(0)?)
+                    let assign_tok = self.take().text;
+                    let op = (assign_tok != "=").then(|| assign_tok[..1].to_string());
+                    let Some((root, indices)) = extract_index_target(&e) else {
+                        return Err(self.err(
+                            "无效赋值目标；下标重绑定仅支持局部变量，如 d[\"k\"] = v 或 xs[0] = v",
+                        ));
+                    };
+                    StmtKind::AssignPath {
+                        root,
+                        indices,
+                        op,
+                        value: self.expr(0)?,
+                    }
                 } else if (token.text.starts_with("\"\"\"") || token.text.starts_with("'''"))
                     && matches!(&e.kind, ExprKind::String(_, _, false))
                 {
@@ -627,30 +807,128 @@ impl<'a> Parser<'a> {
                 "true" => ExprKind::Bool(true),
                 "false" => ExprKind::Bool(false),
                 "{" => {
-                    let mut es = vec![];
-                    while self.peek() != "}" {
-                        let key = self.expr(0)?;
+                    if self.eat("}") {
+                        ExprKind::Dict(vec![])
+                    } else if self.eat("...") {
+                        let mut es = vec![(None, self.expr(0)?)];
+                        if self.eat(",") {
+                            while self.peek() != "}" {
+                                if self.eat("...") {
+                                    es.push((None, self.expr(0)?));
+                                } else {
+                                    let key = self.expr(0)?;
+                                    self.need(":")?;
+                                    es.push((Some(key), self.expr(0)?));
+                                }
+                                if !self.eat(",") {
+                                    break;
+                                }
+                            }
+                        }
+                        self.need("}")?;
+                        ExprKind::Dict(es)
+                    } else {
+                        let first_key = self.expr(0)?;
                         self.need(":")?;
-                        es.push((key, self.expr(0)?));
-                        if !self.eat(",") {
-                            break;
+                        let first_val = self.expr(0)?;
+                        if self.peek() == "for" {
+                            let clauses = self.comp_clauses()?;
+                            self.need("}")?;
+                            ExprKind::DictComp(Box::new(first_key), Box::new(first_val), clauses)
+                        } else {
+                            let mut es = vec![(Some(first_key), first_val)];
+                            if self.eat(",") {
+                                while self.peek() != "}" {
+                                    if self.eat("...") {
+                                        es.push((None, self.expr(0)?));
+                                    } else {
+                                        let key = self.expr(0)?;
+                                        self.need(":")?;
+                                        es.push((Some(key), self.expr(0)?));
+                                    }
+                                    if !self.eat(",") {
+                                        break;
+                                    }
+                                }
+                            }
+                            self.need("}")?;
+                            ExprKind::Dict(es)
                         }
                     }
-                    self.need("}")?;
-                    ExprKind::Dict(es)
                 }
-                "[" | "(" => {
-                    let end = if t.text == "[" { "]" } else { ")" };
+                "[" => {
+                    if self.eat("]") {
+                        ExprKind::List(vec![])
+                    } else if self.peek() == "..." {
+                        let sp_loc = self.take().loc;
+                        let mut es = vec![Expr {
+                            identity: 0,
+                            site: 0,
+                            kind: ExprKind::Spread(Box::new(self.expr(0)?)),
+                            loc: sp_loc,
+                        }];
+                        if self.eat(",") {
+                            while self.peek() != "]" {
+                                if self.peek() == "..." {
+                                    let loc = self.take().loc;
+                                    es.push(Expr {
+                                        identity: 0,
+                                        site: 0,
+                                        kind: ExprKind::Spread(Box::new(self.expr(0)?)),
+                                        loc,
+                                    });
+                                } else {
+                                    es.push(self.expr(0)?);
+                                }
+                                if !self.eat(",") {
+                                    break;
+                                }
+                            }
+                        }
+                        self.need("]")?;
+                        ExprKind::List(es)
+                    } else {
+                        let first = self.expr(0)?;
+                        if self.peek() == "for" {
+                            let clauses = self.comp_clauses()?;
+                            self.need("]")?;
+                            ExprKind::ListComp(Box::new(first), clauses)
+                        } else {
+                            let mut es = vec![first];
+                            if self.eat(",") {
+                                while self.peek() != "]" {
+                                    if self.peek() == "..." {
+                                        let loc = self.take().loc;
+                                        es.push(Expr {
+                                            identity: 0,
+                                            site: 0,
+                                            kind: ExprKind::Spread(Box::new(self.expr(0)?)),
+                                            loc,
+                                        });
+                                    } else {
+                                        es.push(self.expr(0)?);
+                                    }
+                                    if !self.eat(",") {
+                                        break;
+                                    }
+                                }
+                            }
+                            self.need("]")?;
+                            ExprKind::List(es)
+                        }
+                    }
+                }
+                "(" => {
                     let mut es = vec![];
-                    let mut tuple = t.text == "[";
-                    while self.peek() != end {
+                    let mut tuple = false;
+                    while self.peek() != ")" {
                         es.push(self.expr(0)?);
                         if !self.eat(",") {
                             break;
                         }
                         tuple = true;
                     }
-                    self.need(end)?;
+                    self.need(")")?;
                     if !tuple && es.len() == 1 {
                         let e = es.remove(0);
                         at = e.loc;
@@ -659,6 +937,13 @@ impl<'a> Parser<'a> {
                         ExprKind::List(es)
                     }
                 }
+                _ if t.text.ends_with('%') => {
+                    let value =
+                        t.text.trim_end_matches('%').parse::<f64>().map_err(|_| {
+                            Diagnostic::new("E_SYNTAX", "无效百分比", self.file, at)
+                        })?;
+                    ExprKind::Number(value / 100., String::new())
+                }
                 _ if t.text.parse::<f64>().is_ok() => {
                     let mut unit = String::new();
                     if self.ts[self.i].loc.line == at.line
@@ -666,7 +951,20 @@ impl<'a> Parser<'a> {
                         && !self.peek().is_empty()
                         && !matches!(
                             self.peek(),
-                            "and" | "or" | "not" | "else" | "return" | "break" | "continue"
+                            "and"
+                                | "or"
+                                | "not"
+                                | "for"
+                                | "if"
+                                | "else"
+                                | "return"
+                                | "break"
+                                | "continue"
+                                | "as"
+                                | "from"
+                                | "import"
+                                | "export"
+                                | "function"
                         )
                         && (self.peek() != "in"
                             || self.ts[self.i].loc.offset == t.end
@@ -675,7 +973,7 @@ impl<'a> Parser<'a> {
                                     || next.loc.line > at.line
                                     || [
                                         ",", ")", "]", "}", "+", "-", "*", "/", "==", "!=", "<",
-                                        ">", "<=", ">=",
+                                        ">", "<=", ">=", "for", "if",
                                     ]
                                     .contains(&next.text.as_str())
                             }))
@@ -696,22 +994,7 @@ impl<'a> Parser<'a> {
                         parts.push(self.ident()?);
                     }
                     if self.eat("(") {
-                        let mut args = vec![];
-                        while self.peek() != ")" {
-                            let name = if self.ts.get(self.i + 1).is_some_and(|t| t.text == "=") {
-                                let n = self.ident()?;
-                                self.take();
-                                Some(n)
-                            } else {
-                                None
-                            };
-                            args.push((name, self.expr(0)?));
-                            if !self.eat(",") {
-                                break;
-                            }
-                        }
-                        self.need(")")?;
-                        ExprKind::Call(parts, args)
+                        ExprKind::Call(parts, self.call_args()?)
                     } else {
                         ExprKind::Ref(parts)
                     }
@@ -734,36 +1017,74 @@ impl<'a> Parser<'a> {
         };
         loop {
             if self.eat("[") {
-                let index = self.expr(0)?;
-                self.need("]")?;
-                left = Expr {
-                    identity: 0,
-                    site: 0,
-                    kind: ExprKind::Index(Box::new(left), Box::new(index)),
-                    loc: at,
-                };
-            } else if self.eat(".") {
-                let name = self.ident()?;
-                if self.eat("(") {
-                    let mut args = vec![];
-                    while self.peek() != ")" {
-                        let name = if self.ts.get(self.i + 1).is_some_and(|t| t.text == "=") {
-                            let n = self.ident()?;
-                            self.take();
-                            Some(n)
+                if self.eat(":") {
+                    let stop = if !matches!(self.peek(), ":" | "]") {
+                        Some(Box::new(self.expr(0)?))
+                    } else {
+                        None
+                    };
+                    let step = if self.eat(":") {
+                        if self.peek() != "]" {
+                            Some(Box::new(self.expr(0)?))
                         } else {
                             None
-                        };
-                        args.push((name, self.expr(0)?));
-                        if !self.eat(",") {
-                            break;
                         }
-                    }
-                    self.need(")")?;
+                    } else {
+                        None
+                    };
+                    self.need("]")?;
                     left = Expr {
                         identity: 0,
                         site: 0,
-                        kind: ExprKind::Method(Box::new(left), name, args),
+                        kind: ExprKind::Slice(Box::new(left), None, stop, step),
+                        loc: at,
+                    };
+                } else {
+                    let first = self.expr(0)?;
+                    if self.eat(":") {
+                        let stop = if !matches!(self.peek(), ":" | "]") {
+                            Some(Box::new(self.expr(0)?))
+                        } else {
+                            None
+                        };
+                        let step = if self.eat(":") {
+                            if self.peek() != "]" {
+                                Some(Box::new(self.expr(0)?))
+                            } else {
+                                None
+                            }
+                        } else {
+                            None
+                        };
+                        self.need("]")?;
+                        left = Expr {
+                            identity: 0,
+                            site: 0,
+                            kind: ExprKind::Slice(
+                                Box::new(left),
+                                Some(Box::new(first)),
+                                stop,
+                                step,
+                            ),
+                            loc: at,
+                        };
+                    } else {
+                        self.need("]")?;
+                        left = Expr {
+                            identity: 0,
+                            site: 0,
+                            kind: ExprKind::Index(Box::new(left), Box::new(first)),
+                            loc: at,
+                        };
+                    }
+                }
+            } else if self.eat(".") {
+                let name = self.ident()?;
+                if self.eat("(") {
+                    left = Expr {
+                        identity: 0,
+                        site: 0,
+                        kind: ExprKind::Method(Box::new(left), name, self.call_args()?),
                         loc: at,
                     };
                 } else {
@@ -774,6 +1095,13 @@ impl<'a> Parser<'a> {
                         loc: at,
                     };
                 }
+            } else if self.eat("(") {
+                left = Expr {
+                    identity: 0,
+                    site: 0,
+                    kind: ExprKind::Invoke(Box::new(left), self.call_args()?),
+                    loc: at,
+                };
             } else {
                 break;
             }
@@ -808,6 +1136,63 @@ impl<'a> Parser<'a> {
         Ok(left)
     }
 }
+fn extract_index_target(mut cur: &Expr) -> Option<(String, Vec<Expr>)> {
+    let mut indices = Vec::new();
+    while let ExprKind::Index(base, idx) = &cur.kind {
+        indices.push((**idx).clone());
+        cur = base;
+    }
+    if indices.is_empty() {
+        return None;
+    }
+    if let ExprKind::Ref(parts) = &cur.kind
+        && parts.len() == 1
+    {
+        indices.reverse();
+        Some((parts[0].clone(), indices))
+    } else {
+        None
+    }
+}
+
+pub fn default_module_alias(path: &str) -> Option<String> {
+    let stem = std::path::Path::new(path).file_stem()?.to_str()?;
+    let mut chars = stem.chars();
+    let first = chars.next()?;
+    if !(first.is_ascii_alphabetic() || first == '_') {
+        return None;
+    }
+    if !chars.all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        return None;
+    }
+    if matches!(
+        stem,
+        "import"
+            | "from"
+            | "as"
+            | "export"
+            | "function"
+            | "if"
+            | "else"
+            | "for"
+            | "in"
+            | "while"
+            | "return"
+            | "break"
+            | "continue"
+            | "true"
+            | "false"
+            | "and"
+            | "or"
+            | "not"
+            | "null"
+            | "style"
+    ) {
+        return None;
+    }
+    Some(stem.to_owned())
+}
+
 pub fn parse(s: &str, file: &str) -> Result<Vec<Stmt>> {
     Parser {
         ts: tokenize(s, file)?,

@@ -12,6 +12,7 @@
 
 | 变量 | 类型 | 字符串值 |
 | --- | --- | --- |
+| `arc` | `string` | `"arc"` |
 | `auto` | `string` | `"auto"` |
 | `axes` | `string` | `"axes"` |
 | `bar` | `string` | `"bar"` |
@@ -32,6 +33,7 @@
 | `cm` | `string` | `"cm"` |
 | `contain` | `string` | `"contain"` |
 | `container` | `string` | `"container"` |
+| `content` | `string` | `"content"` |
 | `count` | `string` | `"count"` |
 | `cover` | `string` | `"cover"` |
 | `cross` | `string` | `"cross"` |
@@ -42,17 +44,20 @@
 | `density` | `string` | `"density"` |
 | `diamond` | `string` | `"diamond"` |
 | `display` | `string` | `"display"` |
+| `distributed` | `string` | `"distributed"` |
 | `dot` | `string` | `"dot"` |
 | `dots` | `string` | `"dots"` |
 | `dotted` | `string` | `"dotted"` |
 | `double` | `string` | `"double"` |
 | `end` | `string` | `"end"` |
 | `evenodd` | `string` | `"evenodd"` |
+| `greedy` | `string` | `"greedy"` |
 | `horizontal` | `string` | `"horizontal"` |
 | `in` | `string` | `"in"` |
 | `inch` | `string` | `"inch"` |
 | `incoming` | `string` | `"incoming"` |
 | `inline` | `string` | `"inline"` |
+| `inner` | `string` | `"inner"` |
 | `inout` | `string` | `"inout"` |
 | `italic` | `string` | `"italic"` |
 | `justify` | `string` | `"justify"` |
@@ -73,11 +78,15 @@
 | `none` | `string` | `"none"` |
 | `nonzero` | `string` | `"nonzero"` |
 | `normal` | `string` | `"normal"` |
+| `object` | `string` | `"object"` |
 | `offset` | `string` | `"offset"` |
 | `open` | `string` | `"open"` |
+| `optimized` | `string` | `"optimized"` |
 | `out` | `string` | `"out"` |
+| `outer` | `string` | `"outer"` |
 | `outgoing` | `string` | `"outgoing"` |
 | `parent` | `string` | `"parent"` |
+| `perspective` | `string` | `"perspective"` |
 | `plain` | `string` | `"plain"` |
 | `plot_bottom_center` | `string` | `"plot_bottom_center"` |
 | `plot_bottom_left` | `string` | `"plot_bottom_left"` |
@@ -122,15 +131,9 @@
 | `upper` | `string` | `"upper"` |
 | `vector` | `string` | `"vector"` |
 | `vertical` | `string` | `"vertical"` |
+| `wave` | `string` | `"wave"` |
 | `x` | `string` | `"x"` |
 | `y` | `string` | `"y"` |
-| `outer` | `string` | `"outer"` |
-| `inner` | `string` | `"inner"` |
-| `content` | `string` | `"content"` |
-| `object` | `string` | `"object"` |
-| `arc` | `string` | `"arc"` |
-| `wave` | `string` | `"wave"` |
-| `perspective` | `string` | `"perspective"` |
 
 <section class="api-entry" data-search="document 创建 .laydoc 编排文档；通过 doc.add(page) 确定页面顺序。 name transition meta">
 
@@ -306,7 +309,7 @@
 
 </section>
 
-<section class="api-entry" data-search="text 创建文字素材，自动识别普通字符串中的行内公式；可设置字体回退、字号、颜色与底框。size 可限定换行宽度，原始字符串关闭自动公式解析。 content spans size class font_family math_font math_text_fallback font_size font_weight font_style color line_height align background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity text_fill text_stroke_color text_stroke_width path warp extrude effects three_d">
+<section class="api-entry" data-search="text 创建文字素材，自动识别普通字符串中的行内公式；可设置字体回退、字号、颜色与底框。size 可限定换行宽度，原始字符串关闭自动公式解析。 content spans size class font_family math_font math_text_fallback font_size font_width font_weight font_style color line_height align linebreak background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity text_fill text_stroke_color text_stroke_width path warp extrude effects three_d">
 
 <a id="text"></a>
 
@@ -332,11 +335,13 @@
 | `math_font` | string | 数学字体：默认 ratex-katex；也可指定带 OpenType MATH 表的已安装字体名称或字体文件路径。旧 mathjax-* 名称警告后映射到默认字体。 | ratex-katex (inherit) |
 | `math_text_fallback` | boolean | 公式文本使用 font_family 与文本字体回退，并按实际字形尺寸排版；false 仅检查数学字体覆盖。数学符号仍使用 math_font。 | true (inherit) |
 | `font_size` | length / pt | 字号；省略单位时为 pt；未指定时继承 | 10pt |
+| `font_width` | number | 字形水平缩放，正比例。80% 等于 0.8，字高和行内公式不变。 | 100% |
 | `font_weight` | integer | 字体字重，100–900 | 400 |
 | `font_style` | "normal" \| "italic" | 正体或斜体<br>`normal`: 正常字形<br>`italic`: 斜体字形 | normal |
 | `color` | color | 文字颜色或数据系列基础配色 | — |
 | `line_height` | length / pt | 文字行高；裸值为 pt | 1.2 × font_size |
-| `align` | "left" \| "center" \| "right" \| "justify" | 文字在排版框中的水平对齐方式<br>`left`: 左侧或左对齐，依参数用途<br>`center`: 中心对齐<br>`right`: 右侧或右对齐，依参数用途<br>`justify`: 按可用宽度两端对齐 | left |
+| `align` | "left" \| "center" \| "right" \| "justify" \| "distributed" | 文字在排版框中的水平对齐方式<br>`left`: 左侧或左对齐，依参数用途<br>`center`: 中心对齐<br>`right`: 右侧或右对齐，依参数用途<br>`justify`: 两端对齐，段尾保留自然间距<br>`distributed`: 分散对齐，在字素间均分剩余宽度，含单行和段尾。用 size=(80mm, auto) 指定行宽。 | left |
+| `linebreak` | "greedy" \| "optimized" | 按段落选择断行算法，不改变字号<br>`greedy`: 依次填满每行<br>`optimized`: 按整段最小化行尾空白平方和 | greedy |
 | `background` | paint | 对象区域的底色或填充，不是文字或轴线颜色 | none |
 | `padding` | length \| length[] / 画布单位 | 内部留白；一个值或上、右、下、左四个值 | 0 |
 | `border_radius` | length / 画布单位 | 底框圆角的物理半径 | 0 |
@@ -362,7 +367,60 @@
 
 </section>
 
-<section class="api-entry" data-search="span 定义 text(spans=[...]) 内的一段文字及局部字体或颜色覆盖。span 本身不是可以独立放置的素材。 content class font_family math_font math_text_fallback font_size font_weight font_style color text_fill text_stroke_color text_stroke_width">
+<section class="api-entry" data-search="md 将 Markdown 标题、段落、列表、强调、代码与公式排成原生文字素材。 content size class font_family math_font math_text_fallback font_size font_width font_weight font_style color line_height align linebreak background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity text_fill text_stroke_color text_stroke_width effects">
+
+<a id="md"></a>
+
+## `md`
+
+<!-- api-page:md -->
+
+将 Markdown 标题、段落、列表、强调、代码与公式排成原生文字素材。
+
+返回：可重复放置的文字素材。
+
+位置参数：`content`.
+
+必需：`content`.
+
+| 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
+| --- | --- | --- | --- |
+| `content` | string | Markdown 源字符串，支持 $…$ 和 $$…$$ 数学公式 | — |
+| `size` | (length \| auto, length \| auto) / 画布单位 | 二维物理尺寸 (宽,高)；auto 保持比例或自然排版 | — |
+| `class` | string | 空格分隔的 LCSS 类名 | "" |
+| `font_family` | string \| string[] | 系统字体族名、字体文件路径或有序列表；不内置正文字体；缺字警告并显示方框。 | system sans-serif |
+| `math_font` | string | 数学字体：默认 ratex-katex；也可指定带 OpenType MATH 表的已安装字体名称或字体文件路径。旧 mathjax-* 名称警告后映射到默认字体。 | ratex-katex (inherit) |
+| `math_text_fallback` | boolean | 公式文本使用 font_family 与文本字体回退，并按实际字形尺寸排版；false 仅检查数学字体覆盖。数学符号仍使用 math_font。 | true (inherit) |
+| `font_size` | length / pt | 字号；省略单位时为 pt；未指定时继承 | 10pt |
+| `font_width` | number | 字形水平缩放，正比例。80% 等于 0.8，字高和行内公式不变。 | 100% |
+| `font_weight` | integer | 字体字重，100–900 | 400 |
+| `font_style` | "normal" \| "italic" | 正体或斜体<br>`normal`: 正常字形<br>`italic`: 斜体字形 | normal |
+| `color` | color | 文字颜色或数据系列基础配色 | — |
+| `line_height` | length / pt | 文字行高；裸值为 pt | 1.2 × font_size |
+| `align` | "left" \| "center" \| "right" \| "justify" \| "distributed" | 文字在排版框中的水平对齐方式<br>`left`: 左侧或左对齐，依参数用途<br>`center`: 中心对齐<br>`right`: 右侧或右对齐，依参数用途<br>`justify`: 两端对齐，段尾保留自然间距<br>`distributed`: 分散对齐，在字素间均分剩余宽度，含单行和段尾。用 size=(80mm, auto) 指定行宽。 | left |
+| `linebreak` | "greedy" \| "optimized" | 按段落选择断行算法，不改变字号<br>`greedy`: 依次填满每行<br>`optimized`: 按整段最小化行尾空白平方和 | greedy |
+| `background` | paint | 对象区域的底色或填充，不是文字或轴线颜色 | none |
+| `padding` | length \| length[] / 画布单位 | 内部留白；一个值或上、右、下、左四个值 | 0 |
+| `border_radius` | length / 画布单位 | 底框圆角的物理半径 | 0 |
+| `border_color` | color | 封闭轮廓颜色，none 表示无边框 | none |
+| `border_width` | length / pt | 封闭轮廓线宽；裸值为 pt | — |
+| `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | 边框线型；与填充独立<br>`none`: 不绘制此项<br>`solid`: 连续实线<br>`dashed`: 虚线；可用 dash 参数覆盖长度<br>`dotted`: 点线<br>`dash_dot`: 点划线<br>`double`: 双线描边<br>`triple`: 三线描边 | solid |
+| `border_dash` | length[] / pt | 交替的边框线段和间隔长度列表；须成对 | — |
+| `border_dash_offset` | length / pt | 虚线相位；裸值为 pt | 0 |
+| `border_cap` | "butt" \| "round" \| "square" | 轮廓虚线端点形状<br>`butt`: 平端帽，不向端点外延伸<br>`round`: 圆端帽，向外延伸半个线宽<br>`square`: 方端帽，向外延伸半个线宽 | butt |
+| `border_join` | "miter" \| "round" \| "bevel" | 轮廓交点形状<br>`miter`: 延长边缘形成尖角，受尖角限制约束<br>`round`: 以圆弧连接相邻描边边缘<br>`bevel`: 以平边截去连接尖角 | miter |
+| `border_miter_limit` | value | 尖角的最大延伸与线宽之比 | 4 |
+| `border_opacity` | value | 边框独立透明度 0–1 | 1 |
+| `text_fill` | paint | 字形填充 / Glyph paint; defaults to color | — |
+| `text_stroke_color` | color | 字形描边颜色 / Glyph stroke color | none |
+| `text_stroke_width` | length / pt | 字形描边宽度 / Glyph stroke width | 0 |
+| `effects` | effect[] | 阴影、发光、倒影与柔边效果 | [] |
+
+可运行示例 · [md.lay](../../examples/manual/md.lay)
+
+</section>
+
+<section class="api-entry" data-search="span 定义 text(spans=[...]) 内的一段文字及局部字体或颜色覆盖。span 本身不是可以独立放置的素材。 content class font_family math_font math_text_fallback font_size font_width font_weight font_style color text_fill text_stroke_color text_stroke_width">
 
 <a id="span"></a>
 
@@ -386,6 +444,7 @@
 | `math_font` | string | 数学字体：默认 ratex-katex；也可指定带 OpenType MATH 表的已安装字体名称或字体文件路径。旧 mathjax-* 名称警告后映射到默认字体。 | ratex-katex (inherit) |
 | `math_text_fallback` | boolean | 公式文本使用 font_family 与文本字体回退，并按实际字形尺寸排版；false 仅检查数学字体覆盖。数学符号仍使用 math_font。 | true (inherit) |
 | `font_size` | length / pt | 字号；省略单位时为 pt；未指定时继承 | 继承 / inherit |
+| `font_width` | number | 字形水平缩放，正比例。80% 等于 0.8，字高和行内公式不变。 | 继承 / inherit |
 | `font_weight` | integer | 字体字重，100–900 | 400 |
 | `font_style` | "normal" \| "italic" | 正体或斜体<br>`normal`: 正常字形<br>`italic`: 斜体字形 | normal |
 | `color` | color | 文字颜色或数据系列基础配色 | — |
@@ -463,7 +522,7 @@
 | `size` | (length \| auto, length \| auto) / 画布单位 | 二维物理尺寸 (宽,高)；auto 保持比例或自然排版 | — |
 | `class` | string | 空格分隔的 LCSS 类名 | "" |
 | `fill` | paint | 形状内部的颜色、渐变、纹理或图片 | none |
-| `fill_rule` | value | 自交和孔洞的填充规则 nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | 自交和孔洞的填充规则 nonzero/evenodd<br>`nonzero`: 非零环绕数填充<br>`evenodd`: 奇偶交点填充 | nonzero |
 | `background` | paint | 对象区域的底色或填充，不是文字或轴线颜色 | none |
 | `padding` | length \| length[] / 画布单位 | 内部留白；一个值或上、右、下、左四个值 | 0 |
 | `border_radius` | length / 画布单位 | 底框圆角的物理半径 | 0 |
@@ -502,7 +561,7 @@
 | `size` | (length \| auto, length \| auto) / 画布单位 | 二维物理尺寸 (宽,高)；auto 保持比例或自然排版 | — |
 | `class` | string | 空格分隔的 LCSS 类名 | "" |
 | `fill` | paint | 形状内部的颜色、渐变、纹理或图片 | none |
-| `fill_rule` | value | 自交和孔洞的填充规则 nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | 自交和孔洞的填充规则 nonzero/evenodd<br>`nonzero`: 非零环绕数填充<br>`evenodd`: 奇偶交点填充 | nonzero |
 | `border_color` | color | 封闭轮廓颜色，none 表示无边框 | none |
 | `border_width` | length / pt | 封闭轮廓线宽；裸值为 pt | 0.3mm (if border_color is set) |
 | `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | 边框线型；与填充独立<br>`none`: 不绘制此项<br>`solid`: 连续实线<br>`dashed`: 虚线；可用 dash 参数覆盖长度<br>`dotted`: 点线<br>`dash_dot`: 点划线<br>`double`: 双线描边<br>`triple`: 三线描边 | solid |
@@ -616,7 +675,7 @@
 | `commands` | path-command[] | 从 move_to 开始的有序路径命令列表 | — |
 | `class` | string | 空格分隔的 LCSS 类名 | "" |
 | `fill` | paint | 形状内部的颜色、渐变、纹理或图片 | none |
-| `fill_rule` | value | 自交和孔洞的填充规则 nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | 自交和孔洞的填充规则 nonzero/evenodd<br>`nonzero`: 非零环绕数填充<br>`evenodd`: 奇偶交点填充 | nonzero |
 | `border_color` | color | 封闭轮廓颜色，none 表示无边框 | none |
 | `border_width` | length / pt | 封闭轮廓线宽；裸值为 pt | — |
 | `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | 边框线型；与填充独立<br>`none`: 不绘制此项<br>`solid`: 连续实线<br>`dashed`: 虚线；可用 dash 参数覆盖长度<br>`dotted`: 点线<br>`dash_dot`: 点划线<br>`double`: 双线描边<br>`triple`: 三线描边 | solid |
@@ -656,7 +715,7 @@
 | `points` | value | 点列表；star 为整数角数，violin 为 KDE 采样点数 | — |
 | `class` | string | 空格分隔的 LCSS 类名 | "" |
 | `fill` | paint | 形状内部的颜色、渐变、纹理或图片 | none |
-| `fill_rule` | value | 自交和孔洞的填充规则 nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | 自交和孔洞的填充规则 nonzero/evenodd<br>`nonzero`: 非零环绕数填充<br>`evenodd`: 奇偶交点填充 | nonzero |
 | `border_color` | color | 封闭轮廓颜色，none 表示无边框 | none |
 | `border_width` | length / pt | 封闭轮廓线宽；裸值为 pt | — |
 | `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | 边框线型；与填充独立<br>`none`: 不绘制此项<br>`solid`: 连续实线<br>`dashed`: 虚线；可用 dash 参数覆盖长度<br>`dotted`: 点线<br>`dash_dot`: 点划线<br>`double`: 双线描边<br>`triple`: 三线描边 | solid |
@@ -692,7 +751,7 @@
 | `points` | value | 点列表；star 为整数角数，violin 为 KDE 采样点数 | — |
 | `class` | string | 空格分隔的 LCSS 类名 | "" |
 | `fill` | paint | 形状内部的颜色、渐变、纹理或图片 | none |
-| `fill_rule` | value | 自交和孔洞的填充规则 nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | 自交和孔洞的填充规则 nonzero/evenodd<br>`nonzero`: 非零环绕数填充<br>`evenodd`: 奇偶交点填充 | nonzero |
 | `line_color` | color | 开放线条颜色；默认采用数据系列颜色或主题颜色 | — |
 | `line_width` | length / pt | 开放线条宽度；裸值为 pt | — |
 | `line_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | 线型；double/triple 保留透明间隔<br>`none`: 不绘制此项<br>`solid`: 连续实线<br>`dashed`: 虚线；可用 dash 参数覆盖长度<br>`dotted`: 点线<br>`dash_dot`: 点划线<br>`double`: 双线描边<br>`triple`: 三线描边 | solid |
@@ -734,7 +793,7 @@
 | `end` | value | 圆弧终止角；线性渐变中为归一化终点 | — |
 | `class` | string | 空格分隔的 LCSS 类名 | "" |
 | `fill` | paint | 形状内部的颜色、渐变、纹理或图片 | none |
-| `fill_rule` | value | 自交和孔洞的填充规则 nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | 自交和孔洞的填充规则 nonzero/evenodd<br>`nonzero`: 非零环绕数填充<br>`evenodd`: 奇偶交点填充 | nonzero |
 | `line_color` | color | 开放线条颜色；默认采用数据系列颜色或主题颜色 | — |
 | `line_width` | length / pt | 开放线条宽度；裸值为 pt | — |
 | `line_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | 线型；double/triple 保留透明间隔<br>`none`: 不绘制此项<br>`solid`: 连续实线<br>`dashed`: 虚线；可用 dash 参数覆盖长度<br>`dotted`: 点线<br>`dash_dot`: 点划线<br>`double`: 双线描边<br>`triple`: 三线描边 | solid |
@@ -776,7 +835,7 @@
 | `end` | value | 圆弧终止角；线性渐变中为归一化终点 | — |
 | `class` | string | 空格分隔的 LCSS 类名 | "" |
 | `fill` | paint | 形状内部的颜色、渐变、纹理或图片 | none |
-| `fill_rule` | value | 自交和孔洞的填充规则 nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | 自交和孔洞的填充规则 nonzero/evenodd<br>`nonzero`: 非零环绕数填充<br>`evenodd`: 奇偶交点填充 | nonzero |
 | `border_color` | color | 封闭轮廓颜色，none 表示无边框 | none |
 | `border_width` | length / pt | 封闭轮廓线宽；裸值为 pt | — |
 | `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | 边框线型；与填充独立<br>`none`: 不绘制此项<br>`solid`: 连续实线<br>`dashed`: 虚线；可用 dash 参数覆盖长度<br>`dotted`: 点线<br>`dash_dot`: 点划线<br>`double`: 双线描边<br>`triple`: 三线描边 | solid |
@@ -815,7 +874,7 @@
 | `rotation` | value | 围绕实例中心旋转的角度 | 0deg |
 | `class` | string | 空格分隔的 LCSS 类名 | "" |
 | `fill` | paint | 形状内部的颜色、渐变、纹理或图片 | none |
-| `fill_rule` | value | 自交和孔洞的填充规则 nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | 自交和孔洞的填充规则 nonzero/evenodd<br>`nonzero`: 非零环绕数填充<br>`evenodd`: 奇偶交点填充 | nonzero |
 | `border_color` | color | 封闭轮廓颜色，none 表示无边框 | none |
 | `border_width` | length / pt | 封闭轮廓线宽；裸值为 pt | — |
 | `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | 边框线型；与填充独立<br>`none`: 不绘制此项<br>`solid`: 连续实线<br>`dashed`: 虚线；可用 dash 参数覆盖长度<br>`dotted`: 点线<br>`dash_dot`: 点划线<br>`double`: 双线描边<br>`triple`: 三线描边 | solid |
@@ -852,7 +911,7 @@
 | `inner_radius` | length / 画布单位 | 内轮廓几何半径；极坐标中为物理内孔半径 | 0 |
 | `class` | string | 空格分隔的 LCSS 类名 | "" |
 | `fill` | paint | 形状内部的颜色、渐变、纹理或图片 | none |
-| `fill_rule` | value | 自交和孔洞的填充规则 nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | 自交和孔洞的填充规则 nonzero/evenodd<br>`nonzero`: 非零环绕数填充<br>`evenodd`: 奇偶交点填充 | nonzero |
 | `border_color` | color | 封闭轮廓颜色，none 表示无边框 | none |
 | `border_width` | length / pt | 封闭轮廓线宽；裸值为 pt | — |
 | `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | 边框线型；与填充独立<br>`none`: 不绘制此项<br>`solid`: 连续实线<br>`dashed`: 虚线；可用 dash 参数覆盖长度<br>`dotted`: 点线<br>`dash_dot`: 点划线<br>`double`: 双线描边<br>`triple`: 三线描边 | solid |
@@ -1029,10 +1088,10 @@
 | --- | --- | --- | --- |
 | `points` | value | 点列表；star 为整数角数，violin 为 KDE 采样点数 | — |
 | `bridge_width` | length / 画布单位 | 连接桥的物理宽度 | — |
-| `junction` | value | 融合连接方式 | — |
+| `junction` | "miter" \| "bevel" \| "round" | 融合连接方式 miter/bevel/round<br>`miter`: 尖角连接<br>`bevel`: 斜角连接<br>`round`: 圆角连接 | miter |
 | `radius` | length / 画布单位 | 几何半径；radial_gradient 中为归一化标量 | — |
 | `fill` | paint | 形状内部的颜色、渐变、纹理或图片 | none |
-| `fill_rule` | value | 自交和孔洞的填充规则 nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | 自交和孔洞的填充规则 nonzero/evenodd<br>`nonzero`: 非零环绕数填充<br>`evenodd`: 奇偶交点填充 | nonzero |
 | `opacity` | number \| number[] | 对象透明度，0–1；与父级透明度相乘 | 1 |
 | `border_color` | color | 封闭轮廓颜色，none 表示无边框 | none |
 | `border_width` | length / pt | 封闭轮廓线宽；裸值为 pt | — |
@@ -1267,14 +1326,14 @@
 | `theta` | axis \| number[] | 极坐标角轴配置或图层角坐标数据 | — |
 | `r` | axis \| number[] | 极坐标径向轴配置或半径数据 | — |
 | `angle_unit` | "deg" \| "rad" | 极坐标数据角度单位<br>`deg`: 角度使用度<br>`rad`: 角度使用弧度 | deg |
-| `theta_zero` | value | 零角方向 east/north/west/south | east |
-| `theta_direction` | value | 角度递增方向 ccw/cw | ccw |
+| `theta_zero` | "east" \| "north" \| "west" \| "south" | 零角方向 east/north/west/south<br>`east`: 右侧<br>`north`: 上方<br>`west`: 左侧<br>`south`: 下方 | east |
+| `theta_direction` | "ccw" \| "cw" | 角度递增方向 ccw/cw<br>`ccw`: 逆时针<br>`cw`: 顺时针 | ccw |
 | `r_label_angle` | value | 径向刻度标签所在角度 | — |
 | `inner_radius` | length / 画布单位 | 内轮廓几何半径；极坐标中为物理内孔半径 | 0 |
 | `categories` | string[] | 雷达图有序类别名称 | — |
 | `category_labels` | (string \| text \| formula)[] | 雷达类别显示标签，支持公式 | — |
 | `ranges` | (number, number)[] | 雷达图每个类别的独立数据范围 | — |
-| `radar_frame` | value | 雷达框形状 polygon/circle | polygon |
+| `radar_frame` | "polygon" \| "circle" | 雷达框形状 polygon/circle<br>`polygon`: 多边形边框<br>`circle`: 圆形边框 | polygon |
 | `class` | string | 空格分隔的 LCSS 类名 | "" |
 | `font_family` | string \| string[] | 系统字体族名、字体文件路径或有序列表；不内置正文字体；缺字警告并显示方框。 | system sans-serif |
 | `math_font` | string | 数学字体：默认 ratex-katex；也可指定带 OpenType MATH 表的已安装字体名称或字体文件路径。旧 mathjax-* 名称警告后映射到默认字体。 | ratex-katex (inherit) |
@@ -2448,6 +2507,78 @@
 | `value` | value | 待处理的标量、字符串或列表元素 | — |
 
 可运行示例 · [append.lay](../../examples/manual/append.lay)
+
+</section>
+
+<section class="api-entry" data-search="is_dict 判断值是否为字典。 value">
+
+<a id="is_dict"></a>
+
+## `is_dict`
+
+<!-- api-page:is_dict -->
+
+判断值是否为字典。
+
+返回：布尔值
+
+位置参数：`value`.
+
+必需：`value`.
+
+| 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
+| --- | --- | --- | --- |
+| `value` | value | 待判断的值 | — |
+
+可运行示例 · [is_dict.lay](../../examples/manual/is_dict.lay)
+
+</section>
+
+<section class="api-entry" data-search="computed_style 在当前画布下计算组件的 LCSS 样式并返回字典。支持点号读取和 get 默认值。 class parent kind">
+
+<a id="computed_style"></a>
+
+## `computed_style`
+
+<!-- api-page:computed_style -->
+
+在当前画布下计算组件的 LCSS 样式并返回字典。支持点号读取和 get 默认值。
+
+返回：样式字典
+
+位置参数：`class`.
+
+| 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
+| --- | --- | --- | --- |
+| `class` | string | 空格分隔的类名 | "" |
+| `parent` | value | 父级类名字符串或从外到内的类名字符串列表 | null |
+| `kind` | string | 选择器中的元素类型 | "group" |
+
+可运行示例 · [computed_style.lay](../../examples/manual/computed_style.lay)
+
+</section>
+
+<section class="api-entry" data-search="fail 主动报告参数错误并停止求值，供自定义函数检查输入。 message">
+
+<a id="fail"></a>
+
+## `fail`
+
+<!-- api-page:fail -->
+
+主动报告参数错误并停止求值，供自定义函数检查输入。
+
+返回：不返回，产生 E_ARG
+
+位置参数：`message`.
+
+必需：`message`.
+
+| 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
+| --- | --- | --- | --- |
+| `message` | string | 错误消息 | — |
+
+可运行示例 · [fail.lay](../../examples/manual/fail.lay)
 
 </section>
 
@@ -4062,6 +4193,123 @@
 
 </section>
 
+<section class="api-entry" data-search="region 创建纯几何版心布局区域素材，不绘制任何图元。通过 canvas.add 或 group.add 放置后获得具备 9 个标准锚点及 .size / .width / .height / .bounds 的版心实例，专用于 PPT 模板与多栏排版。 size">
+
+<a id="region"></a>
+
+## `region`
+
+<!-- api-page:region -->
+
+创建纯几何版心布局区域素材，不绘制任何图元。通过 canvas.add 或 group.add 放置后获得具备 9 个标准锚点及 .size / .width / .height / .bounds 的版心实例，专用于 PPT 模板与多栏排版。
+
+返回：可放置但不产生绘制图元的纯布局区域素材。
+
+位置参数：`size`.
+
+必需：`size`.
+
+| 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
+| --- | --- | --- | --- |
+| `size` | (length, length) / 画布单位 | 区域二维物理尺寸 (宽, 高)，两个长度必须为正，不支持 auto | — |
+
+可运行示例 · [region.lay](../../examples/manual/region.lay)
+
+</section>
+
+<section class="api-entry" data-search="canvas.slots 函数式扩展画布的只读具名插槽（如 p.slots(body=body, left=left, right=right)），返回携带这些具名属性的新画布句柄，原句柄不变。插槽名不可覆盖画布内置成员，也不可重复覆盖同名插槽。">
+
+<a id="canvas-slots"></a>
+
+## `canvas.slots`
+
+<!-- api-page:canvas.slots -->
+
+函数式扩展画布的只读具名插槽（如 p.slots(body=body, left=left, right=right)），返回携带这些具名属性的新画布句柄，原句柄不变。插槽名不可覆盖画布内置成员，也不可重复覆盖同名插槽。
+
+返回：附带只读具名插槽的新画布句柄。
+
+| 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
+| --- | --- | --- | --- |
+
+可运行示例 · [canvas-slots.lay](../../examples/manual/canvas-slots.lay)
+
+</section>
+
+<section class="api-entry" data-search="dict.set 返回设置或新增单个键值对后的新字典；已有键保持原插入位置，新键追加在末尾，原字典不变。 key value">
+
+<a id="dict-set"></a>
+
+## `dict.set`
+
+<!-- api-page:dict.set -->
+
+返回设置或新增单个键值对后的新字典；已有键保持原插入位置，新键追加在末尾，原字典不变。
+
+返回：dict
+
+位置参数：`key`, `value`.
+
+必需：`key`, `value`.
+
+| 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
+| --- | --- | --- | --- |
+| `key` | string | 字符串字典键 | — |
+| `value` | value | 绑定的值 | — |
+
+可运行示例 · [dict-set.lay](../../examples/manual/dict-set.lay)
+
+</section>
+
+<section class="api-entry" data-search="list.append 返回在末尾追加一个元素后的新列表，原列表不变。 value">
+
+<a id="list-append"></a>
+
+## `list.append`
+
+<!-- api-page:list.append -->
+
+返回在末尾追加一个元素后的新列表，原列表不变。
+
+返回：list
+
+位置参数：`value`.
+
+必需：`value`.
+
+| 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
+| --- | --- | --- | --- |
+| `value` | value | 待追加的元素 | — |
+
+可运行示例 · [list-append.lay](../../examples/manual/list-append.lay)
+
+</section>
+
+<section class="api-entry" data-search="list.set 返回替换指定索引（支持负索引）处元素后的新列表，原列表不变。 index value">
+
+<a id="list-set"></a>
+
+## `list.set`
+
+<!-- api-page:list.set -->
+
+返回替换指定索引（支持负索引）处元素后的新列表，原列表不变。
+
+返回：list
+
+位置参数：`index`, `value`.
+
+必需：`index`, `value`.
+
+| 参数 | 允许类型 / 单位 | 含义与逐项选值 | 默认 / 继承 |
+| --- | --- | --- | --- |
+| `index` | number | 整数索引（负数表示从末尾倒数） | — |
+| `value` | value | 替换后的新元素 | — |
+
+可运行示例 · [list-set.lay](../../examples/manual/list-set.lay)
+
+</section>
+
 <a id="css-properties"></a>
 
 ## CSS 属性
@@ -4077,6 +4325,7 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `font-weight` | number \| keyword / none | 字重数值 1–1000；normal=400、bold/bolder=700、lighter=300。相对字重关键字目前使用这些固定映射。 |
 | `font-style` | "normal" \| "italic" \| "oblique" / none | normal、italic 或 oblique；oblique 当前按 italic 处理。 |
 | `color` | color / none | 文字颜色；currentColor 供边框和阴影引用当前计算颜色。 |
+| `text-align` | "left" \| "center" \| "right" \| "justify" \| "distributed" / none | 继承的文字水平对齐方式。显式 align 参数优先。 |
 | `line-height` | length \| number / explicit mm/cm/in/inch/pt/px or CSS relative units; px uses layout_dpi | 显式长度，或无单位的字号倍数；默认 1.2 倍字号。 |
 | `background` | paint / none | 对象区域的底色或填充，不是文字或轴线颜色 |
 | `padding` | length \| length[] / explicit mm/cm/in/inch/pt/px or CSS relative units; px uses layout_dpi | 内部留白；接受 1–4 个 CSS 长度，依次采用全边、上下/左右、上/左右/下、上/右/下/左规则。 |
@@ -4184,6 +4433,23 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `plot_area` | `component` |
 | `axes` | `axes` |
 | `centerline` | `geometry_path` |
+| `width` | `number` |
+| `height` | `number` |
+| `size` | `list` |
+| `start` | `anchor` |
+| `end` | `anchor` |
+| `plot_top_left` | `anchor` |
+| `plot_top_center` | `anchor` |
+| `plot_top_right` | `anchor` |
+| `plot_middle_left` | `anchor` |
+| `plot_center` | `anchor` |
+| `plot_middle_right` | `anchor` |
+| `plot_bottom_left` | `anchor` |
+| `plot_bottom_center` | `anchor` |
+| `plot_bottom_right` | `anchor` |
+| `data(...)` | `anchor` |
+| `axis(...)` | `anchor` |
+| `play(...)` | `null` |
 
 </section>
 
@@ -4460,6 +4726,56 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | 选取 | 类型 |
 | --- | --- |
 | `animate(...)` | `null` |
+| `play(...)` | `null` |
+
+</section>
+
+<section class="api-entry" data-search="canvas">
+
+### canvas
+
+物理画布容器；支持放置素材、创建动画步骤及通过 slots(...) 扩展只读版心插槽。
+
+| 选取 | 类型 |
+| --- | --- |
+| `width` | `number` |
+| `height` | `number` |
+| `size` | `list` |
+| `top_left` | `anchor` |
+| `top_center` | `anchor` |
+| `top_right` | `anchor` |
+| `middle_left` | `anchor` |
+| `center` | `anchor` |
+| `middle_right` | `anchor` |
+| `bottom_left` | `anchor` |
+| `bottom_center` | `anchor` |
+| `bottom_right` | `anchor` |
+| `bounds` | `bounds` |
+| `path` | `geometry_path` |
+| `ink` | `ink` |
+| `add(...)` | `instance` |
+| `fuse(...)` | `instance` |
+| `step(...)` | `step` |
+| `slots(...)` | `canvas` |
+| `play(...)` | `null` |
+
+</section>
+
+<section class="api-entry" data-search="group">
+
+### group
+
+带局部坐标系的可复用组合容器；放置前可通过 add/fuse 装配子元素并读取当前尺寸。
+
+| 选取 | 类型 |
+| --- | --- |
+| `width` | `number` |
+| `height` | `number` |
+| `size` | `list` |
+| `top_left` | `anchor` |
+| `bounds` | `bounds` |
+| `add(...)` | `instance` |
+| `fuse(...)` | `instance` |
 
 </section>
 
@@ -4478,6 +4794,7 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `items(...)` | `list` |
 | `get(...)` | `value` |
 | `update(...)` | `dict` |
+| `set(...)` | `dict` |
 | `[key]` | `value` |
 
 </section>
@@ -4510,6 +4827,7 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | `pages` | `list` |
 | `meta` | `dict` |
 | `add(...)` | `page` |
+| `play(...)` | `null` |
 
 </section>
 
@@ -4573,5 +4891,91 @@ CSS 属性支持由编译器、补全、悬停与颜色编辑共享。不支持�
 | --- | --- |
 | `name` | `string` |
 | `meta` | `dict` |
+
+</section>
+
+<section class="api-entry" data-search="list">
+
+### list
+
+不可变有序列表；追加或替换元素返回新列表。
+
+| 选取 | 类型 |
+| --- | --- |
+| `append(...)` | `list` |
+| `set(...)` | `list` |
+| `[key]` | `value` |
+
+</section>
+
+<section class="api-entry" data-search="table">
+
+### table
+
+按列名索引的只读数据表。
+
+| 选取 | 类型 |
+| --- | --- |
+| `keys(...)` | `list` |
+| `values(...)` | `list` |
+| `items(...)` | `list` |
+| `get(...)` | `value` |
+| `[key]` | `list` |
+
+</section>
+
+<section class="api-entry" data-search="string">
+
+### string
+
+不可变 UTF-8 文本字符串（普通字符串支持 $...$ 行内公式，r"..." 为原始字符串）。
+
+| 选取 | 类型 |
+| --- | --- |
+| `[key]` | `string` |
+
+</section>
+
+<section class="api-entry" data-search="number">
+
+### number
+
+标量或带物理单位的数值（几何长度、点、角度、时间）。
+
+| 选取 | 类型 |
+| --- | --- |
+
+</section>
+
+<section class="api-entry" data-search="bool">
+
+### bool
+
+布尔值 true 或 false。
+
+| 选取 | 类型 |
+| --- | --- |
+
+</section>
+
+<section class="api-entry" data-search="color">
+
+### color
+
+不可变颜色值。
+
+| 选取 | 类型 |
+| --- | --- |
+
+</section>
+
+<section class="api-entry" data-search="null">
+
+### null
+
+空值 null。
+
+| 选取 | 类型 |
+| --- | --- |
 
 </section>

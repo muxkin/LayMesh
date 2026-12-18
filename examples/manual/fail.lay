@@ -1,0 +1,8 @@
+function label(value) {
+    if value < 0 {
+        return fail("Expected a nonnegative count")
+    }
+    return text(str(value))
+}
+page = canvas(size=(80mm,40mm))
+page.add(label(42), offset=(10mm,10mm))

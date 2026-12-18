@@ -9,7 +9,7 @@ mod preview;
 mod web_export;
 
 fn usage(status: i32) -> ! {
-    let help = "用法:\n  laymesh animate <file.lay|laydoc> -o <output.mp4|gif> [--width N] [--fps N] [--reduced-motion reduce|no-preference]\n  laymesh render <file.lay|laydoc> -o frame.png --time SECONDS|--step N [--width N]\n  laymesh validate <file.lay>\n  laymesh inspect <file.lay> --json\n  laymesh render <file.lay> -o <output.svg|pdf|pptx|png|jpg|tif|webp|bmp|gif|ico|pnm|pbm|pgm|ppm|pam|tga>\n    [--dpi <number>] [--quality <1–100 (JPEG) / 0–100 (WebP)>]\n    [--compression <fast|default|best (PNG) / none|lzw|deflate|packbits (TIFF)>]\n    [--background <#RRGGBB>] [--webp-lossless <true|false>]\n    [--webp-method <0–6>] [--webp-alpha-quality <0–100>] [--webp-near-lossless <0–100>]\n    [--config <file.json>] [--pdf-image-compression <auto|lossless|jpeg>]\n    [--pdf-jpeg-quality <1–100>] [--pdf-downsample <true|false>]\n    [--pdf-recompress-jpeg <true|false>] [--pdf-preserve-16bit <true|false>] [--pdf-preserve-alpha <true|false>] [--pdf-alpha-background <#RRGGBB>]\n    [--pdf-auto-palette-limit <0–16384>] [--pdf-auto-flatness-threshold <0–1>]\n    [--preview-output <preview.jpg> [--preview-dpi <number>] [--preview-quality <1–100>] [--preview-background <#RRGGBB>]]\n  laymesh render <file.lay> --preview-output <preview.jpg>\n  laymesh lsp --stdio\n  laymesh preview --stdio\nFFmpeg：laymesh ffmpeg status|install [--file SOURCE] [--config FILE] [--format mp4|gif] [--json] [--yes]\n所有命令支持 --warnings show|hide（默认读取 LAYMESH_WARNINGS）\n几何默认 mm；字号与线宽默认 pt；样式表使用 .lcss";
+    let help = "用法:\n  laymesh animate <file.lay|laydoc> -o <output.mp4|gif> [--width N] [--fps N] [--reduced-motion reduce|no-preference]\n  laymesh render <file.lay|laydoc> -o frame.png --time SECONDS|--step N [--width N]\n  laymesh validate <file.lay>\n  laymesh inspect <file.lay> --json\n  laymesh render <file.lay> -o <output.svg|pdf|pptx|png|jpg|tif|webp|bmp|gif|ico|pnm|pbm|pgm|ppm|pam|tga>\n    [--dpi <number>] [--max-pixels <N (CLI 默认 0 不设上限)>] [--quality <1–100 (JPEG) / 0–100 (WebP)>]\n    [--compression <fast|default|best (PNG) / none|lzw|deflate|packbits (TIFF)>]\n    [--background <#RRGGBB>] [--webp-lossless <true|false>]\n    [--webp-method <0–6>] [--webp-alpha-quality <0–100>] [--webp-near-lossless <0–100>]\n    [--config <file.json>] [--pptx-embed-fonts [true|false]] [--pptx-math-mode <vector|omml|auto>] [--pdf-image-compression <auto|lossless|jpeg>]\n    [--pdf-jpeg-quality <1–100>] [--pdf-downsample <true|false>]\n    [--pdf-recompress-jpeg <true|false>] [--pdf-preserve-16bit <true|false>] [--pdf-preserve-alpha <true|false>] [--pdf-alpha-background <#RRGGBB>]\n    [--pdf-auto-palette-limit <0–16384>] [--pdf-auto-flatness-threshold <0–1>]\n    [--preview-output <preview.jpg> [--preview-dpi <number>] [--preview-quality <1–100>] [--preview-background <#RRGGBB>]]\n  laymesh render <file.lay> --preview-output <preview.jpg>\n  laymesh lsp --stdio\n  laymesh preview --stdio\nFFmpeg：laymesh ffmpeg status|install [--file SOURCE] [--config FILE] [--format mp4|gif] [--json] [--yes]\n所有命令支持 --warnings show|hide（默认读取 LAYMESH_WARNINGS）\n几何默认 mm；字号与线宽默认 pt；样式表使用 .lcss";
     let document_help = "Web export: laymesh render input.lay|laydoc -o output.zip.html|zip [--html-editable] [--html-embed-fonts] [--html-image-compression auto|original|lossless] [--html-image-quality 85]\n多页文档：validate/inspect/render 支持 .laydoc；--page N 从 1 开始。\n  laymesh render report.laydoc -o report.pdf|report.pptx（完整文档）\n  laymesh render report.laydoc -o page.png --page 2\n  laymesh render report.laydoc -o page.png --all-pages\n  inspect report.laydoc --json 列出页面；--preview-page N 只选择 JPEG 预览页。";
     if status == 0 {
         println!("{help}\n{document_help}")
@@ -85,13 +85,24 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .windows(2)
         .find(|p| p[0] == "--config")
         .map(|p| Path::new(p[1]));
+    let cli_max_pixels_arg = rest
+        .windows(2)
+        .find(|p| p[0] == "--max-pixels")
+        .map(|p| p[1].parse::<u64>().unwrap_or_else(|_| usage(2)));
     let (initial_defaults, _) = laymesh_render::config::resolve(
         &absolute,
         initial_config,
         &serde_json::json!({}),
         &serde_json::json!({}),
     )?;
-    let host = documents::configured_host(initial_defaults, absolute.clone());
+    // One-shot CLI executions let the OS manage memory with no pixel cap by default (`Some(0)`),
+    // unless the caller explicitly passed `--max-pixels <N>`.
+    let cli_host = |defaults: serde_json::Value, file: std::path::PathBuf| {
+        let mut h = documents::configured_host(defaults, file);
+        h.max_image_pixels = Some(cli_max_pixels_arg.unwrap_or(0));
+        h
+    };
+    let host = cli_host(initial_defaults, absolute.clone());
     let compile_single = || {
         compile_source(
             &std::fs::read_to_string(&absolute).map_err(|e| {
@@ -182,6 +193,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     i = 0;
     while i < rest.len() {
         match rest[i] {
+            "--pptx-embed-fonts" => {
+                options.embed_fonts = Some(match rest.get(i + 1).copied() {
+                    Some(v @ ("true" | "false")) => {
+                        i += 1;
+                        v == "true"
+                    }
+                    _ => true,
+                });
+            }
             "--html-embed-fonts" => {
                 options.html_embed_fonts = Some(true);
                 if rest
@@ -246,6 +266,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     usage(2);
                 }
             }
+            "--pptx-math-mode" => {
+                i += 1;
+                options.math_mode = Some(rest.get(i).unwrap_or_else(|| usage(2)).to_string());
+            }
             flag if flag.starts_with("--pdf-") => {
                 i += 1;
                 let value = rest.get(i).unwrap_or_else(|| usage(2));
@@ -264,6 +288,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 output = Some(*rest.get(i).ok_or("-o requires an output path")?)
             }
             flag @ ("--dpi"
+            | "--max-pixels"
             | "--quality"
             | "--compression"
             | "--background"
@@ -280,6 +305,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                             usage(2);
                         }
                         options.dpi = Some(dpi);
+                    }
+                    "--max-pixels" => {
+                        options.max_pixels = Some(value.parse().unwrap_or_else(|_| usage(2)));
                     }
                     "--quality" => {
                         options.quality = Some(value.parse().unwrap_or_else(|_| usage(2)))
@@ -366,6 +394,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     {
         return Err("导出参数需要 -o；预览请使用 --preview-dpi/quality/background".into());
     }
+    let cli_explicit_max_pixels = options.max_pixels;
     let (defaults, _) = laymesh_render::config::resolve(
         &absolute,
         config_path,
@@ -374,11 +403,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     if output.is_some() {
         options = laymesh_render::config::export_options(&defaults, &format, &options)?;
+        options.max_pixels = Some(cli_explicit_max_pixels.unwrap_or(0));
         if let Err(error) = options.validate(&format) {
             eprintln!("{error}");
             usage(2);
         }
     }
+    preview_options.max_pixels = Some(cli_explicit_max_pixels.unwrap_or(0));
     if matches!(format.as_str(), "html" | "zip") {
         if preview_output.is_some_and(|p| {
             output_identity(Path::new(p)).ok()
@@ -390,7 +421,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let result = web_export::export(
             absolute.to_str().ok_or("Invalid input path")?,
             &source,
-            documents::configured_host(defaults.clone(), absolute.clone()),
+            cli_host(defaults.clone(), absolute.clone()),
             Path::new(output.unwrap()),
             &options,
             page_number,
@@ -400,7 +431,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let scene = if let Some(plan) = &plan {
                 laymesh_core::document::compile_page(
                     plan.page(page_number.or(preview_page).unwrap_or(1))?,
-                    documents::configured_host(defaults.clone(), absolute.clone()),
+                    cli_host(defaults.clone(), absolute.clone()),
                 )?
             } else {
                 compile_single()?
@@ -433,7 +464,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let scene = if let Some(plan) = &plan {
         laymesh_core::document::compile_page(
             plan.page(page_number.or(preview_page).unwrap_or(1))?,
-            documents::configured_host(defaults.clone(), absolute.clone()),
+            cli_host(defaults.clone(), absolute.clone()),
         )?
     } else {
         compile_single()?

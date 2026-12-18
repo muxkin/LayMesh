@@ -3,7 +3,7 @@ use crate::{
     Loc, Result,
     engine::{API, Engine},
     model::*,
-    parser::{Expr, ExprKind, Pattern},
+    parser::{CompClause, Expr, Pattern},
 };
 use indexmap::IndexMap;
 use std::rc::Rc;
@@ -11,24 +11,17 @@ impl Engine {
     pub(crate) fn key(&self, v: &V, l: Loc) -> Result<String> {
         match v.value() {
             V::Text(s, _) => Ok(s.clone()),
-            _ => Err(self.error(
-                "E_TYPE",
-                "字典键必须为字符串 / dictionary keys must be strings",
-                l,
-            )),
+            _ => Err(self.error("E_TYPE", "字典键必须为字符串", l)),
         }
     }
     pub(crate) fn sequence(&self, v: V, l: Loc) -> Result<Vec<V>> {
         let items = match v {
             V::List(v) => (*v).clone(),
             V::Dict(d) => d.keys().map(V::text).collect(),
+            V::Map(m) => m.keys().map(V::text).collect(),
             V::Geometry(q) => self.geometry_items(&q, l)?,
             _ => {
-                return Err(self.error(
-                    "E_TYPE",
-                    "需要列表、字典或几何集合 / expected iterable",
-                    l,
-                ));
+                return Err(self.error("E_TYPE", "需要列表、字典、数据表或几何集合", l));
             }
         };
         if items.len() > 10_000 {
@@ -45,10 +38,10 @@ impl Engine {
             }),
             Pattern::Tuple(ps) => {
                 let V::List(vs) = value else {
-                    return Err(self.error("E_TYPE", "循环解包需要列表或元组", l));
+                    return Err(self.error("E_TYPE", "解构赋值需要列表或元组", l));
                 };
                 if ps.len() != vs.len() {
-                    return Err(self.error("E_ARG", "循环解包数量不匹配", l));
+                    return Err(self.error("E_ARG", "解构元素数量不匹配", l));
                 }
                 let mut out = vec![];
                 for (p, v) in ps.iter().zip(vs.iter().cloned()) {
@@ -57,55 +50,6 @@ impl Engine {
                 Ok(out)
             }
         }
-    }
-    pub(crate) fn set_index(
-        &mut self,
-        target: &Expr,
-        value: &Expr,
-        scope: &Scope,
-        l: Loc,
-    ) -> Result<()> {
-        fn path<'a>(e: &'a Expr, keys: &mut Vec<&'a Expr>) -> Option<&'a str> {
-            match &e.kind {
-                ExprKind::Ref(ps) if ps.len() == 1 => Some(&ps[0]),
-                ExprKind::Index(a, b) => {
-                    let root = path(a, keys)?;
-                    keys.push(b);
-                    Some(root)
-                }
-                _ => None,
-            }
-        }
-        let mut indices = vec![];
-        let root = path(target, &mut indices)
-            .ok_or_else(|| self.error("E_TYPE", "索引赋值需要字典变量", l))?;
-        let mut keys = vec![];
-        for e in indices {
-            let v = self.eval(e, scope)?;
-            keys.push(self.key(&v, e.loc)?);
-        }
-        let new = self.eval(value, scope)?;
-        let mut old = Environment::get(scope, root)
-            .ok_or_else(|| self.error("E_NAME", format!("未知名称 {root}"), l))?;
-        fn replace(e: &Engine, v: &mut V, keys: &[String], new: V, l: Loc) -> Result<()> {
-            let V::Dict(d) = v else {
-                return Err(e.error("E_TYPE", "索引赋值需要字典", l));
-            };
-            if keys.len() == 1 {
-                d.insert(keys[0].clone(), new);
-            } else {
-                let next = d
-                    .get_mut(&keys[0])
-                    .ok_or_else(|| e.error("E_INDEX", format!("不存在字典键 {}", keys[0]), l))?;
-                replace(e, next, &keys[1..], new, l)?;
-            }
-            Ok(())
-        }
-        replace(self, &mut old, &keys, new, l)?;
-        if !Environment::set(scope, root.into(), old) {
-            return Err(self.error("E_BINDING", "导入的名字不可赋值", l));
-        }
-        Ok(())
     }
     fn value_args(&self, name: &str, pos: &[V], mut a: Args, l: Loc) -> Result<Args> {
         self.validate_args(name, &mut a, pos, l)?;
@@ -155,7 +99,31 @@ impl Engine {
         l: Loc,
     ) -> Result<V> {
         match receiver {
+            V::List(mut xs) => {
+                if !matches!(name, "append" | "set") {
+                    return Err(self.error("E_CALL", format!("未知列表方法 {name}"), l));
+                }
+                let a = self.value_args(&format!("list.{name}"), &pos, a, l)?;
+                match name {
+                    "append" => {
+                        if xs.len() >= 100_000 {
+                            return Err(self.error("E_LIMIT", "列表长度超过 100,000 上限", l));
+                        }
+                        xs.push(a["value"].clone());
+                        Ok(V::List(xs))
+                    }
+                    "set" => {
+                        let idx = self.resolve_list_index(&a["index"], xs.len(), l)?;
+                        xs[idx] = a["value"].clone();
+                        Ok(V::List(xs))
+                    }
+                    _ => unreachable!(),
+                }
+            }
             V::Dict(mut d) => {
+                if !matches!(name, "keys" | "values" | "items" | "get" | "set" | "update") {
+                    return Err(self.error("E_CALL", format!("未知字典方法 {name}"), l));
+                }
                 let a = self.value_args(&format!("dict.{name}"), &pos, a, l)?;
                 Ok(match name {
                     "keys" => V::List(d.keys().map(V::text).collect()),
@@ -169,6 +137,10 @@ impl Engine {
                         .get(&self.key(&a["key"], l)?)
                         .cloned()
                         .unwrap_or_else(|| a.get("default").cloned().unwrap_or(V::Null)),
+                    "set" => {
+                        d.insert(self.key(&a["key"], l)?, a["value"].clone());
+                        V::Dict(d)
+                    }
                     "update" => {
                         let V::Dict(other) = &a["other"] else {
                             return Err(self.error("E_TYPE", "update 需要字典", l));
@@ -178,7 +150,27 @@ impl Engine {
                         }
                         V::Dict(d)
                     }
-                    _ => return Err(self.error("E_CALL", "未知字典方法", l)),
+                    _ => unreachable!(),
+                })
+            }
+            V::Map(m) => {
+                if !matches!(name, "keys" | "values" | "items" | "get") {
+                    return Err(self.error("E_CALL", format!("未知数据表方法 {name}"), l));
+                }
+                let a = self.value_args(&format!("dict.{name}"), &pos, a, l)?;
+                Ok(match name {
+                    "keys" => V::List(m.keys().map(V::text).collect()),
+                    "values" => V::List(m.values().cloned().collect()),
+                    "items" => V::List(
+                        m.iter()
+                            .map(|(k, v)| V::List(vec![V::text(k), v.clone()].into()))
+                            .collect(),
+                    ),
+                    "get" => m
+                        .get(&self.key(&a["key"], l)?)
+                        .cloned()
+                        .unwrap_or_else(|| a.get("default").cloned().unwrap_or(V::Null)),
+                    _ => unreachable!(),
                 })
             }
             V::Cmap(cm) => {
@@ -307,5 +299,224 @@ impl Engine {
                 _ => unreachable!(),
             })
         })())
+    }
+    pub(crate) fn resolve_list_index(&self, idx_val: &V, len: usize, l: Loc) -> Result<usize> {
+        let i = self.scalar(idx_val, l)?;
+        if i.fract() != 0. || i < (isize::MIN as f64) || i > (isize::MAX as f64) {
+            return Err(self.error("E_INDEX", "索引超出范围", l));
+        }
+        let idx = i as isize;
+        let n = len as isize;
+        let resolved = if idx < 0 { n + idx } else { idx };
+        if resolved < 0 || resolved >= n {
+            return Err(self.error("E_INDEX", "索引超出范围", l));
+        }
+        Ok(resolved as usize)
+    }
+    fn slice_bound(&self, v: Option<&V>, l: Loc) -> Result<Option<isize>> {
+        let Some(v) = v else {
+            return Ok(None);
+        };
+        if matches!(v.value(), V::Null) {
+            return Ok(None);
+        }
+        let n = self.scalar(v, l)?;
+        if n.fract() != 0. || n < (i32::MIN as f64) || n > (i32::MAX as f64) {
+            return Err(self.error("E_INDEX", "切片索引必须为整数", l));
+        }
+        Ok(Some(n as isize))
+    }
+    fn slice_indices(&self, len: usize, start: Option<&V>, stop: Option<&V>, step: Option<&V>, l: Loc) -> Result<Vec<usize>> {
+        let step = self.slice_bound(step, l)?.unwrap_or(1);
+        if step == 0 {
+            return Err(self.error("E_INDEX", "切片步长不能为 0", l));
+        }
+        let n = len as isize;
+        let start_opt = self.slice_bound(start, l)?;
+        let stop_opt = self.slice_bound(stop, l)?;
+        let mut out = Vec::new();
+        if step > 0 {
+            let mut i = match start_opt {
+                None => 0,
+                Some(s) if s < 0 => (n + s).max(0),
+                Some(s) => s.min(n),
+            };
+            let end = match stop_opt {
+                None => n,
+                Some(e) if e < 0 => (n + e).max(0),
+                Some(e) => e.min(n),
+            };
+            while i < end {
+                out.push(i as usize);
+                i += step;
+            }
+        } else {
+            let mut i = match start_opt {
+                None => n - 1,
+                Some(s) if s < 0 => n + s,
+                Some(s) => s.min(n - 1),
+            };
+            let end = match stop_opt {
+                None => -1,
+                Some(e) if e < 0 => (n + e).max(-1),
+                Some(e) => e,
+            };
+            while i > end {
+                if i >= 0 && i < n {
+                    out.push(i as usize);
+                }
+                i += step;
+            }
+        }
+        Ok(out)
+    }
+    pub(crate) fn eval_slice(
+        &self,
+        target: V,
+        start: Option<V>,
+        stop: Option<V>,
+        step: Option<V>,
+        l: Loc,
+    ) -> Result<V> {
+        match target.value() {
+            V::List(vs) => {
+                let indices = self.slice_indices(
+                    vs.len(),
+                    start.as_ref(),
+                    stop.as_ref(),
+                    step.as_ref(),
+                    l,
+                )?;
+                Ok(V::List(indices.into_iter().map(|i| vs[i].clone()).collect()))
+            }
+            V::Text(text, raw) => {
+                let chars: Vec<char> = text.chars().collect();
+                let indices = self.slice_indices(
+                    chars.len(),
+                    start.as_ref(),
+                    stop.as_ref(),
+                    step.as_ref(),
+                    l,
+                )?;
+                let sliced: String = indices.into_iter().map(|i| chars[i]).collect();
+                Ok(V::Text(sliced, *raw))
+            }
+            _ => Err(self.error("E_INDEX", "对象不支持切片", l)),
+        }
+    }
+    pub(crate) fn update_collection_path(
+        &self,
+        target: &V,
+        indices: &[(V, Loc)],
+        op: Option<&str>,
+        rhs: V,
+        l: Loc,
+    ) -> Result<V> {
+        let Some(((idx, idx_loc), rest)) = indices.split_first() else {
+            return if let Some(op) = op {
+                self.binary(op, target, &rhs, l)
+            } else {
+                Ok(rhs)
+            };
+        };
+        match target.value() {
+            V::Dict(map) => {
+                let k = self.key(idx, *idx_loc)?;
+                let updated = if rest.is_empty() && op.is_none() {
+                    rhs
+                } else {
+                    let existing = map.get(&k).ok_or_else(|| {
+                        self.error("E_INDEX", format!("不存在数据列或字典键 {k}"), *idx_loc)
+                    })?;
+                    self.update_collection_path(existing, rest, op, rhs, l)?
+                };
+                let mut next = (**map).clone();
+                next.insert(k, updated);
+                Ok(V::Dict(next.into()))
+            }
+            V::List(items) => {
+                let pos = self.resolve_list_index(idx, items.len(), *idx_loc)?;
+                let updated = if rest.is_empty() && op.is_none() {
+                    rhs
+                } else {
+                    self.update_collection_path(&items[pos], rest, op, rhs, l)?
+                };
+                let mut next = (**items).clone();
+                next[pos] = updated;
+                Ok(V::List(next.into()))
+            }
+            _ => Err(self.error("E_INDEX", "对象不支持下标赋值", *idx_loc)),
+        }
+    }
+    fn run_comp_clauses(
+        &mut self,
+        clauses: &[CompClause],
+        scope: &Scope,
+        iterations: &mut usize,
+        l: Loc,
+        emit: &mut dyn FnMut(&mut Self, &Scope) -> Result<()>,
+    ) -> Result<()> {
+        let Some((clause, rest)) = clauses.split_first() else {
+            return emit(self, scope);
+        };
+        let seq_val = self.eval(&clause.iter, scope)?;
+        let items = self.sequence(seq_val, l)?;
+        for item in items {
+            *iterations += 1;
+            if *iterations > 10_000 {
+                return Err(self.error("E_LIMIT", "循环次数超过 10,000", l));
+            }
+            let child = Environment::child(scope);
+            let bindings = self.bind_pattern(&clause.pattern, item, l)?;
+            child.borrow_mut().values.extend(bindings);
+            self.query_path.push(*iterations as u64);
+            let step_res = (|| -> Result<()> {
+                for cond in &clause.conds {
+                    match self.eval(cond, &child)? {
+                        V::Bool(true) => {}
+                        V::Bool(false) => return Ok(()),
+                        _ => return Err(self.error("E_TYPE", "条件必须为布尔值", cond.loc)),
+                    }
+                }
+                self.run_comp_clauses(rest, &child, iterations, l, emit)
+            })();
+            self.query_path.pop();
+            step_res?;
+        }
+        Ok(())
+    }
+    pub(crate) fn eval_list_comp(
+        &mut self,
+        body: &Expr,
+        clauses: &[CompClause],
+        scope: &Scope,
+        l: Loc,
+    ) -> Result<V> {
+        let mut out = Vec::new();
+        let mut iterations = 0usize;
+        self.run_comp_clauses(clauses, scope, &mut iterations, l, &mut |eng, child| {
+            out.push(eng.eval(body, child)?);
+            Ok(())
+        })?;
+        Ok(V::List(out.into()))
+    }
+    pub(crate) fn eval_dict_comp(
+        &mut self,
+        key_expr: &Expr,
+        val_expr: &Expr,
+        clauses: &[CompClause],
+        scope: &Scope,
+        l: Loc,
+    ) -> Result<V> {
+        let mut out = IndexMap::new();
+        let mut iterations = 0usize;
+        self.run_comp_clauses(clauses, scope, &mut iterations, l, &mut |eng, child| {
+            let k_val = eng.eval(key_expr, child)?;
+            let k = eng.key(&k_val, key_expr.loc)?;
+            let v = eng.eval(val_expr, child)?;
+            out.insert(k, v);
+            Ok(())
+        })?;
+        Ok(V::Dict(out.into()))
     }
 }

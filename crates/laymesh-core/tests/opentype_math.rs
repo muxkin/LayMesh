@@ -246,7 +246,7 @@ fn module_relative_paths_and_in_memory_family_names_work_without_system_fonts() 
         "/module/label.lay".into(),
         br#"export label=formula(r"\frac{a}{b}",math_font="./font.otf")"#.to_vec(),
     );
-    let s=compile_source("import {label} from \"./module/label.lay\"\npage=canvas(size=(60mm,40mm))\npage.add(label)","/main.lay",h).unwrap();
+    let s=compile_source("from \"./module/label.lay\" import label\npage=canvas(size=(60mm,40mm))\npage.add(label)","/main.lay",h).unwrap();
     assert_eq!(s.nodes[0].extra_str("mathFont"), Some("XITS Math"));
     let mut fonts = FontSystem::new(false);
     fonts.register_font("/xits.otf", FONTS[2].1.to_vec());

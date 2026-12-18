@@ -20,7 +20,6 @@ fn definitions_and_groups_do_not_expose_placed_instance_geometry() {
     for (source, code) in [
         ("shape=rect(size=(10,10))\nx=shape.width", "E_TYPE"),
         ("shape=rect(size=(10,10))\nx=shape.top_left", "E_TYPE"),
-        ("g=group()\nx=g.width", "E_TYPE"),
         ("g=group()\nx=g.center", "E_LAYOUT"),
         (
             "a=page.add(rect(size=(10,10)))\nx=a.plot_top_left",
@@ -32,6 +31,13 @@ fn definitions_and_groups_do_not_expose_placed_instance_geometry() {
         assert_eq!(error.code, code, "{source}");
         assert_eq!(error.loc.line, 3);
     }
+    let scene = compile_source(
+        "page=canvas(size=(40,30))\ng=group()\ng.add(rect(size=(12,8)))\npage.add(rect(size=g.size))",
+        "/fixtures/main.lay",
+        host(),
+    )
+    .unwrap();
+    assert_eq!([scene.nodes[0].width, scene.nodes[0].height], [12.0, 8.0]);
 }
 fn close(a: f64, b: f64) {
     assert!((a - b).abs() < 1e-8, "{a} != {b}");

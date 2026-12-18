@@ -316,3 +316,79 @@ fn invalid_options_and_codec_dimensions_fail_before_encoding() {
         .is_err()
     );
 }
+
+#[test]
+fn pixel_safety_budget_defaults_to_1b_and_supports_custom_or_unlimited_max_pixels() {
+    assert_eq!(laymesh_render::DEFAULT_MAX_PIXELS, 1_000_000_000);
+
+    // 16:9 PPT slide (320 x 180 mm) @ default 1200 DPI = 15,118 x 8,504 = 128,563,472 px (> 100M)
+    let (ppt_w, ppt_h) = laymesh_render::raster_dimensions(320.0, 180.0, 1200.0, "png").unwrap();
+    assert!((ppt_w as u64) * (ppt_h as u64) > 100_000_000);
+
+    // 635 x 635 mm (25 x 25 in) @ 1200 DPI = 30,000 x 30,000 = 900,000,000 px (9 亿像素 <= 10 亿)
+    let (big_w, big_h) = laymesh_render::raster_dimensions(635.0, 635.0, 1200.0, "png").unwrap();
+    assert_eq!((big_w, big_h), (30_000, 30_000));
+
+    // 846.67 x 635 mm @ 1200 DPI = 40,000 x 30,000 = 1,200,000,000 px (12 亿像素 > 10 亿默认上限)
+    let err = laymesh_render::raster_dimensions(846.67, 635.0, 1200.0, "png").unwrap_err();
+    assert!(err.message.contains("1000000000"), "{err:?}");
+
+    // Raising max_pixels to 20 亿 (Some(2_000_000_000)) or unlimited (Some(0)) allows 12 亿像素:
+    let (u_w, u_h) = laymesh_render::raster_dimensions_with_limit(
+        846.67,
+        635.0,
+        1200.0,
+        "png",
+        Some(2_000_000_000),
+    )
+    .unwrap();
+    assert_eq!((u_w, u_h), (40_000, 30_000));
+    let (inf_w, inf_h) =
+        laymesh_render::raster_dimensions_with_limit(1270.0, 1270.0, 1200.0, "png", Some(0))
+            .unwrap();
+    assert_eq!((inf_w, inf_h), (60_000, 60_000)); // 36 亿像素 allowed when max_pixels = 0 (unlimited)!
+
+    // BMP physical 32-bit 4 GiB header limit still catches >1.07B px BMP even in unlimited mode:
+    let bmp_err =
+        laymesh_render::raster_dimensions_with_limit(846.67, 635.0, 1200.0, "bmp", Some(0))
+            .unwrap_err();
+    assert!(bmp_err.message.contains("4 GiB"), "{bmp_err:?}");
+
+    // Config & ExportOptions custom max_pixels enforcement:
+    let resolved = laymesh_render::config::export_options(
+        &serde_json::json!({"export": {"max_pixels": 5_000}}),
+        "png",
+        &ExportOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(resolved.max_pixels, Some(5_000));
+    // scene() at 144 DPI is 144 x 72 = 10,368 px > 5,000 custom cap:
+    let custom_err = render_export(
+        &scene(),
+        "png",
+        &ExportOptions {
+            dpi: Some(144.0),
+            max_pixels: Some(5_000),
+            ..Default::default()
+        },
+    )
+    .unwrap_err();
+    assert!(custom_err.message.contains("5000"), "{custom_err:?}");
+
+    // End-to-end >100M pixel (254 x 127 mm = 10 x 5 in @ 1440 DPI -> 14,400 x 7,200 = 103,680,000 px) tiled 8192x8192 rasterization:
+    let big_scene = compile_source(
+        "p = canvas(size=(254mm, 127mm), background=\"#112233\")\np.add(rect(size=(50mm, 50mm), fill=\"#ff0000\", border_width=0), offset=(190mm, 38mm))",
+        "/big.lay",
+        Host::default(),
+    )
+    .unwrap();
+    let frame = laymesh_render::render_rgba(&laymesh_render::to_display_list(&big_scene).unwrap(), 1440.0).unwrap();
+    assert_eq!((frame.width, frame.height), (14_400, 7_200));
+    assert_eq!(frame.rgba.len(), 14_400 * 7_200 * 4);
+    // Tile 0 (x = 100, y = 100) has background #112233:
+    let bg_idx = (100 * 14_400 + 100) * 4;
+    assert_eq!(&frame.rgba[bg_idx..bg_idx + 4], &[0x11, 0x22, 0x33, 0xff]);
+    // Tile 1 across x >= 8192 seam (x = 12_000 -> ~211.7mm inside [190mm, 240mm], y = 3_600 -> 63.5mm inside [38mm, 88mm]) has red rect #ff0000:
+    let fg_idx = (3_600 * 14_400 + 12_000) * 4;
+    assert_eq!(&frame.rgba[fg_idx..fg_idx + 4], &[0xff, 0x00, 0x00, 0xff]);
+}

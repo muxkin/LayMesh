@@ -115,7 +115,8 @@ SAMPLES = {
     "E_CALL": ("engine.rs", "未知构造器", "Check the callable name and owning object."),
     "E_DOCUMENT": ("document.rs", "入口需要", "Use a document in a .laydoc and add pages with relative sources."),
     "E_ANCHOR": ("geometry.rs", "target 需要", "Pass an anchor from the container or a placed instance."),
-    "E_INDEX": ("engine.rs", "索引超出范围", "Check zero-based indices against the collection size."),
+    "E_INDEX": ("collections.rs", "索引超出范围", "Check zero-based or negative indices against the collection size."),
+    "W_TEXT_OVERFLOW": ("text.rs", "文字宽度溢出", "Inspect measured overflow. The original content, font size and frame are preserved."),
     "W_PLOT_LAYOUT": ("plot/decorations.rs", "图例超出", "Make room for the legend or shorten its labels."),
     "W_FONT": ("text.rs", "公式缺少字形", "Choose a math font that covers the reported code point."),
 }

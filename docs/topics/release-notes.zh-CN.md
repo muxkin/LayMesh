@@ -10,10 +10,24 @@
 
 | 版本 | 影响范围 | 变更摘要 | 迁移 / 参考 |
 | --- | --- | --- | --- |
+| `v0.12.0` | 模块和画布 | 移除花括号导入，隐式画布改用 96 DPI | [迁移说明](#v0-12-0) |
 | `v0.9.0` | 原生与 Web 渲染后端 | 全面移除 C++ Skia、CanvasKit、`resvg`/`tiny-skia` 与旧 `svg2pdf` 依赖，统一迁移至纯 Rust `vello_cpu` + `krilla` PDF + WebGL2 4K 合成器 | [引擎架构](../architecture.zh-CN.md) · [导出矩阵](export.zh-CN.md#backend-matrix) |
 | `v0.8.1` | 页面入口语法 | 允许省略 `canvas(...)` 直接调用顶层 `add(...)`（自动创建 `160 × 90 mm`、300 DPI 透明画布） | [基本概念](concepts.zh-CN.md) |
 | `v0.7.2` | 渐变与配色表 | 渐变默认在现代颜色下使用 CSS Color 4 OKLab 插值；色图预设统一为 Matplotlib 3.11.2 原生颜色表（87 预设 / 174 含反向），旧 `cividis`/`RdBu` 输出可能有细微变化 | [填充渐变与边框](fills.zh-CN.md#gradients) · [颜色映射与预设](heatmaps.zh-CN.md#cmaps) |
 | `v0.5.0` | 统一 API 与箭头 | 线条箭头统一迁至 `line(..., end_head=head(...))`，`arrow(...)` 改为闭合形状箭头；开放描边用 `line_*`、闭合轮廓用 `border_*` | [统一 API 迁移](migration.zh-CN.md) |
+
+---
+
+<a id="v0-12-0"></a>
+
+## `v0.12.0` (2026-12-18)
+
+- **升级前请检查导入语法。** 将 `import {card} from "./lib.lay"` 改为 `from "./lib.lay" import card`。也可以写 `import "./lib.lay" as lib`，通过 `lib.card(...)` 调用。裸枚举词仅用于内置接口的枚举参数，其他位置请使用字符串。
+- **检查旧图中的 px 尺寸。** 顶层 `add(...)` 创建的隐式画布现在与显式画布一样使用 96 DPI。依赖旧换算的图请显式创建 `canvas(size=(160mm,90mm), layout_dpi=300)`，并在该画布上放置素材。导出 DPI 仍独立控制。
+- 列表和字典支持值语义更新、展开与推导式，赋值支持元组解包。新增 `@laymesh/table`、学术与深色演示模板，以及可供锚点布局使用的页面区域。
+- 增加 Markdown、段落换行、分散对齐与字体宽度控制。PPTX 可选择将支持的公式导出为可编辑的 Office 公式。
+- 命令行导出默认不限制总像素，可用 `--max-pixels` 设置预算。交互和库环境默认上限为 10 亿像素，文件格式和内存限制仍然适用。
+- 语言服务改进跨文件重命名、模块补全和增量解析。离线 Skill 支持按中英文功能名、Matplotlib 术语或参数路径查找接口，附带环境诊断和论文图模板。
 
 ---
 

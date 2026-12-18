@@ -31,6 +31,7 @@ pub struct ExportRequest {
     pub scope: Option<String>,
     pub page_index: Option<usize>,
     pub dpi: Option<f64>,
+    pub max_pixels: Option<u64>,
     pub quality: Option<f32>,
     pub compression: Option<String>,
     /// Video options (mp4 / gif)
@@ -340,6 +341,7 @@ pub fn start_export(
 
         let mut opts = ExportOptions::default();
         opts.dpi = req.dpi;
+        opts.max_pixels = req.max_pixels;
         if matches!(format.as_str(), "jpg" | "jpeg" | "webp") {
             opts.quality = req.quality;
         }

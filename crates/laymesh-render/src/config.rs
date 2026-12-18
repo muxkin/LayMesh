@@ -132,6 +132,7 @@ pub fn export_options(
             !matches!(
                 k.as_str(),
                 "dpi"
+                    | "max_pixels"
                     | "ffmpeg"
                     | "animation"
                     | "animation_formats"
@@ -159,6 +160,9 @@ pub fn export_options(
     if format != "html" {
         if let Some(dpi) = common.get("dpi") {
             value["dpi"] = dpi.clone();
+        }
+        if let Some(max_pixels) = common.get("max_pixels") {
+            value["max_pixels"] = max_pixels.clone();
         }
     }
     if let Some(per_format) = common.get(format) {
@@ -198,7 +202,7 @@ pub fn preview_settings(config: &Json, explicit: &Json) -> Result<PreviewSetting
 }
 
 pub fn fingerprint(config: &Json) -> String {
-    let builtins = json!({"dpi":1200,"pdf_image_compression":"auto","pdf_jpeg_quality":90,"pdf_downsample":true,"pdf_recompress_jpeg":false,"pdf_preserve_16bit":true,"pdf_preserve_alpha":true,"pdf_alpha_background":"#ffffff","pdf_auto_palette_limit":32,"pdf_auto_flatness_threshold":0.9,"preview":PreviewSettings::default(),"schema":2});
+    let builtins = json!({"dpi":1200,"max_pixels":DEFAULT_MAX_PIXELS,"pdf_image_compression":"auto","pdf_jpeg_quality":90,"pdf_downsample":true,"pdf_recompress_jpeg":false,"pdf_preserve_16bit":true,"pdf_preserve_alpha":true,"pdf_alpha_background":"#ffffff","pdf_auto_palette_limit":32,"pdf_auto_flatness_threshold":0.9,"preview":PreviewSettings::default(),"schema":3});
     laymesh_core::asset_cache::digest(
         json!({"builtins":builtins,"config":config})
             .to_string()

@@ -11,7 +11,10 @@ mod export_geometry;
 #[cfg(not(feature = "native"))]
 mod gradient_raster;
 pub mod surface3d;
-pub use export_geometry::{export_format, raster_dimensions};
+pub use export_geometry::{
+    DEFAULT_MAX_PIXELS, active_max_pixels, effective_max_pixels, export_format, raster_dimensions,
+    raster_dimensions_with_limit, with_max_pixels,
+};
 #[cfg(feature = "vello-cpu")]
 pub mod raster;
 pub mod retained;
@@ -309,6 +312,18 @@ fn wrap(node: &Json, body: String) -> String {
 fn item_svg(item: &Json, defs: &mut SvgDefs) -> Result<String> {
     let kind = jstr(item, "kind", "");
     Ok(match kind {
+        "glyph" if item["fontWidth"].is_number() => {
+            let mut local = item.clone();
+            let stretch = n(item, "fontWidth", 1.);
+            local["fontWidth"] = Json::Null;
+            local["x"] = serde_json::json!(0.);
+            format!(
+                r#"<g transform="translate({} 0) scale({} 1)">{}</g>"#,
+                n(item, "x", 0.),
+                stretch,
+                item_svg(&local, defs)?
+            )
+        }
         "glyph" => format!(
             "<text x=\"{}\" y=\"{}\" font-family=\"{}\" font-size=\"{}\" font-weight=\"{}\" font-style=\"{}\" fill=\"{}\" xml:space=\"preserve\">{}</text>",
             n(item, "x", 0.),

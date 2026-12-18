@@ -120,13 +120,35 @@ def main():
                       ['--pdf-downsample', 'true'], ['--webp-method', '4'], ['--dpi', 'NaN']]:
             run([binary, 'render', ROOT/'examples/hello.lay', '-o', protected, *flags], code=2)
             assert protected.read_bytes() == b'existing destination'
+        source = tmp/'equations.lay'
+        source.write_text(r'''p=canvas(size=(120mm,70mm),background="#ffffff")
+p.add(formula(source=r"\frac{x_i^2}{\sqrt{y}}",font_size=18pt),offset=(10mm,10mm))
+p.add(formula(source=r"\begin{pmatrix}1&2\\3&4\end{pmatrix}"),offset=(45mm,15mm))''', encoding='utf-8')
+        deck = output/'equations.pptx'
+        (tmp/'.laymesh.json').write_text('{"export":{"pptx":{"math_mode":"omml"}}}', encoding='utf-8')
+        run([binary, 'render', source, '-o', deck])
+        with zipfile.ZipFile(deck) as z:
+            slide = ET.fromstring(z.read('ppt/slides/slide1.xml'))
+            assert slide.find('p:cSld/p:bg/p:bgPr/a:solidFill', NS) is not None
+            tree = slide.find('p:cSld/p:spTree', NS)
+            assert not tree.findall('p:sp', NS), 'Unexpected full-page shape'
+            assert len(tree.findall('.//{*}oMath')) == 2
+            for branch in tree.findall('.//{*}Fallback'):
+                assert len(branch) == 1 and branch[0].tag == f'{{{P}}}sp'
+                assert branch.find('p:sp/p:spPr/a:custGeom', NS) is not None
+        source.write_text(r'''p=canvas(size=(120mm,70mm))
+p.add(formula(source=r"\overline{x}"))''', encoding='utf-8')
+        run([binary, 'render', source, '-o', protected], code=1)
+        assert protected.read_bytes() == b'existing destination'
+        result = run([binary, 'render', source, '-o', tmp/'mixed.pptx', '--pptx-math-mode', 'auto', '--warnings', 'show'])
+        assert 'W_PPTX_MATH' in result.stderr
         bad = tmp/'bad.lay'
         bad.write_text('page=canvas(size=(100mm,75mm))\npage.add(image(src="missing.png"))')
         run([binary, 'render', bad, '-o', protected], code=1)
         assert protected.read_bytes() == b'existing destination'
         expensive = tmp/'expensive.lay'
         expensive.write_text('page=canvas(size=(100mm,100mm))\npage.add(rect(size=(100mm,100mm),fill=radial_gradient(stops=[(0,"#fff"),(1,"#000")])))')
-        run([binary, 'render', expensive, '-o', protected, '--dpi', '25400'], code=1)
+        run([binary, 'render', expensive, '-o', protected, '--dpi', '25400', '--max-pixels', '100000000'], code=1)
         assert protected.read_bytes() == b'existing destination'
         for size in ['20mm,75mm', '1500mm,75mm']:
             bad.write_text(f'page=canvas(size=({size}))')

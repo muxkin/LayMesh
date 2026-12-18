@@ -1,0 +1,62 @@
+import "@laymesh/ppt/academic" as academic
+
+p = academic.two_col(
+  title="Two-Parameter Free-Energy Landscape",
+  subtitle="Left theoretical formulation and right spectral damping response share one canvas",
+  ratio=0.43,
+  gap=12mm,
+)
+
+# Left column: theory card + equation + takeaway notes
+theory = p.add(rect(size=p.left.size, class="ppt-callout"), target=p.left.top_left)
+lbl = p.add(
+  text("Ginzburg–Landau Coupling", class="ppt-card-title"),
+  target=theory.top_left,
+  offset=(7mm, 7mm),
+)
+eq = p.add(
+  formula(r"F(q) = U(q) - T S(q) + \frac{\gamma}{2} q^4", font_size=16pt, color="#0f766e"),
+  anchor=center,
+  target=theory.center,
+  offset=(0mm, -4mm),
+)
+p.add(
+  text(
+    "• Critical damping shifts resonance peak toward $q = 6$\n• All placements derive from p.left and p.right slots",
+    class="ppt-body-text",
+    size=(p.left.width - 14mm, auto),
+  ),
+  target=theory.bottom_left,
+  anchor=bottom_left,
+  offset=(7mm, -7mm),
+)
+
+# Right column: native scientific plot sized directly from p.right.size
+xs = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+y1 = [0.12, 0.24, 0.58, 0.81, 0.56, 0.44, 0.92, 0.64, 0.28]
+y2 = [0.08, 0.16, 0.31, 0.52, 0.69, 0.61, 0.74, 0.51, 0.20]
+
+plt = plot(
+  size=p.right.size,
+  frame=box,
+  x=axis(range=(0, 8), label="Order parameter $q$"),
+  y=axis(range=(0, 1.05), label="Normalized response $F / F_0$"),
+)
+plt.line(x=xs, y=y1, line_color="#0f766e", line_width=2pt, label="$\eta = 0.2$")
+plt.line(x=xs, y=y2, line_color="#d97706", line_width=1.8pt, line_style=dashed, label="$\eta = 0.5$")
+plt.legend(position=top_left)
+chart = p.add(plt, target=p.right.top_left)
+
+# Data-anchored peak callout inside the right plot region
+peak_tag = p.add(
+  text("Resonance peak", font_size=9.5pt, font_weight=700, color="#0f766e"),
+  anchor=middle_right,
+  target=chart.data(x=5.1, y=0.95),
+)
+p.add(
+  line(line_color="#0f766e", line_width=1.1pt, end_head=head(shape=stealth, size=(2.6mm, 2mm))),
+  start=peak_tag.middle_right,
+  end=chart.data(x=6, y=0.92),
+  start_offset=(1.5mm, 0mm),
+  end_offset=(-1mm, 0.3mm),
+)

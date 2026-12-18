@@ -316,7 +316,7 @@ pub fn stylesheet_diagnostics(source: &str, file: &str, origin: Loc) -> Vec<Diag
     }
     engine.css_diagnostics()
 }
-const INHERITED: [&str; 9] = [
+const INHERITED: [&str; 10] = [
     "math_font",
     "math_text_fallback",
     "font_family",
@@ -325,6 +325,7 @@ const INHERITED: [&str; 9] = [
     "font_style",
     "color",
     "line_height",
+    "text_align",
     "text_shadow",
 ];
 pub(crate) fn substitute(
@@ -822,7 +823,8 @@ impl Engine {
             }
             let path = resolve(file, src);
             let data = self.host.read(&path, file, l)?;
-            let asset = crate::assets::load(&data, &path, file, l)?;
+            let asset =
+                crate::assets::load_with_limit(&data, &path, file, l, self.host.max_image_pixels)?;
             return Ok(V::from_json(
                 &json!({"kind":"imagePaint","rasterKey":asset["rasterKey"],"sourceJpegHash":asset["sourceJpegHash"],"data":asset["data"],"mime":asset["mime"],"width":asset["width"],"height":asset["height"],"fit":args.get(1).map(String::as_str).unwrap_or("cover")}),
             ));
@@ -896,6 +898,87 @@ impl Engine {
         }
         declarations
     }
+    pub(crate) fn resolved_padding(&self, a: &Args) -> [f64; 4] {
+        a.get("padding")
+            .map(|v| {
+                let v: Vec<V> = if let V::List(v) = v {
+                    (**v).clone()
+                } else {
+                    vec![v.clone()]
+                };
+                let v: Vec<_> = v
+                    .iter()
+                    .map(|v| value_length(v, &self.unit, self.dpi).unwrap_or(0.))
+                    .collect();
+                match v.as_slice() {
+                    [a] => [*a; 4],
+                    [v, h] => [*v, *h, *v, *h],
+                    [t, h, b] => [*t, *h, *b, *h],
+                    [t, r, b, l] => [*t, *r, *b, *l],
+                    _ => [0.; 4],
+                }
+            })
+            .unwrap_or([0.; 4])
+    }
+
+    /// Resolve a virtual component without creating a node or changing the canvas.
+    pub(crate) fn computed_style(&self, a: &Args, loc: Loc) -> Result<V> {
+        // A component may use even a paint property to choose its geometry.
+        crate::session::queries::observe_style_geometry();
+        let mut parent = if let Some(canvas) = &self.canvas {
+            let canvas = canvas.borrow();
+            let mut root = canvas.args.clone();
+            root.insert("__style_file".into(), V::text(&canvas.file));
+            self.styled("canvas", &root, &Args::new())?
+        } else {
+            self.styled("canvas", &Args::new(), &Args::new())?
+        };
+        let ancestors: &[V] = match a.get("parent") {
+            None | Some(V::Null) => &[],
+            Some(V::List(names)) => names.as_slice(),
+            Some(name @ V::Text(..)) => std::slice::from_ref(name),
+            _ => return Err(self.error("E_ARG", "parent 需要类名或类名列表", loc)),
+        };
+        for name in ancestors {
+            if !matches!(name, V::Text(..)) {
+                return Err(self.error("E_ARG", "parent 列表需要类名字符串", loc));
+            }
+            parent = self.styled(
+                "group",
+                &Args::from([("class".into(), name.clone())]),
+                &parent,
+            )?;
+        }
+        if ["class", "kind"]
+            .iter()
+            .any(|k| a.get(*k).is_some_and(|v| !matches!(v, V::Text(..))))
+        {
+            return Err(self.error("E_ARG", "class 和 kind 需要字符串", loc));
+        }
+        let kind = string(a, "kind", "group");
+        let classes = string(a, "class", "");
+        let original = Args::from([("class".into(), V::text(&classes))]);
+        let mut style = self.styled(&kind, &original, &parent)?;
+        // CSS custom properties are resolved token strings, not typed lengths.
+        if let Some(V::Map(vars)) = style.remove("__style_variables") {
+            style.extend(vars.iter().map(|(k, v)| (k.clone(), v.clone())));
+        }
+        style.retain(|k, _| !k.starts_with("__"));
+        style.insert(
+            "class_list".into(),
+            V::List(classes.split_whitespace().map(V::text).collect()),
+        );
+        if style.contains_key("padding") {
+            for (side, value) in ["top", "right", "bottom", "left"]
+                .into_iter()
+                .zip(self.resolved_padding(&style))
+            {
+                style.insert(format!("padding_{side}"), V::mm(value));
+            }
+        }
+        Ok(V::Dict(style.into_iter().collect()))
+    }
+
     pub fn styled(&self, kind: &str, original: &Args, parent: &Args) -> Result<Args> {
         self.styled_part(kind, original, parent, None, None)
     }
@@ -1025,9 +1108,11 @@ impl Engine {
             (*imp, *global, *spec, *order, *index)
         });
         // Custom properties cascade before ordinary declarations and keep empty values.
+        let mut var_files: BTreeMap<String, String> = BTreeMap::new();
         for (_, _, _, _, _, d) in &declarations {
             if d.property.starts_with("--") {
                 vars.insert(d.property.clone(), d.value.clone());
+                var_files.insert(d.property.clone(), d.file.clone());
             }
         }
         // Resolve inherited variables now. A child changing --a must not retroactively
@@ -1050,6 +1135,12 @@ impl Engine {
             if d.property.starts_with("--") {
                 continue;
             }
+            let raw_trimmed = d.value.trim();
+            let var_origin = raw_trimmed
+                .strip_prefix("var(")
+                .and_then(|rest| rest.split([',', ')']).next())
+                .map(str::trim)
+                .and_then(|name| var_files.get(name));
             let value = match substitute(&d.value, &vars, &mut vec![]) {
                 Ok(v) => v,
                 Err(m) => {
@@ -1061,6 +1152,9 @@ impl Engine {
                 }
             };
             let mut d = d.clone();
+            if let Some(origin_file) = var_origin {
+                d.file = origin_file.clone();
+            }
             d.value = value;
             resolved.push(d);
         }
@@ -1457,6 +1551,7 @@ impl Engine {
                 "font_size" => "16px",
                 "font_style" => "normal",
                 "line_height" => "normal",
+                "text_align" => "left",
                 "opacity" | "border_opacity" | "line_opacity" => "1",
                 "border" | "line" => "medium none currentColor",
                 "box_shadow_offset" => "none",
@@ -1626,7 +1721,13 @@ impl Engine {
                 })?;
             let path = resolve(file, path);
             let bytes = self.host.read(&path, file, loc)?;
-            let asset = crate::assets::load(&bytes, &path, file, loc)?;
+            let asset = crate::assets::load_with_limit(
+                &bytes,
+                &path,
+                file,
+                loc,
+                self.host.max_image_pixels,
+            )?;
             return Ok(V::from_json(&asset));
         }
         if crate::page_transition::supported(key) {

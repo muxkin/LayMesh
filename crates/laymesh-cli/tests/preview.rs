@@ -340,7 +340,7 @@ fn object_sources_follow_authored_placements_across_cached_document_updates() {
     let page_file = format!("{root}/page.lay");
     let component_file = format!("{root}/component.lay");
     let document = "d=document()\nd.add(page(src=\"page.lay\",id=\"test\"))";
-    let page = r##"import {card} from "./component.lay"
+    let page = r##"from "./component.lay" import card
 style { group.accent { color:blue; } }
 p=canvas(size=(70,35))
 material=card()
@@ -597,10 +597,10 @@ fn preview_units_overlays_failed_dependencies_and_recovery() {
     let file = format!("{root}/main.lay");
     let values = format!("{root}/values.lay");
     let missing = format!("{root}/missing.lay");
-    let requests: Vec<Value> = ["mm","cm","in","inch","pt","px"].iter().enumerate().map(|(id,unit)|json!({"protocol":1,"id":id,"file":file,"source":format!("page=canvas(size=(100,80),unit=\"{unit}\",layout_dpi=144)\nimport {{width}} from \"./values.lay\"\npage.add(rect(size=(width,2),fill=\"#ff0000\"))"),"overlays":{values.as_str():"export width=3"}})).collect();
+    let requests: Vec<Value> = ["mm","cm","in","inch","pt","px"].iter().enumerate().map(|(id,unit)|json!({"protocol":1,"id":id,"file":file,"source":format!("page=canvas(size=(100,80),unit=\"{unit}\",layout_dpi=144)\nfrom \"./values.lay\" import width\npage.add(rect(size=(width,2),fill=\"#ff0000\"))"),"overlays":{values.as_str():"export width=3"}})).collect();
     let mut requests = requests;
-    requests.push(json!({"protocol":1,"id":6,"file":file,"source":"page=canvas(size=(10,10))\nimport {x} from \"./missing.lay\""}));
-    requests.push(json!({"protocol":1,"id":7,"file":file,"source":"page=canvas(size=(10,10))\nimport {x} from \"./missing.lay\"","overlays":{missing.as_str():"export x=1"}}));
+    requests.push(json!({"protocol":1,"id":6,"file":file,"source":"page=canvas(size=(10,10))\nfrom \"./missing.lay\" import x"}));
+    requests.push(json!({"protocol":1,"id":7,"file":file,"source":"page=canvas(size=(10,10))\nfrom \"./missing.lay\" import x","overlays":{missing.as_str():"export x=1"}}));
     let results = preview(&requests);
     assert_eq!(results[0]["protocol"], 1);
     for (i, unit) in ["mm", "cm", "in", "inch", "pt", "px"].iter().enumerate() {

@@ -117,11 +117,11 @@ fn imports_selectors_and_css_whitespace_retain_meaning() {
     assert!(result.contains("border: 1mm solid #abcdef;"));
     let result = format(
         "test.lay",
-        "import {a as b,c} from './lib.lay'\nx=1",
+        "import './lib.lay' as lib\nx=1",
         options(),
         None,
     );
-    assert_eq!(result, "import {a as b, c} from './lib.lay'\nx = 1");
+    assert_eq!(result, "import './lib.lay' as lib\nx = 1");
     let py = format(
         "test.lay",
         "from './lib.lay' import a as b,c\nx=1",
@@ -292,4 +292,13 @@ fn animation_css_and_step_formatting_are_idempotent() {
         None,
     );
     assert!(result.contains("800ms") || result.contains("800 ms"));
+}
+
+#[test]
+fn markdown_block_and_width_percentage_survive_formatting() {
+    let block = "'''\n    # 标题\n    正文\n    '''";
+    let source = format!("body=md({block},font_width=80%)");
+    let formatted = format("test.lay", &source, options(), None);
+    assert!(formatted.contains(block), "{formatted}");
+    assert!(formatted.contains("font_width = 80%"), "{formatted}");
 }

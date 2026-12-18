@@ -52,6 +52,33 @@ page.add(formula(r"\frac{a}{b}", font_size=12), offset=(5, 35))
 
 Write LaTeX backslashes directly inside math, for example `axis(label="$\frac{\Delta E}{k_B T}$")`. Single, double and triple-quoted multiline strings are supported. The `r` prefix preserves raw text and disables automatic math; explicit `formula(r"…")` still renders math. Resource paths never undergo math detection.
 
+## Markdown and wrapping
+
+Write multiline content inside triple quotes. When the first line is empty, `md` removes the common indentation of nonblank lines and keeps relative indentation for lists and code blocks.
+
+```lay
+page = canvas(size=(160mm,90mm))
+body = md(
+    '''
+    # Title
+    Body
+    '''
+)
+page.add(body, offset=(10mm,10mm))
+```
+
+`text("Title", font_width=80%)` scales glyphs and advances horizontally while keeping height and math unchanged. Both `md` and `span` accept the same option. A percentage is a unitless ratio, so `80%` equals `0.8`. Set `size=(80mm, auto)` to control wrapping. Both options can be combined. PPTX exports scaled runs as vector outlines and keeps ordinary text editable.
+
+[Run the Markdown example](../../examples/manual/md.lay). Use `md("**Evidence** and $x^2$", size=(70mm, auto))` for headings, paragraphs, bold or italic text, quotes, ordered or unordered lists, code and inline or display math. A blank line separates paragraphs. A single Markdown soft break becomes a space. In a raw string, Markdown still interprets math delimiters. Backticks protect literal dollar signs. Links keep their label and HTML appears as text. Place images separately. List markers are text, and tables have no special layout.
+
+Use `text("Title", size=(80mm, auto), align=distributed)` to spread a label across 80 mm. This also works with `md`. Each line, including the last, shares the available space equally between grapheme clusters without stretching glyphs. Inline formulas stay intact. A single cluster is centered. Without a fixed width, spacing stays natural. Normal wrapping and overflow warnings still apply. The target width measures advances, so the visible ink may have small side bearings.
+
+PPTX uses fixed character spacing and explicit line breaks. Ordinary text remains editable. Re-export after changing the character count to fit the line again.
+
+Both `text` and `md` accept `linebreak=greedy` (default) or `linebreak=optimized`. The latter minimizes the sum of squared unused widths per paragraph, including the final line. It respects Unicode break opportunities and uses the greedy grapheme fallback for an unbreakable token that cannot fit. With `align=justify`, wrapped CJK lines, including those mixed with Latin text, can use legal inter-character gaps. Paragraph endings retain natural spacing.
+
+A fixed frame keeps its specified geometry. Excess width or height produces `W_TEXT_OVERFLOW` with actual dimensions in mm. Text can draw outside the box. The engine preserves type size and content. Use an automatic height to anchor subsequent material to the full height.
+
 ## Interpolation
 
 ```lay fragment

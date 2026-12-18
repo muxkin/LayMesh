@@ -4,17 +4,17 @@ use laymesh_core::{
 };
 #[test]
 fn strings_and_predefined_variables_have_identical_runtime_values() {
-    let bare = "page=canvas(size=(80mm,60mm))\nopts=[round,triangle,top_left]\nfunction cap(value=round) { return value }\nif opts[0]==\"round\" { page.add(line(length=20mm,start_cap=cap(),end_head=head(shape=opts[1],size=(4mm,3mm))),anchor=opts[2]) }";
-    let quoted = bare
-        .replace(
-            "opts=[round,triangle,top_left]",
-            "opts=[\"round\",\"triangle\",\"top_left\"]",
-        )
-        .replace("value=round", "value=\"round\"");
+    let bare = "page=canvas(size=(80mm,60mm))\npage.add(line(length=20mm,start_cap=round,end_head=head(shape=triangle,size=(4mm,3mm))),anchor=top_left)";
+    let quoted = "page=canvas(size=(80mm,60mm))\npage.add(line(length=20mm,start_cap=\"round\",end_head=head(shape=\"triangle\",size=(4mm,3mm))),anchor=\"top_left\")";
     let a = compile_source(bare, "/test.lay", Host::default()).unwrap();
-    let b = compile_source(&quoted, "/test.lay", Host::default()).unwrap();
+    let b = compile_source(quoted, "/test.lay", Host::default()).unwrap();
     assert_eq!(a.nodes, b.nodes);
-    let a=compile_source("page=canvas(size=(80mm,60mm))\nround=\"square\"\npage.add(line(length=20mm,start_cap=round))","/test.lay",Host::default()).unwrap();
+    let a = compile_source(
+        "page=canvas(size=(80mm,60mm))\nround=\"square\"\npage.add(line(length=20mm,start_cap=round))",
+        "/test.lay",
+        Host::default(),
+    )
+    .unwrap();
     let b = compile_source(
         "page=canvas(size=(80mm,60mm))\npage.add(line(length=20mm,start_cap=\"square\"))",
         "/test.lay",
@@ -22,6 +22,13 @@ fn strings_and_predefined_variables_have_identical_runtime_values() {
     )
     .unwrap();
     assert_eq!(a.nodes, b.nodes);
+    let err = compile_source(
+        "page=canvas(size=(80mm,60mm))\nopts=[round,triangle,top_left]",
+        "/test.lay",
+        Host::default(),
+    )
+    .unwrap_err();
+    assert_eq!(err.code, "E_NAME");
 }
 #[test]
 fn registry_variables_are_unique_and_aliases_keep_string_values() {
@@ -48,9 +55,9 @@ fn module_functions_share_predefined_values_and_keep_local_scope() {
     let mut host = Host::default();
     host.files.insert(
         "/parts.lay".into(),
-        b"export caps=[round,square]\nexport function cap(value=round) { return value }".to_vec(),
+        b"export caps=[\"round\",\"square\"]\nexport function make_line(c) { return line(length=20mm,start_cap=c) }".to_vec(),
     );
-    let source = "import {caps,cap} from \"parts.lay\"\npage=canvas(size=(80mm,60mm))\npage.add(line(length=20mm,start_cap=cap(caps[1])))";
+    let source = "from \"parts.lay\" import caps, make_line\npage=canvas(size=(80mm,60mm))\npage.add(make_line(caps[1]), anchor=top_left)";
     let scene = compile_source(source, "/test.lay", host).unwrap();
     assert_eq!(scene.nodes.len(), 1);
 }

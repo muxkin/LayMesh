@@ -46,7 +46,7 @@ page=canvas(size=(100,100))
 count=0
 factor=2
 function recur(n) { if n<1 { return factor } return recur(n-1)+1 }
-function change(x) { count=count+x return count }
+function change(x) { acc=count+x return acc }
 function draw(n) {
  values=()
  for i in range(n) { values=append(values,recur(i)) }
@@ -55,9 +55,10 @@ function draw(n) {
 values=draw(4)
 a=change(2)
 b=change(3)
+total=a+b
 d={"width":values[2]}
-d["width"]=d["width"]+a+b
-if count>3 { page.add(rect(size=(d["width"],10),fill="#ff0000")) }
+d=d.set("width",d["width"]+a+b)
+if total>3 { page.add(rect(size=(d["width"],10),fill="#ff0000")) }
 i=0
 while i<2 { i=i+1
  page.add(ellipse(size=(i,2))) }
@@ -68,11 +69,11 @@ while i<2 { i=i+1
         source.to_owned(),
         source.replace("factor=2", "factor=3"),
         source.replace("draw(4)", "draw(5)"),
-        source.replace("count>3", "count>9"),
-        source.replace("return count", "return count*2"),
+        source.replace("total>3", "total>9"),
+        source.replace("return acc", "return acc*2"),
         source.replace("change(2)", "change(4)"),
         source.replace("i<2", "i<3"),
-        source.replace("count=count+x", "count=count+unknown"),
+        source.replace("acc=count+x", "acc=count+unknown"),
         source.replace("factor=2", "factor=0"),
         format!("# inserted\n{source}"),
         source.into(),
@@ -187,7 +188,7 @@ fn font_catalog_reuse_preserves_assets_requests_diagnostics_and_replacement() {
 
 #[test]
 fn read_write_replay_observes_module_updates_and_readonly_bindings() {
-    let source = "import {n,f} from \"dep.lay\"\npage=canvas(size=(100,100))\na=f(3)\npage.add(rect(size=(a,10)))";
+    let source = "from \"dep.lay\" import n, f\npage=canvas(size=(100,100))\na=f(3)\npage.add(rect(size=(a,10)))";
     let mut host = Host::default();
     let mut session = CompileSession::new(false);
     for (i, module) in [
@@ -551,7 +552,7 @@ fn sibling_insertions_reuse_existing_group_contributions_and_rebase_names() {
  return g
 }"##;
     let source =
-        "import {item} from \"shape.lay\"\np=canvas(size=(100,100))\nshape=item()\np.add(shape)";
+        "from \"shape.lay\" import item\np=canvas(size=(100,100))\nshape=item()\np.add(shape)";
     let mut host = Host::default();
     host.files
         .insert("/shape.lay".into(), module.as_bytes().to_vec());
@@ -913,4 +914,16 @@ p.add(text(spans=[span("A",color="#224466"),span("V",color="#bb2288")],font_fami
     assert_eq!(session.metrics().text_layout_cache_bytes, retained);
     session.dispose();
     assert_eq!(session.metrics().text_layout_cache_bytes, 0);
+}
+
+#[test]
+fn computed_style_values_are_recomputed_when_used_as_component_inputs() {
+    let source = r##"from "@laymesh/table" import tabular
+style { .sample .table-cell {padding: 1mm; color:#008855} }
+p=canvas(size=(160mm,100mm))
+p.add(tabular([["A","B"]],class="sample"))"##;
+    let mut session = CompileSession::new(false);
+    for (i, src) in [source.to_owned(),source.replace("#008855","#994433"),source.replace("1mm","4mm"),source.to_owned()].iter().enumerate() {
+        compare(&mut session,src,i as u64+1);
+    }
 }

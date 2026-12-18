@@ -158,12 +158,12 @@ fn references_ignore_strings_comments_and_members_but_include_interpolations() {
 }
 #[test]
 fn explicit_import_aliases_are_local_but_export_references_include_their_uses() {
-    let source = "import {width as w} from \"./lib.lay\"\nresult=w";
+    let source = "from \"./lib.lay\" import width as w\nresult=w";
     let mut s = service(source);
     let lib = "file:///work/lib.lay";
     s.update(lib, "export width=10");
     let other = "file:///work/other.lay";
-    s.update(other, "import {width} from \"./lib.lay\"\nresult=width");
+    s.update(other, "from \"./lib.lay\" import width\nresult=width");
     assert_eq!(s.references(lib, 8, true).as_array().unwrap().len(), 6);
     let edits = s
         .rename(FILE, source.rfind('w').unwrap(), "extent")
@@ -174,7 +174,7 @@ fn explicit_import_aliases_are_local_but_export_references_include_their_uses() 
     assert_eq!(s.documents[lib], "export width=10");
     let edits = s.rename(lib, 8, "size").unwrap();
     apply(&mut s, edits, "size");
-    assert!(s.documents[FILE].contains("{size as extent}"));
+    assert!(s.documents[FILE].contains("import size as extent"));
     assert!(s.documents[FILE].ends_with("result=extent"));
     assert!(s.documents[other].ends_with("result=size"));
     assert_eq!(

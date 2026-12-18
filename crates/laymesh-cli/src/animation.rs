@@ -378,9 +378,11 @@ pub fn run(args: &[String]) -> Result<()> {
     }
     let output = output.ok_or("Animation export requires -o")?;
     let (defaults, _) = config::resolve(&file, config_path.as_deref(), &Value::Null, &Value::Null)?;
-    let host = super::documents::native_host();
+    let mut host = super::documents::native_host();
+    host.max_image_pixels = Some(0);
     let file = file.to_string_lossy();
-    if args[0] == "animate" {
+    laymesh_render::with_max_pixels(Some(0), || {
+        if args[0] == "animate" {
         if time.is_some() || step.is_some() {
             return Err("Use render for time/step snapshots".into());
         }
@@ -473,4 +475,5 @@ pub fn run(args: &[String]) -> Result<()> {
     super::export::write_atomic(&output, &bytes)?;
     println!("已导出：{}", output.display());
     Ok(())
+    })
 }

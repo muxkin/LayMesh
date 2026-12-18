@@ -1,0 +1,465 @@
+# LayMesh Standard Library: @laymesh/ppt/academic.lay
+from "@laymesh/ppt/common.lay" import (
+    resolve_meta,
+    header_bar,
+    progress_footer,
+    split_cols,
+    split_grid,
+)
+
+DEFAULT_ACCENT = "#0f766e"
+DEFAULT_RULE = "#d5deda"
+DEFAULT_TRACK = "#dfe7e3"
+DEFAULT_FOOTER_INK = "#5a7770"
+
+## @lang zh-CN
+## 创建清爽学术风封面幻灯片画布，附带右侧/下部可放置封面插图的 p.body 版心插槽。
+## @param {string} title - 报告主标题。
+## @param {string} subtitle - 报告副标题或摘要说明。
+## @param {string} author - 报告人及机构署名；为空时读取 ctx.doc.meta["author"]。
+## @param {string} venue - 会议或课程场合；为空时读取 ctx.doc.meta["venue"]。
+## @param {string} date - 日期字符串；为空时读取 ctx.doc.meta["date"]。
+## @param {string} kicker - 顶部标签；为空时优先使用 venue。
+## @param {color} accent - 主题强调色；为空时读取 ctx.doc.meta["accent"] 或默认松石绿。
+## @param {size} size - 幻灯片物理尺寸，默认 16:9 (320mm, 180mm)。
+## @param {string|list} stylesheet - 附加样式表路径或列表（如 "@laymesh/animate.css"）。
+## @returns {canvas} 携带 p.body 版心插槽的画布句柄。
+## @lang en
+## Create an academic light cover slide canvas with a p.body hero region slot.
+## @param {string} title - Presentation main title.
+## @param {string} subtitle - Presentation subtitle or abstract line.
+## @param {string} author - Speaker and affiliation; falls back to ctx.doc.meta["author"].
+## @param {string} venue - Conference or seminar name; falls back to ctx.doc.meta["venue"].
+## @param {string} date - Date label; falls back to ctx.doc.meta["date"].
+## @param {string} kicker - Top eyebrow tag; defaults to venue when empty.
+## @param {color} accent - Accent color; falls back to ctx.doc.meta["accent"].
+## @param {size} size - Physical slide dimensions, 16:9 (320mm, 180mm) by default.
+## @param {string|list} stylesheet - Extra stylesheet path or list (e.g. "@laymesh/animate.css").
+## @returns {canvas} Canvas handle carrying the p.body region slot.
+export function cover(
+    title,
+    subtitle="",
+    author="",
+    venue="",
+    date="",
+    kicker="",
+    accent="",
+    size=(320mm, 180mm),
+    stylesheet=[],
+) {
+    w, h = size
+    act = resolve_meta(accent, "accent", DEFAULT_ACCENT)
+    auth = resolve_meta(author, "author", "")
+    ven = resolve_meta(venue, "venue", "")
+    dt = resolve_meta(date, "date", "")
+    top_tag = kicker
+    if top_tag == "" {
+        top_tag = ven
+    }
+
+    p = canvas(size=size, stylesheet=["@laymesh/ppt/academic.lcss", stylesheet])
+
+    # Left vertical editorial accent spine & subtle corner geometry
+    p.add(rect(size=(3.2mm, h), fill=act), offset=(0mm, 0mm))
+    p.add(rect(size=(w - 3.2mm, 1.4mm), fill=DEFAULT_RULE), offset=(3.2mm, 0mm))
+    p.add(
+        rect(size=(76mm, h - 28mm), fill="#f1efe7", border_color=DEFAULT_RULE, border_width=0.3mm, border_radius=3mm),
+        anchor=top_right,
+        target=p.top_right,
+        offset=(-18mm, 14mm),
+    )
+
+    pad_x = 26mm
+    text_w = w - pad_x - 108mm
+    cursor_y = 32mm
+
+    t_inst = null
+    if top_tag != "" {
+        tag_inst = p.add(text(top_tag, class="ppt-cover-kicker", color=act), offset=(pad_x, cursor_y))
+        t_inst = p.add(
+            text(title, class="ppt-cover-title", size=(text_w, auto)),
+            target=tag_inst.bottom_left,
+            offset=(0mm, 6mm),
+        )
+    } else {
+        t_inst = p.add(text(title, class="ppt-cover-title", size=(text_w, auto)), offset=(pad_x, cursor_y + 8mm))
+    }
+
+    bar_anchor = t_inst.bottom_left
+    if subtitle != "" {
+        sub_inst = p.add(
+            text(subtitle, class="ppt-cover-subtitle", size=(text_w, auto)),
+            target=t_inst.bottom_left,
+            offset=(0mm, 5mm),
+        )
+        bar_anchor = sub_inst.bottom_left
+    }
+
+    rule_inst = p.add(
+        rect(size=(56mm, 1.4mm), fill=act, border_radius=0.7mm),
+        target=bar_anchor,
+        offset=(0mm, 8mm),
+    )
+
+    meta_line = auth
+    if meta_line != "" and dt != "" {
+        meta_line = f"{auth}   |   {dt}"
+    } else if dt != "" {
+        meta_line = dt
+    }
+    if meta_line != "" {
+        p.add(
+            text(meta_line, class="ppt-cover-meta"),
+            target=rule_inst.bottom_left,
+            offset=(0mm, 7mm),
+        )
+    }
+
+    hero_box = p.add(
+        region(size=(68mm, h - 36mm)),
+        anchor=top_right,
+        target=p.top_right,
+        offset=(-22mm, 18mm),
+    )
+    return p.slots(body=hero_box)
+}
+
+## @lang zh-CN
+## 创建学术风章节过渡页画布，突出显示章节编号与章节主标题，并提供 p.body 扩展区。
+## @param {string} title - 章节标题。
+## @param {string} subtitle - 章节导语或要点概述。
+## @param {string} number - 章节编号（如 "01"、"PART II"）；为空时使用当前页码。
+## @param {string} kicker - 顶部眉签文字。
+## @param {color} accent - 主题强调色。
+## @param {size} size - 幻灯片尺寸，默认 (320mm, 180mm)。
+## @param {string|list} stylesheet - 附加样式表。
+## @returns {canvas} 携带 p.body 与 p.footer 插槽的画布句柄。
+## @lang en
+## Create an academic section divider slide canvas highlighting section number and title, exposing p.body and p.footer.
+## @param {string} title - Section heading.
+## @param {string} subtitle - Optional section lead-in summary.
+## @param {string} number - Section number label (e.g. "01"); defaults to formatted page number.
+## @param {string} kicker - Optional eyebrow label.
+## @param {color} accent - Accent color override.
+## @param {size} size - Slide dimensions, (320mm, 180mm) by default.
+## @param {string|list} stylesheet - Extra stylesheet path or list.
+## @returns {canvas} Canvas handle carrying p.body and p.footer slots.
+export function section(
+    title,
+    subtitle="",
+    number="",
+    kicker="SECTION",
+    accent="",
+    size=(320mm, 180mm),
+    stylesheet=[],
+) {
+    w, h = size
+    act = resolve_meta(accent, "accent", DEFAULT_ACCENT)
+    p = canvas(size=size, stylesheet=["@laymesh/ppt/academic.lcss", stylesheet])
+
+    pad_x = 26mm
+    inner_w = w - pad_x * 2
+    p.add(rect(size=(3.2mm, h), fill=act), offset=(0mm, 0mm))
+
+    num_label = number
+    if num_label == "" {
+        if ctx.page.number < 10 {
+            num_label = f"0{ctx.page.number}"
+        } else {
+            num_label = f"{ctx.page.number}"
+        }
+    }
+
+    num_inst = p.add(text(num_label, class="ppt-section-num", color=act), offset=(pad_x, 42mm))
+    if kicker != "" {
+        p.add(
+            text(kicker, class="ppt-kicker", color=act),
+            anchor=bottom_left,
+            target=num_inst.top_left,
+            offset=(0mm, -2mm),
+        )
+    }
+    t_inst = p.add(
+        text(title, class="ppt-section-title", size=(inner_w, auto)),
+        target=num_inst.bottom_left,
+        offset=(0mm, 3mm),
+    )
+    bottom_ref = t_inst.bottom_left
+    if subtitle != "" {
+        sub_inst = p.add(
+            text(subtitle, class="ppt-cover-subtitle", size=(inner_w * 0.82, auto)),
+            target=t_inst.bottom_left,
+            offset=(0mm, 4mm),
+        )
+        bottom_ref = sub_inst.bottom_left
+    }
+
+    ftr = p.add(
+        progress_footer(width=inner_w, accent=act, track=DEFAULT_TRACK, ink=DEFAULT_FOOTER_INK),
+        anchor=bottom_left,
+        target=p.bottom_left,
+        offset=(pad_x, -11mm),
+    )
+    rem_h = max(16mm, h - 11mm - ftr.height - 108mm)
+    body_box = p.add(region(size=(inner_w, rem_h)), target=bottom_ref, offset=(0mm, 8mm))
+    return p.slots(body=body_box, footer=ftr)
+}
+
+## @lang zh-CN
+## 创建标准单栏学术正文幻灯片画布；自动根据标题折行高度与页脚高度计算安全版心 p.body。
+## @param {string} title - 页面标题（支持多行自动折行与公式）。
+## @param {string} subtitle - 可选副标题。
+## @param {string} kicker - 可选章节眉签；为空时读取 ctx.page.meta["section"]。
+## @param {value} footer - 可选高阶页脚组件函数 footer(width)；默认使用内置进度页脚。
+## @param {bool} show_footer - 是否显示底部进度页脚（设为 false 时版心自动向下延伸）。
+## @param {length} pad_x - 左右页面边距，默认 24mm。
+## @param {length} pad_top - 顶部边距，默认 15mm。
+## @param {length} pad_bottom - 底部边距，默认 10mm。
+## @param {length} body_gap - 页眉与正文版心之间的垂直间距，默认 6.5mm。
+## @param {color} accent - 主题强调色。
+## @param {size} size - 幻灯片物理尺寸，默认 (320mm, 180mm)。
+## @param {string|list} stylesheet - 附加样式表。
+## @returns {canvas} 携带 p.header、p.body（及启用页脚时的 p.footer）只读插槽的画布句柄。
+## @lang en
+## Create a single-column academic content slide canvas with dynamic p.body safe region height.
+## @param {string} title - Slide title (supports wrapping and inline math).
+## @param {string} subtitle - Optional subtitle.
+## @param {string} kicker - Optional section kicker; falls back to ctx.page.meta["section"].
+## @param {value} footer - Optional custom footer builder function footer(width).
+## @param {bool} show_footer - Whether to render the footer (when false, p.body expands downward).
+## @param {length} pad_x - Horizontal page margin (default 24mm).
+## @param {length} pad_top - Top margin (default 15mm).
+## @param {length} pad_bottom - Bottom margin (default 10mm).
+## @param {length} body_gap - Vertical spacing between header and p.body (default 6.5mm).
+## @param {color} accent - Accent color override.
+## @param {size} size - Slide dimensions, (320mm, 180mm) by default.
+## @param {string|list} stylesheet - Extra stylesheet path or list.
+## @returns {canvas} Canvas handle carrying read-only p.header, p.body (and p.footer) slots.
+export function slide(
+    title,
+    subtitle="",
+    kicker="",
+    footer=null,
+    show_footer=true,
+    pad_x=24mm,
+    pad_top=15mm,
+    pad_bottom=10mm,
+    body_gap=6.5mm,
+    accent="",
+    size=(320mm, 180mm),
+    stylesheet=[],
+) {
+    w, h = size
+    inner_w = w - pad_x * 2
+    act = resolve_meta(accent, "accent", DEFAULT_ACCENT)
+
+    p = canvas(size=size, stylesheet=["@laymesh/ppt/academic.lcss", stylesheet])
+    hdr = p.add(
+        header_bar(title, subtitle=subtitle, kicker=kicker, width=inner_w, accent=act, rule_color=DEFAULT_RULE),
+        offset=(pad_x, pad_top),
+    )
+
+    if show_footer {
+        ftr_mat = null
+        if footer != null {
+            ftr_mat = footer(inner_w)
+        } else {
+            ftr_mat = progress_footer(width=inner_w, accent=act, track=DEFAULT_TRACK, ink=DEFAULT_FOOTER_INK)
+        }
+        ftr = p.add(ftr_mat, anchor=bottom_left, target=p.bottom_left, offset=(pad_x, -pad_bottom))
+        footer_reserve = pad_bottom + ftr.height + 5.5mm
+        body_h = max(20mm, h - pad_top - hdr.height - body_gap - footer_reserve)
+        body = p.add(region(size=(inner_w, body_h)), target=hdr.bottom_left, offset=(0mm, body_gap))
+        return p.slots(header=hdr, body=body, footer=ftr)
+    }
+
+    body_h = max(20mm, h - pad_top - hdr.height - body_gap - pad_bottom)
+    body = p.add(region(size=(inner_w, body_h)), target=hdr.bottom_left, offset=(0mm, body_gap))
+    return p.slots(header=hdr, body=body)
+}
+
+## @lang zh-CN
+## 创建左右双栏学术幻灯片画布；在 slide(...) 基础上函数式组合划分出 p.left 与 p.right 两个版心插槽。
+## @param {string} title - 页面标题。
+## @param {string} subtitle - 可选副标题。
+## @param {string} kicker - 可选章节眉签。
+## @param {number} ratio - 左栏宽度占比（0–1，默认 0.5 等宽；如左文右图可设 0.42）。
+## @param {length} gap - 左右栏间距，默认 10mm。
+## @param {value} footer - 可选自定义页脚函数 footer(width)。
+## @param {bool} show_footer - 是否显示底部页脚。
+## @param {color} accent - 主题强调色。
+## @param {size} size - 幻灯片尺寸，默认 (320mm, 180mm)。
+## @param {string|list} stylesheet - 附加样式表。
+## @returns {canvas} 携带 p.header、p.body、p.left、p.right（及 p.footer）插槽的画布句柄。
+## @lang en
+## Create a two-column academic slide canvas exposing p.left and p.right alongside p.body and p.header.
+## @param {string} title - Slide title.
+## @param {string} subtitle - Optional subtitle.
+## @param {string} kicker - Optional section kicker.
+## @param {number} ratio - Left column width ratio in 0..1 (default 0.5; e.g. 0.42 for text + figure).
+## @param {length} gap - Gap between columns (default 10mm).
+## @param {value} footer - Optional custom footer builder function footer(width).
+## @param {bool} show_footer - Whether to display the footer.
+## @param {color} accent - Accent color override.
+## @param {size} size - Slide dimensions, (320mm, 180mm) by default.
+## @param {string|list} stylesheet - Extra stylesheet path or list.
+## @returns {canvas} Canvas handle carrying p.header, p.body, p.left, p.right (and p.footer) slots.
+export function two_col(
+    title,
+    subtitle="",
+    kicker="",
+    ratio=0.5,
+    gap=10mm,
+    footer=null,
+    show_footer=true,
+    accent="",
+    size=(320mm, 180mm),
+    stylesheet=[],
+) {
+    p = slide(
+        title,
+        subtitle=subtitle,
+        kicker=kicker,
+        footer=footer,
+        show_footer=show_footer,
+        accent=accent,
+        size=size,
+        stylesheet=stylesheet,
+    )
+    left, right = split_cols(p, p.body, ratio=ratio, gap=gap)
+    return p.slots(left=left, right=right)
+}
+
+## @lang zh-CN
+## 创建 2×2 四宫格学术幻灯片画布；提供左上 p.a、右上 p.b、左下 p.c、右下 p.d 四个等大版心插槽。
+## @param {string} title - 页面标题。
+## @param {string} subtitle - 可选副标题。
+## @param {string} kicker - 可选章节眉签。
+## @param {length} gap_x - 左右列间距，默认 10mm。
+## @param {length} gap_y - 上下行间距，默认 8mm。
+## @param {value} footer - 可选自定义页脚函数 footer(width)。
+## @param {bool} show_footer - 是否显示底部页脚。
+## @param {color} accent - 主题强调色。
+## @param {size} size - 幻灯片尺寸，默认 (320mm, 180mm)。
+## @param {string|list} stylesheet - 附加样式表。
+## @returns {canvas} 携带 p.header、p.body、p.a、p.b、p.c、p.d（及 p.footer）插槽的画布句柄。
+## @lang en
+## Create a 2x2 grid academic slide canvas exposing equal-sized p.a, p.b, p.c, and p.d region slots.
+## @param {string} title - Slide title.
+## @param {string} subtitle - Optional subtitle.
+## @param {string} kicker - Optional section kicker.
+## @param {length} gap_x - Horizontal gap between columns (default 10mm).
+## @param {length} gap_y - Vertical gap between rows (default 8mm).
+## @param {value} footer - Optional custom footer builder function footer(width).
+## @param {bool} show_footer - Whether to display the footer.
+## @param {color} accent - Accent color override.
+## @param {size} size - Slide dimensions, (320mm, 180mm) by default.
+## @param {string|list} stylesheet - Extra stylesheet path or list.
+## @returns {canvas} Canvas handle carrying p.header, p.body, p.a, p.b, p.c, p.d (and p.footer) slots.
+export function grid_2x2(
+    title,
+    subtitle="",
+    kicker="",
+    gap_x=10mm,
+    gap_y=8mm,
+    footer=null,
+    show_footer=true,
+    accent="",
+    size=(320mm, 180mm),
+    stylesheet=[],
+) {
+    p = slide(
+        title,
+        subtitle=subtitle,
+        kicker=kicker,
+        footer=footer,
+        show_footer=show_footer,
+        accent=accent,
+        size=size,
+        stylesheet=stylesheet,
+    )
+    a, b, c, d = split_grid(p, p.body, gap_x=gap_x, gap_y=gap_y)
+    return p.slots(a=a, b=b, c=c, d=d)
+}
+
+## @lang zh-CN
+## 创建学术风总结致谢 / 问答结束页画布，附带下部 p.body 扩展版心插槽（可放置二维码、参考文献或合作单位 Logo）。
+## @param {string} title - 结束页主标题，默认 "Questions & Discussion"。
+## @param {string} subtitle - 副标题或致谢语，默认 "Thank you for your attention."。
+## @param {string} contact - 可选联系方式、项目主页或基金致谢说明。
+## @param {string} kicker - 顶部标签，默认 "CONCLUSION & Q&A"。
+## @param {color} accent - 主题强调色。
+## @param {size} size - 幻灯片尺寸，默认 (320mm, 180mm)。
+## @param {string|list} stylesheet - 附加样式表。
+## @returns {canvas} 携带 p.body 与 p.footer 插槽的画布句柄。
+## @lang en
+## Create an academic closing / Q&A slide canvas with a lower p.body slot for acknowledgments, links, or QR codes.
+## @param {string} title - Closing heading, "Questions & Discussion" by default.
+## @param {string} subtitle - Closing subtitle, "Thank you for your attention." by default.
+## @param {string} contact - Optional contact email, URL, or funding acknowledgment line.
+## @param {string} kicker - Top eyebrow label, "CONCLUSION & Q&A" by default.
+## @param {color} accent - Accent color override.
+## @param {size} size - Slide dimensions, (320mm, 180mm) by default.
+## @param {string|list} stylesheet - Extra stylesheet path or list.
+## @returns {canvas} Canvas handle carrying p.body and p.footer slots.
+export function ending(
+    title="Questions & Discussion",
+    subtitle="Thank you for your attention.",
+    contact="",
+    kicker="CONCLUSION & Q&A",
+    accent="",
+    size=(320mm, 180mm),
+    stylesheet=[],
+) {
+    w, h = size
+    pad_x = 26mm
+    inner_w = w - pad_x * 2
+    act = resolve_meta(accent, "accent", DEFAULT_ACCENT)
+
+    p = canvas(size=size, stylesheet=["@laymesh/ppt/academic.lcss", stylesheet])
+    p.add(rect(size=(3.2mm, h), fill=act), offset=(0mm, 0mm))
+
+    k = p.add(text(kicker, class="ppt-kicker", color=act), offset=(pad_x, 42mm))
+    t = p.add(
+        text(title, class="ppt-ending-title", size=(inner_w, auto)),
+        target=k.bottom_left,
+        offset=(0mm, 5mm),
+    )
+    ref_pt = t.bottom_left
+    if subtitle != "" {
+        sub = p.add(
+            text(subtitle, class="ppt-cover-subtitle", size=(inner_w, auto)),
+            target=t.bottom_left,
+            offset=(0mm, 4mm),
+        )
+        ref_pt = sub.bottom_left
+    }
+    rule = p.add(rect(size=(48mm, 1.2mm), fill=act, border_radius=0.6mm), target=ref_pt, offset=(0mm, 7mm))
+    last_pt = rule.bottom_left
+    if contact != "" {
+        c_inst = p.add(text(contact, class="ppt-cover-meta"), target=rule.bottom_left, offset=(0mm, 6mm))
+        last_pt = c_inst.bottom_left
+    }
+
+    ftr = p.add(
+        progress_footer(width=inner_w, accent=act, track=DEFAULT_TRACK, ink=DEFAULT_FOOTER_INK),
+        anchor=bottom_left,
+        target=p.bottom_left,
+        offset=(pad_x, -11mm),
+    )
+    body_box = p.add(region(size=(inner_w, 30mm)), target=last_pt, offset=(0mm, 8mm))
+    return p.slots(body=body_box, footer=ftr)
+}
+
+if ctx.is_main {
+    p = two_col(
+        title="Academic Two-Column Template",
+        subtitle="Built-in @laymesh/ppt/academic standard library preview",
+        kicker="PREVIEW",
+        ratio=0.44,
+    )
+    card = p.add(rect(size=p.left.size, class="ppt-callout"), target=p.left.top_left)
+    p.add(formula(r"F(q) = U(q) - T S(q)", font_size=18pt, color="#0f766e"), anchor=center, target=card.center)
+    p.add(rect(size=p.right.size, class="ppt-card"), target=p.right.top_left)
+    p.add(text("Right figure slot (p.right)", class="ppt-caption"), anchor=center, target=p.right.center)
+}

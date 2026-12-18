@@ -1,0 +1,31 @@
+/* Local to @laymesh/table. Entry-point styles take priority. */
+.table {
+    color: #172f46;
+    --table-borders: grid;
+    --table-header-fill: #e6eff6;
+    --table-stripe-fill: #f2f7fa;
+    --table-rule-color: #94a9bb;
+}
+.table-header {
+    font-weight: 700;
+    background: var(--table-header-fill);
+}
+.table-cell { padding: 2mm; }
+.table-rule { line-width: 0.4pt; line-color: var(--table-rule-color); }
+.table-striped { --table-borders: horizontal; }
+.table-bordered { --table-borders: grid; }
+.table-borderless { --table-borders: none; }
+.table-three-line { --table-borders: three-line; }
+.table-striped .table-even { background: var(--table-stripe-fill); }
+.table-three-line .table-header { background: transparent; }
+.table-three-line .table-rule { line-color: currentColor; }
+.table-three-line .table-top-rule, .table-three-line .table-bottom-rule { line-width: 0.8pt; }
+.table-compact .table-cell { padding: 1mm 1.5mm; }
+.table-spacious .table-cell { padding: 3mm 4mm; }
+.table-dark {
+    background: #14263b;
+    color: #ecf4ff;
+    --table-header-fill: #244562;
+    --table-stripe-fill: #1b344d;
+    --table-rule-color: #52738c;
+}

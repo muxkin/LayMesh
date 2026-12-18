@@ -90,3 +90,39 @@ pub fn migrate_arrows(source: &str) -> String {
     }
     result
 }
+
+/// Migrate archived historical test corpus snippets (`import { ... } from "..."` + legacy line `arrow(...)`).
+pub fn migrate_legacy_corpus(source: &str) -> String {
+    let migrated = migrate_arrows(source);
+    let mut out = Vec::new();
+    for line in migrated.split_inclusive('\n') {
+        let trimmed = line.trim_start();
+        let indent = &line[..line.len() - trimmed.len()];
+        let (body, ending) = if let Some(b) = trimmed.strip_suffix("\r\n") {
+            (b, "\r\n")
+        } else if let Some(b) = trimmed.strip_suffix('\n') {
+            (b, "\n")
+        } else {
+            (trimmed, "")
+        };
+        if let Some(rest) = body.strip_prefix("import")
+            && rest.trim_start().starts_with('{')
+            && let Some(open) = body.find('{')
+            && let Some(close) = body[open..].find('}')
+        {
+            let close_idx = open + close;
+            let items = body[open + 1..close_idx].trim();
+            let after = body[close_idx + 1..].trim();
+            if let Some(path) = after.strip_prefix("from").map(str::trim)
+                && !items.is_empty()
+                && ((path.starts_with('"') && path.ends_with('"'))
+                    || (path.starts_with('\'') && path.ends_with('\'')))
+            {
+                out.push(format!("{indent}from {path} import {items}{ending}"));
+                continue;
+            }
+        }
+        out.push(line.to_string());
+    }
+    out.concat()
+}

@@ -158,7 +158,8 @@ pub(crate) fn decode_image(resource: &Resource) -> Result<RasterImage> {
         }
         let w = u32::from_le_bytes(resource.data[..4].try_into().unwrap());
         let h = u32::from_le_bytes(resource.data[4..8].try_into().unwrap());
-        if w as u64 * h as u64 > crate::raster::MAX_PIXELS
+        let budget = crate::active_max_pixels();
+        if w as u64 * h as u64 > budget
             || resource.data.len() != 8 + w as usize * h as usize * 4
         {
             return Err(error("Invalid RGBA image dimensions"));
@@ -168,7 +169,7 @@ pub(crate) fn decode_image(resource: &Resource) -> Result<RasterImage> {
     let image = image::load_from_memory(&resource.data)
         .map_err(|e| error(e.to_string()))?
         .into_rgba8();
-    if image.width() as u64 * image.height() as u64 > crate::raster::MAX_PIXELS {
+    if image.width() as u64 * image.height() as u64 > crate::active_max_pixels() {
         return Err(error("Image exceeds pixel budget"));
     }
     rgba_image(image.width(), image.height(), image.as_raw())
@@ -2180,8 +2181,9 @@ impl<'a> VelloPainter<'a> {
             let y0 = (b.y0 * density).floor();
             let w = (b.x1 * density).ceil() - x0;
             let h = (b.y1 * density).ceil() - y0;
-            if w * h > 100_000_000.0 {
-                return Err(error("three_d exceeds the 100000000-pixel budget"));
+            let budget = crate::active_max_pixels();
+            if budget < u64::MAX && w * h > budget as f64 {
+                return Err(error(format!("three_d exceeds the {budget}-pixel budget")));
             }
             let cache = w * h * 4.0 <= self.surface_cache_limit as f64;
             let mut tiles = vec![];

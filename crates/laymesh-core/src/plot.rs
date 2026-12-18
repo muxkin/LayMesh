@@ -2440,7 +2440,7 @@ page.add(rect(size=(1 mm,1 mm)),anchor=center,target=a.axis(name="Strength",anch
             "/fixture/fonts/body.ttf".into(),
             include_bytes!("../../../tests/fonts/DejaVuSans.ttf").to_vec(),
         );
-        let source = r#"import { s } from "./components/theme.lay"
+        let source = r#"from "./components/theme.lay" import s
 page=canvas(size=(100,80))
 p=plot(size=(90,70),style=s)
 p.line(x=[0,1],y=[1,2])

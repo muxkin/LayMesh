@@ -57,13 +57,15 @@ impl PdfDocument {
     }
     pub fn append(&mut self, scene: &Scene, options: &super::export::ExportOptions) -> Result<()> {
         options.validate("pdf")?;
-        let optimized = super::raster_policy::pdf_scene(scene, options)?;
-        self.pages.push(super::pdf::render(
-            &to_display_list(&optimized)?,
-            options.dpi.unwrap_or(scene.export_dpi),
-        )?);
-        self.count += 1;
-        Ok(())
+        super::with_max_pixels(options.max_pixels, || {
+            let optimized = super::raster_policy::pdf_scene(scene, options)?;
+            self.pages.push(super::pdf::render(
+                &to_display_list(&optimized)?,
+                options.dpi.unwrap_or(scene.export_dpi),
+            )?);
+            self.count += 1;
+            Ok(())
+        })
     }
     pub fn finish(self) -> Result<Vec<u8>> {
         if self.count == 0 {

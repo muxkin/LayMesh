@@ -89,6 +89,7 @@ Python 数组与缺失数据示例：[polar-data.py](../../examples/plot/polar-d
 
 | 代码 | 触发原因 | 建议排查与处理 |
 | --- | --- | --- |
+| `W_TEXT_OVERFLOW` | 文本超出指定宽度或高度 | 检查警告中的实际尺寸。保持字号和内容继续导出。 |
 | `W_FONT` | 字体未找到、发生字体回退，或正文字体 / 数学字体缺少特定码位字形（以测量方框替代） | 为 `font_family` 提供包含目标字符的字体文件或有序回退列表；公式缺字时检查 `math_font` 与 `math_text_fallback` |
 | `W_DOC` | 库作者 `##` 文档注释格式不规范（例如 `@param` 名称与函数参数不匹配、缺少标签或语法错误） | 对照[库作者文档注释](library-docs.zh-CN.md)修正 `@param`、`@returns`、`@lang` 标记 |
 | `W_EFFECT_OVERFLOW` | 对象阴影、发光、倒影、柔边或装饰性绘制超出整页画布边界 | 扩大 `canvas(size=...)`、向内调整 `offset`，或减小阴影模糊半径 / 偏移量 |
@@ -113,7 +114,8 @@ Python 数组与缺失数据示例：[polar-data.py](../../examples/plot/polar-d
 | 代码 | 触发原因 | 建议排查与处理 |
 | --- | --- | --- |
 | `W_PDF_LOSSLESS` | 在 PDF 导出启用自动/无损图像策略时，某些图像因格式、位深或压缩约束无法按预期无损策略直通而发生转换或降级 | 检查 `--pdf-image-compression`、`--pdf-preserve-16bit`、`--pdf-preserve-alpha` 等[导出参数](export.zh-CN.md) |
-| `W_PPTX_FONT` | 导出可编辑 PPTX 时，系统/自定义字体不会嵌入 `.pptx` 文件 | 在演示目标机器安装警告中列出的字体，或改用 PDF / 离线 HTML 放映包保证字体一致 |
+| `W_PPTX_FONT` | 部分文字字体未嵌入 | 可用 `--pptx-embed-fonts` 嵌入许可允许的静态字体，或在目标设备安装列出的字体。 |
+| `W_PPTX_MATH` | 部分公式保留图形形式 | 检查表达式与变换，或用严格 OMML 导出定位不支持的输入。 |
 | `W_PPTX_MEDIA` | 导出 PPTX 时，含原生音视频的组合或视频对象上附带了 PPTX 不支持的特效、裁剪、蒙版、透明度或斜切 | 引擎保留原生媒体播放并忽略不支持的特效；如需完整视觉特效请导出视频（MP4）或离线 HTML 放映包 |
 
 <a id="errors-reference"></a>
@@ -147,6 +149,7 @@ Python 数组与缺失数据示例：[polar-data.py](../../examples/plot/polar-d
 | 代码 | 触发原因 | 建议排查与处理 |
 | --- | --- | --- |
 | `E_CANVAS` | 入口 `.lay` 未声明 `canvas(...)` 且未调用 `add(...)`，或重复声明多个 `canvas(...)` | 每个 `.lay` 文件最多声明一个画布（组件模块不能创建画布） |
+| `E_MARKDOWN` | 不支持的 Markdown 结构 | 将图片作为单独素材放置，使用支持的 Markdown 子集。 |
 | `E_LAYOUT` | 布局几何非法（如非正尺寸、负长度、非有限坐标、在非线段/箭头实例上查询端点、或在图表外查询数据坐标） | 检查 `size`、`length`、`offset` 是否为有限合法物理长度，确认锚点来源实例类型 |
 | `E_ANCHOR` | `target` / `anchor` 传入了非锚点值，或引用的实例尚未在容器中完成放置/重放 | 仅对已通过 `page.add(...)` 或 `g.add(...)` 放置后的实例读取锚点 |
 | `E_ANCHOR_DIRECTION` | 零长度线段/箭头未提供显式 `angle` 方向，或连接端点重合导致方向未定义 | 零长度线同时指定 `length=0 mm` 与 `angle=... deg`，或确保起止锚点不重合 |

@@ -34,14 +34,25 @@ pub(crate) struct Graph {
     pub occurrences: Vec<Occurrence>,
     valid: BTreeSet<String>,
     aliases: BTreeMap<Key, Key>,
+    hidden_comp_from: BTreeSet<usize>,
 }
 impl Graph {
     pub fn build(service: &LanguageService) -> Self {
         let mut graph = Self::default();
-        for uri in service.documents.keys().filter(|uri| uri.ends_with(".lay")) {
+        for uri in service
+            .documents
+            .keys()
+            .filter(|uri| uri.ends_with(".lay") || uri.ends_with(".laydoc"))
+        {
             graph
                 .indexes
                 .insert(uri.clone(), service.document_index(uri));
+        }
+        for stdlib in laymesh_core::stdlib::bundled_modules() {
+            graph
+                .indexes
+                .entry(stdlib.path.to_string())
+                .or_insert_with(|| service.document_index(stdlib.path));
         }
         for (uri, index) in graph.indexes.clone() {
             for symbol in &index.symbols {
@@ -52,7 +63,7 @@ impl Graph {
             }
             for import in &index.imports {
                 if let Some(key) = graph.export_key(
-                    &crate::resolve(&uri, &import.source),
+                    &crate::resolve_module(&uri, &import.source),
                     &import.name,
                     &mut BTreeSet::new(),
                 ) {
@@ -91,10 +102,11 @@ impl Graph {
                 }
             }
             let source = service.source(&uri);
-            let ts = tokens(source);
-            if let Ok(stmts) = parser::parse(source, &uri) {
+            let (ts_arc, parsed_ast) = service.parsed(&uri);
+            let ts = ts_arc.as_slice();
+            if let Ok(stmts) = parsed_ast.as_ref() {
                 graph.valid.insert(uri.clone());
-                graph.statements(service, &uri, source, &ts, &stmts);
+                graph.statements(service, &uri, source, ts, stmts);
             } else {
                 // Useful references in unfinished documents; edits require a complete AST.
                 for (i, t) in ts.iter().enumerate().filter(|(_, t)| t.kind == "name") {
@@ -190,9 +202,10 @@ impl Graph {
             .iter()
             .filter(|s| {
                 s.name == name
+                    && !self.hidden_comp_from.contains(&s.from)
                     && s.scope_from <= at
                     && at <= s.scope_to
-                    && (s.from <= at || s.kind == "function")
+                    && (s.from <= at || matches!(s.kind.as_str(), "function" | "comp_variable"))
             })
             .min_by_key(|s| (s.scope_to - s.scope_from, usize::MAX - s.from))
     }
@@ -222,7 +235,7 @@ impl Graph {
                 from: import.alias_from,
             })
         } else {
-            self.export_key(&crate::resolve(uri, &import.source), &import.name, seen)
+            self.export_key(&crate::resolve_module(uri, &import.source), &import.name, seen)
         }
     }
     fn export_key(&self, uri: &str, name: &str, seen: &mut BTreeSet<String>) -> Option<Key> {
@@ -398,12 +411,34 @@ impl Graph {
     ) {
         for stmt in stmts {
             match &stmt.kind {
-                StmtKind::Bind(_, e, _) | StmtKind::Expr(e) | StmtKind::Return(e) => {
+                StmtKind::Bind(_, e, _)
+                | StmtKind::BindPattern(_, e)
+                | StmtKind::Expr(e)
+                | StmtKind::Return(e) => {
                     self.expression(service, uri, source, ts, e, 0)
                 }
-                StmtKind::SetIndex(a, b) => {
-                    self.expression(service, uri, source, ts, a, 0);
-                    self.expression(service, uri, source, ts, b, 0);
+                StmtKind::AssignPath {
+                    root,
+                    indices,
+                    value,
+                    ..
+                } => {
+                    if let Some(key) = self.lookup(uri, root, stmt.loc.offset, &mut BTreeSet::new())
+                    {
+                        self.push(
+                            key,
+                            uri,
+                            stmt.loc.offset,
+                            stmt.loc.offset + root.len(),
+                            false,
+                            true,
+                            false,
+                        );
+                    }
+                    for idx in indices {
+                        self.expression(service, uri, source, ts, idx, 0);
+                    }
+                    self.expression(service, uri, source, ts, value, 0);
                 }
                 StmtKind::Function(_, ps, body, _) => {
                     for (_, e) in ps {
@@ -478,19 +513,45 @@ impl Graph {
     ) {
         let at = base + e.loc.offset;
         match &e.kind {
-            ExprKind::Ref(parts) => self.name(uri, &parts[0], at),
+            ExprKind::Ref(parts) => {
+                self.name(uri, &parts[0], at);
+                if parts.len() >= 2
+                    && let Some(typ) = service.type_of(uri, &parts[0], at)
+                    && let Some(mod_uri) = typ.strip_prefix("module:")
+                    && let Some(key) = self.export_key(mod_uri, &parts[1], &mut BTreeSet::new())
+                    && let Some(t) = ts
+                        .iter()
+                        .find(|t| t.from > at && t.kind == "name" && t.text == parts[1])
+                {
+                    self.push(key, uri, t.from, t.to, false, false, false);
+                }
+            }
             ExprKind::Call(parts, args) => {
                 self.name(uri, &parts[0], at);
                 let function = if parts.len() == 1 {
                     service
                         .resolve(uri, &parts[0], at, &mut BTreeSet::new())
                         .filter(|s| s.kind == "function")
+                } else if parts.len() == 2
+                    && let Some(typ) = service.type_of(uri, &parts[0], at)
+                    && let Some(mod_uri) = typ.strip_prefix("module:")
+                {
+                    if let Some(key) = self.export_key(mod_uri, &parts[1], &mut BTreeSet::new())
+                        && let Some(t) = ts
+                            .iter()
+                            .find(|t| t.from > at && t.kind == "name" && t.text == parts[1])
+                    {
+                        self.push(key, uri, t.from, t.to, false, false, false);
+                    }
+                    service
+                        .module_export(mod_uri, &parts[1])
+                        .filter(|s| s.kind == "function")
                 } else {
                     None
                 };
                 self.arguments(service, uri, source, ts, args, base, function.as_ref(), at);
             }
-            ExprKind::Method(receiver, _, args) => {
+            ExprKind::Method(receiver, _, args) | ExprKind::Invoke(receiver, args) => {
                 self.expression(service, uri, source, ts, receiver, base);
                 self.arguments(service, uri, source, ts, args, base, None, at);
             }
@@ -501,6 +562,78 @@ impl Graph {
                 self.expression(service, uri, source, ts, a, base);
                 self.expression(service, uri, source, ts, b, base);
             }
+            ExprKind::Spread(inner) => self.expression(service, uri, source, ts, inner, base),
+            ExprKind::Slice(r, s1, s2, s3) => {
+                self.expression(service, uri, source, ts, r, base);
+                for s in [s1.as_deref(), s2.as_deref(), s3.as_deref()].into_iter().flatten() {
+                    self.expression(service, uri, source, ts, s, base);
+                }
+            }
+            ExprKind::ListComp(body, clauses) => {
+                let comp_vars: Vec<usize> = self
+                    .indexes
+                    .get(uri)
+                    .map(|idx| {
+                        idx.symbols
+                            .iter()
+                            .filter(|s| s.kind == "comp_variable" && s.scope_from == at)
+                            .map(|s| s.from)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let prev_hidden = self.hidden_comp_from.clone();
+                self.hidden_comp_from.extend(comp_vars.iter().copied());
+                for cl in clauses {
+                    self.expression(service, uri, source, ts, &cl.iter, base);
+                    let iter_at = base + cl.iter.loc.offset;
+                    for &f in &comp_vars {
+                        if f < iter_at {
+                            self.hidden_comp_from.remove(&f);
+                        }
+                    }
+                    for c in &cl.conds {
+                        self.expression(service, uri, source, ts, c, base);
+                    }
+                }
+                for &f in &comp_vars {
+                    self.hidden_comp_from.remove(&f);
+                }
+                self.expression(service, uri, source, ts, body, base);
+                self.hidden_comp_from = prev_hidden;
+            }
+            ExprKind::DictComp(k, v, clauses) => {
+                let comp_vars: Vec<usize> = self
+                    .indexes
+                    .get(uri)
+                    .map(|idx| {
+                        idx.symbols
+                            .iter()
+                            .filter(|s| s.kind == "comp_variable" && s.scope_from == at)
+                            .map(|s| s.from)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let prev_hidden = self.hidden_comp_from.clone();
+                self.hidden_comp_from.extend(comp_vars.iter().copied());
+                for cl in clauses {
+                    self.expression(service, uri, source, ts, &cl.iter, base);
+                    let iter_at = base + cl.iter.loc.offset;
+                    for &f in &comp_vars {
+                        if f < iter_at {
+                            self.hidden_comp_from.remove(&f);
+                        }
+                    }
+                    for c in &cl.conds {
+                        self.expression(service, uri, source, ts, c, base);
+                    }
+                }
+                for &f in &comp_vars {
+                    self.hidden_comp_from.remove(&f);
+                }
+                self.expression(service, uri, source, ts, k, base);
+                self.expression(service, uri, source, ts, v, base);
+                self.hidden_comp_from = prev_hidden;
+            }
             ExprKind::List(es) => {
                 for e in es {
                     self.expression(service, uri, source, ts, e, base);
@@ -508,7 +641,9 @@ impl Graph {
             }
             ExprKind::Dict(es) => {
                 for (a, b) in es {
-                    self.expression(service, uri, source, ts, a, base);
+                    if let Some(a) = a {
+                        self.expression(service, uri, source, ts, a, base);
+                    }
                     self.expression(service, uri, source, ts, b, base);
                 }
             }

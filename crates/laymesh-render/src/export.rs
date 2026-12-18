@@ -13,6 +13,7 @@ pub struct ExportOptions {
     pub html_image_compression: Option<String>,
     pub html_image_quality: Option<f32>,
     pub dpi: Option<f64>,
+    pub max_pixels: Option<u64>,
     pub quality: Option<f32>,
     pub compression: Option<String>,
     pub background: Option<String>,
@@ -20,6 +21,8 @@ pub struct ExportOptions {
     pub webp_method: Option<u8>,
     pub webp_alpha_quality: Option<u8>,
     pub webp_near_lossless: Option<u8>,
+    pub embed_fonts: Option<bool>,
+    pub math_mode: Option<String>,
     pub pdf_image_compression: Option<String>,
     pub pdf_jpeg_quality: Option<u8>,
     pub pdf_downsample: Option<bool>,
@@ -34,6 +37,14 @@ pub struct ExportOptions {
 impl ExportOptions {
     pub fn validate(&self, extension: &str) -> Result<()> {
         let format = export_format(extension)?;
+        if self.embed_fonts.is_some() && format != "pptx" {
+            return Err(error("embed_fonts 仅用于 PPTX"));
+        }
+        if let Some(mode) = &self.math_mode {
+            if format != "pptx" || !matches!(mode.as_str(), "vector" | "omml" | "auto") {
+                return Err(error("math_mode 仅用于 PPTX，须为 vector、omml 或 auto"));
+            }
+        }
         let raster = !matches!(format, "svg" | "pdf" | "pptx" | "html");
         if self.html_editable.is_some()
             || self.html_embed_fonts.is_some()
@@ -188,15 +199,27 @@ pub fn render_export(scene: &Scene, extension: &str, options: &ExportOptions) ->
         return Ok(render_svg(&scene)?.into_bytes());
     }
     if format == "pdf" {
-        return native::render_pdf_with_options(scene, options);
+        return with_max_pixels(options.max_pixels, || {
+            native::render_pdf_with_options(scene, options)
+        });
     }
     if format == "pptx" {
-        return Ok(crate::pptx::render_pptx(scene, options)?.0);
+        return with_max_pixels(options.max_pixels, || {
+            Ok(crate::pptx::render_pptx(scene, options)?.0)
+        });
     }
-    let dpi = options.dpi.unwrap_or(scene.export_dpi);
-    raster_dimensions(scene.width, scene.height, dpi, extension)?;
-    let (w, h, rgba) = native::rasterize(scene, dpi)?;
-    encode_rgba(w, h, &rgba, dpi, extension, options)
+    with_max_pixels(options.max_pixels, || {
+        let dpi = options.dpi.unwrap_or(scene.export_dpi);
+        raster_dimensions_with_limit(
+            scene.width,
+            scene.height,
+            dpi,
+            extension,
+            options.max_pixels,
+        )?;
+        let (w, h, rgba) = native::rasterize(scene, dpi)?;
+        encode_rgba(w, h, &rgba, dpi, extension, options)
+    })
 }
 
 /// Shared native/browser encoder. Input is straight-alpha sRGB, never a viewport screenshot.
@@ -210,12 +233,14 @@ pub fn encode_rgba(
 ) -> Result<Vec<u8>> {
     options.validate(extension)?;
     let format = export_format(extension)?;
+    let budget = effective_max_pixels(options.max_pixels);
+    let px = (w as u64).saturating_mul(h as u64);
     if !dpi.is_finite()
         || dpi <= 0.
         || w == 0
         || h == 0
-        || (w as u64 * h as u64) > 100_000_000
-        || rgba.len() as u64 != w as u64 * h as u64 * 4
+        || px > budget
+        || rgba.len() as u64 != px.saturating_mul(4)
     {
         return Err(error("Invalid export pixel buffer"));
     }

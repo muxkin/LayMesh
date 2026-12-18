@@ -204,6 +204,8 @@ pub fn export_pdf(pages: &str, raw: &str) -> Result<Vec<u8>, JsValue> {
 }
 #[wasm_bindgen]
 pub struct PptxJob {
+    embed_fonts: bool,
+    math_mode: String,
     list: DisplayList,
     dpi: f64,
     requests: Vec<Value>,
@@ -217,7 +219,8 @@ impl PptxJob {
         let dpi = options.dpi.unwrap_or(1200.);
         let list = hydrated_list(raw_list)?;
         let mut requests = Vec::new();
-        laymesh_render::pptx::render_pptx_list(&list, dpi, &mut |list, rect, width, height| {
+        let math_mode = options.math_mode.unwrap_or_else(|| "vector".into());
+        laymesh_render::pptx::render_pptx_list_with_math(&list, dpi, &math_mode, &mut |list, rect, width, height| {
             let mut list = list.clone(); for r in list.resources.values_mut() { r.data=Default::default(); }
             requests.push(json!({"list":list,"rect":[rect.x0,rect.y0,rect.x1,rect.y1],"width":width,"height":height}));
             Ok(Vec::new())
@@ -225,6 +228,8 @@ impl PptxJob {
         Ok(Self {
             list,
             dpi,
+            math_mode,
+            embed_fonts: options.embed_fonts.unwrap_or(false),
             images: vec![Vec::new(); requests.len()],
             requests,
         })
@@ -245,21 +250,29 @@ impl PptxJob {
             return Err(err("PPTX fallback image missing"));
         }
         let mut i = 0;
-        let (bytes, _) =
-            laymesh_render::pptx::render_pptx_list(&self.list, self.dpi, &mut |_, _, _, _| {
+        let (bytes, _) = laymesh_render::pptx::render_pptx_list_with_options(
+            &self.list,
+            self.dpi,
+            &self.math_mode,
+            self.embed_fonts,
+            &mut |_, _, _, _| {
                 let data = self.images[i].clone();
                 i += 1;
                 Ok(data)
-            })
-            .map_err(err)?;
+            },
+        )
+        .map_err(err)?;
         Ok(bytes)
     }
     pub fn warnings(&self) -> Result<String, JsValue> {
-        let (_, warnings) =
-            laymesh_render::pptx::render_pptx_list(&self.list, self.dpi, &mut |_, _, _, _| {
-                Ok(Vec::new())
-            })
-            .map_err(err)?;
+        let (_, warnings) = laymesh_render::pptx::render_pptx_list_with_options(
+            &self.list,
+            self.dpi,
+            &self.math_mode,
+            self.embed_fonts,
+            &mut |_, _, _, _| Ok(Vec::new()),
+        )
+        .map_err(err)?;
         Ok(serde_json::to_string(&warnings).unwrap())
     }
 }

@@ -22,11 +22,17 @@ fn wide_exports_keep_dimensions_and_reject_pixel_overflow() {
         let p = &frame.rgba[x * 4..x * 4 + 4];
         assert_eq!(p, [0x12, 0x34, 0x56, 0x80]);
     }
-    assert_eq!(
-        raster::dimensions(1000., 1000., 254.).unwrap(),
-        (10000, 10000)
-    );
-    assert!(raster::dimensions(1000.1, 1000., 254.).is_err());
+    // Make the budget under test explicit, independent of CLI/editor defaults.
+    laymesh_render::with_max_pixels(Some(100_000_000), || {
+        assert_eq!(
+            raster::dimensions(1000., 1000., 254.).unwrap(),
+            (10000, 10000)
+        );
+        assert!(raster::dimensions(1000.1, 1000., 254.).is_err());
+    });
+    let rows = laymesh_render::DEFAULT_MAX_PIXELS / 10_000;
+    assert!(raster::dimensions(1000., rows as f64 / 10., 254.).is_ok());
+    assert!(raster::dimensions(1000., (rows + 1) as f64 / 10., 254.).is_err());
     let mut bad = list.clone();
     bad.schema_version += 1;
     assert!(render_rgba(&bad, 96.).is_err());

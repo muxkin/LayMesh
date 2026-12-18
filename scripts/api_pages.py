@@ -52,7 +52,7 @@ API_CATEGORIES = [
         "title": ("文字、公式与艺术特效", "Typography, math and effects"),
         "topics": ("fonts", "formulas", "art-effects", "style-shadows"),
         "apis": (
-            "text", "span", "formula",
+            "text", "md", "span", "formula",
             "text_path", "text_warp", "text_extrude",
             "shadow", "glow", "reflection", "soft_edge", "three_d",
         ),
@@ -101,7 +101,7 @@ API_CATEGORIES = [
         "apis": (
             "table", "array", "dict", "dict.keys", "dict.values", "dict.items",
             "dict.get", "dict.update",
-            "range", "len", "append", "str", "abs", "min", "max", "enumerate", "zip",
+            "range", "len", "append", "is_dict", "computed_style", "fail", "str", "abs", "min", "max", "enumerate", "zip",
         ),
     },
     {

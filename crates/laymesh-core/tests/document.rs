@@ -10,7 +10,7 @@ fn host() -> Host {
 }
 #[test]
 fn ordinary_language_orders_independent_pages_and_module_paths() {
-    let doc = compile_document_source("import { entries } from \"./helpers/order.lay\"\ndoc=document(name=\"报告\")\nfor p in entries() { if true { doc.add(p) } }", "/project/report.laydoc", host()).unwrap();
+    let doc = compile_document_source("from \"./helpers/order.lay\" import entries\ndoc=document(name=\"报告\")\nfor p in entries() { if true { doc.add(p) } }", "/project/report.laydoc", host()).unwrap();
     assert_eq!(doc.name, "报告");
     assert_eq!(
         doc.pages
@@ -131,7 +131,7 @@ fn document_transition_texture_is_lazy_and_relative_to_helper() {
         "/project/helpers/transition.lay".into(),
         b"export t=transition(name=\"luma\",textures={\"luma\":\"../assets/mask.png\"})".to_vec(),
     );
-    let plan=plan_source("import {t} from \"helpers/transition.lay\"\ndoc=document()\ndoc.add(page(src=\"pages/a.lay\"))\ndoc.add(page(src=\"pages/b.lay\",transition=t))","/project/demo.laydoc",h.clone()).unwrap();
+    let plan=plan_source("from \"helpers/transition.lay\" import t\ndoc=document()\ndoc.add(page(src=\"pages/a.lay\"))\ndoc.add(page(src=\"pages/b.lay\",transition=t))","/project/demo.laydoc",h.clone()).unwrap();
     compile_page(plan.page(1).unwrap(), h.clone()).unwrap();
     let error = compile_page(plan.page(2).unwrap(), h.clone()).unwrap_err();
     assert_eq!(error.code, "E_ASSET");

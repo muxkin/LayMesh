@@ -60,7 +60,7 @@ if ctx.is_main {
 }
 "#;
     let slide = r#"
-import { badge, footer } from "./theme.lay"
+from "./theme.lay" import badge, footer
 p = canvas(size=(100mm, 50mm))
 p.add(text(f"entry:{ctx.is_main}"))
 p.add(badge())

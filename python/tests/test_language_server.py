@@ -45,9 +45,9 @@ class NativeLanguageServer(unittest.TestCase):
  def test_workspace_references_rename_aliases_and_utf16_buffers(self):
   with tempfile.TemporaryDirectory(prefix='laymesh workspace 中文 ') as tmp:
    root=Path(tmp);library=root/'lib.lay';library.write_text('export width=10',encoding='utf-8')
-   alias=root/'alias.lay';alias.write_text('import {width as w} from "./lib.lay"\nlabel=f"中文 😀 {w}"',encoding='utf-8')
-   caller=root/'caller.lay';caller.write_text('import {width} from "./lib.lay"\nvalue=width',encoding='utf-8')
-   ignored=root/'target';ignored.mkdir();(ignored/'ignored.lay').write_text('import {width} from "../lib.lay"\nx=width')
+   alias=root/'alias.lay';alias.write_text('from "./lib.lay" import width as w\nlabel=f"中文 😀 {w}"',encoding='utf-8')
+   caller=root/'caller.lay';caller.write_text('from "./lib.lay" import width\nvalue=width',encoding='utf-8')
+   ignored=root/'target';ignored.mkdir();(ignored/'ignored.lay').write_text('from "../lib.lay" import width\nx=width')
    self.notify('workspace/didChangeWorkspaceFolders',{'event':{'added':[{'uri':root.as_uri(),'name':'test'}],'removed':[]}})
    uri=library.as_uri();self.open(uri,library.read_text(encoding='utf-8'))
    params={'textDocument':{'uri':uri},'position':{'line':0,'character':8}}
@@ -59,11 +59,11 @@ class NativeLanguageServer(unittest.TestCase):
    prepared=self.request('textDocument/prepareRename',params);self.assertEqual(prepared['placeholder'],'width')
    renamed=self.request('textDocument/rename',{**params,'newName':'extent'})
    self.assertEqual(len(renamed['changes'][alias.as_uri()]),1);self.assertEqual(len(renamed['changes'][caller.as_uri()]),2)
-   self.open(alias.as_uri(),'import {width as w} from "./lib.lay"\nlabel=f"{w} {w}"')
+   self.open(alias.as_uri(),'from "./lib.lay" import width as w\nlabel=f"{w} {w}"')
    alias_params={'textDocument':{'uri':alias.as_uri()},'position':{'line':1,'character':9}}
    refs=self.request('textDocument/references',{**alias_params,'context':{'includeDeclaration':True}});self.assertEqual(len(refs),3)
    local=self.request('textDocument/rename',{**alias_params,'newName':'panel_width'});self.assertEqual(set(local['changes']),{alias.as_uri()})
-   alias.write_text('import {width as w} from "./lib.lay"\nlabel=f"{w}"',encoding='utf-8')
+   alias.write_text('from "./lib.lay" import width as w\nlabel=f"{w}"',encoding='utf-8')
    self.notify('workspace/didChangeWatchedFiles',{'changes':[{'uri':alias.as_uri(),'type':2}]})
    self.assertEqual(len(self.request('textDocument/references',{**alias_params,'context':{'includeDeclaration':True}})),3)
    self.notify('textDocument/didClose',{'textDocument':{'uri':alias.as_uri()}})
@@ -77,7 +77,7 @@ class NativeLanguageServer(unittest.TestCase):
  def test_multi_root_initialization_and_versioned_rename_edits(self):
   with tempfile.TemporaryDirectory() as first,tempfile.TemporaryDirectory() as second:
    root1=Path(first);root2=Path(second);library=root1/'lib.lay';library.write_text('export amount=10')
-   consumer=root2/'caller.lay';consumer.write_text(f'import {{amount}} from "{library.as_posix()}"\nresult=amount')
+   consumer=root2/'caller.lay';consumer.write_text(f'from "{library.as_posix()}" import amount\nresult=amount')
    # Start a fresh server with both roots in its initial handshake.
    self.tearDown();self.setUp({'locale':'en','workspaceFolders':[{'uri':root1.as_uri(),'name':'one'},{'uri':root2.as_uri(),'name':'two'}],'capabilities':{'workspace':{'workspaceFolders':True,'workspaceEdit':{'documentChanges':True}}}})
    self.open(library.as_uri(),library.read_text());params={'textDocument':{'uri':library.as_uri()},'position':{'line':0,'character':8}}
@@ -92,7 +92,7 @@ class NativeLanguageServer(unittest.TestCase):
   hover=self.request('textDocument/hover',{'textDocument':{'uri':uri},'position':{'line':0,'character':7}});self.assertIn('Create a page',hover['contents']['value'])
  def test_disk_imports_transitive_documentation_and_definition(self):
   with tempfile.TemporaryDirectory() as tmp:
-   root=Path(tmp);(root/'card.lay').write_text('## A reusable component.\n## @param name - Component name.\nexport function card(name,size=(40,25)) {return name}\n');(root/'wrapper.lay').write_text('import {card} from "./card.lay"\nexport alias=card\n');uri=(root/'main.lay').as_uri();source='import {alias as tile} from "./wrapper.lay"\ntile(';self.open(uri,source)
+   root=Path(tmp);(root/'card.lay').write_text('## A reusable component.\n## @param name - Component name.\nexport function card(name,size=(40,25)) {return name}\n');(root/'wrapper.lay').write_text('from "./card.lay" import card\nexport alias=card\n');uri=(root/'main.lay').as_uri();source='from "./wrapper.lay" import alias as tile\ntile(';self.open(uri,source)
    sig=self.request('textDocument/signatureHelp',{'textDocument':{'uri':uri},'position':{'line':1,'character':5}});self.assertIn('A reusable component',sig['signatures'][0]['documentation']['value'])
    definition=self.request('textDocument/definition',{'textDocument':{'uri':uri},'position':{'line':1,'character':2}});self.assertEqual(definition['uri'],(root/'card.lay').as_uri())
  def test_incremental_utf16_change(self):
@@ -103,7 +103,7 @@ class NativeLanguageServer(unittest.TestCase):
   with tempfile.TemporaryDirectory(prefix='laymesh URI 中文 ') as tmp:
    root=Path(tmp);module=root/'模块 #%.lay';module.write_text('## Encoded module documentation.\nexport function card(title){return title}\n',encoding='utf-8')
    for escaped in [False,True]:
-    uri=(root/f'main{escaped}.lay').as_uri();source=json.dumps('./'+module.name,ensure_ascii=escaped);self.open(uri,'import {card} from '+source+'\ncard(')
+    uri=(root/f'main{escaped}.lay').as_uri();source=json.dumps('./'+module.name,ensure_ascii=escaped);self.open(uri,'from '+source+' import card\ncard(')
     signature=self.request('textDocument/signatureHelp',{'textDocument':{'uri':uri},'position':{'line':1,'character':5}});self.assertIn('Encoded module documentation',signature['signatures'][0]['documentation']['value'])
    definition=self.request('textDocument/definition',{'textDocument':{'uri':uri},'position':{'line':1,'character':2}});self.assertEqual(definition['uri'],module.as_uri())
  def test_located_diagnostic_quick_fix(self):
@@ -119,7 +119,7 @@ class NativeLanguageServer(unittest.TestCase):
   capabilities={'workspace':{'configuration':True,'didChangeConfiguration':{'dynamicRegistration':True}},'textDocument':{'completion':{'completionItem':{'documentationFormat':['plaintext','markdown']}},'hover':{'contentFormat':['markdown']},'signatureHelp':{'signatureInformation':{'documentationFormat':['markdown'],'parameterInformation':{'labelOffsetSupport':True}}}}}
   self.request('initialize',{'locale':'zh-CN','initializationOptions':{'language':'zh-CN'},'capabilities':capabilities});self.notify('initialized',{})
   module='file:///localization-lib.lay';uri='file:///localization-main.lay';library='## @lang zh-CN\n## 创建面板。\n## @param title - 面板标题。\n## @lang en\n## Create a **panel**.\n## @param title - Panel title.\nexport function card(title) {return group()}'
-  self.open(module,library);self.open(uri,'import {card as tile} from "./localization-lib.lay"\ntile(')
+  self.open(module,library);self.open(uri,'from "./localization-lib.lay" import card as tile\ntile(')
   params={'textDocument':{'uri':uri},'position':{'line':1,'character':5}}
   signature=self.request('textDocument/signatureHelp',params);self.assertIn('**panel**',signature['signatures'][0]['documentation']['value']);self.assertIsInstance(signature['signatures'][0]['parameters'][0]['label'],list)
   completion=self.request('textDocument/completion',params);self.assertEqual(next(c for c in completion if c['label']=='title')['documentation']['kind'],'plaintext')
@@ -130,7 +130,7 @@ class NativeLanguageServer(unittest.TestCase):
   self.request('initialize',{'capabilities':{},**(initialize or {})});self.notify('initialized',{})
   self.lib_uri='file:///tmp/laymesh-language-library.lay';self.main_uri='file:///tmp/laymesh-language-main.lay'
   self.library='## @lang zh-CN\n## 创建面板。\n## @param {string} title - 面板标题。\n## @returns {group} 组合。\n## @lang en\n## Create a **panel**.\n## @param {string} title - Panel title.\n## @returns {group} A group.\nexport function card(title) {return group()}'
-  self.caller='import {card as tile} from "./laymesh-language-library.lay"\nvalue=tile(title="Result")'
+  self.caller='from "./laymesh-language-library.lay" import card as tile\nvalue=tile(title="Result")'
   self.open(self.lib_uri,self.library);self.open(self.main_uri,self.caller)
  def legacy_query(self,method,character):return self.request('textDocument/'+method,{'textDocument':{'uri':self.main_uri},'position':{'line':1,'character':character}})
  def test_legacy_plaintext_defaults_and_parameter_strings(self):
@@ -157,11 +157,11 @@ class NativeLanguageServer(unittest.TestCase):
   def query(method,char):return self.request('textDocument/'+method,{'textDocument':{'uri':uri},'position':{'line':1,'character':char}})
   self.assertIn('rect',query('hover',3)['contents']['value']);self.assertTrue(any(c['label']=='size' for c in query('completion',7)));self.assertTrue(query('signatureHelp',8)['signatures'][0]['label'].startswith('rect('))
   ds=next(d['diagnostics'] for d in self.published if d['uri']==uri);self.assertTrue(any(d['code']=='E_API_MIGRATION' for d in ds));actions=self.request('textDocument/codeAction',{'textDocument':{'uri':uri},'range':{'start':{'line':1,'character':20},'end':{'line':1,'character':32}},'context':{'diagnostics':ds}});self.assertTrue(any(a['edit']['changes'][uri][0]['newText']=='border_width' for a in actions))
-  module='file:///tmp/laymesh-lsp-library.lay';library='## Build a library panel.\n## @param {string} title - Panel title.\n## @param {size} size - Physical dimensions.\n## @returns {group} Reusable panel.\nexport function card(title, size=(40,25)) {return group()}';self.open(module,library);caller='import {card as tile} from "./laymesh-lsp-library.lay"\nvalue=tile("x", size=';self.notify('textDocument/didChange',{'textDocument':{'uri':uri,'version':2},'contentChanges':[{'text':caller}]});s=query('signatureHelp',len(caller.splitlines()[1]));self.assertIn('Build a library panel',s['signatures'][0]['documentation']['value']);self.assertIn('Physical dimensions',s['signatures'][0]['parameters'][1]['documentation']['value']);self.assertEqual(s['activeParameter'],1);label=s['signatures'][0]['label'];a,b=s['signatures'][0]['parameters'][1]['label'];self.assertEqual(label[a:b],'size=(40,25)')
+  module='file:///tmp/laymesh-lsp-library.lay';library='## Build a library panel.\n## @param {string} title - Panel title.\n## @param {size} size - Physical dimensions.\n## @returns {group} Reusable panel.\nexport function card(title, size=(40,25)) {return group()}';self.open(module,library);caller='from "./laymesh-lsp-library.lay" import card as tile\nvalue=tile("x", size=';self.notify('textDocument/didChange',{'textDocument':{'uri':uri,'version':2},'contentChanges':[{'text':caller}]});s=query('signatureHelp',len(caller.splitlines()[1]));self.assertIn('Build a library panel',s['signatures'][0]['documentation']['value']);self.assertIn('Physical dimensions',s['signatures'][0]['parameters'][1]['documentation']['value']);self.assertEqual(s['activeParameter'],1);label=s['signatures'][0]['label'];a,b=s['signatures'][0]['parameters'][1]['label'];self.assertEqual(label[a:b],'size=(40,25)')
   self.notify('textDocument/didChange',{'textDocument':{'uri':module,'version':2},'contentChanges':[{'text':library.replace('40,25','50,30').replace('Physical dimensions','Updated physical dimensions')}]});s=query('signatureHelp',len(caller.splitlines()[1]));self.assertIn('Updated physical dimensions',s['signatures'][0]['parameters'][1]['documentation']['value']);self.assertIn('50,30',s['signatures'][0]['label'])
  def test_closed_module_disk_refresh_and_open_buffer_priority(self):
   with tempfile.TemporaryDirectory() as tmp:
-   root=Path(tmp);module=root/'card.lay';module.write_text('## Disk version.\nexport function card(disk=1) {return disk}');uri=(root/'main.lay').as_uri();source='import {card} from "./card.lay"\ncard(';self.open(uri,source)
+   root=Path(tmp);module=root/'card.lay';module.write_text('## Disk version.\nexport function card(disk=1) {return disk}');uri=(root/'main.lay').as_uri();source='from "./card.lay" import card\ncard(';self.open(uri,source)
    def signature():return self.request('textDocument/signatureHelp',{'textDocument':{'uri':uri},'position':{'line':1,'character':5}})
    self.assertIn('disk=1',signature()['signatures'][0]['label'])
    self.open(module.as_uri(),'## Unsaved buffer.\nexport function card(buffer=2) {return buffer}');self.assertIn('buffer=2',signature()['signatures'][0]['label'])

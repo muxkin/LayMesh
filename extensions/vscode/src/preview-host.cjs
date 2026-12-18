@@ -92,11 +92,13 @@ function editorDefaults(uri){
  const cfg=vscode.workspace.getConfiguration('laymesh',uri),user={},workspace={};
  const mappings={
   'ffmpeg.executable':'export.ffmpeg.executable','ffmpeg.directory':'export.ffmpeg.directory','ffmpeg.searchPaths':'export.ffmpeg.search_paths','ffmpeg.downloadSource':'export.ffmpeg.download_source','ffmpeg.mirrorBaseUrl':'export.ffmpeg.mirror_base_url',
-  'export.animation.background':'export.animation.background','export.animation.media':'export.animation.media','export.animation.width':'export.animation.width','export.animation.fps':'export.animation.fps','export.animation.reducedMotion':'export.animation.reduced_motion','export.animation.crf':'export.animation.crf','export.animation.preset':'export.animation.preset','export.dpi':'export.dpi','export.quality':['export.jpeg.quality','export.webp.quality'],
+  'export.animation.background':'export.animation.background','export.animation.media':'export.animation.media','export.animation.width':'export.animation.width','export.animation.fps':'export.animation.fps','export.animation.reducedMotion':'export.animation.reduced_motion','export.animation.crf':'export.animation.crf','export.animation.preset':'export.animation.preset','export.dpi':'export.dpi','export.maxPixels':'export.max_pixels','export.quality':['export.jpeg.quality','export.webp.quality'],
   'export.tiffCompression':'export.tiff.compression','export.pngCompression':'export.png.compression',
   'export.background':['export.jpeg.background','export.gif.background','export.ppm.background','export.pgm.background','export.pbm.background'],
   'export.webpQuality':'export.webp.quality','export.webpLossless':'export.webp.webp_lossless','export.webpMethod':'export.webp.webp_method',
   'export.webpAlphaQuality':'export.webp.webp_alpha_quality','export.webpNearLossless':'export.webp.webp_near_lossless',
+  'export.pptx.embedFonts':'export.pptx.embed_fonts',
+  'export.pptx.mathMode':'export.pptx.math_mode',
   'export.html.embedFonts':'export.html.html_embed_fonts','export.html.imageCompression':'export.html.html_image_compression','export.html.imageQuality':'export.html.html_image_quality','export.pdf.imageCompression':'export.pdf.pdf_image_compression','export.pdf.jpegQuality':'export.pdf.pdf_jpeg_quality',
   'export.pdf.downsample':'export.pdf.pdf_downsample',
   'export.pdf.recompressJpeg':'export.pdf.pdf_recompress_jpeg','export.pdf.autoPaletteLimit':'export.pdf.pdf_auto_palette_limit',

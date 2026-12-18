@@ -7,6 +7,7 @@ pub struct PptxDocument {
     files: BTreeMap<String, Vec<u8>>,
     size: Option<(i64, i64)>,
     pages: usize,
+    fonts: fonts::Fonts,
 }
 impl PptxDocument {
     pub fn new() -> Self {
@@ -86,9 +87,12 @@ impl PptxDocument {
                 .collect::<Vec<_>>(),
         );
         // Commit the page only after all validation succeeds.
-        if self.pages == 0 {
+        fonts::merge(&parts, &mut self.fonts)?;
+        {
             for (name, data) in parts {
-                if !name.starts_with("ppt/media/") {
+                if name.starts_with("ppt/fonts/")
+                    || (self.pages == 0 && !name.starts_with("ppt/media/"))
+                {
                     self.files.insert(name, data);
                 }
             }
@@ -126,6 +130,23 @@ impl PptxDocument {
             .map(|i| format!("<p:sldId id=\"{}\" r:id=\"rId{}\"/>", 256 + i, 2 + i))
             .collect::<String>();
         presentation.replace_range(start..end, &format!("<p:sldIdLst>{ids}</p:sldIdLst>"));
+        if !self.fonts.is_empty() {
+            if let Some(start) = presentation.find("<p:embeddedFontLst>") {
+                let end = presentation
+                    .find("</p:embeddedFontLst>")
+                    .ok_or_else(|| error("Malformed embedded fonts"))?;
+                presentation.replace_range(start..end + "</p:embeddedFontLst>".len(), "");
+            } else {
+                presentation = presentation.replace(
+                    "<p:presentation ",
+                    r#"<p:presentation embedTrueTypeFonts="1" saveSubsetFonts="0" "#,
+                );
+            }
+            presentation = presentation.replace(
+                "<p:defaultTextStyle/>",
+                &(fonts::xml(&self.fonts) + "<p:defaultTextStyle/>"),
+            );
+        }
         files.insert("ppt/presentation.xml".into(), presentation.into_bytes());
         let mut relationships = vec![(
             "rId1".to_owned(),
@@ -139,6 +160,7 @@ impl PptxDocument {
                 format!("slides/slide{}.xml", i + 1),
             )
         }));
+        relationships.extend(fonts::relationships(&self.fonts));
         files.insert(
             "ppt/_rels/presentation.xml.rels".into(),
             rels(

@@ -57,6 +57,11 @@ impl Scan<'_> {
                         self.bindings.insert(name.clone(), Some(e.clone()));
                     }
                 }
+                StmtKind::BindPattern(pat, _) => {
+                    for name in pat.names() {
+                        self.bindings.insert(name, None);
+                    }
+                }
                 StmtKind::If(branches, otherwise) => {
                     for (_, ss) in branches {
                         self.conditional_bindings(ss)
@@ -74,6 +79,11 @@ impl Scan<'_> {
             match &s.kind {
                 StmtKind::Bind(name, _, _) => {
                     self.bindings.insert(name.clone(), None);
+                }
+                StmtKind::BindPattern(pat, _) => {
+                    for name in pat.names() {
+                        self.bindings.insert(name, None);
+                    }
                 }
                 StmtKind::If(branches, otherwise) => {
                     for (_, ss) in branches {
@@ -128,6 +138,7 @@ impl Scan<'_> {
                     self.path(e, chain)
                 }
             }
+            ExprKind::Spread(inner) => self.path(inner, chain),
             ExprKind::Dict(es) => {
                 for (_, e) in es {
                     self.path(e, chain)
@@ -167,7 +178,7 @@ impl Scan<'_> {
                     self.expr(v);
                 }
             }
-            ExprKind::Method(receiver, _, args) => {
+            ExprKind::Method(receiver, _, args) | ExprKind::Invoke(receiver, args) => {
                 self.expr(receiver);
                 for (_, v) in args {
                     self.expr(v)
@@ -178,9 +189,38 @@ impl Scan<'_> {
                     self.expr(e)
                 }
             }
+            ExprKind::Spread(inner) => self.expr(inner),
             ExprKind::Dict(es) => {
-                for (_, v) in es {
-                    self.expr(v)
+                for (k, v) in es {
+                    if let Some(k) = k {
+                        self.expr(k);
+                    }
+                    self.expr(v);
+                }
+            }
+            ExprKind::Slice(r, s1, s2, s3) => {
+                self.expr(r);
+                for s in [s1.as_deref(), s2.as_deref(), s3.as_deref()].into_iter().flatten() {
+                    self.expr(s);
+                }
+            }
+            ExprKind::ListComp(body, clauses) => {
+                self.expr(body);
+                for cl in clauses {
+                    self.expr(&cl.iter);
+                    for c in &cl.conds {
+                        self.expr(c);
+                    }
+                }
+            }
+            ExprKind::DictComp(k, v, clauses) => {
+                self.expr(k);
+                self.expr(v);
+                for cl in clauses {
+                    self.expr(&cl.iter);
+                    for c in &cl.conds {
+                        self.expr(c);
+                    }
                 }
             }
             ExprKind::Index(a, b) | ExprKind::Binary(_, a, b) => {
@@ -194,12 +234,17 @@ impl Scan<'_> {
     fn statements(&mut self, ss: &[Stmt]) {
         for s in ss {
             match &s.kind {
-                StmtKind::Bind(_, e, _) | StmtKind::Expr(e) | StmtKind::Return(e) => self.expr(e),
-                StmtKind::SetIndex(a, b) => {
-                    self.expr(a);
-                    self.expr(b)
+                StmtKind::Bind(_, e, _)
+                | StmtKind::BindPattern(_, e)
+                | StmtKind::Expr(e)
+                | StmtKind::Return(e) => self.expr(e),
+                StmtKind::AssignPath { indices, value, .. } => {
+                    for idx in indices {
+                        self.expr(idx);
+                    }
+                    self.expr(value);
                 }
-                StmtKind::Import(_, path) => {
+                StmtKind::Import(_, path) | StmtKind::ImportModule(path, _) => {
                     if let Some(t) = tokens(self.source)
                         .into_iter()
                         .find(|t| t.from >= s.loc.offset && t.kind == "string")
@@ -362,7 +407,7 @@ mod tests {
     #[test]
     fn python_and_js_module_imports_emit_file_references() {
         let uri = "/project/main.lay";
-        let source = "from \"./lib/a.lay\" import first\nimport { second } from \"./lib/b.lay\"\n";
+        let source = "from \"./lib/a.lay\" import first\nimport \"./lib/b.lay\" as b\n";
         let mut s = LanguageService::default();
         s.documents.insert(uri.into(), source.into());
         let refs = references(&s, uri);

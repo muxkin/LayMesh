@@ -71,7 +71,7 @@ Finish group contents before placing the group on a canvas. Groups can be reused
 
 ## Functions and modules
 
-function encapsulates computation or material composition. Component .lay files export variables/functions; the entry imports selected names with the recommended Python-style `from "./mod.lay" import a, b as c` (or parenthesized multi-line `from "./mod.lay" import (...)`), while JS-style `import { a, b as c } from "./mod.lay"` remains supported for compatibility.
+A function encapsulates computation or material composition. Components export variables and functions. Import selected names with `from "./mod.lay" import a, b as c` (or parenthesized multi-line `from "./mod.lay" import (...)`). Use `import "./mod.lay" as mod` to access exports through a namespace.
 
 Functions may accept sizes, titles or cap variables and return material or groups. Predefined variables also work in modules, with user/module bindings taking priority. Resource paths are relative to the module file.
 
@@ -102,7 +102,7 @@ Imports are read-only; cycles and missing exports error. Modules do not create o
 
 | Parameter | Purpose | Default or requirement |
 | --- | --- | --- |
-| `from ... import ...` | Import local components (recommended) | Path relative to importing file; supports `as` aliases and parenthesized multi-line lists; JS-style `import { ... } from ...` remains supported |
+| `from ... import ...` | Import local components (recommended) | Path relative to importing file; supports `as` aliases and parenthesized multi-line lists |
 | `function` | Define reusable functions | Components do not create an entry canvas |
 
 ### Common usage

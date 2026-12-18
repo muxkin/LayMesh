@@ -9,8 +9,10 @@ pub fn native_host() -> Host {
     configured_host(serde_json::json!({}), Path::new(".").to_path_buf())
 }
 pub fn configured_host(defaults: serde_json::Value, file: std::path::PathBuf) -> Host {
+    let max_image_pixels = defaults["export"]["max_pixels"].as_u64();
     Host {
         native: true,
+        max_image_pixels,
         media_ffmpeg_resolver: Some(std::rc::Rc::new(move || {
             super::ffmpeg::require(&defaults, &file, "mp4")
                 .map(|p| p.to_string_lossy().into_owned())

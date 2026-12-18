@@ -71,7 +71,7 @@ page.add(card,size=(52 mm, 38 mm), target=first.top_right,
 
 ## 函数与模块
 
-function 把计算或素材组合封装为可复用逻辑；组件 .lay 文件用 export 暴露变量和函数，入口文件推荐用 Python 风格的 `from "./mod.lay" import a, b as c`（多行可用括号 `from "./mod.lay" import (...)`）选择名称并可重命名，同时也兼容 `import { a, b as c } from "./mod.lay"`。
+function 把计算或素材组合封装为可复用逻辑；组件 .lay 文件用 export 暴露变量和函数，入口文件用 `from "./mod.lay" import a, b as c`（多行可用括号 `from "./mod.lay" import (...)`）选择名称并可重命名。也可用 `import "./mod.lay" as mod` 通过命名空间访问导出项。
 
 函数可接受尺寸、标题或端帽变量并返回素材或组。预定义变量在模块中同样可用，用户或模块自己的同名变量优先；模块中的资源路径相对于模块文件。
 
@@ -102,7 +102,7 @@ page.add(card("B"), target=first.top_right, offset=(13 mm, 0 mm))
 
 | 参数 | 用途 | 默认或要求 |
 | --- | --- | --- |
-| `from ... import ...` | 导入本地组件（推荐） | 路径相对导入文件；支持 `as` 别名与括号多行，兼容 `import { ... } from ...` |
+| `from ... import ...` | 导入本地组件（推荐） | 路径相对导入文件；支持 `as` 别名与括号多行 |
 | `function` | 定义可复用函数 | 组件模块不创建入口画布 |
 
 ### 常见用法

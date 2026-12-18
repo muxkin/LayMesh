@@ -890,3 +890,355 @@ fn unsupported_group_opacity_keeps_native_video_playable() {
     assert!(slide.descendants().any(|n| n.tag_name().name() == "sp"));
     assert!(package.keys().any(|n| n.ends_with(".mp4")));
 }
+
+#[test]
+fn canvas_background_is_not_a_selectable_shape() {
+    for (bg, expected) in [
+        ("\"#ffffff\"", "solidFill"),
+        (
+            r##"linear_gradient(start=(0,0),end=(1,0),stops=[(0,"#222222"),(1,"#ffffff")])"##,
+            "gradFill",
+        ),
+        (
+            r##"radial_gradient(center=(0.5,0.5),radius=0.5,stops=[(0,"#000000"),(1,"#ffffff")])"##,
+            "blipFill",
+        ),
+        ("\"none\"", ""),
+    ] {
+        let scene = compile(&format!(
+            r##"p=canvas(size=(80mm,45mm),background={bg})
+p.add(rect(size=(80mm,45mm),fill="#ffffff"))"##
+        ));
+        let options = ExportOptions {
+            dpi: Some(72.),
+            ..Default::default()
+        };
+        let package = files(&render_pptx(&scene, &options).unwrap().0);
+        let slide = xml(&package, "ppt/slides/slide1.xml");
+        let background = slide.descendants().find(|n| n.tag_name().name() == "bg");
+        if expected.is_empty() {
+            assert!(background.is_none())
+        } else {
+            assert!(
+                background
+                    .unwrap()
+                    .descendants()
+                    .any(|n| n.tag_name().name() == expected),
+                "{bg}"
+            );
+        }
+        assert_eq!(
+            slide
+                .descendants()
+                .filter(|n| matches!(n.tag_name().name(), "sp" | "pic"))
+                .count(),
+            1
+        );
+    }
+}
+
+#[test]
+fn pptx_math_contract() {
+    let scene = compile(
+        r##"p=canvas(size=(160mm,90mm),background="#edf5ff")
+p.add(formula(source=r"\frac{x_i^2}{\sqrt[3]{y}}",font_size=17pt,color="#134578"))
+p.add(text("$\displaystyle \sum_{i=1}^N x_i$",font_size=15pt),offset=(50mm,15mm))
+p.add(formula(source=r"\begin{pmatrix}1&2\\3&4\end{pmatrix}"),offset=(60mm,20mm))
+p.add(formula(source=r"\begin{cases}1,&x<0\\0,&x\geq0\end{cases}"),offset=(75mm,40mm))"##,
+    );
+    let opts = ExportOptions {
+        math_mode: Some("omml".into()),
+        ..Default::default()
+    };
+    let package = files(&render_pptx(&scene, &opts).unwrap().0);
+    let slide = xml(&package, "ppt/slides/slide1.xml");
+    for (name, number) in [
+        ("oMath", 4),
+        ("nary", 1),
+        ("m", 2),
+        ("f", 1),
+        ("sSubSup", 1),
+        ("rad", 1),
+    ] {
+        assert_eq!(
+            slide
+                .descendants()
+                .filter(|n| n.has_tag_name((
+                    "http://schemas.openxmlformats.org/officeDocument/2006/math",
+                    name
+                )))
+                .count(),
+            number,
+            "{name}"
+        );
+    }
+    assert!(
+        slide
+            .descendants()
+            .any(|n| n.attribute("sz") == Some("1700"))
+    );
+    assert!(
+        slide
+            .descendants()
+            .any(|n| n.attribute("val") == Some("134578"))
+    );
+    let default = files(&render_pptx(&scene, &ExportOptions::default()).unwrap().0);
+    assert!(
+        !xml(&default, "ppt/slides/slide1.xml")
+            .descendants()
+            .any(|n| n.tag_name().name() == "oMath")
+    );
+    assert!(opts.validate("pdf").is_err());
+    assert!(
+        ExportOptions {
+            math_mode: Some("bogus".into()),
+            ..Default::default()
+        }
+        .validate("pptx")
+        .is_err()
+    );
+}
+
+#[test]
+fn auto_keeps_unsupported_equations_whole() {
+    let scene = compile(
+        r#"p=canvas(size=(160mm,90mm))
+p.add(formula(source=r"x^2"))
+p.add(formula(source=r"\frac{a}{\overline{b}}"),offset=(20mm,20mm))"#,
+    );
+    let auto = ExportOptions {
+        math_mode: Some("auto".into()),
+        ..Default::default()
+    };
+    let (data, notes) = render_pptx(&scene, &auto).unwrap();
+    let package = files(&data);
+    let slide = xml(&package, "ppt/slides/slide1.xml");
+    assert_eq!(
+        slide
+            .descendants()
+            .filter(|n| n.tag_name().name() == "oMath")
+            .count(),
+        1
+    );
+    assert!(
+        slide
+            .descendants()
+            .any(|n| n.tag_name().name() == "custGeom")
+    );
+    assert!(notes.iter().any(|d| d.code == "W_PPTX_MATH"));
+    assert!(
+        render_pptx(
+            &scene,
+            &ExportOptions {
+                math_mode: Some("omml".into()),
+                ..Default::default()
+            }
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn pptx_full_font_is_opt_in_and_shared_across_pages() {
+    let scene = compile(
+        r#"p=canvas(size=(100mm,60mm))
+p.add(text("Editable",font_family="DejaVu Sans"),offset=(3mm,3mm))"#,
+    );
+    let opt = ExportOptions {
+        embed_fonts: Some(true),
+        ..Default::default()
+    };
+    assert!(opt.validate("pdf").is_err());
+    let (plain, w) = render_pptx(&scene, &Default::default()).unwrap();
+    assert!(w.iter().any(|d| d.code == "W_PPTX_FONT"));
+    assert!(!files(&plain).keys().any(|k| k.starts_with("ppt/fonts/")));
+    let (one, w) = render_pptx(&scene, &opt).unwrap();
+    assert!(w.is_empty(), "{w:?}");
+    let mut deck = laymesh_render::pptx::PptxDocument::new();
+    for page in [&plain, &one, &one] {
+        deck.add_page(page, scene.width, scene.height).unwrap();
+    }
+    for bytes in [one, deck.finish().unwrap()] {
+        let parts = files(&bytes);
+        let pres = xml(&parts, "ppt/presentation.xml");
+        assert_eq!(
+            pres.root_element().attribute("embedTrueTypeFonts"),
+            Some("1")
+        );
+        assert_eq!(
+            pres.descendants()
+                .filter(|n| n.has_tag_name("embeddedFont"))
+                .count(),
+            1
+        );
+        let id = pres
+            .descendants()
+            .find(|n| n.has_tag_name("regular"))
+            .unwrap()
+            .attributes()
+            .find(|a| a.name() == "id")
+            .unwrap()
+            .value();
+        let rel = xml(&parts, "ppt/_rels/presentation.xml.rels");
+        let font = rel
+            .descendants()
+            .find(|n| n.attribute("Id") == Some(id))
+            .unwrap();
+        assert!(font.attribute("Type").unwrap().ends_with("/font"));
+        assert_eq!(
+            parts.keys().filter(|k| k.starts_with("ppt/fonts/")).count(),
+            1
+        );
+        let data = &parts[&format!("ppt/{}", font.attribute("Target").unwrap())];
+        assert_eq!(
+            u32::from_le_bytes(data[0..4].try_into().unwrap()) as usize,
+            data.len()
+        );
+        assert_eq!(&data[34..36], b"LP");
+        let size = u32::from_le_bytes(data[4..8].try_into().unwrap()) as usize;
+        assert_eq!(
+            &data[data.len() - size..],
+            ratex_katex_fonts::ttf_bytes("KaTeX_Main-Regular.ttf")
+                .unwrap()
+                .as_ref()
+        );
+    }
+}
+
+#[test]
+fn native_paragraph_reflows_soft_wraps_and_preserves_explicit_breaks() {
+    let s = compile(
+        r#"p=canvas(size=(160mm,90mm))
+p.add(text("This long line wraps across rows.\n\nEnd",font_family="DejaVu Sans",size=(30mm,12mm),font_size=13pt),offset=(2mm,2mm))"#,
+    );
+    let (bytes, w) = render_pptx(
+        &s,
+        &ExportOptions {
+            embed_fonts: Some(true),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(w.iter().all(|d| d.code != "W_PPTX_FONT"));
+    let parts = files(&bytes);
+    let doc = xml(&parts, "ppt/slides/slide1.xml");
+    assert_eq!(
+        doc.descendants()
+            .filter(|n| n.has_tag_name("txBody"))
+            .count(),
+        1
+    );
+    assert!(
+        doc.descendants()
+            .any(|n| n.has_tag_name("bodyPr") && n.attribute("wrap") == Some("square"))
+    );
+    let lines = doc
+        .descendants()
+        .filter(|n| n.has_tag_name("p"))
+        .map(|p| {
+            p.descendants()
+                .filter(|n| n.has_tag_name("t"))
+                .filter_map(|t| t.text())
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(lines, ["This long line wraps across rows.", "", "End"]);
+    assert!(!doc.descendants().any(|n| n.has_tag_name("normAutofit")));
+}
+#[test]
+fn markdown_exports_one_rich_text_box() {
+    let s = compile(
+        r###"p=canvas(size=(160mm,90mm))
+p.add(md("## Title\n\nFirst **item**\n\n1. Data\n2. Results",font_family="DejaVu Sans",size=(110mm,auto)))"###,
+    );
+    let (bytes, _) = render_pptx(&s, &Default::default()).unwrap();
+    let parts = files(&bytes);
+    let doc = xml(&parts, "ppt/slides/slide1.xml");
+    assert_eq!(
+        doc.descendants()
+            .filter(|n| n.has_tag_name("txBody"))
+            .count(),
+        1
+    );
+    assert_eq!(doc.descendants().filter(|n| n.has_tag_name("p")).count(), 4);
+    assert!(
+        doc.descendants()
+            .any(|n| n.has_tag_name("t") && n.text() == Some("2. Results"))
+    );
+}
+
+#[test]
+fn custom_font_width_uses_vectors_and_keeps_normal_text_editable() {
+    let scene = compile(
+        r#"page=canvas(size=(160mm,90mm),font_family="DejaVu Sans")
+page.add(text(spans=[span("Plain"),span("Wide",font_width=130%)],size=(100mm,auto)))"#,
+    );
+    let (bytes, _) = render_pptx(&scene, &ExportOptions::default()).unwrap();
+    let files = files(&bytes);
+    let slide = xml(&files, "ppt/slides/slide1.xml");
+    assert!(slide.descendants().any(|n| n.text() == Some("Plain")));
+    assert!(slide.descendants().any(|n| n.has_tag_name("custGeom")));
+    assert!(
+        !slide
+            .descendants()
+            .any(|n| n.has_tag_name("pic") || n.text() == Some("Wide"))
+    );
+}
+
+#[test]
+fn distributed_text_exports_editable_lines_with_distinct_tracking() {
+    let scene = compile(
+        r#"page=canvas(size=(120mm,80mm),font_family="DejaVu Sans")
+page.add(text("ABCD\nXY\nZ",size=(50mm,auto),align=distributed))"#,
+    );
+    let (bytes, _) = render_pptx(&scene, &ExportOptions::default()).unwrap();
+    let files = files(&bytes);
+    let slide = xml(&files, "ppt/slides/slide1.xml");
+    let spacing: Vec<i64> = slide
+        .descendants()
+        .filter_map(|n| n.attribute("spc"))
+        .map(|s| s.parse().unwrap())
+        .collect();
+    assert_eq!(spacing.len(), 2);
+    assert!(spacing[1] > spacing[0] && spacing[0] > 0);
+    assert_eq!(
+        slide
+            .descendants()
+            .filter(|n| n.has_tag_name("txBody"))
+            .count(),
+        1
+    );
+    assert_eq!(
+        slide
+            .descendants()
+            .filter(|n| n.has_tag_name("t"))
+            .map(|n| n.text().unwrap())
+            .collect::<Vec<_>>(),
+        ["ABCD", "XY", "Z"]
+    );
+    assert!(
+        slide
+            .descendants()
+            .any(|n| n.attribute("algn") == Some("ctr"))
+    );
+}
+
+#[test]
+fn tabular_preserves_editable_cell_text_and_rules() {
+    let scene = compile(
+        r#"from "@laymesh/table" import tabular
+page=canvas(size=(160mm,90mm),font_family="DejaVu Sans")
+page.add(tabular([["AB",42]],header=["Sample","Count"],align=["left","right"]))"#,
+    );
+    let (bytes, _) = render_pptx(&scene, &ExportOptions::default()).unwrap();
+    let files = files(&bytes);
+    let slide = xml(&files, "ppt/slides/slide1.xml");
+    let content: Vec<_> = slide
+        .descendants()
+        .filter(|n| n.has_tag_name("t"))
+        .filter_map(|n| n.text())
+        .collect();
+    assert_eq!(content, ["Sample", "Count", "AB", "42"]);
+    assert!(!slide.descendants().any(|n| n.has_tag_name("pic")));
+    assert!(slide.descendants().filter(|n| n.has_tag_name("sp")).count() > 4);
+}

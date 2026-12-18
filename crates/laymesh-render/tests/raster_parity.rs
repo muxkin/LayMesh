@@ -279,7 +279,7 @@ fn image_fill_loads_definition_relative_assets_and_hatch_keeps_physical_units() 
         "/parts/paint.lay".into(),
         b"export texture=image_fill(src=\"photo.png\",fit=stretch)".to_vec(),
     );
-    let s=compile_source("import {texture} from \"parts/paint.lay\"\npage=canvas(size=(50.8,25.4),background=\"#ffffff\")\npage.add(rect(size=(20,20),fill=texture),offset=(2,2))\npage.add(rect(size=(20,20),fill=hatch(pattern=\"dots\",spacing=0.5cm,line_width=4pt)),offset=(26,2))","/main.lay",host).unwrap();
+    let s=compile_source("from \"parts/paint.lay\" import texture\npage=canvas(size=(50.8,25.4),background=\"#ffffff\")\npage.add(rect(size=(20,20),fill=texture),offset=(2,2))\npage.add(rect(size=(20,20),fill=hatch(pattern=\"dots\",spacing=0.5cm,line_width=4pt)),offset=(26,2))","/main.lay",host).unwrap();
     let n0 = s.nodes[0].to_json();
     let n1 = s.nodes[1].to_json();
     assert_eq!(n0["fill"]["kind"], "image_fill");

@@ -25,6 +25,7 @@ const FORMATS = [
 const format = ref('pdf');
 const scope = ref('all');
 const dpi = ref(300);
+const maxPixels = ref(1000000000);
 const quality = ref(92);
 const compression = ref('lzw');
 const videoWidth = ref(1920);
@@ -91,6 +92,7 @@ async function runExport() {
         scope: scope.value,
         pageIndex: previewPageIdx.value,
         dpi: Number(dpi.value) || 300,
+        maxPixels: maxPixels.value >= 0 ? Math.floor(Number(maxPixels.value)) : 1000000000,
         quality: Number(quality.value) || 92,
         compression: format.value === 'tiff' ? compression.value : format.value === 'png' ? 'default' : null,
         width: Number(videoWidth.value) || 1920,
@@ -254,7 +256,12 @@ onBeforeUnmount(() => {
                 <option :value="150">150 DPI（高清）</option>
                 <option :value="300">300 DPI（印刷标准）</option>
                 <option :value="600">600 DPI（期刊出版）</option>
+                <option :value="1200">1200 DPI（超清出版）</option>
               </select>
+            </label>
+            <label v-if="!isVideo" class="prow">
+              <span>像素安全上限（0 不限）</span>
+              <input v-model.number="maxPixels" type="number" min="0" step="100000000" />
             </label>
             <label v-if="format === 'jpeg' || format === 'webp'" class="prow">
               <span>压缩画质</span>

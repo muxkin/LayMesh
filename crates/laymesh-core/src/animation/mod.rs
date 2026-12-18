@@ -230,7 +230,7 @@ impl Engine {
                 ));
             }
         }
-        let target = pos[0]
+        let target_obj = pos[0]
             .object()
             .filter(|o| o.borrow().kind == "instance")
             .ok_or_else(|| {
@@ -239,9 +239,21 @@ impl Engine {
                     "Animation target must be the result of add()",
                     loc,
                 )
-            })?
+            })?;
+        if target_obj
             .borrow()
-            .id;
+            .args
+            .get("__material")
+            .and_then(V::object)
+            .is_some_and(|m| m.borrow().kind == "region")
+        {
+            return Err(self.error(
+                "E_ANIMATION",
+                "region 是纯布局区域，不参与绘制或动画",
+                loc,
+            ));
+        }
+        let target = target_obj.borrow().id;
         let index = num(&owner.borrow().args, "__index", 0.) as usize;
         self.animation_steps[index].clips.push(ClipSpec {
             target,

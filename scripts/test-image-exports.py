@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory(prefix='laymesh-export-codecs-') as temporary:
   run(['render',host(file),'-o',host(output),*options],code=2);assert output.read_bytes()==b'existing'
  checks.append('Invalid parameters preserve an existing file')
  module=root/'colors.lay';module.write_text('export shade="#000000"');output=root/'unsaved.png'
- request=dict(id=1,type='export',file=host(file),source='import {shade} from "./colors.lay"\npage=canvas(size=(25.4mm,12.7mm),background=shade)',overlays={host(module):'export shade="#12ab34"'},output=host(output),options=dict(dpi=144))
+ request=dict(id=1,type='export',file=host(file),source='from "./colors.lay" import shade\npage=canvas(size=(25.4mm,12.7mm),background=shade)',overlays={host(module):'export shade="#12ab34"'},output=host(output),options=dict(dpi=144))
  results=[json.loads(line) for line in run(['preview','--stdio'],(json.dumps(request,ensure_ascii=False)+'\n').encode()).decode().splitlines()]
  assert results[1]['exported']==host(output),results[1]
  with Image.open(output) as image:assert image.getpixel((70,30))==(18,171,52,255)

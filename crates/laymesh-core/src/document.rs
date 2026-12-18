@@ -45,11 +45,12 @@ impl TransitionSpec {
             if key.starts_with("_laymesh_transition_texture_") {
                 let path = value.as_str();
                 let asset = if let Some(host) = host {
-                    crate::assets::load(
+                    crate::assets::load_with_limit(
                         &host.read(&path, &self.file, self.loc)?,
                         &path,
                         &self.file,
                         self.loc,
+                        host.max_image_pixels,
                     )?
                 } else {
                     serde_json::json!({"data":"","mime":"image/png"})
@@ -468,44 +469,62 @@ impl Engine {
                 return Ok(self.object(name, args, loc));
             }
             let owner = owner.unwrap();
-            if owner.borrow().kind != "document" || parts[1] != "add" {
-                return Err(self.error("E_CALL", "文档目前只支持 doc.add(page)", loc));
-            }
-            if pos.len() > 1
-                || args.keys().any(|k| k != "page")
-                || (pos.len() == 1 && args.contains_key("page"))
-            {
-                return Err(self.error(
-                    "E_ARG",
-                    "doc.add 需要一个 page；转场使用 document/page 的 transition 参数",
-                    loc,
-                ));
-            }
-            let item = pos
-                .first()
-                .cloned()
-                .or_else(|| args.remove("page"))
-                .ok_or_else(|| self.error("E_ARG", "doc.add 需要一个 page", loc))?;
-            let page = item
-                .object()
-                .filter(|p| p.borrow().kind == "page")
-                .ok_or_else(|| self.error("E_TYPE", "doc.add 需要 page(src=...) 引用", loc))?;
-            let mut owner = owner.borrow_mut();
-            let V::List(pages) = owner.args.get_mut("__pages").unwrap() else {
-                unreachable!()
-            };
-            if pages.len() >= MAX_PAGES {
-                return Err(self.error("E_LIMIT", "文档页面超过 10,000", loc));
-            }
-            let id = string(&page.borrow().args, "id", "");
-            if pages
-                .iter()
-                .any(|p| string(&p.object().unwrap().borrow().args, "id", "") == id)
-            {
-                return Err(self.error("E_PAGE", format!("重复页面 id：{id}"), loc));
-            }
-            pages.push(item.clone());
-            Ok(item)
+            self.document_method(owner, &parts[1], pos, &args, loc)
         })())
+    }
+    pub(crate) fn document_method(
+        &mut self,
+        owner: std::rc::Rc<std::cell::RefCell<Object>>,
+        method: &str,
+        pos: &[V],
+        args: &Args,
+        loc: Loc,
+    ) -> Result<V> {
+        if !self.document_mode {
+            return Err(self.error("E_DOCUMENT", "document/page 仅用于 .laydoc 编排入口", loc));
+        }
+        let mut args: Args = args
+            .iter()
+            .filter(|(k, _)| !k.starts_with("__"))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        if owner.borrow().kind != "document" || method != "add" {
+            return Err(self.error("E_CALL", "文档目前只支持 doc.add(page)", loc));
+        }
+        if pos.len() > 1
+            || args.keys().any(|k| k != "page")
+            || (pos.len() == 1 && args.contains_key("page"))
+        {
+            return Err(self.error(
+                "E_ARG",
+                "doc.add 需要一个 page；转场使用 document/page 的 transition 参数",
+                loc,
+            ));
+        }
+        let item = pos
+            .first()
+            .cloned()
+            .or_else(|| args.remove("page"))
+            .ok_or_else(|| self.error("E_ARG", "doc.add 需要一个 page", loc))?;
+        let page = item
+            .object()
+            .filter(|p| p.borrow().kind == "page")
+            .ok_or_else(|| self.error("E_TYPE", "doc.add 需要 page(src=...) 引用", loc))?;
+        let mut owner = owner.borrow_mut();
+        let V::List(pages) = owner.args.get_mut("__pages").unwrap() else {
+            unreachable!()
+        };
+        if pages.len() >= MAX_PAGES {
+            return Err(self.error("E_LIMIT", "文档页面超过 10,000", loc));
+        }
+        let id = string(&page.borrow().args, "id", "");
+        if pages
+            .iter()
+            .any(|p| string(&p.object().unwrap().borrow().args, "id", "") == id)
+        {
+            return Err(self.error("E_PAGE", format!("重复页面 id：{id}"), loc));
+        }
+        pages.push(item.clone());
+        Ok(item)
     }
 }

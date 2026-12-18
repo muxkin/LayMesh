@@ -1,0 +1,5 @@
+page = canvas(size=(90mm,40mm))
+v = {"label":"Result"}
+if is_dict(v) {
+    page.add(text(v.label))
+}

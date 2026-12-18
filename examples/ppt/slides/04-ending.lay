@@ -1,0 +1,14 @@
+import "@laymesh/ppt/academic" as academic
+
+p = academic.ending(
+  title="Questions & Discussion",
+  subtitle="Unified functional DSL · Zero-ink regions · Composable PPT templates",
+  contact="https://github.com/muxkin/LayMesh",
+)
+
+note_box = p.add(rect(size=p.body.size, class="ppt-callout"), target=p.body.top_left)
+p.add(
+  text("Export directly to vector PDF, editable DrawingML PPTX, or 4K WebGL2 live presentation.", class="ppt-body-text"),
+  anchor=center,
+  target=note_box.center,
+)

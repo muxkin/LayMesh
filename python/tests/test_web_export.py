@@ -38,7 +38,7 @@ class WebExports(unittest.TestCase):
             root = Path(directory)
             (root / 'label.lay').write_text('export label="Offline text"', encoding='utf-8')
             output = root / 'figure.zip.html'
-            render_source('import {label} from "label.lay"\npage=canvas(size=(60mm,30mm))\npage.add(text(label))', base_dir=root, output=output, html_editable=True)
+            render_source('from "label.lay" import label\npage=canvas(size=(60mm,30mm))\npage.add(text(label))', base_dir=root, output=output, html_editable=True)
             with zipfile.ZipFile(output) as archive:
                 self.assertIsNone(archive.testzip())
                 manifest = json.loads(archive.read('manifest.json'))

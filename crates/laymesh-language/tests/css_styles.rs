@@ -234,7 +234,7 @@ fn local_paths_complete_ranges_and_constant_imports() {
 fn windows_uri_paths_and_module_styles_stay_in_their_own_scope() {
     let mut service = LanguageService::new("en");
     let entry = "file:///C:/Figures/main.lay";
-    let source = "import {card} from \"components.lay\"\npage=canvas(stylesheet=\"themes/ink.css\")\npage.add(rect(size=(20,10),class=\"ink\"))";
+    let source = "from \"components.lay\" import card\npage=canvas(stylesheet=\"themes/ink.css\")\npage.add(rect(size=(20,10),class=\"ink\"))";
     service.update(entry, source);
     service.update(
         "file:///C:/Figures/themes/ink.css",

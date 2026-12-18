@@ -87,6 +87,7 @@ Warnings never abort compilation or export. They indicate fallbacks, clipping, i
 
 | Code | Cause | How to resolve |
 | --- | --- | --- |
+| `W_TEXT_OVERFLOW` | Text exceeds its frame | Inspect the measured width or height. Export continues at the original type size. |
 | `W_FONT` | Font family not found, fallback used, or body/math font lacks a glyph for a code point (rendered as a measured box) | Supply a font file or ordered `font_family` stack covering the needed glyphs; for math, check `math_font` and `math_text_fallback` |
 | `W_DOC` | Malformed `##` library documentation comment (such as an unknown `@param` name or invalid tag syntax) | Fix `@param`, `@returns`, and `@lang` tags according to [Library documentation comments](library-docs.en.md) |
 | `W_EFFECT_OVERFLOW` | Object shadow, glow, reflection, soft edge or decoration extends beyond the canvas bounds | Increase `canvas(size=...)`, shift `offset` inward, or reduce blur/offset radii |
@@ -111,7 +112,8 @@ Warnings never abort compilation or export. They indicate fallbacks, clipping, i
 | Code | Cause | How to resolve |
 | --- | --- | --- |
 | `W_PDF_LOSSLESS` | Under PDF auto/lossless image policy, an image could not pass through losslessly due to format, bit depth or compression constraints and was converted | Review `--pdf-image-compression`, `--pdf-preserve-16bit`, and `--pdf-preserve-alpha` in [Export formats and resolution](export.en.md) |
-| `W_PPTX_FONT` | Editable PPTX text does not embed font files in `.pptx` | Install the listed fonts on the presentation machine, or export PDF / offline HTML for font-exact playback |
+| `W_PPTX_FONT` | At least one text face is not embedded | Enable `--pptx-embed-fonts` for eligible static fonts or install the listed fonts on the target system. |
+| `W_PPTX_MATH` | Some equations stayed graphical | Inspect the expression and transform, or use strict OMML export to locate unsupported input. |
 | `W_PPTX_MEDIA` | A video or group containing native media has effects, clipping, masks, opacity or shear not supported natively in PPTX | Native playback is preserved while unsupported effects are omitted; export MP4 or offline HTML if full visual effects are required |
 
 <a id="errors-reference"></a>
@@ -145,6 +147,7 @@ Errors stop compilation or export with exit code `1` and leave no partial output
 | Code | Cause | How to fix |
 | --- | --- | --- |
 | `E_CANVAS` | Entry `.lay` neither declares `canvas(...)` nor calls `add(...)`, or declares more than one `canvas(...)` | Declare at most one canvas per `.lay` entry (component modules cannot create a canvas) |
+| `E_MARKDOWN` | Unsupported Markdown structure | Place images separately and use the supported Markdown subset. |
 | `E_LAYOUT` | Invalid layout geometry (nonpositive size, negative length, non-finite coordinates, endpoint query on a non-line/arrow, or data anchor outside a chart) | Ensure lengths/offsets are finite and valid, and query anchors from the appropriate placed instance type |
 | `E_ANCHOR` | Non-anchor value passed to `target` / `anchor`, or anchor references an instance not yet placed/replayed in the container | Read anchors only from the container or from instances returned by `page.add(...)` / `g.add(...)` |
 | `E_ANCHOR_DIRECTION` | Zero-length line/arrow lacks an explicit `angle`, or coincident connection endpoints leave direction undefined | Pass `length=0 mm` with an explicit `angle=... deg`, or separate the start and end anchors |

@@ -13,8 +13,8 @@ All export backends share the same Rust `Scene → DisplayList` pipeline. Use th
 | Capability | PDF (`krilla`) | SVG | PPTX (`DrawingML`) | Rasters (`PNG/TIFF/WebP/JPEG`) | Offline (`.zip.html`) | Video / GIF (`MP4/GIF`) | Desktop (`.lmpk`) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Vector geometry** | Native vectors | Editable vector paths | Native editable shapes | Rasterized at `--dpi` | WASM live viewport rendering | Rasterized per frame at `--width` | 4K WebGL2 live rendering |
-| **Ordinary text** | Embedded fonts, selectable | Selectable `<text>` | Editable text boxes (fonts not embedded, `W_PPTX_FONT`) | Rasterized | Outlined glyphs (optional `--html-embed-fonts`) | Rasterized | Live system-font rendering |
-| **LaTeX math formulas** | Vector glyphs + `ActualText` selectable semantics | Vector paths | Vector shapes | Rasterized | Vector outlines | Rasterized | Live vector rendering |
+| **Ordinary text** | Embedded fonts, selectable | Selectable `<text>` | Editable text boxes (optional embedding, `W_PPTX_FONT`) | Rasterized | Outlined glyphs (optional `--html-embed-fonts`) | Rasterized | Live system-font rendering |
+| **LaTeX math formulas** | Vector glyphs + `ActualText` selectable semantics | Vector paths | Vector outlines or OMML | Rasterized | Vector outlines | Rasterized | Live vector rendering |
 | **16-bit color & alpha** | Preserves 16-bit & alpha (configurable) | 8-bit sRGB + alpha | 8-bit sRGB + alpha | PNG/TIFF support 16-bit & alpha; JPEG opaque | 8-bit sRGB + alpha | Opaque matte (`--background`) | Live alpha compositing |
 | **Shadow / glow / soft-edge / reflection / 3D** | Local high-DPI `vello_cpu` tiles; subject stays vector | Local high-DPI PNG; subject stays vector | Local high-DPI PNG fallback; subject stays editable | Native bit-exact `vello_cpu` | `vello_cpu` WASM + WebGL2 | Native frame-by-frame `vello_cpu` | Native `vello_cpu` + WebGL2 |
 | **Conic / repeating gradients & layered backgrounds** | Exact high-DPI `vello_cpu` tiles | Local high-DPI PNG for complex gradients | Native linear gradients; local fallback for complex paints | Native exact rendering | Native exact rendering | Native exact rendering | Native exact rendering |
@@ -78,7 +78,7 @@ laymesh render figure.lay -o figure.webp --dpi 300 --webp-lossless false --quali
 | Format | Options and defaults | Transparency and density |
 | --- | --- | --- |
 | SVG | No raster encoding options | Vector graphics, physical page size and transparency |
-| PPTX | `dpi` controls local PNG fallback only; default 1200 | One slide or an equal-size document deck; embedded media and editable text boxes and vector shapes; fonts are not embedded |
+| PPTX | `dpi` controls local PNG fallback only; default 1200 | One slide or an equal-size document deck; embedded media and editable text boxes and vector shapes; optional full font embedding |
 | PDF | `pdf_image_compression=auto`, `pdf_jpeg_quality=90`, `pdf_downsample=true` | Vector text/formulas; JPEG or lossless Flate images, never WebP |
 | PNG | `compression=fast/default/best`, default `default` | RGBA; records DPI metadata |
 | JPEG | `quality=1–100`, default 90; `background="#ffffff"` | Alpha is composited over the matte; records DPI metadata |
@@ -98,20 +98,44 @@ Native raster exports are **8-bit sRGB RGB/RGBA**. Sixteen-bit inputs retain pre
 
 ## Editable PPTX export
 
-Requires LayMesh 0.5.0 or later.
+Basic PPTX export requires LayMesh 0.5.0 or later. For equation modes, check that `laymesh --help` lists `--pptx-math-mode`.
+
+The canvas `background` becomes the slide background. Solid colors and supported gradients use native fills. Complex paints can become background images. Use an explicit rectangle only for a selectable overlay.
+
+| `--pptx-math-mode` | Behavior |
+| --- | --- |
+| `vector` (default) | Preserve outlines and fixed equation appearance. |
+| `auto` | Write supported expressions as Office Math. Keep other expressions as graphics and report `W_PPTX_MATH`. |
+| `omml` | Require editable equations. Fail on unsupported constructs or effects. |
+
+Each OMML object includes a single vector shape for compatible display. Apps using this fallback show the equation without exposing its math structure. Conversion handles common fractions, radicals, scripts, sums, integrals, matrices and cases as complete expressions. Some commands and nonuniform transformations are unsupported. Check inline spacing, limits and bounds in the receiving app because its local math font can change layout. Ordinary text boxes also depend on local fonts.
+
+```sh
+laymesh render examples/export/pptx-editable.lay -o equations.pptx --pptx-math-mode auto
+```
+
+Project defaults (`.laymesh.json`)
+
+```json
+{"export":{"pptx":{"math_mode":"auto"}}}
+```
+
+Python `render_file(..., pptx_math_mode="omml")` · VS Code `laymesh.export.pptx.mathMode`.
 
 ```sh
 laymesh render examples/export/pptx-editable.lay -o figure.pptx
 laymesh render figure.lay -o figure.pptx --dpi 300
 ```
 
-Each source produces one slide with the original physical canvas dimensions, background and drawing order. Ordinary text becomes editable text boxes positioned per laid-out run, with auto-fit disabled. Formulas become grouped vector outlines rather than editable equation source. Rectangles, rounded rectangles, ellipses and straight lines use native DrawingML presets. Representable custom paths share editable fill and line properties, including width, color, dash, join and symmetric cap styles. Anisotropic strokes, shifted dash patterns and decorated endpoints retain exact vector outlines. Explicit source groups and formula groups survive; layout/SVG wrapper groups are removed. Plots retain their constituent shapes and text rather than becoming native data charts.
+Each source produces one slide with the original physical canvas dimensions, background and drawing order. Ordinary multiline text and Markdown with supported glyph runs share one editable box per text object. Explicit breaks create paragraphs. The receiving application can reflow soft wraps. Auto-fit stays off. Inline formulas, missing glyphs and transformed artwork may require separate objects. Formulas default to grouped vector outlines. Rectangles, rounded rectangles, ellipses and straight lines use native DrawingML presets. Representable custom paths share editable fill and line properties, including width, color, dash, join and symmetric cap styles. Anisotropic strokes, shifted dash patterns and decorated endpoints retain exact vector outlines. Explicit source groups and formula groups survive; layout/SVG wrapper groups are removed. Plots retain their constituent shapes and text rather than becoming native data charts.
 
 PNG/JPEG assets stay independent picture resources, shared when reused. Rectangular crops, rounded shapes and arrows support image fills with `contain`, `cover` and `stretch`, rotation, scaling and reflection without raster fallback. A `contain` fill with empty margins uses an editable shape with image fill, preserving those margins in LibreOffice as well. Image fills also use the shape’s actual aspect ratio in native SVG/PDF/raster exports. Linear gradients with constant stop opacity map to editable gradient fills. Radial gradients, varying stop opacity, textures, complex clipping/masks, filters, overlapping group opacity, multi-contour even-odd fills and unrepresentable text/picture transforms rasterize only the smallest complete subtree as a transparent PNG. Normal raster fallback is silent; technical reasons are retained in exported object names. Effect lowering can preserve the subject as vectors while rasterizing only its shadow layer.
 
-`--dpi` controls fallback pixels only, defaults to 1200 and supports `export.pptx.dpi` configuration. It never changes slide size. Each fallback image retains the 100000000-pixel limit. `quality`, `compression`, `background`, `pdf_*` and `webp_*` options are rejected for PPTX. `--warnings hide` hides export warnings; failed exports preserve existing destination files.
+`--dpi` controls fallback pixels only, defaults to 1200 and supports `export.pptx.dpi` configuration. It never changes slide size. Fallback images follow the export pixel budget. `quality`, `compression`, `background`, `pdf_*` and `webp_*` options are rejected for PPTX. `--warnings hide` hides export warnings; failed exports preserve existing destination files.
 
-Fonts are not embedded. Missing glyphs on the exporting machine still retain their original editable text; the presentation application determines their display through font substitution. `W_PPTX_FONT` lists the required installed families; substitution may alter text layout. Slide width and height must be within 25.4–1422.4 mm (1–56 inches). Transparent canvases use the presentation application's default slide background. CLI, Python/Jupyter and the VS Code format picker all support PPTX. LibreOffice rendering and round-trip checks must be distinguished from native PowerPoint verification.
+Font embedding is off by default. Enable it with `laymesh render slides.laydoc -o slides.pptx --pptx-embed-fonts`, project setting `export.pptx.embed_fonts=true`, Python `pptx_embed_fonts=True` or VS Code `laymesh.export.pptx.embedFonts`. Check that the license permits distribution in documents. The writer checks OS/2 fsType for editable embedding and includes each used static face in full once per deck. CJK fonts can add tens of MB. Restricted, variable and unavailable fonts are skipped with `W_PPTX_FONT`. This covers ordinary editable text. The receiving application chooses OMML math fonts.
+
+Missing glyphs on the exporting machine still retain their original editable text; the presentation application determines their display through font substitution. `W_PPTX_FONT` lists the required installed families; substitution may alter text layout. Slide width and height must be within 25.4–1422.4 mm (1–56 inches). Transparent canvases use the presentation application's default slide background. CLI, Python/Jupyter and the VS Code format picker all support PPTX. LibreOffice rendering and round-trip checks must be distinguished from native PowerPoint verification.
 
 [Complete example source](../../examples/export/pptx-editable.lay) · [Native geometry and picture-fit fixture](../../examples/export/pptx-native.lay) · [Compound stroke fixture](../../examples/export/pptx-strokes.lay)
 

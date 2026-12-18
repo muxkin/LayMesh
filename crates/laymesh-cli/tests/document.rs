@@ -145,3 +145,47 @@ fn errors_never_export_an_implicit_first_page_or_replace_existing_outputs() {
     t.ok(&["render", "report.laydoc", "-o", "a.svg", "--page", "1"]);
     assert!(!t.cli(&["validate", "report.laydoc"]).status.success());
 }
+
+#[test]
+fn cli_render_is_unlimited_by_default_and_honors_explicit_max_pixels() {
+    let t = Temp::new();
+    // Even if `.laymesh.json` sets a tiny editor cap (100 px), CLI one-shot `laymesh render`
+    // defaults to unlimited (`0`) so OS manages memory without artificial rejection:
+    std::fs::write(
+        t.0.join(".laymesh.json"),
+        r#"{"export": {"max_pixels": 100}}"#,
+    )
+    .unwrap();
+    // a.lay is 25.4 x 12.7 mm (1 x 0.5 in); at 96 DPI that's 96 x 48 = 4,608 px (> 100):
+    t.ok(&["render", "a.lay", "-o", "unlimited.png", "--dpi", "96"]);
+    assert!(t.0.join("unlimited.png").is_file());
+
+    // Explicit `--max-pixels` on CLI is still respected when explicitly requested:
+    let failed = t.cli(&[
+        "render",
+        "a.lay",
+        "-o",
+        "capped.png",
+        "--dpi",
+        "96",
+        "--max-pixels",
+        "100",
+    ]);
+    assert!(!failed.status.success());
+    assert!(
+        String::from_utf8_lossy(&failed.stderr).contains("100"),
+        "stderr: {}",
+        String::from_utf8_lossy(&failed.stderr)
+    );
+    t.ok(&[
+        "render",
+        "a.lay",
+        "-o",
+        "uncapped.png",
+        "--dpi",
+        "96",
+        "--max-pixels",
+        "0",
+    ]);
+    assert!(t.0.join("uncapped.png").is_file());
+}

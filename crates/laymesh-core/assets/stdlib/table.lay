@@ -1,0 +1,273 @@
+# @laymesh/table
+style { @import "@laymesh/table.lcss"; }
+
+## @lang zh-CN
+## 为单个值附加样式、水平对齐或 Markdown 开关。
+## @param {value} value - 单元格内容。
+## @param {string} class - 自定义类名。
+## @returns {dict} 可用于表头和正文的单元格描述。
+## @lang en
+## Apply a class, alignment or Markdown override to a single value.
+## @param {value} value - Cell content.
+## @param {string} class - Additional class names.
+## @returns {dict} Cell descriptor for a heading or data row.
+export function cell(value, class="", align=null, markdown=null) {
+    return {"value": value, "class": class, "align": align, "markdown": markdown}
+}
+
+function band(w, h, ink) {
+    return rect(size=(w,h), fill=ink, border_width=0pt)
+}
+
+function choose(explicit, fallback) {
+    if explicit != null {
+        return explicit
+    }
+    return fallback
+}
+
+function label(content, rich, inner, alignment, css, font_size, color) {
+    size = choose(font_size, css.get("font_size",10pt))
+    ink = choose(color, css.get("color","#172f46"))
+    weight = css.get("font_weight",400)
+    face = css.get("font_style","normal")
+    leading = css.get("line_height",size * 1.2)
+    if rich and content != "" {
+        if "font_family" in css {
+            return md(content, size=(inner,auto), align=alignment, font_family=css.font_family,
+                      font_size=size, font_weight=weight, font_style=face, line_height=leading, color=ink)
+        }
+        return md(content, size=(inner,auto), align=alignment, font_size=size,
+                  font_weight=weight, font_style=face, line_height=leading, color=ink)
+    }
+    if "font_family" in css {
+        return text(content, size=(inner,auto), align=alignment, font_family=css.font_family,
+                    font_size=size, font_weight=weight, font_style=face, line_height=leading, color=ink)
+    }
+    return text(content, size=(inner,auto), align=alignment, font_size=size,
+                font_weight=weight, font_style=face, line_height=leading, color=ink)
+}
+
+function rule(root, role, ink, thickness, factor=1) {
+    css = computed_style("table-rule " + role, parent=root)
+    w = css.get("line_width",0.4pt)
+    if thickness != null {
+        w = thickness * factor
+    }
+    if w <= 0pt {
+        return fail("tabular: rule_width must be positive")
+    }
+    return (w, choose(ink,css.get("line_color","#94a9bb")))
+}
+
+## @lang zh-CN
+## 将二维数据排成可放置的表格。行高随内容增加，null 显示为空白。
+## @param {list} rows - 数据行，每行列数相同。
+## @param {list} header - 可选表头，独立于数据行。
+## @param {length} width - 等宽列的表格总宽，默认 120mm。
+## @param {list} widths - 各列物理宽度，取代 width。
+## @param {value} align - 统一或逐列对齐方式，默认左对齐。
+## @param {string} style - 兼容 grid、striped 或 three-line。
+## @param {string} class - 可组合的类名，如 table-striped table-compact，或自定义主题。
+## @param {boolean} markdown - 使用 md 排版单元格。
+## @returns {group} 可用 add 放置的表格。
+## @lang en
+## Lay out equal-length rows with automatic heights. Null cells stay blank.
+## @param {list} rows - Data rows of equal length.
+## @param {list} header - Optional separate heading row.
+## @param {length} width - Total width for equal columns, default 120mm.
+## @param {list} widths - Physical column widths, overriding width.
+## @param {value} align - One alignment or a list per column, left by default.
+## @param {string} style - Legacy grid, striped or three-line preset.
+## @param {string} class - Combine preset and custom classes, e.g. table-striped table-compact.
+## @param {boolean} markdown - Typeset cells with md.
+## @returns {group} Table ready for placement.
+export function tabular(rows, header=null, width=120mm, widths=null, align=null,
+                        style=null, font_size=null, padding=null, markdown=false,
+                        color=null, header_fill=null, stripe_fill=null,
+                        rule_color=null, rule_width=null, class="") {
+    data = rows
+    if header != null {
+        data = [header, ...rows]
+    }
+    if len(data) == 0 or len(data[0]) == 0 {
+        return fail("tabular: expected at least one row and one column")
+    }
+    n = len(data[0])
+    presets = {"grid":"table-bordered", "striped":"table-striped", "three-line":"table-three-line"}
+    if style != null and style not in presets {
+        return fail("tabular: style must be grid, striped or three-line")
+    }
+    root = "table " + class
+    if style != null {
+        root = root + " " + presets[style]
+    }
+    theme = computed_style(root)
+    tags = theme.class_list
+    striped = "table-striped" in tags
+    borders = theme.get("--table-borders","grid")
+    if borders not in ["none","horizontal","grid","three-line"] {
+        return fail("tabular: invalid --table-borders")
+    }
+    plain = borders == "none"
+    paper = borders == "three-line"
+    grid = borders == "grid"
+    border_modes = [tag for tag in ["table-bordered","table-borderless","table-three-line"] if tag in tags]
+    if len(border_modes) > 1 {
+        return fail("tabular: choose one border style")
+    }
+    if "table-compact" in tags and "table-spacious" in tags {
+        return fail("tabular: choose one spacing preset")
+    }
+    if widths == null {
+        widths = [width / n for i in range(n)]
+    }
+    modes = ["left","center","right","justify","distributed"]
+    if align == null {
+        align = [null for i in range(n)]
+    }
+    if align in modes {
+        align = [align for i in range(n)]
+    }
+    if len(widths) != n or len(align) != n {
+        return fail("tabular: widths and align must match the column count")
+    }
+    total = 0mm
+    for w in widths {
+        total += w
+    }
+    layout = []
+    y = 0mm
+    even = false
+    heading_height = 0mm
+    separators = []
+    for i, row in enumerate(data) {
+        if len(row) != n {
+            return fail(f"tabular: row {i+1} has {len(row)} cells, expected {n}")
+        }
+        heading = i == 0 and header != null
+        section = "table-body"
+        row_class = "table-row"
+        if heading {
+            section = "table-header"
+        } else if even {
+            row_class += " table-even"
+        } else {
+            row_class += " table-odd"
+        }
+        row_css = computed_style(row_class, parent=[root,section])
+        cells = []
+        h = 0mm
+        for j, value in enumerate(row) {
+            spec = value
+            if not is_dict(value) {
+                spec = cell(value)
+            }
+            if "value" not in spec {
+                return fail("tabular: use cell(value, class=...) for styled cells")
+            }
+            classes = "table-cell " + spec.get("class","")
+            if j == 0 {
+                classes += " table-first-col"
+            }
+            if j == n - 1 {
+                classes += " table-last-col"
+            }
+            css = computed_style(classes, parent=[root,section,row_class])
+            alignment = choose(spec.get("align"),choose(align[j],css.get("text_align","left")))
+            if alignment not in modes {
+                return fail(f"tabular: invalid alignment in column {j+1}")
+            }
+            top = choose(padding,css.get("padding_top",2mm))
+            bottom = choose(padding,css.get("padding_bottom",2mm))
+            start = choose(padding,css.get("padding_left",2mm))
+            end = choose(padding,css.get("padding_right",2mm))
+            inner = widths[j] - start - end
+            if min(top,bottom,start,end) < 0mm or inner <= 0mm {
+                return fail(f"tabular: check column {j+1} width and padding")
+            }
+            content = ""
+            if spec.value != null {
+                content = str(spec.value)
+            }
+            box = group()
+            rich = choose(spec.get("markdown"),markdown)
+            placed = box.add(label(content,rich,inner,alignment,css,font_size,color))
+            h = max(h,placed.height + top + bottom)
+            cells = cells.append((box,start,(top-bottom)/2,css.get("background")))
+        }
+        fill = row_css.get("background")
+        if heading {
+            heading_height = h
+            fill = choose(header_fill,fill)
+        } else {
+            if striped and even {
+                fill = choose(stripe_fill,fill)
+            }
+            even = not even
+        }
+        layout = layout.append((y,h,fill,cells))
+        y += h
+        if i + 1 < len(data) and (grid or heading) {
+            separators = separators.append(y)
+        }
+    }
+
+    result = group()
+    # A borderless group still needs its outer padding in the layout bounds.
+    if plain or "background" in theme {
+        result.add(band(total,y,theme.get("background","none")))
+    }
+    if heading_height > 0mm and header_fill == null {
+        head = computed_style("table-header",parent=root)
+        if "background" in head {
+            result.add(band(total,heading_height,head.background))
+        }
+    }
+    section_css = computed_style("table-body",parent=root)
+    if y > heading_height and "background" in section_css {
+        result.add(band(total,y-heading_height,section_css.background),offset=(0mm,heading_height))
+    }
+    for row_y, h, fill, cells in layout {
+        if fill != null {
+            result.add(band(total,h,fill),offset=(0mm,row_y))
+        }
+        x = 0mm
+        for j, item in enumerate(cells) {
+            box, inset, shift, paint = item
+            if paint != null {
+                result.add(band(widths[j],h,paint),offset=(x,row_y))
+            }
+            result.add(box,anchor=middle_left,offset=(x + inset,row_y + h/2 + shift))
+            x += widths[j]
+        }
+    }
+    if plain {
+        return result
+    }
+    factor = 1
+    if paper {
+        factor = 2
+    }
+    tw, tc = rule(root,"table-top-rule",rule_color,rule_width,factor)
+    bw, bc = rule(root,"table-bottom-rule",rule_color,rule_width,factor)
+    result.add(band(total,tw,tc))
+    result.add(band(total,bw,bc),offset=(0mm,y-bw))
+    rw, rc = rule(root,"table-row-rule",rule_color,rule_width)
+    for pos in separators {
+        result.add(band(total,rw,rc),offset=(0mm,pos-rw/2))
+    }
+    if grid {
+        cw, cc = rule(root,"table-column-rule",rule_color,rule_width)
+        x = 0mm
+        result.add(band(cw,y,cc))
+        for w in widths {
+            if w < cw {
+                return fail("tabular: rule width exceeds column width")
+            }
+            x += w
+            result.add(band(cw,y,cc),offset=(min(x-cw/2,total-cw),0mm))
+        }
+    }
+    return result
+}

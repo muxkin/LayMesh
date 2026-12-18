@@ -2,7 +2,7 @@
 """Standalone API lookup CLI for the LayMesh Agent Skill.
 
 Usage:
-  python3 lookup_api.py <symbol>           Exact or fuzzy lookup of a function, CSS property, or type
+  python3 lookup_api.py <symbol>           Look up a symbol, parameter path, or task (axis.grid, 网格, xlim)
   python3 lookup_api.py --search <query>   Search across all APIs, parameters, CSS properties, and types
   python3 lookup_api.py --list [kind]      List symbols (kind: api | css | geometry | values | vars)
   python3 lookup_api.py --zh <symbol>      Show Chinese descriptions when available
@@ -24,6 +24,19 @@ def load_index() -> dict:
     return json.loads(INDEX_PATH.read_text(encoding="utf-8"))
 
 
+def format_parameter(name, p, zh):
+    parts = [f"- `{name}` ({p.get('type', 'value')})"]
+    if p.get("unit"):
+        parts.append(f"[unit: {p['unit']}]")
+    if "default" in p:
+        parts.append(f"[default: {p['default']}]")
+    if p.get("values"):
+        vals = ", ".join(str(v) for v in p["values"])
+        parts.append(f"[choices: {vals}]")
+    pdesc = (p.get("descZh") if zh else p.get("desc")) or p.get("desc", "")
+    return " ".join(parts) + (f": {pdesc}" if pdesc else "")
+
+
 def format_api(entry: dict, zh: bool = False) -> str:
     desc = (entry.get("descZh") if zh else entry.get("desc")) or entry.get("desc", "")
     lines = [f"## {entry['name']}", desc]
@@ -36,17 +49,7 @@ def format_api(entry: dict, zh: bool = False) -> str:
     params = entry.get("parameters", [])
     if params:
         lines.append("\nParameters:")
-        for p in params:
-            parts = [f"  - `{p['name']}` ({p.get('type', 'value')})"]
-            if p.get("unit"):
-                parts.append(f"[unit: {p['unit']}]")
-            if "default" in p:
-                parts.append(f"[default: {p['default']}]")
-            if p.get("values"):
-                vals = ", ".join(str(v) for v in p["values"])
-                parts.append(f"[choices: {vals}]")
-            pdesc = (p.get("descZh") if zh else p.get("desc")) or p.get("desc", "")
-            lines.append(" ".join(parts) + (f": {pdesc}" if pdesc else ""))
+        lines.extend("  " + format_parameter(p["name"], p, zh) for p in params)
     return "\n".join(lines)
 
 
@@ -73,15 +76,6 @@ def format_type(kind: str, name: str, info: dict) -> str:
     return "\n".join(lines)
 
 
-def suggest(data: dict, query: str) -> None:
-    names = {entry["name"] for kind in ("api", "cssProperties", "predefinedVariables") for entry in data[kind]}
-    names.update(data["geometryTypes"])
-    names.update(data["valueTypes"])
-    candidates = difflib.get_close_matches(query, sorted(names))
-    if candidates:
-        print("Closest symbols: " + ", ".join(candidates), file=sys.stderr)
-
-
 def main() -> None:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -92,7 +86,14 @@ def main() -> None:
     parser.add_argument("--list", "-l", nargs="?", const="api", choices=["api", "css", "geometry", "values", "vars"], help="List symbols by category")
     parser.add_argument("--zh", action="store_true", help="Prefer Chinese descriptions")
     parser.add_argument("--version", action="store_true", help="Print the LayMesh version of the bundled index")
+    parser.add_argument("--json", action="store_true", help="Return structured lookup results")
+    parser.add_argument("--brief", action="store_true", help="Omit full function signatures and usage")
+    parser.add_argument("--examples", action="store_true", help="Include associated template source")
+    parser.add_argument("--limit", type=int, default=12, help="Maximum ranked matches")
+    parser.add_argument("--engine-version", help="Compare the target engine version with the index")
     args = parser.parse_args()
+    if args.limit < 1:
+        parser.error("--limit must be positive")
 
     data = load_index()
 
@@ -113,88 +114,141 @@ def main() -> None:
             print("\n".join(f"{v['name']} = {json.dumps(v['value'])}" for v in data["predefinedVariables"]))
         return
 
-    if args.search:
-        q = args.search.lower()
-        hits = []
-        for e in data["api"]:
-            hay = (e["name"] + " " + e["desc"] + " " + e.get("descZh", "") + " " + " ".join(p["name"] for p in e["parameters"])).lower()
-            if q in hay:
-                hits.append(("api", e["name"], e["descZh" if args.zh else "desc"]))
-        for p in data["cssProperties"]:
-            hay = (p["name"] + " " + p["desc"] + " " + p.get("descZh", "")).lower()
-            if q in hay:
-                hits.append(("css", p["name"], p["descZh" if args.zh else "desc"]))
-        for kind, collection in (("geometry", "geometryTypes"), ("value", "valueTypes")):
-            for name, info in data[collection].items():
-                terms = [name, info["desc"], *info.get("members", {}), *info.get("methods", {})]
-                if q in " ".join(terms).lower():
-                    hits.append((kind, name, info["desc"]))
-        for variable in data["predefinedVariables"]:
-            if q in variable["name"].lower():
-                hits.append(("variable", variable["name"], str(variable["value"])))
-        if not hits:
-            print(f"No matches for '{args.search}'.", file=sys.stderr)
-            suggest(data, args.search)
-            raise SystemExit(1)
-        for kind, name, desc in hits[:30]:
-            print(f"[{kind}] {name}: {desc[:110]}")
-        if len(hits) > 30:
-            print(f"... ({len(hits) - 30} more matches)")
+    query = (args.search or args.symbol or "").strip()
+    if not query:
+        parser.error("Provide a symbol or search query")
+    topics = json.loads(INDEX_PATH.with_name("topics.json").read_text(encoding="utf-8"))
+    matches, topic = lookup(data, topics, query, bool(args.search))
+    if not matches:
+        names = sorted({name for _, name, _ in entries(data)})
+        suggestions = difflib.get_close_matches(query, names)
+        if args.json:
+            print(json.dumps({"results": [], "suggestions": suggestions}))
+        else:
+            print(f"Unknown symbol '{query}'. Closest: {', '.join(suggestions)}", file=sys.stderr)
+        raise SystemExit(1)
+
+    result = {"indexVersion": data["laymeshVersion"], "results": [], "total": len(matches)}
+    if args.engine_version:
+        result["engineVersion"] = args.engine_version
+        result["compatibility"] = ("Version mismatch" if args.engine_version != data["laymeshVersion"]
+                                   else "Matching version") + ". Per-feature support unknown. Validate with the target engine."
+    for kind, name, info in matches[:args.limit]:
+        item = {"kind": kind, "name": name, "description": description(info, args.zh)}
+        if kind == "parameter":
+            item["owner"] = name.rsplit(".", 1)[0]
+            if args.brief:
+                item.update({k: info[k] for k in ("type", "default", "values", "unit") if k in info})
+        if args.json and not args.brief:
+            item["details"] = info
+        result["results"].append(item)
+    if topic:
+        if topic.get("note"):
+            result["note"] = topic.get("noteZh", topic["note"]) if args.zh else topic["note"]
+        if not args.brief and topic.get("usage"):
+            result["usage"] = topic["usage"]
+        examples = ["examples/" + stem + ".lay" for stem in topic.get("examples", [])]
+        if examples:
+            result["examples"] = examples
+            if args.examples:
+                result["sources"] = {p: (INDEX_PATH.parents[1] / p).read_text(encoding="utf-8") for p in examples}
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False))
         return
+    if "compatibility" in result:
+        print(f"Engine {args.engine_version}, index {data['laymeshVersion']}: {result['compatibility']}")
+    for kind, name, info in matches[:args.limit]:
+        if kind == "parameter":
+            print(format_parameter(name, info, args.zh))
+        elif args.brief or args.search or len(matches) > 1:
+            print(f"[{kind}] {name}: {description(info, args.zh)[:110]}")
+        elif kind == "api":
+            print(format_api(info, args.zh))
+        elif kind == "css":
+            print(format_css(info, args.zh))
+        elif kind == "variable":
+            print(f"Predefined string variable `{name}` = {json.dumps(info['value'])}")
+        else:
+            print(format_type(kind, name, info))
+    if len(matches) > args.limit:
+        print(f"... ({len(matches) - args.limit} more matches)")
+    if "note" in result:
+        print(result["note"])
+    if "usage" in result:
+        print("Usage:", result["usage"])
+    if "examples" in result:
+        print("Examples:", ", ".join(result["examples"]))
+    for path, source in result.get("sources", {}).items():
+        print(f"\n# {path}\n{source}")
 
-    if not args.symbol:
-        parser.print_help()
-        raise SystemExit(2)
 
-    target = args.symbol.strip()
-    lower = target.lower()
+def description(info, zh):
+    return (zh and info.get("descZh")) or info.get("desc") or str(info.get("value", ""))
 
-    # 1. Exact match
-    for e in data["api"]:
-        if e["name"].lower() == lower:
-            print(format_api(e, args.zh))
-            return
-    for p in data["cssProperties"]:
-        if p["name"].lower() == lower:
-            print(format_css(p, args.zh))
-            return
-    for name, info in data["geometryTypes"].items():
-        if name.lower() == lower:
-            print(format_type("Geometry type", name, info))
-            return
-    for name, info in data["valueTypes"].items():
-        if name.lower() == lower:
-            print(format_type("Value type", name, info))
-            return
-    for v in data["predefinedVariables"]:
-        if v["name"].lower() == lower:
-            print(f"Predefined string variable `{v['name']}` = {json.dumps(v['value'])}")
-            return
 
-    # 2. Substring fallback on symbol names
-    matches = [e for e in data["api"] if lower in e["name"].lower()]
-    if len(matches) == 1:
-        print(format_api(matches[0], args.zh))
-        return
-    if matches:
-        print("Multiple matching APIs:")
-        for e in matches[:15]:
-            print(f"  - {e['name']}: {e['descZh' if args.zh else 'desc'][:90]}")
-        return
+def entries(data):
+    for api in data["api"]:
+        yield "api", api["name"], api
+        for p in api["parameters"]:
+            yield "parameter", api["name"] + "." + p["name"], p
+    for kind, key in (("css", "cssProperties"), ("variable", "predefinedVariables")):
+        for entry in data[key]:
+            yield kind, entry["name"], entry
+    for kind, key in (("geometry", "geometryTypes"), ("value", "valueTypes")):
+        for name, info in data[key].items():
+            yield kind, name, info
 
-    css_matches = [p for p in data["cssProperties"] if lower in p["name"].lower()]
-    if len(css_matches) == 1:
-        print(format_css(css_matches[0], args.zh))
-        return
-    if css_matches:
-        print("Multiple matching CSS properties:")
-        for p in css_matches[:15]:
-            print(f"  - {p['name']}: {p['descZh' if args.zh else 'desc'][:90]}")
-        return
 
-    suggest(data, target)
-    print(f"Unknown symbol '{target}'. Try: python3 lookup_api.py --search {target}", file=sys.stderr)
-    raise SystemExit(1)
+def normalize(term):
+    return "".join(term.casefold().split()).replace("_", "").replace("-", "")
+
+
+def related_topic(topics, name):
+    # Prefer a dedicated recipe over incidental use in a different one.
+    for topic in topics:
+        if name == topic["targets"][0]:
+            return topic
+    if "." in name or "-" in name:
+        return next((t for t in topics if name in t["targets"]), None)
+    return None
+
+
+def lookup(data, topics, query, search=False):
+    q = normalize(query)
+    alias = next((t for t in topics if any(normalize(a) == q for a in t["aliases"])), None)
+    targets = alias["targets"] if alias else []
+    ranked = []
+    for kind, name, info in entries(data):
+        raw = name.casefold()
+        leaf = info["name"] if kind == "parameter" else name
+        if raw == query.casefold():
+            if not search:
+                topic = alias or related_topic(topics, name)
+                return [(kind, name, info)], topic
+            score = 1000
+        elif name in targets:
+            score = 900 - targets.index(name)
+        elif (alias and not search) or not q:
+            continue
+        elif kind == "parameter" and "." not in q and leaf.casefold() == query.casefold():
+            score = 800
+        elif normalize(leaf) == q or normalize(name) == q:
+            score = 700
+        elif normalize(leaf).startswith(q):
+            score = 600
+        elif q in normalize(leaf) or (kind == "parameter" and "." in q and q in normalize(name)):
+            score = 500
+        elif any(q in normalize(term) for term in (description(info, False), description(info, True),
+                                                  *info.get("members", {}), *info.get("methods", {}))):
+            score = 400
+        else:
+            continue
+        ranked.append((score, (kind, name, info)))
+    ranked.sort(key=lambda row: -row[0])
+    hits = [entry for _, entry in ranked]
+    if not alias and hits and ranked[0][0] >= 700:
+        alias = related_topic(topics, hits[0][1])
+    return hits, alias
 
 
 if __name__ == "__main__":

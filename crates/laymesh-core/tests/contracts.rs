@@ -62,7 +62,8 @@ fn lexical_functions_control_flow_and_dimensional_arithmetic() {
 #[test]
 fn unsafe_calls_and_execution_limits_have_diagnostics() {
     for (source, code) in [
-        ("page=canvas(size=(20,20))\nx=process.exit()", "E_CALL"),
+        ("page=canvas(size=(20,20))\nx=process.exit()", "E_NAME"),
+        ("page=canvas(size=(20,20))\nx=(1)()", "E_CALL"),
         ("page=canvas(size=(20,20))\nwhile true {}", "E_LIMIT"),
         (
             "page=canvas(size=(20,20))\nfunction f(){return f()}\nx=f()",
@@ -232,7 +233,7 @@ fn module_imports_are_relative_and_exported() {
             .to_vec(),
     );
     let s = compile_source(
-        "import { card } from './sub/part.lay'\npage=canvas(size=(20,20))\npage.add(card())",
+        "import './sub/part' as part\npage=canvas(size=(20,20))\npage.add(part.card())",
         "/fixtures/main.lay",
         h.clone(),
     )

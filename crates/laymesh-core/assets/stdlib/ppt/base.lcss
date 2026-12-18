@@ -1,0 +1,121 @@
+/* LayMesh Standard Library: @laymesh/ppt/base.lcss */
+
+canvas {
+  background: var(--ppt-bg);
+  color: var(--ppt-ink);
+  font-family: var(--ppt-font-sans);
+  font-size: 14pt;
+}
+
+.ppt-kicker {
+  font-size: 9.5pt;
+  font-weight: 700;
+  color: var(--ppt-accent);
+}
+
+.ppt-title {
+  font-size: 26pt;
+  font-weight: 700;
+  color: var(--ppt-heading);
+  line-height: 33pt;
+}
+
+.ppt-subtitle {
+  font-size: 13pt;
+  color: var(--ppt-muted);
+  line-height: 18pt;
+}
+
+.ppt-cover-kicker {
+  font-size: 10.5pt;
+  font-weight: 700;
+  color: var(--ppt-accent);
+}
+
+.ppt-cover-title {
+  font-size: 42pt;
+  font-weight: 700;
+  color: var(--ppt-heading);
+  line-height: 52pt;
+}
+
+.ppt-cover-subtitle {
+  font-size: 16pt;
+  color: var(--ppt-muted);
+  line-height: 23pt;
+}
+
+.ppt-cover-meta {
+  font-size: 11.5pt;
+  color: var(--ppt-ink);
+}
+
+.ppt-section-num {
+  font-size: 52pt;
+  font-weight: 700;
+  color: var(--ppt-accent);
+}
+
+.ppt-section-title {
+  font-size: 36pt;
+  font-weight: 700;
+  color: var(--ppt-heading);
+  line-height: 45pt;
+}
+
+.ppt-ending-title {
+  font-size: 38pt;
+  font-weight: 700;
+  color: var(--ppt-heading);
+  line-height: 48pt;
+}
+
+.ppt-card {
+  fill: var(--ppt-surface);
+  border-color: var(--ppt-border);
+  border-width: 0.35mm;
+  border-radius: 3mm;
+}
+
+.ppt-callout {
+  fill: var(--ppt-callout-bg);
+  border-color: var(--ppt-accent);
+  border-width: 0.45mm;
+  border-radius: 3mm;
+}
+
+.ppt-badge {
+  fill: var(--ppt-callout-bg);
+  border-color: var(--ppt-accent);
+  border-width: 0.3mm;
+  border-radius: 99mm;
+}
+
+.ppt-card-title {
+  font-size: 13pt;
+  font-weight: 700;
+  color: var(--ppt-heading);
+}
+
+.ppt-body-text {
+  font-size: 13.5pt;
+  color: var(--ppt-ink);
+  line-height: 19.5pt;
+}
+
+.ppt-caption {
+  font-size: 10pt;
+  color: var(--ppt-muted);
+  line-height: 14pt;
+}
+
+.ppt-footer-text {
+  font-size: 9pt;
+  color: var(--ppt-footer-ink);
+}
+
+.ppt-footer-page {
+  font-size: 9pt;
+  font-weight: 700;
+  color: var(--ppt-footer-ink);
+}

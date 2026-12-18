@@ -54,11 +54,11 @@ with tempfile.TemporaryDirectory(prefix='laymesh-native-editor-') as temporary:
     for dpi in [72, 96, 144, 300]:
         for unit in ['mm', 'cm', 'in', 'inch', 'pt', 'px']:
             requests.append({'id': len(requests), 'file': file,
-                'source': f'page=canvas(size=(100,80),unit="{unit}",layout_dpi={dpi})\nimport {{width}} from "./values.lay"\npage.add(rect(size=(width,2),fill="#ff0000"))',
+                'source': f'page=canvas(size=(100,80),unit="{unit}",layout_dpi={dpi})\nfrom "./values.lay" import width\npage.add(rect(size=(width,2),fill="#ff0000"))',
                 'overlays': {module: 'export width=7'}})
     requests.append({'id': len(requests), 'file': file, 'source': 'page=canvas(size=(10cm,80mm),unit="px",layout_dpi=144)\npage.add(rect(size=(1in,72pt)),offset=(2cm,10mm))'})
     missing = host_path(root / 'missing.lay')
-    requests.append({'id': len(requests), 'file': file, 'source': 'page=canvas(size=(10,10))\nimport {x} from "./missing.lay"'})
+    requests.append({'id': len(requests), 'file': file, 'source': 'page=canvas(size=(10,10))\nfrom "./missing.lay" import x'})
     requests.append({'id': len(requests), 'file': file, 'source': requests[-1]['source'], 'overlays': {missing: 'export x=1'}})
     (root / 'style.lcss').write_text('rect {fill: #ee2211;}', encoding='utf-8')
     (root / 'data.json').write_text('[1,2]', encoding='utf-8')

@@ -1,0 +1,4 @@
+p = canvas(size=(100mm,60mm))
+labels = ["Draft", "Results"]
+updated = labels.set(0, "Final")
+p.add(md("## " + updated[0] + " " + updated[1]), offset=(10mm,10mm))

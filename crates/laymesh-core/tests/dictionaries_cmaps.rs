@@ -15,9 +15,7 @@ fn ordered_values_copy_updates_and_membership() {
         r#"
 key="z"
 a={key:1mm,"a":{"x":2},"z":1cm,"":false}
-b=a
-b["a"]["x"]=4
-b["extra"]=null
+b=a.set("a",a["a"].set("x",4)).set("extra",null)
 ok=check(a["a"]["x"]==2 and b["a"]["x"]==4)
 ok=check(a["z"]==10mm and a.keys()==["z","a",""])
 ok=check(len(a)==3 and a.get("missing")==null and a.get("missing",3)==3)
@@ -34,7 +32,7 @@ fn snapshot_loops_unpack_enumerate_zip_and_control_flow() {
         r#"
 d={"b":2,"a":3}
 seen=[]
-for k in d { seen=append(seen,k) d["new"]=9 }
+for k in d { seen=append(seen,k) d=d.set("new",9) }
 ok=check(seen==["b","a"])
 seen=[]
 for i,(k,v) in enumerate(d.items(),start=4) {
@@ -76,7 +74,7 @@ fn invalid_keys_unpacking_arguments_and_readonly_imports() {
         ("d={1:2}", "E_TYPE"),
         ("d={}\nx=d[1]", "E_TYPE"),
         ("d={}\nx=d[\"missing\"]", "E_INDEX"),
-        ("d={}\nd[\"missing\"][\"nested\"]=1", "E_INDEX"),
+        ("d={}\nx=d[\"missing\"][\"nested\"]", "E_INDEX"),
         ("d={}\nx=d.update([])", "E_TYPE"),
         ("d={}\nx=d.keys(1)", "E_ARG"),
         ("for a,b in [(1,2,3)] {}", "E_ARG"),
@@ -115,7 +113,7 @@ fn invalid_keys_unpacking_arguments_and_readonly_imports() {
     h.files
         .insert("/module.lay".into(), b"export d={\"x\":1}".to_vec());
     let error = compile_source(
-        "import {d} from \"module.lay\"\npage=canvas(size=(20,20))\nd[\"x\"]=2",
+        "from \"module.lay\" import d\npage=canvas(size=(20,20))\nd=d.set(\"x\",2)",
         "/main.lay",
         h,
     )

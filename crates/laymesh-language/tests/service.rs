@@ -118,7 +118,7 @@ fn authored_defaults_and_returns() {
 #[test]
 fn import_alias_edits_removal() {
     let mut s = LanguageService::new("en");
-    let input = "import {card as tile, accent} from \"./lib/card.lay\"\nvalue=tile(\"x\", ";
+    let input = "from \"./lib/card.lay\" import card as tile, accent\nvalue=tile(\"x\", ";
     s.update("examples/figure.lay", input);
     s.update("examples/lib/card.lay", LIB);
     assert_eq!(
@@ -241,11 +241,11 @@ fn partial_parameter_and_transitive_alias() {
             assert!(sig["activeParameter"].is_null(), "{sig}")
         }
     }
-    let input = "import {tile as panel} from \"./wrapper.lay\"\nx=panel(";
+    let input = "from \"./wrapper.lay\" import tile as panel\nx=panel(";
     s.update("main.lay", input);
     s.update(
         "wrapper.lay",
-        "import {card} from \"./card.lay\"\nexport tile=card",
+        "from \"./card.lay\" import card\nexport tile=card",
     );
     s.update("card.lay", LIB);
     assert!(
@@ -263,7 +263,7 @@ fn partial_parameter_and_transitive_alias() {
 fn localized_docs_field_fallback() {
     let mut s = LanguageService::new("zh-CN");
     s.update("lib.lay","## Shared overview.\n## @param {size} size - Default dimensions.\n## @lang zh-CN\n## 中文说明。\n## @param {string} title - 中文标题。\n## @lang en\n## English summary.\n## @param {string} title - English title.\n## @param {size} size - Panel dimensions.\nexport function card(title,size=(40,25)) {return title}");
-    let input = "import {card} from \"./lib.lay\"\ncard(";
+    let input = "from \"./lib.lay\" import card\ncard(";
     s.update("main.lay", input);
     let zh = s.signature("main.lay", input.len());
     assert_eq!(zh["summary"], "中文说明。");

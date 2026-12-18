@@ -474,6 +474,7 @@ impl Layout<'_> {
         css: bool,
         declaration: bool,
         unary: bool,
+        in_bracket: bool,
     ) -> Doc {
         let p = prev.last();
         let n = next.first();
@@ -519,14 +520,14 @@ impl Layout<'_> {
                 " "
             });
         }
-        if n.text == "," || n.text == ":" || n.text == "." || p.text == "." {
+        if n.text == "," || n.text == ":" || n.text == "." || p.text == "." || p.text == "..." {
             return text("");
         }
         if p.text == "," {
             return if scope { text(" ") } else { line() };
         }
         if p.text == ":" {
-            return text(" ");
+            return if in_bracket { text("") } else { text(" ") };
         }
         if unary && p.text == "-" {
             return text("");
@@ -548,7 +549,14 @@ impl Layout<'_> {
         }
         text(" ")
     }
-    fn sequence(&self, ns: &[Node], scope: bool, css: bool, declaration: bool) -> Doc {
+    fn sequence(
+        &self,
+        ns: &[Node],
+        scope: bool,
+        css: bool,
+        declaration: bool,
+        in_bracket: bool,
+    ) -> Doc {
         let mut ds = Vec::new();
         for (i, n) in ns.iter().enumerate() {
             if i > 0 {
@@ -556,7 +564,11 @@ impl Layout<'_> {
                     && (i == 1
                         || matches!(
                             ns[i - 2].last().text.as_str(),
-                            "=" | ","
+                            "=" | "+="
+                                | "-="
+                                | "*="
+                                | "/="
+                                | ","
                                 | ":"
                                 | "+"
                                 | "-"
@@ -574,7 +586,7 @@ impl Layout<'_> {
                                 | "or"
                                 | "not"
                         ));
-                ds.push(self.separator(&ns[i - 1], n, scope, css, declaration, unary));
+                ds.push(self.separator(&ns[i - 1], n, scope, css, declaration, unary, in_bracket));
             }
             ds.push(self.node(n, css));
         }
@@ -594,7 +606,7 @@ impl Layout<'_> {
                     text("style {"),
                     Doc::Nest(Box::new(join(vec![
                         hardline(),
-                        self.sequence(&children, true, true, false),
+                        self.sequence(&children, true, true, false, false),
                     ]))),
                     hardline(),
                     text("}"),
@@ -615,7 +627,7 @@ impl Layout<'_> {
                         text(&open.text),
                         Doc::Nest(Box::new(join(vec![
                             hardline(),
-                            self.sequence(children, true, css, css),
+                            self.sequence(children, true, css, css, false),
                         ]))),
                         hardline(),
                         text(&close.text),
@@ -627,7 +639,7 @@ impl Layout<'_> {
                         text(&open.text),
                         Doc::Nest(Box::new(join(vec![
                             Doc::Soft,
-                            self.sequence(children, false, css, false),
+                            self.sequence(children, false, css, false, open.text == "["),
                         ]))),
                         Doc::Soft,
                         text(&close.text),
@@ -917,7 +929,7 @@ impl LanguageService {
                 (0, source.len(), 0, tree.clone(), css, false)
             };
         let mut formatted = render(
-            &layout.sequence(&selected_nodes, true, selection_css, declaration),
+            &layout.sequence(&selected_nodes, true, selection_css, declaration, false),
             &config,
             depth,
         );

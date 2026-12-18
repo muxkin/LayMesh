@@ -29,13 +29,16 @@ fn compile(file: &str, line: usize) -> laymesh_core::Result<Scene> {
     );
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../migration/corpus/blobs");
     for (name, hash) in c["files"].as_object().unwrap() {
-        host.files.insert(
-            name.clone(),
-            std::fs::read(root.join(hash.as_str().unwrap())).unwrap(),
-        );
+        let mut bytes = std::fs::read(root.join(hash.as_str().unwrap())).unwrap();
+        if name.ends_with(".lay")
+            && let Ok(text) = String::from_utf8(bytes.clone())
+        {
+            bytes = laymesh_core::migration::migrate_legacy_corpus(&text).into_bytes();
+        }
+        host.files.insert(name.clone(), bytes);
     }
     compile_source(
-        &laymesh_core::migration::migrate_arrows(c["source"].as_str().unwrap()),
+        &laymesh_core::migration::migrate_legacy_corpus(c["source"].as_str().unwrap()),
         c["file"].as_str().unwrap(),
         host,
     )
@@ -136,19 +139,7 @@ fn variables_units_branches_loops_functions_and_scope() {
     let s = compile(SCRIPT, 3).unwrap();
     close(s.nodes[1].x, 14.);
     close(s.nodes[1].width, 22.54);
-    // The archive used `local` as an undefined loop-local name. `local` is
-    // now a predefined string option; keep the historical capture untouched
-    // and verify the scope error using a name outside the built-in registry.
-    assert!(compile(SCRIPT, 4).unwrap().nodes.is_empty());
-    let case = capture(SCRIPT, 4);
-    let source = case["source"]
-        .as_str()
-        .unwrap()
-        .replace("local", "loop_value");
-    let error =
-        compile_source(&source, case["file"].as_str().unwrap(), Host::default()).unwrap_err();
-    assert_eq!(error.code, "E_NAME");
-    assert_eq!(error.loc.line, 3);
+    error(SCRIPT, 4);
 }
 #[test]
 fn transitive_component_assets_and_font_origins_survive_directory_moves() {

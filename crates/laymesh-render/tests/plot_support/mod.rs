@@ -35,13 +35,16 @@ pub fn compile_capture(c: &J) -> laymesh_core::Result<Scene> {
     let mut host = Host::default();
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../migration/corpus/blobs");
     for (name, hash) in c["files"].as_object().unwrap() {
-        host.files.insert(
-            name.clone(),
-            std::fs::read(root.join(hash.as_str().unwrap())).unwrap(),
-        );
+        let mut bytes = std::fs::read(root.join(hash.as_str().unwrap())).unwrap();
+        if name.ends_with(".lay")
+            && let Ok(text) = String::from_utf8(bytes.clone())
+        {
+            bytes = laymesh_core::migration::migrate_legacy_corpus(&text).into_bytes();
+        }
+        host.files.insert(name.clone(), bytes);
     }
     compile_source(
-        &laymesh_core::migration::migrate_arrows(c["source"].as_str().unwrap()),
+        &laymesh_core::migration::migrate_legacy_corpus(c["source"].as_str().unwrap()),
         c["file"].as_str().unwrap(),
         host,
     )

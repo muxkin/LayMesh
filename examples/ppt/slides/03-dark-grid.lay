@@ -1,0 +1,27 @@
+import "@laymesh/ppt/modern_dark" as dark
+
+p = dark.grid_2x2(
+  title="Real-Time 2×2 Telemetry Matrix",
+  subtitle="Four equal-sized zero-ink region slots (p.a, p.b, p.c, p.d) themed by @laymesh/ppt/modern_dark",
+)
+
+specs = [
+  (p.a, "A  Spectral Coherence", "#38bdf8", [0.22, 0.48, 0.76, 0.91, 0.84, 0.67]),
+  (p.b, "B  Phase Relaxation", "#34d399", [0.88, 0.71, 0.54, 0.39, 0.28, 0.21]),
+  (p.c, "C  Harmonic Gain", "#f59e0b", [0.15, 0.32, 0.64, 0.58, 0.79, 0.93]),
+  (p.d, "D  Residual Drift", "#a78bfa", [0.42, 0.38, 0.45, 0.35, 0.31, 0.27]),
+]
+
+xs = [0, 1, 2, 3, 4, 5]
+for slot, heading, stroke, ys in specs {
+  card = p.add(rect(size=slot.size, class="ppt-card"), target=slot.top_left)
+  lbl = p.add(text(heading, class="ppt-card-title"), target=card.top_left, offset=(5mm, 4mm))
+  cw, ch = slot.size
+  sub_plt = plot(
+    size=(cw - 10mm, ch - lbl.height - 10mm),
+    x=axis(range=(0, 5), ticks=[0, 1, 2, 3, 4, 5]),
+    y=axis(range=(0, 1.05), ticks=[0, 0.5, 1.0]),
+  )
+  sub_plt.line(x=xs, y=ys, line_color=stroke, line_width=1.8pt)
+  p.add(sub_plt, target=lbl.bottom_left, offset=(0mm, 2mm))
+}

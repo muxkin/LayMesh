@@ -2,6 +2,8 @@
 
 Validate, inspect and export figures and look up command options.
 
+Use `--pptx-math-mode vector|auto|omml` to choose equation handling and `--pptx-embed-fonts` to include eligible static text fonts. `--max-pixels N` configures the raster pixel limit. CLI default `0` disables this limit.
+
 <!-- example:examples/basic.lay -->
 
 ```lay

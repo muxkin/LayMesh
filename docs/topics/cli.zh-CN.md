@@ -2,6 +2,8 @@
 
 验证、检查和导出图版，查询 CLI 命令与常用选项。
 
+`--pptx-math-mode vector|auto|omml` 选择公式模式，`--pptx-embed-fonts` 嵌入允许编辑嵌入的静态字体。`--max-pixels N` 设置光栅像素上限，CLI 默认值 `0` 表示不设上限。
+
 <!-- example:examples/basic.lay -->
 
 ```lay

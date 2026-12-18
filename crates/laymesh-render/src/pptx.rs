@@ -8,9 +8,12 @@ use std::{
 };
 use zip::{ZipWriter, write::SimpleFileOptions};
 mod document;
+mod fonts;
 mod geometry;
 mod media;
+mod omml;
 mod paint;
+mod paragraph;
 pub use document::PptxDocument;
 const MM_TO_EMU: f64 = 36000.;
 const A: &str = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -60,12 +63,14 @@ struct Media {
 }
 struct Writer<'a> {
     list: &'a DisplayList,
+    math_mode: &'a str,
+    equations: usize,
     dpi: f64,
     next_id: u32,
     playback: Vec<(u32, laymesh_core::media::Cue, bool)>,
     media: Vec<Media>,
     warnings: Vec<Diagnostic>,
-    fonts: BTreeSet<String>,
+    fonts: BTreeSet<(String, String)>,
     bounds: Vec<Rect>,
     rasterize: &'a mut dyn FnMut(&DisplayList, Rect, u32, u32) -> Result<Vec<u8>>,
 }
@@ -97,6 +102,10 @@ impl Writer<'_> {
         }
         let b = path.bounding_box();
         self.bounds.push(b);
+        let paths = Self::path_commands(&path, b);
+        self.outline_shape(b, &paths, fill, name)
+    }
+    fn path_commands(path: &BezPath, b: Rect) -> String {
         let mut commands = String::new();
         let pt = |p: Point| {
             format!(
@@ -116,13 +125,18 @@ impl Writer<'_> {
                 PathEl::ClosePath => "<a:close/>".into(),
             };
         }
-        let id = self.id();
         format!(
-            "<p:sp><p:nvSpPr><p:cNvPr id=\"{id}\" name=\"{}\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>{}<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"{}\" h=\"{}\" stroke=\"0\" extrusionOk=\"0\">{commands}</a:path></a:pathLst></a:custGeom>{fill}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>",
-            escape(name),
-            xfrm(b, 0.),
+            "<a:path w=\"{}\" h=\"{}\" stroke=\"0\" extrusionOk=\"0\">{commands}</a:path>",
             emu(b.width()).max(1),
             emu(b.height()).max(1)
+        )
+    }
+    fn outline_shape(&mut self, b: Rect, paths: &str, fill: &str, name: &str) -> String {
+        let id = self.id();
+        format!(
+            "<p:sp><p:nvSpPr><p:cNvPr id=\"{id}\" name=\"{}\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>{}<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst>{paths}</a:pathLst></a:custGeom>{fill}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>",
+            escape(name),
+            xfrm(b, 0.),
         )
     }
     fn picture(
@@ -286,7 +300,13 @@ impl Writer<'_> {
             * Affine::translate(-center.to_vec2());
         self.bounds
             .push(rotation_transform.transform_rect_bbox(rect));
-        self.fonts.insert(family_name.into());
+        self.fonts.insert((
+            family_name.into(),
+            match &n.kind {
+                DrawKind::Glyphs { resource, .. } => resource.clone(),
+                _ => String::new(),
+            },
+        ));
         let id = self.id();
         let size_pt = (size * scale * 72. / 25.4 * 100.).round() as i64;
         let color = solid(c, opacity)?;
@@ -467,7 +487,18 @@ impl Writer<'_> {
             // must be composited before applying this object's opacity once.
             return self.fallback(n, parent, inherited, name, "填充与描边透明度合成");
         }
-        if !formula && n.hint.get("exportText").is_some() {
+        if self.math_mode != "vector" && omml::is_formula(n) {
+            if let Some(xml) = self.equation(n, t, opacity, name) {
+                self.equations += 1;
+                return Ok(xml);
+            } else if self.math_mode == "omml" {
+                return Err(error(format!(
+                    "PPTX OMML 无法转换公式 {}，可改用 auto 或 vector",
+                    n.semantic.as_deref().unwrap_or("")
+                )));
+            }
+        }
+        if !formula && !n.hint["fontWidth"].is_number() && n.hint.get("exportText").is_some() {
             let mut text = n.clone();
             let mut kind = n.hint["exportText"].clone();
             kind["kind"] = json!("glyphs");
@@ -497,6 +528,12 @@ impl Writer<'_> {
             if n.opacity != 1. && paint_count(n) > 1 {
                 return self.fallback(n, parent, inherited, name, "分组透明度合成");
             }
+            if !formula
+                && n.hint["textLayout"].is_object()
+                && let Some(out) = self.paragraph(n, children, t, opacity, name)?
+            {
+                return Ok(out);
+            }
             let start = self.bounds.len();
             let mut out = String::new();
             for child in children {
@@ -511,6 +548,16 @@ impl Writer<'_> {
             return Ok(out);
         }
         match &n.kind {
+            DrawKind::Glyphs {
+                outlines, color, ..
+            } if n.hint["fontWidth"].is_number() => {
+                // Keep a scaled run selectable as one vector shape.
+                let mut run = BezPath::new();
+                for path in outlines {
+                    run.extend(path.iter());
+                }
+                Ok(self.path(t * run, &solid(*color, opacity)?, name))
+            }
             DrawKind::Glyphs {
                 outlines, color, ..
             } if formula => {
@@ -640,8 +687,9 @@ fn normalize_caps(nodes: &mut [std::sync::Arc<SceneNode>]) {
             let n = node_arc.as_ref();
             n.kind == NodeKind::Image
                 || matches!(n.fill, Some(PaintValue::Complex(_)))
-                || n.details()
-                    .is_some_and(|d| d.endpoint_recipe.is_some() || d.extra.contains_key("rasterKey"))
+                || n.details().is_some_and(|d| {
+                    d.endpoint_recipe.is_some() || d.extra.contains_key("rasterKey")
+                })
                 || !n.children.is_empty()
         };
         if !needs_check {
@@ -666,9 +714,7 @@ fn normalize_caps(nodes: &mut [std::sync::Arc<SceneNode>]) {
                 det.intrinsic_height = Some(h);
             }
         }
-        if !raster_subject
-            && let Some(det) = n.details.as_deref_mut()
-        {
+        if !raster_subject && let Some(det) = n.details.as_deref_mut() {
             preserve_jpeg_map(&mut det.extra);
         }
         if let Some(PaintValue::Complex(fill)) = &mut n.fill {
@@ -732,15 +778,23 @@ pub fn render_pptx(scene: &Scene, options: &ExportOptions) -> Result<(Vec<u8>, V
     let mut lowered = scene.clone();
     normalize_caps(&mut lowered.nodes);
     let list = to_display_list(&lowered)?;
-    render_pptx_list(&list, dpi, &mut |list, rect, w, h| {
-        let frame = raster::render_region(list, rect, w, h)?;
-        let im = image::RgbaImage::from_raw(frame.width, frame.height, frame.rgba)
-            .ok_or_else(|| error("PPTX 图片尺寸无效"))?;
-        let mut bytes = Cursor::new(Vec::new());
-        image::DynamicImage::ImageRgba8(im)
-            .write_to(&mut bytes, image::ImageFormat::Png)
-            .map_err(|e| error(e.to_string()))?;
-        Ok(bytes.into_inner())
+    crate::with_max_pixels(options.max_pixels, || {
+        render_pptx_list_with_options(
+            &list,
+            dpi,
+            options.math_mode.as_deref().unwrap_or("vector"),
+            options.embed_fonts.unwrap_or(false),
+            &mut |list, rect, w, h| {
+                let frame = raster::render_region(list, rect, w, h)?;
+                let im = image::RgbaImage::from_raw(frame.width, frame.height, frame.rgba)
+                    .ok_or_else(|| error("PPTX 图片尺寸无效"))?;
+                let mut bytes = Cursor::new(Vec::new());
+                image::DynamicImage::ImageRgba8(im)
+                    .write_to(&mut bytes, image::ImageFormat::Png)
+                    .map_err(|e| error(e.to_string()))?;
+                Ok(bytes.into_inner())
+            },
+        )
     })
 }
 
@@ -748,6 +802,24 @@ pub fn render_pptx(scene: &Scene, options: &ExportOptions) -> Result<(Vec<u8>, V
 pub fn render_pptx_list(
     list: &DisplayList,
     dpi: f64,
+    rasterize: &mut dyn FnMut(&DisplayList, Rect, u32, u32) -> Result<Vec<u8>>,
+) -> Result<(Vec<u8>, Vec<Diagnostic>)> {
+    render_pptx_list_with_math(list, dpi, "vector", rasterize)
+}
+
+pub fn render_pptx_list_with_math(
+    list: &DisplayList,
+    dpi: f64,
+    math_mode: &str,
+    rasterize: &mut dyn FnMut(&DisplayList, Rect, u32, u32) -> Result<Vec<u8>>,
+) -> Result<(Vec<u8>, Vec<Diagnostic>)> {
+    render_pptx_list_with_options(list, dpi, math_mode, false, rasterize)
+}
+pub fn render_pptx_list_with_options(
+    list: &DisplayList,
+    dpi: f64,
+    math_mode: &str,
+    embed_fonts: bool,
     rasterize: &mut dyn FnMut(&DisplayList, Rect, u32, u32) -> Result<Vec<u8>>,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>)> {
     if ![list.width, list.height]
@@ -761,7 +833,12 @@ pub fn render_pptx_list(
         ..Default::default()
     }
     .validate("pptx")?;
+    if !matches!(math_mode, "vector" | "auto" | "omml") {
+        return Err(error("PPTX math_mode must be vector, auto or omml"));
+    }
     let mut writer = Writer {
+        math_mode,
+        equations: 0,
         list,
         dpi,
         rasterize,
@@ -773,28 +850,70 @@ pub fn render_pptx_list(
         bounds: vec![],
     };
     let mut body = String::new();
-    for n in &list.nodes {
+    let mut bg = String::new();
+    for (index, n) in list.nodes.iter().enumerate() {
+        if index == 0 && n.hint["canvasBackground"] == true {
+            if let DrawKind::Path { path, fill, .. } = &n.kind {
+                let rect = Rect::new(0., 0., list.width, list.height);
+                let g = geometry::geometry(path, Affine::IDENTITY, false, None);
+                let paint = match writer.fill(fill, 1., rect, &g)? {
+                    Some(paint) => paint,
+                    None => {
+                        // Office requires one image for a background, not tiled slide objects.
+                        let (w, h) =
+                            crate::raster_dimensions(rect.width(), rect.height(), dpi, "png")?;
+                        let layer = DisplayList {
+                            nodes: vec![n.clone()],
+                            ..list.clone()
+                        };
+                        let bytes = (writer.rasterize)(&layer, rect, w, h)?;
+                        let rid = writer.image_relationship(bytes, "png");
+                        format!(
+                            r#"<a:blipFill><a:blip r:embed="rId{rid}"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>"#
+                        )
+                    }
+                };
+                bg = format!("<p:bg><p:bgPr>{paint}<a:effectLst/></p:bgPr></p:bg>");
+                continue;
+            }
+        }
         body += &writer.node(n, Affine::IDENTITY, 1., false, "canvas")?;
+    }
+    if math_mode != "vector" {
+        let count = omml::count(&list.nodes);
+        if count > writer.equations {
+            if math_mode == "omml" {
+                return Err(error(
+                    "PPTX OMML 无法保留裁剪或效果中的公式，请改用 auto 或 vector",
+                ));
+            }
+            writer.warnings.push(Diagnostic::new(
+                "W_PPTX_MATH",
+                format!(
+                    "{} 个公式沿用图形导出，无法作为 Office 公式编辑",
+                    count - writer.equations
+                ),
+                "",
+                Loc::default(),
+            ));
+        }
     }
     body += &writer.audio()?;
     let timing = writer.timing();
-    if !writer.fonts.is_empty() {
-        writer.warnings.push(Diagnostic::new(
-            "W_PPTX_FONT",
-            format!(
-                "可编辑文字未嵌入字体；目标机器需安装：{}。字体替换可能改变排版",
-                writer.fonts.into_iter().collect::<Vec<_>>().join("、")
-            ),
-            "",
-            Loc::default(),
-        ));
-    }
+    let embedded = fonts::collect(list, writer.fonts, embed_fonts, &mut writer.warnings);
     Ok((
-        package(list, &body, &writer.media, &timing)?,
+        package(list, &bg, &body, &writer.media, &timing, embedded)?,
         writer.warnings,
     ))
 }
-fn package(scene: &DisplayList, body: &str, media: &[Media], timing: &str) -> Result<Vec<u8>> {
+fn package(
+    scene: &DisplayList,
+    bg: &str,
+    body: &str,
+    media: &[Media],
+    timing: &str,
+    (fonts, files): (fonts::Fonts, std::collections::BTreeMap<String, Vec<u8>>),
+) -> Result<Vec<u8>> {
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
     let mut add = |path: &str, data: &[u8]| -> Result<()> {
         zip.start_file(
@@ -805,24 +924,35 @@ fn package(scene: &DisplayList, body: &str, media: &[Media], timing: &str) -> Re
         zip.write_all(data).map_err(|e| error(e.to_string()))?;
         Ok(())
     };
-    let content_types=format!("{XML}<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Default Extension=\"png\" ContentType=\"image/png\"/><Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/><Default Extension=\"mp4\" ContentType=\"video/mp4\"/><Default Extension=\"m4a\" ContentType=\"audio/mp4\"/><Default Extension=\"mp3\" ContentType=\"audio/mpeg\"/><Default Extension=\"wav\" ContentType=\"audio/wav\"/>{}</Types>",[
+    let font_xml = fonts::xml(&fonts);
+    let flags = if fonts.is_empty() {
+        ""
+    } else {
+        r#" embedTrueTypeFonts="1" saveSubsetFonts="0""#
+    };
+    for (id, data) in files {
+        add(&format!("ppt/fonts/{id}.fntdata"), &data)?;
+    }
+    let content_types=format!("{XML}<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"fntdata\" ContentType=\"application/x-fontdata\"/><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Default Extension=\"png\" ContentType=\"image/png\"/><Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/><Default Extension=\"mp4\" ContentType=\"video/mp4\"/><Default Extension=\"m4a\" ContentType=\"audio/mp4\"/><Default Extension=\"mp3\" ContentType=\"audio/mpeg\"/><Default Extension=\"wav\" ContentType=\"audio/wav\"/>{}</Types>",[
         ("/ppt/presentation.xml","presentation.main"),("/ppt/slides/slide1.xml","slide"),("/ppt/slideMasters/slideMaster1.xml","slideMaster"),("/ppt/slideLayouts/slideLayout1.xml","slideLayout")].iter().map(|(part,kind)|format!("<Override PartName=\"{part}\" ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.{kind}+xml\"/>")).collect::<String>()+"<Override PartName=\"/ppt/theme/theme1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.theme+xml\"/>");
     add("[Content_Types].xml", content_types.as_bytes())?;
     add(
         "_rels/.rels",
         rels(&[("rId1", "officeDocument", "ppt/presentation.xml")]).as_bytes(),
     )?;
-    add("ppt/presentation.xml",format!("{XML}<p:presentation xmlns:a=\"{A}\" xmlns:r=\"{R}\" xmlns:p=\"{P}\"><p:sldMasterIdLst><p:sldMasterId id=\"2147483648\" r:id=\"rId1\"/></p:sldMasterIdLst><p:sldIdLst><p:sldId id=\"256\" r:id=\"rId2\"/></p:sldIdLst><p:sldSz cx=\"{}\" cy=\"{}\" type=\"custom\"/><p:notesSz cx=\"6858000\" cy=\"9144000\"/><p:defaultTextStyle/></p:presentation>",emu(scene.width),emu(scene.height)).as_bytes())?;
-    add(
-        "ppt/_rels/presentation.xml.rels",
-        rels(&[
-            ("rId1", "slideMaster", "slideMasters/slideMaster1.xml"),
-            ("rId2", "slide", "slides/slide1.xml"),
-        ])
-        .as_bytes(),
-    )?;
+    add("ppt/presentation.xml",format!("{XML}<p:presentation xmlns:a=\"{A}\" xmlns:r=\"{R}\" xmlns:p=\"{P}\"{flags}><p:sldMasterIdLst><p:sldMasterId id=\"2147483648\" r:id=\"rId1\"/></p:sldMasterIdLst><p:sldIdLst><p:sldId id=\"256\" r:id=\"rId2\"/></p:sldIdLst><p:sldSz cx=\"{}\" cy=\"{}\" type=\"custom\"/><p:notesSz cx=\"6858000\" cy=\"9144000\"/>{font_xml}<p:defaultTextStyle/></p:presentation>",emu(scene.width),emu(scene.height)).as_bytes())?;
+    let refs = fonts::relationships(&fonts);
+    let mut prs = vec![
+        ("rId1", "slideMaster", "slideMasters/slideMaster1.xml"),
+        ("rId2", "slide", "slides/slide1.xml"),
+    ];
+    prs.extend(
+        refs.iter()
+            .map(|(a, b, c)| (a.as_str(), b.as_str(), c.as_str())),
+    );
+    add("ppt/_rels/presentation.xml.rels", rels(&prs).as_bytes())?;
     let root_group = "<p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>";
-    add("ppt/slides/slide1.xml",format!("{XML}<p:sld xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" xmlns:a=\"{A}\" xmlns:r=\"{R}\" xmlns:p=\"{P}\"><p:cSld><p:spTree>{root_group}{body}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>{timing}</p:sld>").as_bytes())?;
+    add("ppt/slides/slide1.xml",format!("{XML}<p:sld xmlns:p14=\"http://schemas.microsoft.com/office/powerpoint/2010/main\" xmlns:a=\"{A}\" xmlns:r=\"{R}\" xmlns:p=\"{P}\"><p:cSld>{bg}<p:spTree>{root_group}{body}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>{timing}</p:sld>").as_bytes())?;
     let mut slide_rels = vec![(
         "rId1".to_string(),
         "slideLayout",

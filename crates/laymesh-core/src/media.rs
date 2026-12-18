@@ -303,6 +303,7 @@ impl Engine {
                 bytes: &[u8],
                 file: &str,
                 loc: Loc,
+                max_pixels: Option<u64>,
             ) -> Result<()> {
                 for node_arc in nodes {
                     if !contains(node_arc, target) {
@@ -310,7 +311,8 @@ impl Engine {
                     }
                     let n = std::sync::Arc::make_mut(node_arc);
                     if n.id == target && !n.extra_bool("mediaPosterExplicit") {
-                        let mut a = crate::assets::load(bytes, "poster.png", file, loc)?;
+                        let mut a =
+                            crate::assets::load_with_limit(bytes, "poster.png", file, loc, max_pixels)?;
                         if let Some(mc) = n.extra("mediaCrop").cloned()
                             && let (Some(offset), Some(size)) = (
                                 mc["offset"].as_array(),
@@ -342,7 +344,7 @@ impl Engine {
                         }
                     }
                     if !n.children.is_empty() {
-                        replace(&mut n.children, target, bytes, file, loc)?;
+                        replace(&mut n.children, target, bytes, file, loc, max_pixels)?;
                     }
                 }
                 Ok(())
@@ -391,7 +393,14 @@ impl Engine {
                         cue.loc,
                     ));
                 }
-                replace(nodes, target, &output.stdout, &cue.file, cue.loc)?;
+                replace(
+                    nodes,
+                    target,
+                    &output.stdout,
+                    &cue.file,
+                    cue.loc,
+                    self.host.max_image_pixels,
+                )?;
             }
         }
         #[cfg(target_arch = "wasm32")]

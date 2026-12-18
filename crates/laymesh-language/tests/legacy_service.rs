@@ -172,7 +172,7 @@ fn authored_markdown_defaults_and_parameters() {
 fn imports_transitive_edits_and_removal() {
     let main = "examples/figure.lay";
     let module = "examples/lib/card.lay";
-    let source = "import {card as tile, accent} from \"./lib/card.lay\"\nvalue=tile(\"x\", ";
+    let source = "from \"./lib/card.lay\" import card as tile, accent\nvalue=tile(\"x\", ";
     let mut s = LanguageService::new("zh");
     s.update(main, source);
     s.update(module, LIB);
@@ -202,7 +202,7 @@ fn imports_transitive_edits_and_removal() {
     has(&v["parameters"][1]["documentation"], "Panel dimensions");
     assert_eq!(v["parameters"][1]["default"], "(50, 30)");
     let wrapper =
-        "import {card} from \"./lib/card.lay\"\nexport function wrap(label) {return card(label)}";
+        "from \"./lib/card.lay\" import card\nexport function wrap(label) {return card(label)}";
     s.update("examples/wrapper.lay", wrapper);
     has(
         &s.hover("examples/wrapper.lay", wrapper.rfind("card(").unwrap() + 1)["contents"],
@@ -324,11 +324,11 @@ fn partial_parameters_and_aliases() {
         "page=canvas(size=(80,50))\npage.add(rect(size=(3,2)), c",
     );
     assert!(sig(&s)["activeParameter"].is_null());
-    let source = "import {tile as panel} from \"./wrapper.lay\"\nx=panel(";
+    let source = "from \"./wrapper.lay\" import tile as panel\nx=panel(";
     s.update(FILE, source);
     s.update(
         "wrapper.lay",
-        "import {card} from \"./card.lay\"\nexport tile=card",
+        "from \"./card.lay\" import card\nexport tile=card",
     );
     s.update("card.lay", LIB);
     has(&sig(&s)["documentation"], "Create a titled panel");
@@ -360,7 +360,7 @@ fn authored_doc_errors_do_not_change_compilation() {
             .into_bytes(),
     );
     let scene = laymesh_core::engine::compile_source(
-        "page=canvas(size=(100,80))\nimport {card} from \"./card.lay\"\npage.add(card(\"Result\"))",
+        "page=canvas(size=(100,80))\nfrom \"./card.lay\" import card\npage.add(card(\"Result\"))",
         "/main.lay",
         host,
     )
@@ -371,7 +371,7 @@ fn authored_doc_errors_do_not_change_compilation() {
 }
 fn localized(locale: &str) -> LanguageService {
     let mut s = service(
-        "import {card as tile, accent} from \"./library.lay\"\nitem=tile(\"x\", ",
+        "from \"./library.lay\" import card as tile, accent\nitem=tile(\"x\", ",
         locale,
     );
     s.update("library.lay", LOCALIZED);
@@ -444,11 +444,11 @@ fn locale_fallback_and_transitive_aliases() {
     s.update("library.lay", LOCALIZED);
     s.update(
         "wrapper.lay",
-        "import {card} from \"./library.lay\"\nexport alias=card",
+        "from \"./library.lay\" import card\nexport alias=card",
     );
     s.update(
         FILE,
-        "import {alias as panel} from \"./wrapper.lay\"\npanel(",
+        "from \"./wrapper.lay\" import alias as panel\npanel(",
     );
     assert_eq!(sig(&s)["summary"], "创建带标题的面板。");
     s.locale = "en".into();
@@ -581,7 +581,7 @@ fn units_classes_and_factory_return_type_completion() {
     s.update(FILE, &source);
     assert!(sig(&s)["label"].as_str().unwrap().starts_with("plot.line("));
     s.update("factory.lay","## @returns {polar_plot} A polar plot.\nexport function create() {return polar_plot()}\nexport factory=create");
-    let source = "import {factory as renamed} from './factory.lay'\np=renamed()\np.";
+    let source = "from './factory.lay' import factory as renamed\np=renamed()\np.";
     s.update(FILE, source);
     assert!(!completion(&s, FILE, source.len(), "line").is_null());
 }

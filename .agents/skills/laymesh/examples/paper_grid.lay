@@ -1,0 +1,14 @@
+# Synthetic data. Edit physical dimensions and shared typography here.
+size = (85mm, 62mm)
+page = canvas(size=size, background="#ffffff", font_family="DejaVu Sans")
+style = plot_style(tick_font_size=7pt, label_font_size=8pt,
+                   grid_color="#dce3ea", grid_line_width=0.3pt)
+chart = plot(size=size, style=style, frame=box,
+    x=axis(label="Time (s)", range=(-0.2, 5.2), ticks=[0,1,2,3,4,5], grid=major),
+    y=axis(label="Response (%)", range=(0, 100), ticks=[0,25,50,75,100], grid=major))
+time = [0,1,2,3,4,5]
+chart.line(x=time, y=[10,36,55,69,79,86], color="#0072B2", line_width=1pt, label="Model")
+chart.scatter(x=time, y=[12,33,59,66,82,89], marker=circle, marker_size=1.5mm,
+              color="#D55E00", label="Observed")
+chart.legend(position=bottom_right, font_size=7pt, background="#ffffff", padding=1mm)
+page.add(chart)

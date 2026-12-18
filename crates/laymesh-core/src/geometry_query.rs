@@ -1,6 +1,6 @@
 //! Typed, replayable selectors for instance parts, paths, and anchor collections.
 use crate::query_path::{self as qp, Curve, PathPoint, Paths, Position, Route, Segment};
-use crate::{Loc, Result, engine::Engine, model::*, parser::Expr};
+use crate::{Loc, Result, engine::Engine, model::*};
 use kurbo::{Affine, Arc, BezPath, CubicBez, Line, PathSeg, Point, QuadBez, Rect, Vec2};
 use serde_json::{Value as Json, json};
 use std::{collections::BTreeMap, rc::Rc};
@@ -728,31 +728,6 @@ impl Engine {
             _ => v.clone(),
         })
     }
-    pub(crate) fn eval_arguments(
-        &mut self,
-        args: &[(Option<String>, Expr)],
-        s: &Scope,
-        l: Loc,
-    ) -> Result<(Vec<V>, Args)> {
-        let mut pos = vec![];
-        let mut a = Args::new();
-        let mut named = false;
-        for (n, expr) in args {
-            let v = self.eval(expr, s)?;
-            if let Some(n) = n {
-                named = true;
-                if a.insert(n.clone(), v).is_some() {
-                    return Err(self.error("E_ARG", format!("重复参数 {n}"), l));
-                }
-            } else {
-                if named {
-                    return Err(self.error("E_ARG", "位置参数必须位于命名参数之前", l));
-                }
-                pos.push(v);
-            }
-        }
-        Ok((pos, a))
-    }
     pub(crate) fn geometry_step(&self, q: &Query, step: Step, l: Loc) -> Result<V> {
         // Layout anchors and centerline/path queries do not observe paint.
         // Ink queries do: visibility, opacity and stroke colors can change
@@ -850,7 +825,14 @@ impl Engine {
                 .as_deref()
                 .map(SceneNode::to_json)
                 .unwrap_or_else(|| base("rect", o.width, o.height));
-            (n, if o.kind == "canvas" { o.id } else { o.parent })
+            (
+                n,
+                if matches!(o.kind.as_str(), "canvas" | "group") {
+                    o.id
+                } else {
+                    o.parent
+                },
+            )
         } else {
             let (n, owner) = binding
                 .ok_or_else(|| self.error("E_ANCHOR", "self 只能作为 anchor 的自身选择器", l))?;

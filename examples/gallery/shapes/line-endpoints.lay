@@ -2,7 +2,7 @@
 page=canvas(name="Line endpoints",size=(180mm,120mm),background="#fff")
 page.add(text("Line endpoints",font_family="DejaVu Sans",font_size=16pt,color="#203864"),offset=(8mm,6mm))
 # BEGIN DEMO
-shapes=[triangle,open,stealth,dot,diamond,bar]
+shapes=["triangle","open","stealth","dot","diamond","bar"]
 for item in [(36mm,"Start"),(77mm,"End"),(118mm,"Both"),(153mm,"Head only")] {
     page.add(text(item[1],font_family="DejaVu Sans",font_size=8pt,color="#425466"),offset=(item[0],18mm))
 }

@@ -44,7 +44,16 @@ pub fn tokens(s: &str) -> Vec<Token> {
             while i < s.len() && (s.as_bytes()[i].is_ascii_digit() || s.as_bytes()[i] == b'.') {
                 i += 1
             }
+            if s.as_bytes().get(i) == Some(&b'%') {
+                i += 1;
+            }
             kind = "number"
+        } else if s[i..].starts_with("...") {
+            i += 3;
+            kind = "punctuation"
+        } else if b"=<>!+-*/".contains(&s.as_bytes()[i]) && s.as_bytes().get(i + 1) == Some(&b'=') {
+            i += 2;
+            kind = "punctuation"
         } else {
             i += c.len_utf8();
             kind = "punctuation"
@@ -468,6 +477,17 @@ pub fn index(uri: &str, source: &str, en: bool) -> Index {
                         values.insert(t.from, value.clone());
                     }
                 }
+                StmtKind::BindPattern(pat, value) => {
+                    for name in pat.names() {
+                        if name != "_"
+                            && let Some(t) = ts
+                                .iter()
+                                .find(|t| t.from >= stmt.loc.offset && t.text == name)
+                        {
+                            values.insert(t.from, value.clone());
+                        }
+                    }
+                }
                 StmtKind::Function(_, _, body, _)
                 | StmtKind::For(_, _, body)
                 | StmtKind::While(_, body) => bindings(body, ts, values),
@@ -620,6 +640,31 @@ pub fn index(uri: &str, source: &str, en: bool) -> Index {
                     scopes.push((ts[body].from, body_end));
                     i = body + 1;
                     continue;
+                } else if let Some((&open_idx, &close_idx)) = pairs.iter().rev().find(|&(&o, &c)| {
+                    o < i && i < c && matches!(ts[o].text.as_str(), "[" | "{")
+                }) {
+                    for name in ts[i + 1..header_end]
+                        .iter()
+                        .filter(|t| t.kind == "name" && t.text != "_")
+                    {
+                        out.symbols.push(Symbol {
+                            name: name.text.clone(),
+                            kind: "comp_variable".into(),
+                            uri: uri.into(),
+                            from: name.from,
+                            to: name.to,
+                            scope_from: ts[open_idx].from,
+                            scope_to: ts[close_idx].to,
+                            exported: false,
+                            parameters: vec![],
+                            doc: Doc::default(),
+                            typ: String::new(),
+                            alias: String::new(),
+                            value: None,
+                        });
+                    }
+                    i = header_end + 1;
+                    continue;
                 }
             }
         } else if matches!(t.text.as_str(), "if" | "while" | "else") {
@@ -639,47 +684,48 @@ pub fn index(uri: &str, source: &str, en: bool) -> Index {
                 i = body + 1;
                 continue;
             }
-        } else if t.text == "import" && ts.get(i + 1).is_some_and(|t| t.text == "{") {
-            let end = pairs.get(&(i + 1)).copied().unwrap_or(i + 1);
-            if let Some(path) = ts.get(end + 2).filter(|t| t.kind == "string") {
-                let source = match laymesh_core::parser::expression(&path.text, uri)
-                    .ok()
-                    .map(|e| e.kind)
-                {
-                    Some(laymesh_core::parser::ExprKind::String(path, _, _)) => path,
-                    _ => path.text.trim_matches(['\'', '"']).to_string(),
-                };
-                let mut j = i + 2;
-                while j < end {
-                    let from = ts[j].from;
-                    let to = ts[j].to;
-                    let name = ts[j].text.clone();
-                    let mut alias = name.clone();
-                    let explicit_alias = ts.get(j + 1).is_some_and(|t| t.text == "as");
-                    if explicit_alias {
-                        alias = ts[j + 2].text.clone();
-                        j += 2
-                    }
-                    out.imports.push(Import {
-                        name,
-                        alias,
-                        source: source.clone(),
-                        scope_from,
-                        scope_to,
-                        from,
-                        to,
-                        alias_from: ts[j].from,
-                        alias_to: ts[j].to,
-                        explicit_alias,
-                    });
-                    j += 1;
-                    if j < end && ts[j].text == "," {
-                        j += 1
-                    }
-                }
-                i = end + 3;
-                continue;
+        } else if t.text == "import" && ts.get(i + 1).is_some_and(|t| t.kind == "string") {
+            let path = &ts[i + 1];
+            let source_path = match laymesh_core::parser::expression(&path.text, uri)
+                .ok()
+                .map(|e| e.kind)
+            {
+                Some(laymesh_core::parser::ExprKind::String(p, _, _)) => p,
+                _ => path.text.trim_matches(['\'', '"']).to_string(),
+            };
+            let explicit_as = ts.get(i + 2).is_some_and(|t| t.text == "as")
+                && ts.get(i + 3).is_some_and(|t| t.kind == "name");
+            let (alias_name, from, to, next_i) = if explicit_as {
+                let a = &ts[i + 3];
+                (Some(a.text.clone()), a.from, a.to, i + 4)
+            } else {
+                (
+                    laymesh_core::parser::default_module_alias(&source_path),
+                    path.from,
+                    path.to,
+                    i + 2,
+                )
+            };
+            if let Some(alias) = alias_name {
+                let doc = documentation(doc_before(source, t.from), &[], en, &mut out.issues);
+                out.symbols.push(Symbol {
+                    name: alias,
+                    kind: "module".into(),
+                    uri: uri.into(),
+                    from,
+                    to,
+                    scope_from,
+                    scope_to,
+                    exported: false,
+                    parameters: vec![],
+                    doc,
+                    typ: format!("module:{}", crate::resolve_module(uri, &source_path)),
+                    alias: String::new(),
+                    value: None,
+                });
             }
+            i = next_i;
+            continue;
         } else if t.text == "from"
             && ts.get(i + 1).is_some_and(|t| t.kind == "string")
             && ts.get(i + 2).is_some_and(|t| t.text == "import")
@@ -731,6 +777,26 @@ pub fn index(uri: &str, source: &str, en: bool) -> Index {
             }
             i = if paren { next_i } else { j };
             continue;
+        } else if t.kind == "name"
+            && t.text != "_"
+            && values.contains_key(&t.from)
+            && !ts.get(i + 1).is_some_and(|t| t.text == "=")
+        {
+            out.symbols.push(Symbol {
+                name: t.text.clone(),
+                kind: "variable".into(),
+                uri: uri.into(),
+                from: t.from,
+                to: t.to,
+                scope_from,
+                scope_to,
+                exported: false,
+                parameters: vec![],
+                doc: Doc::default(),
+                typ: String::new(),
+                alias: String::new(),
+                value: None,
+            });
         } else if t.kind == "name"
             && ts.get(i + 1).is_some_and(|t| t.text == "=")
             && (i == 0

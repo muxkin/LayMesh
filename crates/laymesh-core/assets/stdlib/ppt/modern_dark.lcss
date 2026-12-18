@@ -1,0 +1,24 @@
+/* LayMesh Standard Library: @laymesh/ppt/modern_dark.lcss */
+@import "@laymesh/ppt/base.lcss";
+
+:root {
+  --ppt-font-sans: "Inter", "Segoe UI", "Helvetica Neue", "PingFang SC", "Noto Sans", "Noto Sans CJK SC", "Adwaita Sans", "Liberation Sans", "DejaVu Sans", "Arial", sans-serif;
+  --ppt-bg: #0d1219;
+  --ppt-surface: #151e29;
+  --ppt-heading: #f1f5f9;
+  --ppt-ink: #cbd5e1;
+  --ppt-muted: #8b9cb3;
+  --ppt-accent: #38bdf8;
+  --ppt-accent-soft: #16344d;
+  --ppt-border: #243347;
+  --ppt-track: #1e293b;
+  --ppt-callout-bg: #112437;
+  --ppt-footer-ink: #7a8da6;
+}
+
+plot {
+  color: #cbd5e1;
+  line-color: #47586e;
+  tick-color: #8b9cb3;
+  grid-color: #1a2536;
+}

@@ -81,7 +81,7 @@ exports.run=async function(){
  fs.writeFileSync(exportUri.fsPath,'page=canvas(size=(1,1))');fs.writeFileSync(colorUri.fsPath,'export shade="#000000"');
  const layout=await vscode.workspace.openTextDocument(exportUri),color=await vscode.workspace.openTextDocument(colorUri);
  const bufferEdit=new vscode.WorkspaceEdit();
- bufferEdit.replace(exportUri,new vscode.Range(layout.positionAt(0),layout.positionAt(layout.getText().length)),'import {shade} from "./color.lay"\npage=canvas(size=(25.4mm,12.7mm),background=shade)');
+ bufferEdit.replace(exportUri,new vscode.Range(layout.positionAt(0),layout.positionAt(layout.getText().length)),'from "./color.lay" import shade\npage=canvas(size=(25.4mm,12.7mm),background=shade)');
  bufferEdit.replace(colorUri,new vscode.Range(color.positionAt(0),color.positionAt(color.getText().length)),'export shade="#12ab34"');
  assert(await vscode.workspace.applyEdit(bufferEdit));assert(layout.isDirty&&color.isDirty);
  const exports=[['png',{compression:'best'}],['jpg',{quality:95}],['tif',{compression:'deflate'}],['webp',{webp_lossless:false,quality:95,webp_method:6,webp_alpha_quality:100}],['bmp',{}],['gif',{}],['ico',{}],['pam',{}],['ppm',{}],['pgm',{}],['pbm',{}],['tga',{}],['svg',{}],['pdf',{}]];

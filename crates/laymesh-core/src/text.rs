@@ -6,8 +6,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use ttf_parser::OutlineBuilder;
 use unicode_segmentation::UnicodeSegmentation;
 mod formula_text;
+mod linebreak;
+mod markdown;
 pub(crate) use formula_text::missing_path;
 pub(crate) use formula_text::{TextFonts, TextStyle, literal_text, shape_text};
+pub(crate) use markdown::expand as markdown_spans;
 
 struct RetainedText {
     node: SceneNode,
@@ -976,6 +979,7 @@ pub fn formula(
     node["mathTextFonts"] = json!(used.0);
     node["mathMissingGlyphs"] = json!(missing);
     node["source"] = json!(source);
+    node["mathSize"] = json!(size);
     node["mathFont"] = json!("ratex-katex");
     node["ascent"] = json!(dl.height * size);
     node["items"] = json!(items);
@@ -1160,6 +1164,7 @@ struct Unit {
     weight: u16,
     italic: bool,
     width: f64,
+    stretch: f64,
     ascent: f64,
     descent: f64,
     formula: Option<Json>,
@@ -1167,11 +1172,12 @@ struct Unit {
 }
 fn text_parts(spec: &Json) -> Vec<Json> {
     if let Some(spans) = spec["spans"].as_array() {
+        let mut base = spec.clone();
+        base.as_object_mut().unwrap().remove("spans");
         spans
             .iter()
             .map(|s| {
-                let mut v = spec.clone();
-                v.as_object_mut().unwrap().remove("spans");
+                let mut v = base.clone();
                 if s["__span_color_explicit"].as_bool() == Some(true) {
                     v.as_object_mut().unwrap().remove("text_fill");
                 }
@@ -1369,6 +1375,7 @@ pub fn layout_text_scene(
         spec["font_size"],
         spec["line_height"],
         spec["align"],
+        spec["linebreak"],
         file
     ])
     .to_string();
@@ -1544,6 +1551,15 @@ fn layout_text_uncached(
             .and_then(|v| serde_json::from_value(v.clone()).ok())
             .unwrap_or(part_loc);
         let psize = jnum(&part, "font_size", size);
+        let stretch = jnum(&part, "font_width", 1.);
+        if !stretch.is_finite() || stretch <= 0. {
+            return Err(Diagnostic::new(
+                "E_LAYOUT",
+                "font_width 需要正比例，例如 80% 或 0.8",
+                &part_file,
+                part_loc,
+            ));
+        }
         let color = jstr(&part, "color", "#000000").to_owned();
         let weight = jnum(&part, "font_weight", 400.) as u16;
         let italic = jstr(&part, "font_style", "normal") == "italic"
@@ -1597,6 +1613,7 @@ fn layout_text_uncached(
                 color,
                 weight,
                 italic,
+                stretch: 1.,
                 width: jnum(&f, "width", 0.),
                 ascent: jnum(&f, "ascent", 0.),
                 descent: jnum(&f, "height", 0.) - jnum(&f, "ascent", 0.),
@@ -1644,7 +1661,8 @@ fn layout_text_uncached(
                 color: color.clone(),
                 weight,
                 italic,
-                width,
+                stretch,
+                width: width * stretch,
                 ascent,
                 descent,
                 art: {
@@ -1692,62 +1710,14 @@ fn layout_text_uncached(
     let breaks: BTreeSet<_> = unicode_linebreak::linebreaks(&all)
         .map(|(p, _)| p)
         .collect();
-    let mut lines: Vec<(Vec<Unit>, bool)> = vec![];
-    let mut cursor = 0;
-    while cursor < units.len() {
-        let start = cursor;
-        let mut width = 0.;
-        let mut last_break = None;
-        while cursor < units.len() && units[cursor].content != "\n" {
-            if frame.is_some_and(|w| width + units[cursor].width > w + 1e-6) {
-                if cursor == start {
-                    return Err(Diagnostic::new(
-                        "E_LAYOUT",
-                        "文字或行内公式宽于排版宽度",
-                        file,
-                        loc,
-                    ));
-                }
-                if let Some(last) = last_break {
-                    cursor = last;
-                }
-                break;
-            }
-            width += units[cursor].width;
-            cursor += 1;
-            if breaks.contains(&units[cursor - 1].end) {
-                last_break = Some(cursor);
-            }
-        }
-        let mut line = units[start..cursor].to_vec();
-        while line
-            .last()
-            .is_some_and(|v| v.content.chars().all(char::is_whitespace))
-        {
-            line.pop();
-        }
-        let hard = cursor < units.len() && units[cursor].content == "\n";
-        lines.push((line, hard));
-        if hard {
-            cursor += 1;
-        } else {
-            while cursor < units.len()
-                && units[cursor].content != "\n"
-                && units[cursor].content.chars().all(char::is_whitespace)
-            {
-                cursor += 1;
-            }
-        }
-    }
-    if lines.is_empty() || all.ends_with('\n') {
-        lines.push((vec![], false));
-    }
+    let lines = linebreak::lines(&units, frame, &breaks, spec["linebreak"] == "optimized");
+    drop(units);
     let count = lines.len();
     let align = jstr(spec, "align", "left");
-    if !["left", "center", "right", "justify"].contains(&align) {
+    if !["left", "center", "right", "justify", "distributed"].contains(&align) {
         return Err(Diagnostic::new(
             "E_LAYOUT",
-            "align 须为 left、center、right 或 justify",
+            "align 须为 left、center、right、justify 或 distributed",
             file,
             loc,
         ));
@@ -1755,6 +1725,8 @@ fn layout_text_uncached(
     let mut runs = vec![];
     let mut y = 0.;
     let mut widest = 0f64;
+    let mut offsets = Vec::new();
+    let mut distributed_lines = Vec::new();
     let mut first_ascent = line_height * 0.8;
     for (line_index, (line, hard)) in lines.into_iter().enumerate() {
         let ascent = line.iter().fold(line_height * 0.8, |a, u| a.max(u.ascent));
@@ -1766,6 +1738,15 @@ fn layout_text_uncached(
         let line_text = line.iter().map(|u| u.content.as_str()).collect::<String>();
         let bidi = unicode_bidi::BidiInfo::new(&line_text, Some(unicode_bidi::Level::ltr()));
         let mut group_levels: Vec<unicode_bidi::Level> = vec![];
+        let justify = align == "justify" && !hard && line_index + 1 < count && frame.is_some();
+        // Units are grapheme clusters or whole formulas. Spread even the last
+        // line, but keep natural shaping if there is no target width.
+        let distribute = align == "distributed" && frame.is_some();
+        let cjk_gap = |a: &Unit, b: &Unit| {
+            justify
+                && breaks.contains(&a.end)
+                && (linebreak::cjk(&a.content) || linebreak::cjk(&b.content))
+        };
         let mut byte = 0;
         let mut groups: Vec<Vec<Unit>> = vec![];
         for u in line {
@@ -1782,12 +1763,15 @@ fn layout_text_uncached(
                     && u.key.is_some()
                     && u.key == p.key
                     && u.size == p.size
+                    && u.stretch == p.stretch
                     && u.color == p.color
                     && u.weight == p.weight
                     && u.italic == p.italic
                     && u.art == p.art
                     && group_levels.last() == Some(&level)
-                    && !(align == "justify" && (u.content == " " || p.content == " "))
+                    && !distribute
+                    && !(justify && (u.content == " " || p.content == " "))
+                    && !group.last().is_some_and(|v| cjk_gap(v, &u))
                 {
                     group.push(u);
                     continue;
@@ -1810,42 +1794,44 @@ fn layout_text_uncached(
                         &g.iter().map(|u| u.content.as_str()).collect::<String>(),
                         g[0].size,
                     )
-                    .0
+                    .0 * g[0].stretch
                 } else {
                     g[0].width
                 }
             })
             .collect();
         let natural = widths.iter().sum::<f64>();
-        if frame.is_some_and(|width| natural > width + 0.05) {
-            return Err(Diagnostic::new(
-                "E_LAYOUT",
-                "排版后文字超出指定宽度",
-                file,
-                loc,
-            ));
-        }
         widest = widest.max(natural);
         let mut x = match (frame, align) {
             (Some(w), "right") => w - natural,
             (Some(w), "center") => (w - natural) / 2.,
+            (Some(w), "distributed") if groups.len() == 1 => (w - natural).max(0.) / 2.,
             _ => 0.,
         };
-        let spaces = if align == "justify" && !hard && line_index + 1 < count {
-            groups
-                .iter()
-                .filter(|g| g.len() == 1 && g[0].content == " ")
-                .count()
-        } else {
-            0
-        };
+        let gaps: Vec<bool> = groups
+            .iter()
+            .enumerate()
+            .map(|(i, g)| {
+                let Some(next) = groups.get(i + 1) else {
+                    return false;
+                };
+                let tail = g.last().unwrap();
+                distribute || (justify && tail.content == " ") || cjk_gap(tail, &next[0])
+            })
+            .collect();
+        let spaces = gaps.iter().filter(|v| **v).count();
         let extra = if spaces > 0 {
-            (frame.unwrap_or(natural) - natural) / spaces as f64
+            widest = widest.max(frame.unwrap_or(natural));
+            (frame.unwrap_or(natural) - natural).max(0.) / spaces as f64
         } else {
             0.
         };
-        for (group, width) in groups.into_iter().zip(widths) {
+        if distribute {
+            distributed_lines.push(json!({"count": groups.len(), "spacing": extra}));
+        }
+        for ((group, width), gap) in groups.into_iter().zip(widths).zip(gaps) {
             let u = &group[0];
+            offsets.push(u.end - u.content.len());
             if let Some(f) = &u.formula {
                 let mut f = f.clone();
                 f["x"] = json!(x);
@@ -1860,6 +1846,9 @@ fn layout_text_uncached(
                     .unwrap_or(u.weight);
                 let italic = face.as_ref().map(|f| f.is_italic()).unwrap_or(u.italic);
                 let mut extra = BTreeMap::new();
+                if u.stretch != 1. {
+                    extra.insert("fontWidth".into(), json!(u.stretch));
+                }
                 if let Some(art) = u.art.as_object() {
                     for (k, v) in art {
                         extra.insert(k.clone(), v.clone());
@@ -1882,6 +1871,9 @@ fn layout_text_uncached(
                 });
             } else if !u.content.chars().all(char::is_whitespace) {
                 let mut item = missing_box(x, baseline - u.ascent, u.size, &u.color);
+                if u.stretch != 1. {
+                    item["width"] = json!(u.size * 0.65 * u.stretch);
+                }
                 // Retain source semantics for editable exports; native rendering
                 // still draws the same font-independent missing-glyph box.
                 item["sourceContent"] = json!(u.content);
@@ -1897,16 +1889,34 @@ fn layout_text_uncached(
                 }
                 runs.push(TextRun::Raw(item));
             }
-            x += width
-                + if group.len() == 1 && u.content == " " {
-                    extra
-                } else {
-                    0.
-                };
+            x += width + if gap { extra } else { 0. };
         }
         y += (ascent + descent).max(line_height);
     }
     let mut node = SceneNode::new(NodeKind::Text, frame.unwrap_or(widest), y);
+    if let Some(width) = frame.filter(|&width| widest > width + 1e-6) {
+        w.push(Diagnostic::new(
+            "W_TEXT_OVERFLOW",
+            format!(
+                "文字宽度溢出：指定 {width:.3} mm，实际 {widest:.3} mm，超出 {:.3} mm",
+                widest - width
+            ),
+            file,
+            loc,
+        ));
+    }
+    if count > 1 || runs.len() > 1 || frame.is_some() {
+        // Source byte offsets distinguish soft wraps from authored breaks,
+        // even after the visual ordering of bidirectional runs has changed.
+        let mut layout = json!({
+            "align":align, "wrap":frame.is_some(), "width":widest, "height":y,
+            "lineCount":count, "fontSize":size, "offsets":offsets
+        });
+        if !distributed_lines.is_empty() {
+            layout["distributedLines"] = Json::Array(distributed_lines);
+        }
+        node.details_mut().extra.insert("textLayout".into(), layout);
+    }
     let t = node.details_mut().text_mut();
     t.runs = runs;
     t.ascent = Some(first_ascent);

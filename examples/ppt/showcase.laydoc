@@ -1,0 +1,15 @@
+# Multi-page presentation built with the @laymesh/ppt standard library.
+doc = document(
+  name="Coupled Field Topology & Telemetry",
+  meta={
+    "author": "LayMesh Lab · Condensed Matter Group",
+    "venue": "WINTER SYMPOSIUM · 2026",
+    "date": "2026-12",
+  },
+  transition=transition(name="fade", duration=500ms),
+)
+
+doc.add(page(src="slides/01-cover.lay", id="cover", name="Cover", transition="none"))
+doc.add(page(src="slides/02-two-col.lay", id="model", name="Free-Energy Model", meta={"section": "THEORY & MODEL"}))
+doc.add(page(src="slides/03-dark-grid.lay", id="telemetry", name="2x2 Telemetry Matrix", meta={"section": "BENCHMARKS"}))
+doc.add(page(src="slides/04-ending.lay", id="ending", name="Q&A"))

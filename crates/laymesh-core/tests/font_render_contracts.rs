@@ -62,10 +62,15 @@ fn restricted_fonts_warn_then_use_only_permitted_fallbacks() {
 fn positive_kerning_cannot_silently_overflow_a_text_frame() {
     let mut host = Host::default();
     host.files.insert("/font.ttf".into(), restricted(0));
-    let error=compile_source("page=canvas(size=(30 mm,20 mm))\npage.add(text(\"AA\",font_family=[\"/font.ttf\"],font_size=10 mm,size=(13.8 mm,auto)))","/test.lay",host.clone()).unwrap_err();
-    assert_eq!(error.code, "E_LAYOUT");
-    assert_eq!(error.loc.line, 2);
-    assert!(error.message.contains("排版后文字"));
+    let overflowing=compile_source("page=canvas(size=(30 mm,20 mm))\npage.add(text(\"AA\",font_family=[\"/font.ttf\"],font_size=10 mm,size=(13.8 mm,auto)))","/test.lay",host.clone()).unwrap();
+    let warning = overflowing
+        .warnings
+        .iter()
+        .find(|d| d.code == "W_TEXT_OVERFLOW")
+        .unwrap();
+    assert_eq!(warning.loc.line, 2);
+    assert!(warning.message.contains("13.800"));
+    assert_eq!(overflowing.nodes[0].to_json()["content"], "AA");
     let scene=compile_source("page=canvas(size=(30 mm,20 mm))\npage.add(text(\"AA\",font_family=[\"/font.ttf\"],font_size=10 mm,size=(14 mm,auto)))","/test.lay",host).unwrap();
     let fits = |node: &serde_json::Value| {
         node["runs"].as_array().unwrap().iter().all(|run| {

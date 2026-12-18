@@ -104,7 +104,7 @@ layout = Path("相对素材 # case")
 layout.mkdir(exist_ok=True)
 PILImage.new("RGBA", (16, 16), (0, 128, 255, 128)).save(layout / "图片.png")
 (layout / "materials.lay").write_text('export photo=image(src="图片.png")\n', encoding="utf-8")
-(layout / "figure.lay").write_text('import { photo } from "./materials.lay"\npage=canvas(size=(25.4mm,12.7mm),background="none")\npage.add(photo,size=(8mm,8mm),offset=(1mm,1mm))', encoding="utf-8")
+(layout / "figure.lay").write_text('from "./materials.lay" import photo\npage=canvas(size=(25.4mm,12.7mm),background="none")\npage.add(photo,size=(8mm,8mm),offset=(1mm,1mm))', encoding="utf-8")
 with capture_output() as relative:
     get_ipython().run_line_magic("laymesh", '"相对素材 # case/figure.lay" -o "relative export.png" --dpi 96')
 with PILImage.open("relative export.png") as image:

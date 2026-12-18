@@ -12,6 +12,7 @@ Names below are ordinary string variables, available without declarations. User 
 
 | Variable | Type | String value |
 | --- | --- | --- |
+| `arc` | `string` | `"arc"` |
 | `auto` | `string` | `"auto"` |
 | `axes` | `string` | `"axes"` |
 | `bar` | `string` | `"bar"` |
@@ -32,6 +33,7 @@ Names below are ordinary string variables, available without declarations. User 
 | `cm` | `string` | `"cm"` |
 | `contain` | `string` | `"contain"` |
 | `container` | `string` | `"container"` |
+| `content` | `string` | `"content"` |
 | `count` | `string` | `"count"` |
 | `cover` | `string` | `"cover"` |
 | `cross` | `string` | `"cross"` |
@@ -42,17 +44,20 @@ Names below are ordinary string variables, available without declarations. User 
 | `density` | `string` | `"density"` |
 | `diamond` | `string` | `"diamond"` |
 | `display` | `string` | `"display"` |
+| `distributed` | `string` | `"distributed"` |
 | `dot` | `string` | `"dot"` |
 | `dots` | `string` | `"dots"` |
 | `dotted` | `string` | `"dotted"` |
 | `double` | `string` | `"double"` |
 | `end` | `string` | `"end"` |
 | `evenodd` | `string` | `"evenodd"` |
+| `greedy` | `string` | `"greedy"` |
 | `horizontal` | `string` | `"horizontal"` |
 | `in` | `string` | `"in"` |
 | `inch` | `string` | `"inch"` |
 | `incoming` | `string` | `"incoming"` |
 | `inline` | `string` | `"inline"` |
+| `inner` | `string` | `"inner"` |
 | `inout` | `string` | `"inout"` |
 | `italic` | `string` | `"italic"` |
 | `justify` | `string` | `"justify"` |
@@ -73,11 +78,15 @@ Names below are ordinary string variables, available without declarations. User 
 | `none` | `string` | `"none"` |
 | `nonzero` | `string` | `"nonzero"` |
 | `normal` | `string` | `"normal"` |
+| `object` | `string` | `"object"` |
 | `offset` | `string` | `"offset"` |
 | `open` | `string` | `"open"` |
+| `optimized` | `string` | `"optimized"` |
 | `out` | `string` | `"out"` |
+| `outer` | `string` | `"outer"` |
 | `outgoing` | `string` | `"outgoing"` |
 | `parent` | `string` | `"parent"` |
+| `perspective` | `string` | `"perspective"` |
 | `plain` | `string` | `"plain"` |
 | `plot_bottom_center` | `string` | `"plot_bottom_center"` |
 | `plot_bottom_left` | `string` | `"plot_bottom_left"` |
@@ -122,15 +131,9 @@ Names below are ordinary string variables, available without declarations. User 
 | `upper` | `string` | `"upper"` |
 | `vector` | `string` | `"vector"` |
 | `vertical` | `string` | `"vertical"` |
+| `wave` | `string` | `"wave"` |
 | `x` | `string` | `"x"` |
 | `y` | `string` | `"y"` |
-| `outer` | `string` | `"outer"` |
-| `inner` | `string` | `"inner"` |
-| `content` | `string` | `"content"` |
-| `object` | `string` | `"object"` |
-| `arc` | `string` | `"arc"` |
-| `wave` | `string` | `"wave"` |
-| `perspective` | `string` | `"perspective"` |
 
 <section class="api-entry" data-search="document Create a .laydoc document; doc.add(page) determines page order. name transition meta">
 
@@ -306,7 +309,7 @@ Runnable example · [image.lay](../../examples/manual/image.lay)
 
 </section>
 
-<section class="api-entry" data-search="text Create text material, recognizing inline mathematics in ordinary strings. Configure font fallback, size, color and a background box. size can constrain wrapping; raw strings disable automatic mathematics. content spans size class font_family math_font math_text_fallback font_size font_weight font_style color line_height align background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity text_fill text_stroke_color text_stroke_width path warp extrude effects three_d">
+<section class="api-entry" data-search="text Create text material, recognizing inline mathematics in ordinary strings. Configure font fallback, size, color and a background box. size can constrain wrapping; raw strings disable automatic mathematics. content spans size class font_family math_font math_text_fallback font_size font_width font_weight font_style color line_height align linebreak background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity text_fill text_stroke_color text_stroke_width path warp extrude effects three_d">
 
 <a id="text"></a>
 
@@ -332,11 +335,13 @@ Required: `content / spans`.
 | `math_font` | string | Math font: ratex-katex by default, or an installed font name / file path with an OpenType MATH table. Legacy mathjax-* names warn and map to the default. | ratex-katex (inherit) |
 | `math_text_fallback` | boolean | Shape formula text with font_family and text fallback using actual glyph metrics; false checks only math-font coverage. Mathematical symbols retain math_font. | true (inherit) |
 | `font_size` | length / pt | Font size in pt when unitless; inherits when omitted | 10pt |
+| `font_width` | number | Positive horizontal glyph scale. 80% equals 0.8. Height and inline math stay unchanged. | 100% |
 | `font_weight` | integer | Font weight, 100–900 | 400 |
 | `font_style` | "normal" \| "italic" | Normal or italic<br>`normal`: Upright font style<br>`italic`: Italic font style | normal |
 | `color` | color | Text color or base series color | — |
 | `line_height` | length / pt | Text line height; unitless values are pt | 1.2 × font_size |
-| `align` | "left" \| "center" \| "right" \| "justify" | Horizontal text alignment in its frame<br>`left`: Left side or left alignment, according to the parameter<br>`center`: Center alignment<br>`right`: Right side or right alignment, according to the parameter<br>`justify`: Justify within the available width | left |
+| `align` | "left" \| "center" \| "right" \| "justify" \| "distributed" | Horizontal text alignment in its frame<br>`left`: Left side or left alignment, according to the parameter<br>`center`: Center alignment<br>`right`: Right side or right alignment, according to the parameter<br>`justify`: Justify except the final line of each paragraph<br>`distributed`: Spread graphemes across each line including the last. Set the width with size=(80mm, auto). | left |
+| `linebreak` | "greedy" \| "optimized" | Line breaking per paragraph without changing font size<br>`greedy`: Fill one line at a time<br>`optimized`: Minimize total squared raggedness | greedy |
 | `background` | paint | Background paint for the object region, separate from text or lines | none |
 | `padding` | length \| length[] / canvas unit | Inner spacing; one value or top, right, bottom, left | 0 |
 | `border_radius` | length / canvas unit | Physical corner radius of the box | 0 |
@@ -362,7 +367,60 @@ Runnable example · [text.lay](../../examples/manual/text.lay)
 
 </section>
 
-<section class="api-entry" data-search="span Define a run inside text(spans=[...]) with local font/color overrides. A span is not independently placed material. content class font_family math_font math_text_fallback font_size font_weight font_style color text_fill text_stroke_color text_stroke_width">
+<section class="api-entry" data-search="md Lay out Markdown headings, paragraphs, lists, emphasis, code and math as native text. content size class font_family math_font math_text_fallback font_size font_width font_weight font_style color line_height align linebreak background padding border_radius border_color border_width border_style border_dash border_dash_offset border_cap border_join border_miter_limit border_opacity text_fill text_stroke_color text_stroke_width effects">
+
+<a id="md"></a>
+
+## `md`
+
+<!-- api-page:md -->
+
+Lay out Markdown headings, paragraphs, lists, emphasis, code and math as native text.
+
+Returns: Reusable text material.
+
+Positional parameters: `content`.
+
+Required: `content`.
+
+| Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
+| --- | --- | --- | --- |
+| `content` | string | Markdown source with inline and display math | — |
+| `size` | (length \| auto, length \| auto) / canvas unit | Physical (width,height); auto preserves aspect or natural layout | — |
+| `class` | string | Space-separated LCSS class names | "" |
+| `font_family` | string \| string[] | System family, font file path or ordered list. No body fonts are bundled; missing glyphs warn and render as boxes. | system sans-serif |
+| `math_font` | string | Math font: ratex-katex by default, or an installed font name / file path with an OpenType MATH table. Legacy mathjax-* names warn and map to the default. | ratex-katex (inherit) |
+| `math_text_fallback` | boolean | Shape formula text with font_family and text fallback using actual glyph metrics; false checks only math-font coverage. Mathematical symbols retain math_font. | true (inherit) |
+| `font_size` | length / pt | Font size in pt when unitless; inherits when omitted | 10pt |
+| `font_width` | number | Positive horizontal glyph scale. 80% equals 0.8. Height and inline math stay unchanged. | 100% |
+| `font_weight` | integer | Font weight, 100–900 | 400 |
+| `font_style` | "normal" \| "italic" | Normal or italic<br>`normal`: Upright font style<br>`italic`: Italic font style | normal |
+| `color` | color | Text color or base series color | — |
+| `line_height` | length / pt | Text line height; unitless values are pt | 1.2 × font_size |
+| `align` | "left" \| "center" \| "right" \| "justify" \| "distributed" | Horizontal text alignment in its frame<br>`left`: Left side or left alignment, according to the parameter<br>`center`: Center alignment<br>`right`: Right side or right alignment, according to the parameter<br>`justify`: Justify except the final line of each paragraph<br>`distributed`: Spread graphemes across each line including the last. Set the width with size=(80mm, auto). | left |
+| `linebreak` | "greedy" \| "optimized" | Line breaking per paragraph without changing font size<br>`greedy`: Fill one line at a time<br>`optimized`: Minimize total squared raggedness | greedy |
+| `background` | paint | Background paint for the object region, separate from text or lines | none |
+| `padding` | length \| length[] / canvas unit | Inner spacing; one value or top, right, bottom, left | 0 |
+| `border_radius` | length / canvas unit | Physical corner radius of the box | 0 |
+| `border_color` | color | Closed-outline color; none disables the border | none |
+| `border_width` | length / pt | Closed-outline width; unitless values are pt | — |
+| `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | Border line pattern, independent of fill<br>`none`: Do not draw this item<br>`solid`: Continuous solid stroke<br>`dashed`: Dashed stroke; explicit dash values override the pattern<br>`dotted`: Dotted stroke<br>`dash_dot`: Dash-dot stroke<br>`double`: Double compound stroke<br>`triple`: Triple compound stroke | solid |
+| `border_dash` | length[] / pt | Alternating border segments and gaps, in pairs | — |
+| `border_dash_offset` | length / pt | Border dash phase; unitless values are pt | 0 |
+| `border_cap` | "butt" \| "round" \| "square" | Outline dash endpoint shape<br>`butt`: Flat cap; does not extend beyond the endpoint<br>`round`: Round cap; extends half the stroke width<br>`square`: Square cap; extends half the stroke width | butt |
+| `border_join` | "miter" \| "round" \| "bevel" | Outline join<br>`miter`: Extend edges to a pointed join, subject to the miter limit<br>`round`: Join adjacent stroke edges with a circular arc<br>`bevel`: Cut off the corner with a straight edge | miter |
+| `border_miter_limit` | value | Maximum miter extension relative to line width | 4 |
+| `border_opacity` | value | Independent border opacity, 0–1 | 1 |
+| `text_fill` | paint | 字形填充 / Glyph paint; defaults to color | — |
+| `text_stroke_color` | color | 字形描边颜色 / Glyph stroke color | none |
+| `text_stroke_width` | length / pt | 字形描边宽度 / Glyph stroke width | 0 |
+| `effects` | effect[] | Shadow, glow, reflection and soft-edge effects | [] |
+
+Runnable example · [md.lay](../../examples/manual/md.lay)
+
+</section>
+
+<section class="api-entry" data-search="span Define a run inside text(spans=[...]) with local font/color overrides. A span is not independently placed material. content class font_family math_font math_text_fallback font_size font_width font_weight font_style color text_fill text_stroke_color text_stroke_width">
 
 <a id="span"></a>
 
@@ -386,6 +444,7 @@ Required: `content`.
 | `math_font` | string | Math font: ratex-katex by default, or an installed font name / file path with an OpenType MATH table. Legacy mathjax-* names warn and map to the default. | ratex-katex (inherit) |
 | `math_text_fallback` | boolean | Shape formula text with font_family and text fallback using actual glyph metrics; false checks only math-font coverage. Mathematical symbols retain math_font. | true (inherit) |
 | `font_size` | length / pt | Font size in pt when unitless; inherits when omitted | 继承 / inherit |
+| `font_width` | number | Positive horizontal glyph scale. 80% equals 0.8. Height and inline math stay unchanged. | 继承 / inherit |
 | `font_weight` | integer | Font weight, 100–900 | 400 |
 | `font_style` | "normal" \| "italic" | Normal or italic<br>`normal`: Upright font style<br>`italic`: Italic font style | normal |
 | `color` | color | Text color or base series color | — |
@@ -463,7 +522,7 @@ Required: `size`.
 | `size` | (length \| auto, length \| auto) / canvas unit | Physical (width,height); auto preserves aspect or natural layout | — |
 | `class` | string | Space-separated LCSS class names | "" |
 | `fill` | paint | Interior color, gradient, pattern or image paint | none |
-| `fill_rule` | value | Interior winding rule: nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | Interior winding rule: nonzero/evenodd<br>`nonzero`: Fill regions with nonzero winding<br>`evenodd`: Fill regions with odd crossing count | nonzero |
 | `background` | paint | Background paint for the object region, separate from text or lines | none |
 | `padding` | length \| length[] / canvas unit | Inner spacing; one value or top, right, bottom, left | 0 |
 | `border_radius` | length / canvas unit | Physical corner radius of the box | 0 |
@@ -502,7 +561,7 @@ Required: `size`.
 | `size` | (length \| auto, length \| auto) / canvas unit | Physical (width,height); auto preserves aspect or natural layout | — |
 | `class` | string | Space-separated LCSS class names | "" |
 | `fill` | paint | Interior color, gradient, pattern or image paint | none |
-| `fill_rule` | value | Interior winding rule: nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | Interior winding rule: nonzero/evenodd<br>`nonzero`: Fill regions with nonzero winding<br>`evenodd`: Fill regions with odd crossing count | nonzero |
 | `border_color` | color | Closed-outline color; none disables the border | none |
 | `border_width` | length / pt | Closed-outline width; unitless values are pt | 0.3mm (if border_color is set) |
 | `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | Border line pattern, independent of fill<br>`none`: Do not draw this item<br>`solid`: Continuous solid stroke<br>`dashed`: Dashed stroke; explicit dash values override the pattern<br>`dotted`: Dotted stroke<br>`dash_dot`: Dash-dot stroke<br>`double`: Double compound stroke<br>`triple`: Triple compound stroke | solid |
@@ -616,7 +675,7 @@ Required: `commands`.
 | `commands` | path-command[] | Ordered path commands starting with move_to | — |
 | `class` | string | Space-separated LCSS class names | "" |
 | `fill` | paint | Interior color, gradient, pattern or image paint | none |
-| `fill_rule` | value | Interior winding rule: nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | Interior winding rule: nonzero/evenodd<br>`nonzero`: Fill regions with nonzero winding<br>`evenodd`: Fill regions with odd crossing count | nonzero |
 | `border_color` | color | Closed-outline color; none disables the border | none |
 | `border_width` | length / pt | Closed-outline width; unitless values are pt | — |
 | `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | Border line pattern, independent of fill<br>`none`: Do not draw this item<br>`solid`: Continuous solid stroke<br>`dashed`: Dashed stroke; explicit dash values override the pattern<br>`dotted`: Dotted stroke<br>`dash_dot`: Dash-dot stroke<br>`double`: Double compound stroke<br>`triple`: Triple compound stroke | solid |
@@ -656,7 +715,7 @@ Required: `points`.
 | `points` | value | Point list; star uses an integer corner count, violin uses a KDE sample count | — |
 | `class` | string | Space-separated LCSS class names | "" |
 | `fill` | paint | Interior color, gradient, pattern or image paint | none |
-| `fill_rule` | value | Interior winding rule: nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | Interior winding rule: nonzero/evenodd<br>`nonzero`: Fill regions with nonzero winding<br>`evenodd`: Fill regions with odd crossing count | nonzero |
 | `border_color` | color | Closed-outline color; none disables the border | none |
 | `border_width` | length / pt | Closed-outline width; unitless values are pt | — |
 | `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | Border line pattern, independent of fill<br>`none`: Do not draw this item<br>`solid`: Continuous solid stroke<br>`dashed`: Dashed stroke; explicit dash values override the pattern<br>`dotted`: Dotted stroke<br>`dash_dot`: Dash-dot stroke<br>`double`: Double compound stroke<br>`triple`: Triple compound stroke | solid |
@@ -692,7 +751,7 @@ Required: `points`.
 | `points` | value | Point list; star uses an integer corner count, violin uses a KDE sample count | — |
 | `class` | string | Space-separated LCSS class names | "" |
 | `fill` | paint | Interior color, gradient, pattern or image paint | none |
-| `fill_rule` | value | Interior winding rule: nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | Interior winding rule: nonzero/evenodd<br>`nonzero`: Fill regions with nonzero winding<br>`evenodd`: Fill regions with odd crossing count | nonzero |
 | `line_color` | color | Open-line color; defaults to series or theme color | — |
 | `line_width` | length / pt | Open-line width; unitless values are pt | — |
 | `line_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | Line pattern; double/triple retain transparent gaps<br>`none`: Do not draw this item<br>`solid`: Continuous solid stroke<br>`dashed`: Dashed stroke; explicit dash values override the pattern<br>`dotted`: Dotted stroke<br>`dash_dot`: Dash-dot stroke<br>`double`: Double compound stroke<br>`triple`: Triple compound stroke | solid |
@@ -734,7 +793,7 @@ Required: `radius`, `start`, `end`.
 | `end` | value | Arc end angle; normalized end point for linear gradients | — |
 | `class` | string | Space-separated LCSS class names | "" |
 | `fill` | paint | Interior color, gradient, pattern or image paint | none |
-| `fill_rule` | value | Interior winding rule: nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | Interior winding rule: nonzero/evenodd<br>`nonzero`: Fill regions with nonzero winding<br>`evenodd`: Fill regions with odd crossing count | nonzero |
 | `line_color` | color | Open-line color; defaults to series or theme color | — |
 | `line_width` | length / pt | Open-line width; unitless values are pt | — |
 | `line_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | Line pattern; double/triple retain transparent gaps<br>`none`: Do not draw this item<br>`solid`: Continuous solid stroke<br>`dashed`: Dashed stroke; explicit dash values override the pattern<br>`dotted`: Dotted stroke<br>`dash_dot`: Dash-dot stroke<br>`double`: Double compound stroke<br>`triple`: Triple compound stroke | solid |
@@ -776,7 +835,7 @@ Required: `radius`, `start`, `end`.
 | `end` | value | Arc end angle; normalized end point for linear gradients | — |
 | `class` | string | Space-separated LCSS class names | "" |
 | `fill` | paint | Interior color, gradient, pattern or image paint | none |
-| `fill_rule` | value | Interior winding rule: nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | Interior winding rule: nonzero/evenodd<br>`nonzero`: Fill regions with nonzero winding<br>`evenodd`: Fill regions with odd crossing count | nonzero |
 | `border_color` | color | Closed-outline color; none disables the border | none |
 | `border_width` | length / pt | Closed-outline width; unitless values are pt | — |
 | `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | Border line pattern, independent of fill<br>`none`: Do not draw this item<br>`solid`: Continuous solid stroke<br>`dashed`: Dashed stroke; explicit dash values override the pattern<br>`dotted`: Dotted stroke<br>`dash_dot`: Dash-dot stroke<br>`double`: Double compound stroke<br>`triple`: Triple compound stroke | solid |
@@ -815,7 +874,7 @@ Required: `points`, `outer_radius`, `inner_radius`.
 | `rotation` | value | Rotation about the instance center | 0deg |
 | `class` | string | Space-separated LCSS class names | "" |
 | `fill` | paint | Interior color, gradient, pattern or image paint | none |
-| `fill_rule` | value | Interior winding rule: nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | Interior winding rule: nonzero/evenodd<br>`nonzero`: Fill regions with nonzero winding<br>`evenodd`: Fill regions with odd crossing count | nonzero |
 | `border_color` | color | Closed-outline color; none disables the border | none |
 | `border_width` | length / pt | Closed-outline width; unitless values are pt | — |
 | `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | Border line pattern, independent of fill<br>`none`: Do not draw this item<br>`solid`: Continuous solid stroke<br>`dashed`: Dashed stroke; explicit dash values override the pattern<br>`dotted`: Dotted stroke<br>`dash_dot`: Dash-dot stroke<br>`double`: Double compound stroke<br>`triple`: Triple compound stroke | solid |
@@ -852,7 +911,7 @@ Required: `outer_radius`, `inner_radius`.
 | `inner_radius` | length / canvas unit | Inner geometric radius; physical hole radius for polar plots | 0 |
 | `class` | string | Space-separated LCSS class names | "" |
 | `fill` | paint | Interior color, gradient, pattern or image paint | none |
-| `fill_rule` | value | Interior winding rule: nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | Interior winding rule: nonzero/evenodd<br>`nonzero`: Fill regions with nonzero winding<br>`evenodd`: Fill regions with odd crossing count | nonzero |
 | `border_color` | color | Closed-outline color; none disables the border | none |
 | `border_width` | length / pt | Closed-outline width; unitless values are pt | — |
 | `border_style` | "none" \| "solid" \| "dashed" \| "dotted" \| "dash_dot" \| "double" \| "triple" | Border line pattern, independent of fill<br>`none`: Do not draw this item<br>`solid`: Continuous solid stroke<br>`dashed`: Dashed stroke; explicit dash values override the pattern<br>`dotted`: Dotted stroke<br>`dash_dot`: Dash-dot stroke<br>`double`: Double compound stroke<br>`triple`: Triple compound stroke | solid |
@@ -1029,10 +1088,10 @@ Returns: instance
 | --- | --- | --- | --- |
 | `points` | value | Point list; star uses an integer corner count, violin uses a KDE sample count | — |
 | `bridge_width` | length / canvas unit | Physical fusion bridge width | — |
-| `junction` | value | Fusion junction mode | — |
+| `junction` | "miter" \| "bevel" \| "round" | Fusion junction mode: miter/bevel/round<br>`miter`: Miter join<br>`bevel`: Bevel join<br>`round`: Round join | miter |
 | `radius` | length / canvas unit | Geometric radius; normalized scalar for radial_gradient | — |
 | `fill` | paint | Interior color, gradient, pattern or image paint | none |
-| `fill_rule` | value | Interior winding rule: nonzero/evenodd | nonzero |
+| `fill_rule` | "nonzero" \| "evenodd" | Interior winding rule: nonzero/evenodd<br>`nonzero`: Fill regions with nonzero winding<br>`evenodd`: Fill regions with odd crossing count | nonzero |
 | `opacity` | number \| number[] | Opacity from 0 to 1, multiplied by parent opacity | 1 |
 | `border_color` | color | Closed-outline color; none disables the border | none |
 | `border_width` | length / pt | Closed-outline width; unitless values are pt | — |
@@ -1267,14 +1326,14 @@ Required: `size`.
 | `theta` | axis \| number[] | Polar angular axis configuration or angle data | — |
 | `r` | axis \| number[] | Polar radial axis configuration or radial data | — |
 | `angle_unit` | "deg" \| "rad" | Unit of polar angular data<br>`deg`: Angles are expressed in degrees<br>`rad`: Angles are expressed in radians | deg |
-| `theta_zero` | value | Zero-angle direction: east/north/west/south | east |
-| `theta_direction` | value | Increasing-angle direction: ccw/cw | ccw |
+| `theta_zero` | "east" \| "north" \| "west" \| "south" | Zero-angle direction: east/north/west/south<br>`east`: Right<br>`north`: Top<br>`west`: Left<br>`south`: Bottom | east |
+| `theta_direction` | "ccw" \| "cw" | Increasing-angle direction: ccw/cw<br>`ccw`: Counterclockwise<br>`cw`: Clockwise | ccw |
 | `r_label_angle` | value | Angle for radial tick labels | — |
 | `inner_radius` | length / canvas unit | Inner geometric radius; physical hole radius for polar plots | 0 |
 | `categories` | string[] | Ordered radar category names | — |
 | `category_labels` | (string \| text \| formula)[] | Displayed radar category labels, including math | — |
 | `ranges` | (number, number)[] | Independent data domain of each radar category | — |
-| `radar_frame` | value | Radar frame shape: polygon/circle | polygon |
+| `radar_frame` | "polygon" \| "circle" | Radar frame shape: polygon/circle<br>`polygon`: Polygonal frame<br>`circle`: Circular frame | polygon |
 | `class` | string | Space-separated LCSS class names | "" |
 | `font_family` | string \| string[] | System family, font file path or ordered list. No body fonts are bundled; missing glyphs warn and render as boxes. | system sans-serif |
 | `math_font` | string | Math font: ratex-katex by default, or an installed font name / file path with an OpenType MATH table. Legacy mathjax-* names warn and map to the default. | ratex-katex (inherit) |
@@ -2448,6 +2507,78 @@ Positional parameters: `list`, `value`.
 | `value` | value | Input scalar, string or list element | — |
 
 Runnable example · [append.lay](../../examples/manual/append.lay)
+
+</section>
+
+<section class="api-entry" data-search="is_dict Check whether a value is a user dictionary. value">
+
+<a id="is_dict"></a>
+
+## `is_dict`
+
+<!-- api-page:is_dict -->
+
+Check whether a value is a user dictionary.
+
+Returns: Boolean
+
+Positional parameters: `value`.
+
+Required: `value`.
+
+| Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
+| --- | --- | --- | --- |
+| `value` | value | Value to inspect | — |
+
+Runnable example · [is_dict.lay](../../examples/manual/is_dict.lay)
+
+</section>
+
+<section class="api-entry" data-search="computed_style Resolve LCSS under the current canvas for a component. Read the resulting dictionary by member name or get with a fallback. class parent kind">
+
+<a id="computed_style"></a>
+
+## `computed_style`
+
+<!-- api-page:computed_style -->
+
+Resolve LCSS under the current canvas for a component. Read the resulting dictionary by member name or get with a fallback.
+
+Returns: Style dictionary
+
+Positional parameters: `class`.
+
+| Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
+| --- | --- | --- | --- |
+| `class` | string | Space-separated class names | "" |
+| `parent` | value | Parent class string or list of ancestor class strings from outermost to innermost | null |
+| `kind` | string | Element type for selector matching | "group" |
+
+Runnable example · [computed_style.lay](../../examples/manual/computed_style.lay)
+
+</section>
+
+<section class="api-entry" data-search="fail Stop evaluation with an argument diagnostic from a user-defined function. message">
+
+<a id="fail"></a>
+
+## `fail`
+
+<!-- api-page:fail -->
+
+Stop evaluation with an argument diagnostic from a user-defined function.
+
+Returns: Raises E_ARG without returning
+
+Positional parameters: `message`.
+
+Required: `message`.
+
+| Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
+| --- | --- | --- | --- |
+| `message` | string | Error message | — |
+
+Runnable example · [fail.lay](../../examples/manual/fail.lay)
 
 </section>
 
@@ -4062,6 +4193,123 @@ Runnable example · [three_d.lay](../../examples/manual/three_d.lay)
 
 </section>
 
+<section class="api-entry" data-search="region Create a zero-ink geometric layout region material. Place it with canvas.add or group.add to obtain a layout instance with 9 standard anchors and .size / .width / .height / .bounds for slide templates and multi-column layouts. size">
+
+<a id="region"></a>
+
+## `region`
+
+<!-- api-page:region -->
+
+Create a zero-ink geometric layout region material. Place it with canvas.add or group.add to obtain a layout instance with 9 standard anchors and .size / .width / .height / .bounds for slide templates and multi-column layouts.
+
+Returns: Placeable zero-ink layout region material.
+
+Positional parameters: `size`.
+
+Required: `size`.
+
+| Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
+| --- | --- | --- | --- |
+| `size` | (length, length) / canvas unit | 2D physical dimensions (width, height); both lengths must be positive, auto is unsupported | — |
+
+Runnable example · [region.lay](../../examples/manual/region.lay)
+
+</section>
+
+<section class="api-entry" data-search="canvas.slots Functionally project a new canvas handle carrying read-only named slots (e.g. p.slots(body=body, left=left, right=right)) without mutating the original handle. Slot names cannot shadow built-in canvas members or overwrite existing slots.">
+
+<a id="canvas-slots"></a>
+
+## `canvas.slots`
+
+<!-- api-page:canvas.slots -->
+
+Functionally project a new canvas handle carrying read-only named slots (e.g. p.slots(body=body, left=left, right=right)) without mutating the original handle. Slot names cannot shadow built-in canvas members or overwrite existing slots.
+
+Returns: A new canvas handle carrying the read-only named slots.
+
+| Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
+| --- | --- | --- | --- |
+
+Runnable example · [canvas-slots.lay](../../examples/manual/canvas-slots.lay)
+
+</section>
+
+<section class="api-entry" data-search="dict.set Return a new dictionary with key bound to value; existing keys preserve order, new keys append at the end, and the original dictionary is unchanged. key value">
+
+<a id="dict-set"></a>
+
+## `dict.set`
+
+<!-- api-page:dict.set -->
+
+Return a new dictionary with key bound to value; existing keys preserve order, new keys append at the end, and the original dictionary is unchanged.
+
+Returns: dict
+
+Positional parameters: `key`, `value`.
+
+Required: `key`, `value`.
+
+| Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
+| --- | --- | --- | --- |
+| `key` | string | String dictionary key | — |
+| `value` | value | Bound value | — |
+
+Runnable example · [dict-set.lay](../../examples/manual/dict-set.lay)
+
+</section>
+
+<section class="api-entry" data-search="list.append Return a new list with value appended at the end, leaving the original list unchanged. value">
+
+<a id="list-append"></a>
+
+## `list.append`
+
+<!-- api-page:list.append -->
+
+Return a new list with value appended at the end, leaving the original list unchanged.
+
+Returns: list
+
+Positional parameters: `value`.
+
+Required: `value`.
+
+| Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
+| --- | --- | --- | --- |
+| `value` | value | Element to append | — |
+
+Runnable example · [list-append.lay](../../examples/manual/list-append.lay)
+
+</section>
+
+<section class="api-entry" data-search="list.set Return a new list with the element at index (supports negative indices) replaced by value, leaving the original list unchanged. index value">
+
+<a id="list-set"></a>
+
+## `list.set`
+
+<!-- api-page:list.set -->
+
+Return a new list with the element at index (supports negative indices) replaced by value, leaving the original list unchanged.
+
+Returns: list
+
+Positional parameters: `index`, `value`.
+
+Required: `index`, `value`.
+
+| Parameter | Allowed type / unit | Meaning and choices | Default / inheritance |
+| --- | --- | --- | --- |
+| `index` | number | Integer index (negative counts from the end) | — |
+| `value` | value | Replacement element value | — |
+
+Runnable example · [list-set.lay](../../examples/manual/list-set.lay)
+
+</section>
+
 <a id="css-properties"></a>
 
 ## CSS properties
@@ -4077,6 +4325,7 @@ CSS property support is shared by the compiler, completion, hover and color edit
 | `font-weight` | number \| keyword / none | Font weight from 1 to 1000; normal=400, bold/bolder=700 and lighter=300. Relative weight keywords currently use these fixed mappings. |
 | `font-style` | "normal" \| "italic" \| "oblique" / none | normal, italic or oblique; oblique currently maps to italic. |
 | `color` | color / none | Text color; currentColor lets borders and shadows use the computed color. |
+| `text-align` | "left" \| "center" \| "right" \| "justify" \| "distributed" / none | Inherited horizontal text alignment. An explicit align argument takes precedence. |
 | `line-height` | length \| number / explicit mm/cm/in/inch/pt/px or CSS relative units; px uses layout_dpi | An explicit length or unitless font-size multiplier; defaults to 1.2 times font size. |
 | `background` | paint / none | Background paint for the object region, separate from text or lines |
 | `padding` | length \| length[] / explicit mm/cm/in/inch/pt/px or CSS relative units; px uses layout_dpi | Inner spacing; 1–4 CSS lengths follow all, vertical/horizontal, top/horizontal/bottom, or top/right/bottom/left ordering. |
@@ -4184,6 +4433,23 @@ Explicit geometry views of a placed instance.
 | `plot_area` | `component` |
 | `axes` | `axes` |
 | `centerline` | `geometry_path` |
+| `width` | `number` |
+| `height` | `number` |
+| `size` | `list` |
+| `start` | `anchor` |
+| `end` | `anchor` |
+| `plot_top_left` | `anchor` |
+| `plot_top_center` | `anchor` |
+| `plot_top_right` | `anchor` |
+| `plot_middle_left` | `anchor` |
+| `plot_center` | `anchor` |
+| `plot_middle_right` | `anchor` |
+| `plot_bottom_left` | `anchor` |
+| `plot_bottom_center` | `anchor` |
+| `plot_bottom_right` | `anchor` |
+| `data(...)` | `anchor` |
+| `axis(...)` | `anchor` |
+| `play(...)` | `null` |
 
 </section>
 
@@ -4460,6 +4726,56 @@ Presentation step
 | Selection | Type |
 | --- | --- |
 | `animate(...)` | `null` |
+| `play(...)` | `null` |
+
+</section>
+
+<section class="api-entry" data-search="canvas">
+
+### canvas
+
+Physical page canvas; accepts materials, animation steps, and read-only named slots via slots(...).
+
+| Selection | Type |
+| --- | --- |
+| `width` | `number` |
+| `height` | `number` |
+| `size` | `list` |
+| `top_left` | `anchor` |
+| `top_center` | `anchor` |
+| `top_right` | `anchor` |
+| `middle_left` | `anchor` |
+| `center` | `anchor` |
+| `middle_right` | `anchor` |
+| `bottom_left` | `anchor` |
+| `bottom_center` | `anchor` |
+| `bottom_right` | `anchor` |
+| `bounds` | `bounds` |
+| `path` | `geometry_path` |
+| `ink` | `ink` |
+| `add(...)` | `instance` |
+| `fuse(...)` | `instance` |
+| `step(...)` | `step` |
+| `slots(...)` | `canvas` |
+| `play(...)` | `null` |
+
+</section>
+
+<section class="api-entry" data-search="group">
+
+### group
+
+Reusable group container with local coordinates; assemble children via add/fuse and query dimensions before placement.
+
+| Selection | Type |
+| --- | --- |
+| `width` | `number` |
+| `height` | `number` |
+| `size` | `list` |
+| `top_left` | `anchor` |
+| `bounds` | `bounds` |
+| `add(...)` | `instance` |
+| `fuse(...)` | `instance` |
 
 </section>
 
@@ -4478,6 +4794,7 @@ Insertion-ordered value dictionary; assignment copies.
 | `items(...)` | `list` |
 | `get(...)` | `value` |
 | `update(...)` | `dict` |
+| `set(...)` | `dict` |
 | `[key]` | `value` |
 
 </section>
@@ -4510,6 +4827,7 @@ Ordered page orchestration.
 | `pages` | `list` |
 | `meta` | `dict` |
 | `add(...)` | `page` |
+| `play(...)` | `null` |
 
 </section>
 
@@ -4573,5 +4891,91 @@ Read-only context for the enclosing .laydoc document (empty name and empty dict 
 | --- | --- |
 | `name` | `string` |
 | `meta` | `dict` |
+
+</section>
+
+<section class="api-entry" data-search="list">
+
+### list
+
+Immutable ordered list; appending or replacing elements returns a new list.
+
+| Selection | Type |
+| --- | --- |
+| `append(...)` | `list` |
+| `set(...)` | `list` |
+| `[key]` | `value` |
+
+</section>
+
+<section class="api-entry" data-search="table">
+
+### table
+
+Read-only data table indexed by column name.
+
+| Selection | Type |
+| --- | --- |
+| `keys(...)` | `list` |
+| `values(...)` | `list` |
+| `items(...)` | `list` |
+| `get(...)` | `value` |
+| `[key]` | `list` |
+
+</section>
+
+<section class="api-entry" data-search="string">
+
+### string
+
+Immutable UTF-8 string (normal strings render $...$ inline math; r"..." disables math parsing).
+
+| Selection | Type |
+| --- | --- |
+| `[key]` | `string` |
+
+</section>
+
+<section class="api-entry" data-search="number">
+
+### number
+
+Unitless scalar or physical quantity (length, points, angle, duration).
+
+| Selection | Type |
+| --- | --- |
+
+</section>
+
+<section class="api-entry" data-search="bool">
+
+### bool
+
+Boolean value true or false.
+
+| Selection | Type |
+| --- | --- |
+
+</section>
+
+<section class="api-entry" data-search="color">
+
+### color
+
+Immutable color value.
+
+| Selection | Type |
+| --- | --- |
+
+</section>
+
+<section class="api-entry" data-search="null">
+
+### null
+
+Null value.
+
+| Selection | Type |
+| --- | --- |
 
 </section>
