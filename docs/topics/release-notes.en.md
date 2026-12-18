@@ -18,6 +18,14 @@ Review these breaking or output-affecting changes when upgrading across versions
 
 ---
 
+<a id="v0-12-1"></a>
+
+## `v0.12.1` (2026-12-18)
+
+0.12.1 includes all features from 0.12.0. Desktop tests now compile all three academic slides independently. The notebook export test checks the full text of one editable paragraph across font-dependent PowerPoint runs.
+
+---
+
 <a id="v0-12-0"></a>
 
 ## `v0.12.0` (2026-12-18)

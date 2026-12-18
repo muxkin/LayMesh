@@ -10,7 +10,7 @@
     "version": 3,
     "engine": "rust-vello-ratex"
   },
-  "engine": "90110ca60830938d8c8183462a9dc1672d8eed5eb4d8bfdb2f2829252c71033c",
+  "engine": "350545a294e7a971e95d314241a539b70e1534077ee00556e61ef29340f7f998",
   "items": {
     "examples/gallery/images/png.lay": {
       "fingerprint": "a70af5c46afeb2c3544125c9a6ce75c01033e1a34d3ebdf00779bef43770d8e8",

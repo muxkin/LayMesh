@@ -1,3 +1,7 @@
+# 0.12.1
+
+0.12.1 includes all features from 0.12.0. Desktop tests now compile all three academic slides independently. The notebook export test checks the full text of one editable paragraph across font-dependent PowerPoint runs.
+
 # 0.12.0
 
 - **Migrate brace imports.** Replace `import {card} from "./lib.lay"` with `from "./lib.lay" import card`. Alternatively, write `import "./lib.lay" as lib` and call `lib.card(...)`. Quote enum strings outside built-in enum argument positions.
