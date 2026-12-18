@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from api_pages import validate_categories
 from doc_examples import BLOCK, ROOT
 
 SKILL = ROOT / ".agents/skills/laymesh"
@@ -383,6 +384,7 @@ def main() -> None:
     args = parser.parse_args()
     pages = markdown_pages()
     registry = json.loads(read(REGISTRY))
+    validate_categories(registry["api"])
     sources, problems = check_registry(registry)
     problems.extend(check_navigation())
     problems.extend(check_markdown(pages))

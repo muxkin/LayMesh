@@ -13,7 +13,7 @@ API_CATEGORIES = [
         "key": "canvas-layout",
         "title": ("画布、容器与定位", "Canvas, containers and placement"),
         "topics": ("concepts", "anchors", "groups", "units"),
-        "apis": ("canvas", "group", "box", "add", "fuse", "instance.data", "instance.axis"),
+        "apis": ("canvas", "canvas.slots", "region", "group", "box", "add", "fuse", "instance.data", "instance.axis"),
     },
     {
         "key": "documents-transitions",
@@ -100,7 +100,7 @@ API_CATEGORIES = [
         "topics": ("data", "language-reference"),
         "apis": (
             "table", "array", "dict", "dict.keys", "dict.values", "dict.items",
-            "dict.get", "dict.update",
+            "dict.get", "dict.set", "dict.update", "list.append", "list.set",
             "range", "len", "append", "is_dict", "computed_style", "fail", "str", "abs", "min", "max", "enumerate", "zip",
         ),
     },
@@ -218,6 +218,7 @@ def receiver_prefix(name: str) -> tuple[str, str]:
             "plot": "p",
             "document": "doc",
             "dict": "d",
+            "list": "xs",
             "cmap": "cm",
             "path": "obj.path",
             "anchor": "pt",
