@@ -4,6 +4,8 @@ const wheel=new PresentationWheel(),input=(y,t,extra={})=>wheel.consume({deltaY:
 assert.equal(input(120,0),1);
 for(let t=20;t<=600;t+=20)assert.equal(input(t<200?100:5,t),0,'inertial tail must not skip steps');
 assert.equal(input(-120,900),-1);
+wheel.reset();
+assert.deepEqual([0,180,360,541].map(t=>input(120,t)),[1,0,0,1],'only a gap over 180 ms starts another gesture');
 wheel.reset();for(let i=0;i<5;i++)assert.equal(input(8,i*10),0);assert.equal(input(8,50),1);
 assert.equal(input(-80,80),0,'rebound remains part of the same gesture');
 assert.equal(input(3,400,{deltaMode:1}),1);

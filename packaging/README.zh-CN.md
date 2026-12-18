@@ -8,6 +8,21 @@
 
 发布前检查会拒绝 Python、Rust、runtime 和扩展版本不一致。工作流同时构建上述五个平台的 VSIX 并审计原生程序架构；扩展内置引擎必须与对应 wheel 的二进制哈希一致。发布后的检查要求 PyPI 上五个文件的 SHA-256 与该次审核包完全一致。
 
+## 按改动选择本地检查
+
+日常运行 `bash scripts/local-checks.sh quick` 检查演示交互和调度，只需要 Node.js。浏览器回归在本机运行。首次使用请准备 Bash、Node.js 22、Python 虚拟环境、文档依赖、Rust WASM 工具链、Poppler 和 Tailscale。更新引擎或网页后重新运行 `build`。
+
+```sh
+npm install --no-save --prefix target/browser-tests playwright@1.62.1
+target/browser-tests/node_modules/.bin/playwright install chromium firefox webkit
+bash scripts/local-checks.sh build
+bash scripts/local-checks.sh academic
+```
+
+用 `gallery`、`export`、`workspace`、`slides` 或 `academic` 选择单组，`browser` 依次运行全部五组。服务绑定本机 Tailscale IPv4 地址，默认端口 8769，退出时关闭。可通过 `LAYMESH_TEST_PORT` 和 `LAYMESH_RESULTS` 设置端口和结果目录，默认输出到 `target/browser-results`。
+
+按需运行 `docs`、`native`、`media` 或 `notebook`。前两组需要相应的编译依赖、FFmpeg 和 .NET 8 SDK，原生测试还需 MuPDF。Notebook 依赖见 `packaging/jupyter-requirements.txt`。GitHub Actions 保留版本检查、文档部署、跨平台构建和实际安装包的验证。发布时仍需审核 PyPI 制品。
+
 ## 本地构建与审计
 
 使用虚拟环境安装固定版本的构建工具，在仓库根目录运行：
@@ -62,7 +77,7 @@ Linux 源码构建需要 `pkg-config`、`libfontconfig1-dev`、`libfreetype-dev`
 
 ## VS Code 手动发布与 GitHub Release
 
-稳定版本标签（例如 `v0.12.1`）触发五平台 wheel 和 VSIX 构建、审计与 Python 兼容性检查；通过现有 `pypi` 环境人工审批后自动上传 PyPI，再创建带中英文更新说明、十个发行包及 `SHA256SUMS` 的 GitHub Release。标签必须与全部版本元数据一致，且对应提交属于 `main`。PR 和手动启动的工作流只验证，不发布。
+稳定版本标签（例如 `v0.12.1`）触发五平台 wheel 和 VSIX 构建、审计与 Python 兼容性检查；通过现有 `pypi` 环境人工审批后自动上传 PyPI，再创建带中英文更新说明、十个发行包及 `SHA256SUMS` 的 GitHub Release。标签必须与全部版本元数据一致，且对应提交属于 `main`。在分支上手动启动 Python 打包工作流可验证制品，不会发布。
 
 Marketplace 自动上传工作流已移除。下载 Release 中五个平台的 `.vsix`，通过 [Hyacine 发布者门户](https://marketplace.visualstudio.com/manage/publishers/Hyacine) 手动上传。也可在本地使用 `vsce publish --packagePath <已审核包.vsix>`；凭据只保存在本机，不需要 Actions Marketplace Secret。
 

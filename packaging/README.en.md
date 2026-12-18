@@ -8,6 +8,21 @@ NumPy, pandas, Matplotlib and IPython are default dependencies; `pip install lay
 
 Release checks reject mismatched Python, Rust, runtime and extension versions. The workflow also builds VSIX packages for all five platforms and audits their native architectures; each extension's native binary must match the corresponding wheel's hash. Publication checks require all five PyPI files to match the original reviewed SHA-256 hashes.
 
+## Local checks by task
+
+Run `bash scripts/local-checks.sh quick` for presentation input and scheduling checks using Node.js alone. Run browser regressions locally. Prepare Bash, Node.js 22, a Python environment with the documentation dependencies, the Rust WASM toolchain, Poppler and Tailscale. Repeat `build` after changing the engine or site.
+
+```sh
+npm install --no-save --prefix target/browser-tests playwright@1.62.1
+target/browser-tests/node_modules/.bin/playwright install chromium firefox webkit
+bash scripts/local-checks.sh build
+bash scripts/local-checks.sh academic
+```
+
+Choose `gallery`, `export`, `workspace`, `slides` or `academic` individually. The `browser` group runs all five. The temporary server uses the Tailscale IPv4 address and stops on exit. Override the port (8769) with `LAYMESH_TEST_PORT` and the output directory (`target/browser-results`) with `LAYMESH_RESULTS`.
+
+Use `docs`, `native`, `media` or `notebook` when relevant. Native and media checks require the corresponding build dependencies, FFmpeg and the .NET 8 SDK. Native checks also require MuPDF. See `packaging/jupyter-requirements.txt` for notebook dependencies. GitHub Actions checks version metadata, deploys documentation, builds platform artifacts and verifies the installed packages. PyPI publication still requires review.
+
 ## Local build and audit
 
 Use a virtual environment, install the pinned tooling, and run from the repository root:
@@ -62,7 +77,7 @@ The publishing job downloads the exact reviewed artifacts and uploads them witho
 
 ## Manual VS Code publishing and GitHub Release
 
-Stable version tags trigger five-platform wheel/VSIX builds and audits. The existing PyPI environment approval remains. Successful PyPI upload creates a GitHub Release with bilingual notes, ten reviewed packages and SHA256SUMS. Tags must match all metadata and belong to main. PR and manual workflow runs validate without uploading.
+Stable version tags trigger five-platform wheel/VSIX builds and audits. The existing PyPI environment approval remains. Successful PyPI upload creates a GitHub Release with bilingual notes, ten reviewed packages and SHA256SUMS. Tags must match all metadata and belong to main. A manual Python packaging run on a branch verifies artifacts without publishing.
 
 Marketplace automation has been removed. Download the VSIX packages from the Release and upload them through the [Hyacine publisher portal](https://marketplace.visualstudio.com/manage/publishers/Hyacine), or use local `vsce publish --packagePath <reviewed.vsix>`. Credentials stay local. `scripts/marketplace-release.py audit` remains available for package audits. Release retries verify hashes and refuse to overwrite different content; notes live in `packaging/notes/<version>.md`. Retry only failed publication jobs in the original run (`gh run rerun <run-id> --failed`), so they download the same reviewed artifacts. Do not rebuild and substitute packages for an already uploaded version.
 

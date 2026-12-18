@@ -95,10 +95,6 @@ jobs:
         with:
           workspaces: desktop -> desktop/target
 
-      - name: Run desktop Rust unit tests
-        working-directory: desktop
-        run: cargo test --locked
-
       - name: Build Tauri v2 bundles
         uses: tauri-apps/tauri-action@v0
         env:

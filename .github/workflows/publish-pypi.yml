@@ -1,7 +1,6 @@
 name: Python wheels and PyPI
 
 on:
-  pull_request:
   push:
     tags: ['v[0-9]*.[0-9]*.[0-9]*']
   workflow_dispatch:
@@ -46,13 +45,7 @@ jobs:
           retention-days: 1
 
   core:
-    needs: web-runtime
     runs-on: ubuntu-24.04
-    env:
-      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
-      CARGO_PROFILE_DEV_DEBUG: '0'
-      CARGO_PROFILE_RELEASE_LTO: 'thin'
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,30 +60,6 @@ jobs:
       - name: Verify stable tag, versions and main ancestry
         if: startsWith(github.ref, 'refs/tags/')
         run: python scripts/github-release.py check-tag --tag "$GITHUB_REF_NAME"
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg poppler-utils mupdf-tools
-      - run: python -m pip install -e './python' pillow
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: '1.93.1'
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: publish-core
-      - uses: actions/download-artifact@v4
-        with:
-          name: publish-web-runtime
-          path: target/web-export
-      - run: cargo build --locked --release -p laymesh-cli
-      - run: python -u scripts/test-contracts.py --cli target/release/laymesh
-      - run: python scripts/build-api-reference.py --check
-      - run: python scripts/build-gallery-docs.py --check
-      - run: python scripts/build-docs-index.py --check
-      - run: python scripts/sync-doc-examples.py --check
-      - run: python scripts/sync-skill-api.py --check
-      - run: python scripts/build-style-animation-docs.py --check
-      - run: python scripts/build-library-docs.py --check
-      - run: node scripts/build-dashboard-data.mjs --check
-      - run: python scripts/check-docs.py
-      - run: python scripts/build-docs-media.py --check
 
   wheels:
     needs: web-runtime
@@ -122,33 +91,7 @@ jobs:
         with:
           python-version: '3.13'
           cache: pip
-          cache-dependency-path: |
-            packaging/build-requirements.txt
-            packaging/jupyter-requirements.txt
-      - name: Install media example dependency on Linux
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Install media example dependency on macOS
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          if command -v ffmpeg >/dev/null 2>&1; then
-            exit 0
-          fi
-          if [ "$(uname -m)" = "arm64" ]; then
-            brew install ffmpeg
-          else
-            # Homebrew dropped macOS Intel x86_64 bottles in Sep 2026; use a prebuilt x86_64 binary in an isolated venv.
-            python -m venv /tmp/ffmpeg-venv
-            /tmp/ffmpeg-venv/bin/pip install --no-cache-dir imageio-ffmpeg
-            ffmpeg_bin=$(/tmp/ffmpeg-venv/bin/python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())")
-            mkdir -p "$HOME/.local/bin"
-            ln -sf "$ffmpeg_bin" "$HOME/.local/bin/ffmpeg"
-            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          fi
-      - name: Install media example dependency on Windows
-        if: runner.os == 'Windows'
-        run: choco install ffmpeg -y
+          cache-dependency-path: packaging/build-requirements.txt
       - run: cargo build --release --locked -p laymesh-cli
       - run: python -m pip install -r packaging/build-requirements.txt
       - run: python scripts/collect-licenses.py
@@ -168,19 +111,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install "$(python -c "from pathlib import Path; print(next(Path('release/dist').glob('*.whl')))")"
-      - run: python scripts/smoke-python-wheel.py --examples examples
-      - run: python -m unittest discover -s python/tests -v
-      - name: Exercise the installed wheel in a real Jupyter kernel twice
-        run: |
-          python -m pip install -r packaging/jupyter-requirements.txt
-          python scripts/test-python-jupyter.py --installed --output release/verification/jupyter
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: jupyter-${{ matrix.target }}
-          path: release/verification/jupyter
-          if-no-files-found: ignore
-          retention-days: 14
+      - run: python scripts/smoke-python-wheel.py
       - name: Build and audit Windows, Linux and macOS VS Code packages
         shell: bash
         run: |
