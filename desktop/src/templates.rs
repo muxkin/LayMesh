@@ -427,20 +427,25 @@ mod tests {
             if tpl.id == "academic-deck" {
                 assert_eq!(out.pages.len(), 3);
                 assert!(out.pages.iter().all(|p| p.meta.speaker_notes.is_some()));
-                // Verify shared theme.lay also compiles cleanly standalone via `ctx.is_main`.
-                let theme_entry = dir.join("slides/theme.lay");
-                let gen_theme = latest_gen.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
-                let CompileOutcome::Ready(theme_out) = compiler
-                    .compile_entry(&theme_entry, BTreeMap::new(), latest_gen.clone(), gen_theme)
-                    .expect("compile theme.lay standalone")
-                else {
-                    panic!("theme.lay cancelled");
-                };
-                assert!(
-                    theme_out.error.is_none(),
-                    "slides/theme.lay standalone failed: {:?}",
-                    theme_out.error
-                );
+                // Each slide imports the bundled academic module and must also work
+                // as a standalone preview without the deck's metadata.
+                for slide in ["01-cover.lay", "02-method.lay", "03-outlook.lay"] {
+                    let entry = dir.join("slides").join(slide);
+                    let generation =
+                        latest_gen.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+                    let CompileOutcome::Ready(preview) = compiler
+                        .compile_entry(&entry, BTreeMap::new(), latest_gen.clone(), generation)
+                        .unwrap_or_else(|e| panic!("compile {slide} standalone: {e}"))
+                    else {
+                        panic!("{slide} cancelled");
+                    };
+                    assert!(
+                        preview.error.is_none(),
+                        "{slide} standalone failed: {:?}",
+                        preview.error
+                    );
+                    assert_eq!(preview.pages.len(), 1, "{slide} standalone page count");
+                }
             }
             if tpl.id == "live-dashboard" {
                 assert!(out.pages[0].meta.has_animation);
