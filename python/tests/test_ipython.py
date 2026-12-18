@@ -157,7 +157,14 @@ class MagicTest(unittest.TestCase):
                     from xml.etree import ElementTree as ET
                     with zipfile.ZipFile('editable.pptx') as deck:
                         xml=ET.fromstring(deck.read('ppt/slides/slide1.xml'))
-                        self.assertEqual([n.text for n in xml.findall('.//{http://schemas.openxmlformats.org/drawingml/2006/main}t')],['Notebook PPTX'])
+                        # Different fonts can split a single editable paragraph into
+                        # several runs, including a separate run for the space.
+                        ns = {'a': 'http://schemas.openxmlformats.org/drawingml/2006/main'}
+                        paragraphs = xml.findall('.//a:p', ns)
+                        self.assertEqual(len(paragraphs), 1)
+                        self.assertIsNone(paragraphs[0].find('a:br', ns))
+                        runs = paragraphs[0].findall('a:r/a:t', ns)
+                        self.assertEqual(''.join(run.text or '' for run in runs), 'Notebook PPTX')
                     self.assertTrue(zipfile.is_zipfile('replay.pptx'))
                     self.assertEqual(display.call_count, 10)
             finally:
