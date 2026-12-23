@@ -179,6 +179,92 @@ fn path(
 fn line(a: [f64; 2], b: [f64; 2], w: f64, h: f64, color: &str, sw: f64) -> Json {
     path(&[a, b], false, w, h, json!("none"), color, sw)
 }
+// Orient solid spines clockwise so adjacent ends can share a real stroke join.
+// Keep dashed paths in their original direction and preserve their dash phase.
+struct Spine {
+    points: Vec<[f64; 2]>,
+    stroke: StrokeSpec,
+}
+
+impl Spine {
+    fn new(mut ends: [[f64; 2]; 2], stroke: StrokeSpec, side: &str) -> Self {
+        let dim = usize::from(matches!(side, "left" | "right"));
+        if stroke.dash.is_empty()
+            && (ends[0][dim] < ends[1][dim]) != matches!(side, "top" | "right")
+        {
+            ends.reverse();
+        }
+        Self {
+            points: ends.into(),
+            stroke,
+        }
+    }
+
+    fn joinable(&self) -> bool {
+        self.stroke.dash.is_empty()
+            && self.stroke.width > 0.
+            && self.stroke.opacity > 0.
+            && self.stroke.color != "none"
+    }
+}
+
+fn spine_paths(mut spines: Vec<Spine>, [x, y, pw, ph]: [f64; 4], w: f64, h: f64) -> Vec<Json> {
+    // Only the four plot corners can connect perpendicular axes. Break marks,
+    // ticks and offset axes must not turn into continuations of the frame.
+    for corner in [[x, y], [x + pw, y], [x + pw, y + ph], [x, y + ph]] {
+        let at = |p: &[f64; 2]| (p[0] - corner[0]).abs() < 1e-8 && (p[1] - corner[1]).abs() < 1e-8;
+        let incoming = spines
+            .iter()
+            .position(|s| s.joinable() && at(s.points.last().unwrap()));
+        let outgoing = spines.iter().position(|s| s.joinable() && at(&s.points[0]));
+        let (Some(i), Some(j)) = (incoming, outgoing) else {
+            continue;
+        };
+        if i == j {
+            // The last join of a loop is handled by close_path below.
+            *spines[i].points.last_mut().unwrap() = corner;
+            spines[i].points[0] = corner;
+        } else if spines[i].stroke == spines[j].stroke {
+            let tail = std::mem::take(&mut spines[j].points);
+            *spines[i].points.last_mut().unwrap() = corner;
+            spines[i].points.extend(tail.into_iter().skip(1));
+            spines.remove(j);
+        } else if spines[i].stroke.cap == "butt" && spines[j].stroke.cap == "butt" {
+            // Two different strokes cannot share a path. Extend just the
+            // incoming end to the outside edge of the other stroke.
+            let half = spines[j].stroke.width / 2.;
+            let points = &mut spines[i].points;
+            let n = points.len();
+            for dim in 0..2 {
+                let delta = points[n - 1][dim] - points[n - 2][dim];
+                if delta.abs() > 1e-8 {
+                    points[n - 1][dim] += delta.signum() * half;
+                }
+            }
+        }
+    }
+    spines
+        .into_iter()
+        .map(|mut s| {
+            let closed = s.points.first() == s.points.last();
+            if closed {
+                s.points.pop();
+            }
+            let mut node = path(
+                &s.points,
+                closed,
+                w,
+                h,
+                json!("none"),
+                &s.stroke.color,
+                s.stroke.width,
+            );
+            node["strokeStyle"] = s.stroke.to_json();
+            node
+        })
+        .collect()
+}
+
 fn label(e: &mut Engine, value: &V, style: &Args, size: f64, o: &Object) -> Result<Json> {
     if let Some(obj) = value.object() {
         let mut p = Args::new();
@@ -1097,6 +1183,8 @@ pub fn layout(e: &mut Engine, o: &Object, a: &Args) -> Result<Json> {
     }
     let mut grid = vec![];
     let mut data = vec![];
+    let frame = string(a, "frame", "axes");
+    let mut spines = vec![];
     let (mut decorations, mut axisnodes) = (vec![], vec![]);
     let gc = string(&style, "grid_color", "#dddddd");
     let gw = length_arg(e, &style, "grid_line_width", 0.3 * PT);
@@ -1162,27 +1250,18 @@ pub fn layout(e: &mut Engine, o: &Object, a: &Args) -> Result<Json> {
         } else {
             1.
         };
-        if yes(&ax.args, "spine", true) && string(a, "frame", "axes") != "none" {
+        if yes(&ax.args, "spine", true) && frame != "none" {
+            let mut stroke = e.stroke_spec(&ax.args, true, sw);
+            stroke.color = color.clone();
             for seg in &ax.segments {
-                axisnodes.push(if horizontal {
-                    line(
-                        [area[0] + seg.range[0], coord],
-                        [area[0] + seg.range[1], coord],
-                        w,
-                        h,
-                        &color,
-                        sw,
-                    )
-                } else {
-                    line(
-                        [coord, area[1] + seg.range[0]],
-                        [coord, area[1] + seg.range[1]],
-                        w,
-                        h,
-                        &color,
-                        sw,
-                    )
+                let ends = seg.range.map(|pos| {
+                    if horizontal {
+                        [area[0] + pos, coord]
+                    } else {
+                        [coord, area[1] + pos]
+                    }
                 });
+                spines.push(Spine::new(ends, stroke.clone(), &ax.side));
             }
             if ax.segments.len() > 1 {
                 let mark = length_arg(e, &ax.args, "break_mark_size", 1.) / 2.;
@@ -1409,25 +1488,13 @@ pub fn layout(e: &mut Engine, o: &Object, a: &Args) -> Result<Json> {
             }
         }
     }
-    if string(a, "frame", "axes") == "box" {
-        let color = string(&style, "color", "#222222");
+    if frame == "box" {
         let sw = length_arg(e, &style, "line_width", 0.6 * PT);
-        axisnodes.push(line(
-            [area[0], area[1]],
-            [area[0] + area[2], area[1]],
-            w,
-            h,
-            &color,
-            sw,
-        ));
-        axisnodes.push(line(
-            [area[0] + area[2], area[1]],
-            [area[0] + area[2], area[1] + area[3]],
-            w,
-            h,
-            &color,
-            sw,
-        ));
+        let mut stroke = e.stroke_spec(&Args::new(), true, sw);
+        stroke.color = string(&style, "color", "#222222");
+        let [x, y, pw, ph] = area;
+        spines.push(Spine::new([[x, y], [x + pw, y]], stroke.clone(), "top"));
+        spines.push(Spine::new([[x + pw, y], [x + pw, y + ph]], stroke, "right"));
     }
     for layer in &layers {
         let x = axes.iter().find(|a| a.name == layer.xaxis).unwrap();
@@ -1516,6 +1583,7 @@ pub fn layout(e: &mut Engine, o: &Object, a: &Args) -> Result<Json> {
             decorations.push(json!({"name":format!("{}.background",ax.name),"left":x0,"right":x1,"top":y0,"bottom":y1}));
         }
     }
+    children.extend(spine_paths(spines, area, w, h));
     children.extend(axisnodes);
     add_decorations(
         e,
