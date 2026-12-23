@@ -18,6 +18,17 @@ Review these breaking or output-affecting changes when upgrading across versions
 
 ---
 
+<a id="v0-12-2"></a>
+
+## `v0.12.2` (2026-12-23)
+
+Fixed small notches where solid Cartesian axes meet. The same join rules apply to default axes, boxed plots and additional axes on the plot boundary. Re-export existing figures with this version. No source changes are required.
+
+- Adjacent solid lines with matching styles share one path, so translucent corners are painted once. Flat-ended solid lines of different widths meet at the outer edge of the adjoining stroke.
+- Axis breaks, offset axes, dash origins and free endpoint caps are preserved.
+
+---
+
 <a id="v0-12-1"></a>
 
 ## `v0.12.1` (2026-12-18)

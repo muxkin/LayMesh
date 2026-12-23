@@ -1,3 +1,10 @@
+# 0.12.2
+
+Fixed small notches where solid Cartesian axes meet. The same join rules apply to default axes, boxed plots and additional axes on the plot boundary. Re-export existing figures with this version. No source changes are required.
+
+- Adjacent solid lines with matching styles share one path, so translucent corners are painted once. Flat-ended solid lines of different widths meet at the outer edge of the adjoining stroke.
+- Axis breaks, offset axes, dash origins and free endpoint caps are preserved.
+
 # 0.12.1
 
 0.12.1 includes all features from 0.12.0. Desktop tests now compile all three academic slides independently. The notebook export test checks the full text of one editable paragraph across font-dependent PowerPoint runs.

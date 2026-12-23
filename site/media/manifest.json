@@ -10,7 +10,7 @@
     "version": 3,
     "engine": "rust-vello-ratex"
   },
-  "engine": "350545a294e7a971e95d314241a539b70e1534077ee00556e61ef29340f7f998",
+  "engine": "2b072d07213473d422977a7c6c45ea3c6366e68193e483d698be1e02f8e67266",
   "items": {
     "examples/gallery/images/png.lay": {
       "fingerprint": "a70af5c46afeb2c3544125c9a6ce75c01033e1a34d3ebdf00779bef43770d8e8",
@@ -526,19 +526,19 @@
           "file": "site/media/gallery-positioning-line-connections-960.webp",
           "width": 960,
           "height": 704,
-          "sha256": "35346f1fc51e9f976d2c106280b01253a11753a3099d00236750161a33cafe3c"
+          "sha256": "f84e07cd283602db80fde7c66677b1c6974bec3f838ad47e96949e4c784e34b8"
         },
         {
           "file": "site/media/gallery-positioning-line-connections-1920.webp",
           "width": 1920,
           "height": 1408,
-          "sha256": "1c9b2155565b1e95d2ff35d39664f2d43cca3d503cab1b0130fdacdca5ffd46e"
+          "sha256": "bf1463bc3693ca294c544ee8d0f9b774a2a41b4b48d928930273812c95912a96"
         },
         {
           "file": "site/media/gallery-positioning-line-connections-3840.webp",
           "width": 3840,
           "height": 2816,
-          "sha256": "b970b0911c49bbab773e6a8d20dfdfb070d19f5e63bd0b4a63ea3c583de6c837"
+          "sha256": "8c556a96e2427afb0bdde430575d4f0760d58a6a99571eeeecbca1293290b904"
         }
       ]
     },
@@ -1437,19 +1437,19 @@
           "file": "site/media/plot-multi-axes-breaks-960.webp",
           "width": 960,
           "height": 585,
-          "sha256": "b4db786d7aae44b606045b13b2cd622b1a0ca89fb54c4bc872040eea50de8197"
+          "sha256": "01757809a7ea5dbb52a3c308f3d9d5e7b13353f66f1aa3dcd036124ff93d99aa"
         },
         {
           "file": "site/media/plot-multi-axes-breaks-1920.webp",
           "width": 1920,
           "height": 1170,
-          "sha256": "f074425a4cfb5f2e1c2dc3b9d3a96205d8f5fc28e8b630b90abdca684773f844"
+          "sha256": "563fc1fddc17ddbfb2c53de88bf9395928b8b978b9c4f670a9cd15d434da8007"
         },
         {
           "file": "site/media/plot-multi-axes-breaks-3840.webp",
           "width": 3840,
           "height": 2341,
-          "sha256": "e92e89cae5b25008a871d8fec8d16f48857db1e1df1e6d6dc4c22d8328afa43b"
+          "sha256": "28f9b6ce9c686f1506c0544b10ba5748c9436363d349d52340856f6f30cb8a4b"
         }
       ]
     },
@@ -1463,19 +1463,19 @@
           "file": "site/media/plot-statistics-960.webp",
           "width": 960,
           "height": 448,
-          "sha256": "3e696350d94d9dadd92432925cdb1861ae1cac972298f7f6c5772d1dad784df3"
+          "sha256": "35af5f1d89e854ce95a14a9301ca5f67a473ffa1479e48e2271560a8c07273b7"
         },
         {
           "file": "site/media/plot-statistics-1920.webp",
           "width": 1920,
           "height": 897,
-          "sha256": "d1c5efc6d6fa37b49f6b9651564c108560d48b3947e646fe5caa5e4b61f2f7a2"
+          "sha256": "cd9acbb7d022f1e08e70f0d56d78e2ff241008a64f91ed2052bf9e4ad48414b1"
         },
         {
           "file": "site/media/plot-statistics-3840.webp",
           "width": 3840,
           "height": 1794,
-          "sha256": "bd464570334e99859bd730e2991ca726d262ffcdae3a9a219cbc3dc958c85a83"
+          "sha256": "ef9798c48b87b2e8fb1d8d32f6ba1d0f93ec466fa7def07d3d7fa071a09b554b"
         }
       ]
     },
@@ -1489,19 +1489,19 @@
           "file": "site/media/plot-shared-colors-960.webp",
           "width": 960,
           "height": 495,
-          "sha256": "10e8a598a5cb6673f752dfc86bce87739d69f12154848631264728b423851faa"
+          "sha256": "2d337977691b48332fc517e2363565fcaffc0bca2429ff403ab59b212388d0d8"
         },
         {
           "file": "site/media/plot-shared-colors-1920.webp",
           "width": 1920,
           "height": 990,
-          "sha256": "c7a8d0ebba8481a764dd7ea753aca94ecdbf1be512f198cae8aba54c2c645666"
+          "sha256": "fda919855cbf96fe32292897f97d0655436b5ac70654ccab6a29646fdfd822b9"
         },
         {
           "file": "site/media/plot-shared-colors-3840.webp",
           "width": 3840,
           "height": 1980,
-          "sha256": "82b2e91fb2cb45a879a733359591e9ac98bcd4e69e1e6fa2f1eb0278620a6e0a"
+          "sha256": "e39ad5a37d69afaaa162ad0aa07aeff7db35a3b82c5fb56a9ac4bf1c1b0ef18b"
         }
       ]
     },
@@ -1515,19 +1515,19 @@
           "file": "site/media/plot-inset-960.webp",
           "width": 960,
           "height": 698,
-          "sha256": "a2cce1ef294a1e813320494b7ab3f493461ab9a8eac5da25d4bec7562470f4ff"
+          "sha256": "74665fd341f7161c9d9d84afad40de158880c2c31cfdcea712c469157d0620e5"
         },
         {
           "file": "site/media/plot-inset-1920.webp",
           "width": 1920,
           "height": 1396,
-          "sha256": "51de008e65f6a27118ba0991929bebf9c61ba947a168c9d98090f93779b60f41"
+          "sha256": "eea27bcb6d541a22e72fa68afcda74ba71d5d70051af2d96bcc0751d369cf98b"
         },
         {
           "file": "site/media/plot-inset-3840.webp",
           "width": 3840,
           "height": 2793,
-          "sha256": "3f02b4f2dad8a86d651976b9de5da027278b36a112d9da705fd4a22a8f9b9f6e"
+          "sha256": "202b02153509d357534a3f2a54ae2be7a2fc4f7684bee7d1c95296f62a5f27bc"
         }
       ]
     },
@@ -1701,19 +1701,19 @@
           "file": "site/media/plot-dictionary-series-960.webp",
           "width": 960,
           "height": 664,
-          "sha256": "779f33f0fe09c38b1c9e1fe99d8d5c011fc612f9de529984cdbee86bfb9ec957"
+          "sha256": "da236170367946a754194601c91f68fd0d4513d5e52d76cf0eb8757f47082508"
         },
         {
           "file": "site/media/plot-dictionary-series-1920.webp",
           "width": 1920,
           "height": 1329,
-          "sha256": "053399cabee65c2c659b8c3641a4a2e2f7d65d0cbc22aee98956797cb9ecb07f"
+          "sha256": "c642f9aadcdab2b18e3b3c08a515144faf2328392d152819129931f0d156390c"
         },
         {
           "file": "site/media/plot-dictionary-series-3840.webp",
           "width": 3840,
           "height": 2658,
-          "sha256": "00880c429519fb5442dba6d47c2ccbc8b5bf59c4796fbef1dea96db4f14da697"
+          "sha256": "05afec7c28b95c8d402b2e17ae3cdf4b31a93ec95af0016c81c556616d30bad7"
         }
       ]
     },
@@ -1753,19 +1753,19 @@
           "file": "site/media/plot-cmap-scales-960.webp",
           "width": 960,
           "height": 494,
-          "sha256": "8a8ee85994ab35a09ec586c4b901931b39852f5d0f4ee83f8dd64792366558d4"
+          "sha256": "898cbd4d96e0a31e4a4bb88244e07851dc505e3a02901778b73058584cea9311"
         },
         {
           "file": "site/media/plot-cmap-scales-1920.webp",
           "width": 1920,
           "height": 988,
-          "sha256": "9daea07c5c688e9c920e5bf7eba64e39a1a616251a47d027b8b2cff1e44513b0"
+          "sha256": "b510653e38ac22c6f0f0bfcf56c45668cc9fc2f0e786119c27b19fadd528ee3b"
         },
         {
           "file": "site/media/plot-cmap-scales-3840.webp",
           "width": 3840,
           "height": 1975,
-          "sha256": "cce24a13b25cd7b0fb7e281be8b2b7cdb37578c3fdf4f49c7e07b5e96a61236f"
+          "sha256": "3f0b95e1e96333fe8ba642c1e5350d962477116ea76fe6d9387394b9686daf94"
         }
       ]
     },
@@ -2047,19 +2047,19 @@
           "file": "site/media/showcase-960.webp",
           "width": 960,
           "height": 619,
-          "sha256": "f1071fae02c479910dd1258bc06ef7a84504d1cf88b75b13265469aaabdcd654"
+          "sha256": "d6b6e0a1ddfd2f6480bc9135e61f4528976876279fe06aad8f7a91c04cfec8c2"
         },
         {
           "file": "site/media/showcase-1920.webp",
           "width": 1920,
           "height": 1238,
-          "sha256": "2f10f1b025df2397a6667f0ea599263a86ce0d191205b759eb36b89741e0b6e7"
+          "sha256": "b8565f70895a2c63012e9b214deb0f603204e824ed09a3d24e8303007e330a62"
         },
         {
           "file": "site/media/showcase-3840.webp",
           "width": 3840,
           "height": 2475,
-          "sha256": "f65f1525588966c8093173970ab8983a319ae3f05664b37b45a1a21815978695"
+          "sha256": "deea99e02d8aa040485e21f3eae8c54a603fb0a408132c5d146aed3764a7dcf8"
         }
       ]
     },
@@ -2129,19 +2129,19 @@
           "file": "site/media/recipes-multipanel-figure-960.webp",
           "width": 960,
           "height": 658,
-          "sha256": "5a0b5323c34dfb148af45c6670cc5ff0b94130ab3aec985d08952b023fdcfb0e"
+          "sha256": "3a2607b83aaeb17316118a2ab3b0bf33090b449ab72da46d4d95e5907ce90580"
         },
         {
           "file": "site/media/recipes-multipanel-figure-1920.webp",
           "width": 1920,
           "height": 1316,
-          "sha256": "c7f60276e256fd6eb1382556840a909b7497a8a9987d0f8f17fe438db3b28d3e"
+          "sha256": "6b120231e57072f3b42fdc110fab30b6845bca2e9f434cee365306fd9d0db0dc"
         },
         {
           "file": "site/media/recipes-multipanel-figure-3840.webp",
           "width": 3840,
           "height": 2632,
-          "sha256": "463648a3df8bf48643378fbf38233883717297b0bf5642b144047998d68a380e"
+          "sha256": "b8bebbf02d0dc96b9f0a7a38266da47d9cfb560f8606309ea2628d1f3a0a9390"
         }
       ]
     },
@@ -2212,19 +2212,19 @@
           "file": "site/media/recipes-python-data-figure-960.webp",
           "width": 960,
           "height": 768,
-          "sha256": "c0a1cde074660db4b852796df22fd440586c0572bc301c21cce1067a32012821"
+          "sha256": "f58d422079e0c4c240e353fc3b3eb8f7e240b57c1b70a44c4d853f675ebd5121"
         },
         {
           "file": "site/media/recipes-python-data-figure-1920.webp",
           "width": 1920,
           "height": 1536,
-          "sha256": "7d8d64c58749eda258bae40eee4ebb8207ad1149227c6ad6865a83bad8108eac"
+          "sha256": "b54be2e777497c8094663d21e923c1f29431a5621d30f8e33be98c7f3741980e"
         },
         {
           "file": "site/media/recipes-python-data-figure-3840.webp",
           "width": 3840,
           "height": 3072,
-          "sha256": "c324bd54e0c9f055aced722c0c8db744973dcc18567c660e5181f26d4b68a9a8"
+          "sha256": "43bbec41f766d01858de790abc7e9cfefffaf2a4bbb0362f4fad5acd6a8af598"
         }
       ]
     },
@@ -2241,19 +2241,19 @@
           "file": "site/media/recipes-deck-briefing-960.webp",
           "width": 960,
           "height": 540,
-          "sha256": "96c72c3f3053a0ce10c942c7f5e42804c0846fcb8a6b9b8990c6d7849d4ecab5"
+          "sha256": "dd632f1928d61f1b23fe97f3c79ebd5fece58f0be2379bc6bff8c2ce9b43a707"
         },
         {
           "file": "site/media/recipes-deck-briefing-1920.webp",
           "width": 1920,
           "height": 1080,
-          "sha256": "e49c9edb892b457af23fdb36591082274262831e6228b7dcfea13e647ee30175"
+          "sha256": "e878dbef056ca88189210295ae2aa5dbf7f56f72d5ad15a0a021c019f78f0a96"
         },
         {
           "file": "site/media/recipes-deck-briefing-3840.webp",
           "width": 3840,
           "height": 2160,
-          "sha256": "2eb425bde21f666615f5318f348405d2690c9d3512cd4bd4bc3c172828b6a3c0"
+          "sha256": "e9419e14401a592a5e93075272bdb6291fc2356c7555513b0da05d23ccc7d3d2"
         }
       ]
     },
@@ -2323,19 +2323,19 @@
           "file": "site/media/animation-complex-dashboard-960.webp",
           "width": 960,
           "height": 540,
-          "sha256": "47cd2d8883f7673b24568c0bcfb52b9ec85a478b99ba2bdc8425fa94f93ca391"
+          "sha256": "ef868b0ea5c333f36e3e7c0055ccc583fd08d2e20f9973a3d3964514014ea0dc"
         },
         {
           "file": "site/media/animation-complex-dashboard-1920.webp",
           "width": 1920,
           "height": 1080,
-          "sha256": "c1dd501182ada1a617217471c6cdfe6efe6b8fef1cfc552dab12f56c5472b0a1"
+          "sha256": "438e4d9d3efce69aa0fb675adb9bd2c8de960400ec5d0e4689247c9cd9eedbb1"
         },
         {
           "file": "site/media/animation-complex-dashboard-3840.webp",
           "width": 3840,
           "height": 2160,
-          "sha256": "275da4a5a8722478f348d5bd62957fa42af621c1b5ea3af12c202e4fa719fa31"
+          "sha256": "4968d7199c58864f8a692cc69e032caa9e754a75f7fe7e3147914fe01e8f6a09"
         }
       ]
     },
@@ -4528,19 +4528,19 @@
           "file": "site/media/manual-array-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "74806624072221cfb9e8699c8152edec98064014585d26e8807efb5dbc317cf5"
+          "sha256": "c03acd6658e5a14d74664e6f3bd476a1171904ae2d2ea3e3434e7ec08d11f61f"
         },
         {
           "file": "site/media/manual-array-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "760fc8401e7df834bc438bf46109c62d1fc3261ce277583008c5e0fa80e5e06c"
+          "sha256": "312a79e650490c3aad04421d8971d3b4eecae02e05d0b5c5ae39f7820d06a3ee"
         },
         {
           "file": "site/media/manual-array-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "facce06752e342e7859e6d2879c2f5e3e684b7213e43fa6fd9c0a3e8623ae63c"
+          "sha256": "ff9509cac3780be9de2a4c40a1518eab4bb75f0aab57e9495a9f379d55d49b3b"
         }
       ]
     },
@@ -4769,13 +4769,13 @@
           "file": "site/media/manual-axis-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "e650f4c454c2d4e6784a3b194c26bb8570fbf478a362d432d38ad73fc3f48a0a"
+          "sha256": "7dd5f8cba3f3c62c6eee5e7395d070a6c1a740f439bab590750eaf91acab7eda"
         },
         {
           "file": "site/media/manual-axis-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "210e26691f42c44df526ba6066879b1333015947dd110775b90935681f1b03c8"
+          "sha256": "dd2805332e717d30ad45e4e1792f8cc791b65197db0a4f20d08dcd02867a2627"
         }
       ]
     },
@@ -5077,19 +5077,19 @@
           "file": "site/media/manual-color_scale-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "8bd9c46ef3e3c665e8d357f6096ea69fb0f46ceeaca3bf1fdee6b1d1518de2cb"
+          "sha256": "ad8cc8e9e718b2d484a7b4d0a020c98a796e7e143896e1d171023e05ccecbcda"
         },
         {
           "file": "site/media/manual-color_scale-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "0544ceb8fefe656e328db23514962b7c8a377a5f4963ad17773268bbc52f3687"
+          "sha256": "32a288952a50dfee45190e8a15fd7dd8efad7a48ef1d1e8dbe9ffe3fe29c7071"
         },
         {
           "file": "site/media/manual-color_scale-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "0d1379ae8c96707c9a814babd268214f5f523ab702604b38b685a7621812dd44"
+          "sha256": "2ea040f24617787f08c19d8e67a44ee5457268733fefc32ed4415ca5b52bafaa"
         }
       ]
     },
@@ -5945,19 +5945,19 @@
           "file": "site/media/manual-instance-axis-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "ac5bdee95b1ca9f0f9934fdbb3c8fb5d9d54bdce6c2d8913f2d89fbf6ab521a0"
+          "sha256": "6f7829917a5966790a5567182fcb80fa9c90a037211f1847e5b676ae913dee9a"
         },
         {
           "file": "site/media/manual-instance-axis-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "0200612118730b0c0d79325b7704a6fa46ac3954d9ee440fae31e2a39867f7d4"
+          "sha256": "ee036490171d501cec057ad12cc5740657fb5d0cf99e65b41428176d116c49a1"
         },
         {
           "file": "site/media/manual-instance-axis-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "b98216a79c3be182602b83e24214648ad93af403506f8fde26008db87044f3e4"
+          "sha256": "0b0122685560210841e56e891b0bf105bf385c76984d2423f227eefbac72cd7e"
         }
       ]
     },
@@ -5971,19 +5971,19 @@
           "file": "site/media/manual-instance-data-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "f778f5beaa09ef57316016c60a8ba3b7ec83c6bbc93efb829d75b5df041e3934"
+          "sha256": "8cfd4823ff84c0e71c04268b8072bb4ff327017f59ad70b1c3f59a11bc8a6acb"
         },
         {
           "file": "site/media/manual-instance-data-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "adc773e09c42bbe6b0a3e8fca41a85058e6385ccf93ae1c518e5808813f6e7b5"
+          "sha256": "0d380fba095c41e4948b73c457b7438ad4296d471a1d73970017ee6eed104db4"
         },
         {
           "file": "site/media/manual-instance-data-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "77c18a6a6dea7f157bb49c071e55306f3242ddb35a302ca6f8e75eb7b71b441d"
+          "sha256": "667ddba8671170a248cf3353d245a7ee450e1786df9f061c4a38024359f57819"
         }
       ]
     },
@@ -6023,19 +6023,19 @@
           "file": "site/media/manual-legend-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "9daa044be316136a7bac88aabdb561bf42faa1232eaeb5d774563936480d97c3"
+          "sha256": "aa49c285a32744e0abad2aa768b2f097f9e164553bc432e2b09ced1bd34a4e0e"
         },
         {
           "file": "site/media/manual-legend-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "b5dd142c5908bf4efefbb9fc7d433f75d9a359aa402d0dd0c0c3ad7c9a0d3313"
+          "sha256": "e812289374c1e9295308f795f7575d1f401830c2661801c5dbe2371d6c53af5c"
         },
         {
           "file": "site/media/manual-legend-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "31c074709ad04a459daec0bc2c704435023f9ecdcca6138cbc5486c70516aab9"
+          "sha256": "f36fb689ea46b38cf00be7923a90f3eb510c82775a710d09d423494eb879b7d7"
         }
       ]
     },
@@ -6649,19 +6649,19 @@
           "file": "site/media/manual-plot-add_axis-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "1782ffc88103877bb8dbe98562a0b28ad4091fe886fcee039d08104c9ed7d572"
+          "sha256": "ecb01c44637f5ffbd0d640015bf1f0a23f777e9e0b50f897a98da8cb9a453db7"
         },
         {
           "file": "site/media/manual-plot-add_axis-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "2501bfb93a57c9c707046cf7284d93b97f95172246a76407dc01c026b0e949e0"
+          "sha256": "ea5a7ba797df2a74d305460e8880a406f193c83087a5504de807e19a42e71a5d"
         },
         {
           "file": "site/media/manual-plot-add_axis-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "6eb6a86fb0e7df5a3678ed9a741fd22702216ea10ed74f76cf25f89db0997f2e"
+          "sha256": "3b4eed8324127f50dea466a0b2aefc630ab3662ddd4c0a0322c2afa8d1bcbcf2"
         }
       ]
     },
@@ -6675,19 +6675,19 @@
           "file": "site/media/manual-plot-area-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "c38d6c81821005877b7b86fef40e6b0baae906d6375cdb8aab554c75b6a5c521"
+          "sha256": "cc9bf8343d9c2bb12dc862fe062212569789dba277879d34bc48b3d39ec9a645"
         },
         {
           "file": "site/media/manual-plot-area-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "7a3783602f103997011cca98370bfacdb66a030c8a47c806c5c28f4f8319e41c"
+          "sha256": "1f01c3b1405a734bc1882cc1f0669dace9d20ac90b499e8d5996dabe8f2a9066"
         },
         {
           "file": "site/media/manual-plot-area-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "1c916b64b55d42eefaac2a7a37e3fabad200440edfb30d0ed7fcb2940c4f373a"
+          "sha256": "1ab7de830720829f74bb9fea69d93e03cfb81ff15795704090ed008507aeaef5"
         }
       ]
     },
@@ -6701,19 +6701,19 @@
           "file": "site/media/manual-plot-band-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "e3aaf5fcd52beabc26d684216dabc7f21f40c6037fba78aa1e14ddaedae2c546"
+          "sha256": "6cd8e1036d833c33b002753c6de2da2c21234f4c1f266d916f44988d06103bd1"
         },
         {
           "file": "site/media/manual-plot-band-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "05a8f573010df3587103ad32bb127c72f9e674b0561f02c79f9a911e7f1aa341"
+          "sha256": "962e71ce554ebd013bed019a50f70686af42a985051004917ff5085b67607f04"
         },
         {
           "file": "site/media/manual-plot-band-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "7b294cc0688afc7c0225c2dda8fdb3440210e91c817e6de41f4c4eadf5b797b3"
+          "sha256": "1672c16de9c54e6860aa6827e984ff32a50287bcd96bfff8de01cac58a9acb5f"
         }
       ]
     },
@@ -6727,19 +6727,19 @@
           "file": "site/media/manual-plot-bar-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "8e1c46f0d83f5f7cec681acfcd625e05cff852a8c781c1acf3f4bc1a4bd040bd"
+          "sha256": "14fe06ef84f6997eb89711a16a39b90592e6b27a35b0d573342a620a22d324d0"
         },
         {
           "file": "site/media/manual-plot-bar-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "1f43aac02b17f61e1819d09a309db383fbe62bd27ca9cc3668df122abd40b173"
+          "sha256": "7272256a2b308fb2e46382eb05a4e4e070d365a0a071aa19a258b72203781bb0"
         },
         {
           "file": "site/media/manual-plot-bar-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "35883dde44d20337d28db1e1318da91ef56b53b823ebf6592a6c5d2b1e597d0e"
+          "sha256": "0ad4897264b59a4c2f8da0131e14d973ad5e7be6b77a87166b147c2f9c444b41"
         }
       ]
     },
@@ -6753,19 +6753,19 @@
           "file": "site/media/manual-plot-boxplot-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "c82682aa5338cfc9b919732d20221fb4d488cd2d7829d73e49790269c4f71172"
+          "sha256": "0a9184362c11b381af58a9b87a6a36714fd69468d776369236db98633bf1569f"
         },
         {
           "file": "site/media/manual-plot-boxplot-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "ce68bd141c20a50d8a7b36a8159680b8c8f8aaba26319094e400e12df4d6760a"
+          "sha256": "8e3bcd332ef222a099aa5c916abe646e806449eeb9e1d92e2a83d2070d5a2f0e"
         },
         {
           "file": "site/media/manual-plot-boxplot-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "73f8162ce0b3b7b993fa932e1191200aaafeeda5629947757d2e0058e86fdfc8"
+          "sha256": "33fdbc8d2c5d88df5338631b85857f26d1ffedd93da5756207a3f116234873ee"
         }
       ]
     },
@@ -6785,13 +6785,13 @@
           "file": "site/media/manual-plot-colorbar-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "411cf031c1d36ef16f03568daad34a0dbe758db70d923cb6cbc1f3690657d254"
+          "sha256": "a5fc397582c3da6b46689918dfd9511a123981b1014f35e3ed5a805154136508"
         },
         {
           "file": "site/media/manual-plot-colorbar-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "f3c074a4fed2a0b428668f7ba9f6e04cf94bcd24c316eeb13b95c81f5db5ab7f"
+          "sha256": "9f139c1f8395d5dae704309e7bea810c7f692940b93b121f34de83f9610ab0da"
         }
       ]
     },
@@ -6805,19 +6805,19 @@
           "file": "site/media/manual-plot-contour-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "d0376c911fd7ef2eb58fac39aebb68fb2c34166e21e51961894061fb904fb003"
+          "sha256": "9b90e33b3a309a929316edfb5925a5611fc40192ba9810280543106396fd00b7"
         },
         {
           "file": "site/media/manual-plot-contour-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "721bdf4cb2a91a9b10a54ac1bcf11e42cc2ba2103f4085ab84d798521071ac7f"
+          "sha256": "b57aecdb318928b66e9751d7bca2b0e870bdd9ca07d6346add4ceff982df0604"
         },
         {
           "file": "site/media/manual-plot-contour-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "388989e38b0e96a3357aa4734b0c29305827b0bce61018e0dbbedc52d20584e6"
+          "sha256": "982bab45100be17f8557ce7fb026e04a7cc7bd1a45fabe3d80749e24f9140a38"
         }
       ]
     },
@@ -6831,19 +6831,19 @@
           "file": "site/media/manual-plot-contourf-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "446dace69a4cd46ca7690e1bac6a209aa8c8856c3c00f87b96f2b1429eaab4ad"
+          "sha256": "c2194a22abf837602bcd643d43f4a9ea83e4542996b8993a845b72d84d979c6e"
         },
         {
           "file": "site/media/manual-plot-contourf-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "646164f0aa09838144e5ab1127152dbc669fe7b4fe4c9e0a58a1980e4d4a1ee9"
+          "sha256": "d4c2d94166ea52a060f2bf83e3c6ac828ecaeeaba69f458db3efeec9af1db777"
         },
         {
           "file": "site/media/manual-plot-contourf-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "074aae16490ae57e399c54e1e7209ce5773fcb2e92586c8d91373a40bc5aabc3"
+          "sha256": "2b4b547186ae3a1247992243e6c090630d8429be7c51f8327199241f30ecdf72"
         }
       ]
     },
@@ -6857,19 +6857,19 @@
           "file": "site/media/manual-plot-ecdf-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "4f0a0bf1ba1aa1324bbd562b4cb13f22baeb1406c5825c90718ccc0e5def297d"
+          "sha256": "71b6e0215aba215bf341aafdb4a24d5ee810095b2e3db606e4fa8ec6370b18b9"
         },
         {
           "file": "site/media/manual-plot-ecdf-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "e6779444cec2f78f047d61cbaded6a5739430f71180e9e21de42f616405a554f"
+          "sha256": "170107cae2856e27066fd76092e1aad4afa9ef48dbaf79f75b9d59d16f65bc01"
         },
         {
           "file": "site/media/manual-plot-ecdf-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "df225032e7664523be580e6d123cca3feb37c7b98971af4a110cf80858ca6318"
+          "sha256": "77cfc6201f3d8ba1b001d736a0f13c84b1f3b253fe080459ca2fb98460a0d1c4"
         }
       ]
     },
@@ -6883,19 +6883,19 @@
           "file": "site/media/manual-plot-errorbar-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "8bdb31f55e8cdf6ff7e92c71b99b240e6b5435419413bda5bfec5128795b6e74"
+          "sha256": "ade1351c3493ecd63a2a0f5e7d091defe841ad9e17695bd539d69993211a034d"
         },
         {
           "file": "site/media/manual-plot-errorbar-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "aaf25df3f8e31201a9b230bd20c799982ed17cf61d25698dc7b2abdecff51857"
+          "sha256": "469edcfcf06b861d38ccee3ac0b801816c1f233da30719bd771583b6bb66a77d"
         },
         {
           "file": "site/media/manual-plot-errorbar-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "94aa402b5a899e0ec3ba4ec42bd72d7ad439fd5718fd9c80c0b77cc91f556166"
+          "sha256": "2bd4dbf6b8b42b48c5b2bb253ec99ae829a8122bb35725fc71c663a4d9961a8b"
         }
       ]
     },
@@ -6915,13 +6915,13 @@
           "file": "site/media/manual-plot-heatmap-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "fe263c72ddc9605c16d00ec9a94053e52c3bec0d0247cbe76231f9c75f2fb41c"
+          "sha256": "5e1ad0516eabed6d121b494726bf25e2cde546def3cf8d507986622cb6b1e222"
         },
         {
           "file": "site/media/manual-plot-heatmap-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "bbbd974708aa3fdb8cefae9eff98b1e0f02cbe44c828b082322e18f80e44db3d"
+          "sha256": "65028ca5718d59b51664195641a797a3e214cc570f3952b80d079ce98e81a2b0"
         }
       ]
     },
@@ -6935,19 +6935,19 @@
           "file": "site/media/manual-plot-hist-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "6bc86498b1b8e4fe506e8a3bd9ebc5be8cc7d02318b7869de5a7730bff791117"
+          "sha256": "328db608f0e6b5eac15505b8fdb71cc6d00ea9985018c59d4bc14a949b922d09"
         },
         {
           "file": "site/media/manual-plot-hist-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "d4efdcb5cd077325622fbb953057d9643eee3e03d1888bcff78068f066642716"
+          "sha256": "184e112cbfb3e0c2298a5a12ffb6696847abbc12befaace750537daa5981b4cd"
         },
         {
           "file": "site/media/manual-plot-hist-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "e3f924dee6cef353c437dd130c2410bf22d98054fda83000c1ea9e96bab63343"
+          "sha256": "eef6b111dbee583b52ac039dd87954fde751e7e70f0125d21d911f5b798e4b8c"
         }
       ]
     },
@@ -6961,19 +6961,19 @@
           "file": "site/media/manual-plot-hline-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "f9d447644b38a5705a8332fcfcf60399c60f4ce9ed6a1f32d5c7095c7dd49838"
+          "sha256": "410edbdd567e2f4144a08126bd0615f813e480d87d4477f901d62d232dce40dd"
         },
         {
           "file": "site/media/manual-plot-hline-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "856395ab06c617672825e7494103c218438935ea74259b504ca6a20a3eb98bb4"
+          "sha256": "52b81e76108768b1dba1ab59869d3a0fa727f87ff1372698a452ab4ed34013f2"
         },
         {
           "file": "site/media/manual-plot-hline-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "de82be20aace2aa6ee644b0f931791f4b54717aed426ed96923aaed7180515dd"
+          "sha256": "9bfdb23cf24439f8ddbef4fa8d30003587cb2619ddb88f3e197581b6b41fc18f"
         }
       ]
     },
@@ -6987,19 +6987,19 @@
           "file": "site/media/manual-plot-legend-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "22ee10f455eb288a359be926424e4400a99d5e3d7c0870dcdb49f81f7e3fcc28"
+          "sha256": "7dcc8a8342cfae628d75dae8f048d695199f2ef7de80529cb7ef0edc4c8f6efb"
         },
         {
           "file": "site/media/manual-plot-legend-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "194142501a2bb9f4d2b736d23180d1dc28433c0678345b9110005d6d0dbc9b89"
+          "sha256": "9cf2dbf1907bd3f70db0d76a7f1efe3c221773f10fa1a3f6934387a1991407fe"
         },
         {
           "file": "site/media/manual-plot-legend-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "a675ef7012b5ed940d8f0660d255f4543004a3119a308eb0966064b25ffa2855"
+          "sha256": "2f132aad3a8ba03917e07c71a9d5a4fcfcc2aae2dc102795d3600da19f31e333"
         }
       ]
     },
@@ -7013,19 +7013,19 @@
           "file": "site/media/manual-plot-line-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "0856011aa93c3b05e643bad8c908eb6e970a1cac2e35a70f17b991e32dff36fd"
+          "sha256": "e05ab32e1d39505299424efe3e9acf76caa45c85c5e55a99da37eb396e296e26"
         },
         {
           "file": "site/media/manual-plot-line-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "59d558ca752125aeb237cd91be0ee8511f78f2bb9ff94966be3a50aef6a3b4f2"
+          "sha256": "7286cf15036540881843bb053897c5843da135f5e4e67f6868e40f021163ddc6"
         },
         {
           "file": "site/media/manual-plot-line-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "6e6c5a71bb9f9db49081af70d43f09cb6268314f687aae1bf47a1fada3d783bb"
+          "sha256": "2dbb2db2f28a614f2fde3f8a0f0e7a789ca537c39f851f8cd809070925173258"
         }
       ]
     },
@@ -7039,19 +7039,19 @@
           "file": "site/media/manual-plot-scatter-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "5c695dad76fec0cd14d391e80d23d371aa792136d9bc1616974a5ca30cdff349"
+          "sha256": "bf4a8f8bb338ca9cb34d125de410d36335b4bc0f861eb65c3759a58ddb7d4d57"
         },
         {
           "file": "site/media/manual-plot-scatter-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "9db243dbd88c47e388f6d622f2d6ade2681905bee8898e3e2cbf621e43f6f881"
+          "sha256": "45c52e633d766ba7be18789fad3fd7de7fdc111e8984692b6efcb4d1934ebd99"
         },
         {
           "file": "site/media/manual-plot-scatter-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "35183bed7c0d1087923a3f368531d215ddef97dea72b903919465298b62deb38"
+          "sha256": "54caba56e988ba9db4a039d0ee551ca6198d0d133bd14a5b8540b4d464fb46b4"
         }
       ]
     },
@@ -7065,19 +7065,19 @@
           "file": "site/media/manual-plot-step-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "edec90c641b2fb71adf14b86e9d1dcb451951a0c4d030146a980b30ef87dbb0a"
+          "sha256": "4a8203c66d89f1c9725b97386e1fff0775e95c3a3903fe6257b4e8771c583d96"
         },
         {
           "file": "site/media/manual-plot-step-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "271b093ffdb4b285f60094e8795bc9d76eccfd9cc326e4d08612cad267f1ec81"
+          "sha256": "60e9ba60dd7f421a52a633f85851e275b64e9c0127a6af7703c4d614e1be6561"
         },
         {
           "file": "site/media/manual-plot-step-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "4beeb7a99b52bd54bb20a42974d745ea016af289838db73a95c7028b29e8976f"
+          "sha256": "e7b919945d4d3f3dfd585dc6484ed453a730fab7716ee52c2a6ffd6310ae771d"
         }
       ]
     },
@@ -7091,19 +7091,19 @@
           "file": "site/media/manual-plot-violin-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "7eb2bdd7278785b2702950cf9822ee6bcb6c7669ed07346ebcc3aed3155c5767"
+          "sha256": "6350fe326ebf83f4122c56b602bdac80838c1818896d349c06f3f65b8cf21c9e"
         },
         {
           "file": "site/media/manual-plot-violin-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "f2851dab87451b09bbe605df9246b3a958d692c313c99352be9ccaf576b6022f"
+          "sha256": "548d151a810019334b10435576b3bbda80676caf1b95b93618127312eb2d8ab9"
         },
         {
           "file": "site/media/manual-plot-violin-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "c062e80816c7bd23a9339349baa7a18e56606a942fbd93ed24a3a1de97b71e54"
+          "sha256": "0d58b1b25042fcff1a7445ff5175616142804d5748e5031f2252ddf7587a09d4"
         }
       ]
     },
@@ -7117,19 +7117,19 @@
           "file": "site/media/manual-plot-vline-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "3deeab35aa0ac82c00b6e7044041b9c6b4812aea376ed5d03109f1b249f641ba"
+          "sha256": "0fac3a4554fdc943beeae938ca84b1bbdfbf7816e7cc81b0c5ac2be2cca69258"
         },
         {
           "file": "site/media/manual-plot-vline-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "3f1a9f32528de373c234fd0fda61e2003abb2119cd57722e8a10836930448f48"
+          "sha256": "5d4622299d38013008dd8aec99c48affefbb3ea52963106fb10d2c4fa916338b"
         },
         {
           "file": "site/media/manual-plot-vline-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "1474697a2f487d51b03596df19aa6907f81d66b95b125ba0a40b3a9caba139ae"
+          "sha256": "371b1e8108234050a992c6e78171df963b1a46f224371dc5211faaeba3f62087"
         }
       ]
     },
@@ -7143,19 +7143,19 @@
           "file": "site/media/manual-plot-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "fd421f078d0163187409b8b67924c04a5c3825b8f773ed83f1418ec2ea4d191c"
+          "sha256": "896884177bbe88fe40a1fa231c11bd9b06d1550dfd06ff8972b7b601b3fcab87"
         },
         {
           "file": "site/media/manual-plot-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "3c02982f029032bcc75101c08d499012922327ec49c1c820b6ca4ed03f49a3f5"
+          "sha256": "d33067ddcc29952bde21253c81806f1861ef9a6f16aa032f6caf0e613ece390c"
         },
         {
           "file": "site/media/manual-plot-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "3c27f033d8dd3bb0371e1dcef1ce172e20b5df4d3d7cd497da60964304c09d97"
+          "sha256": "3e487a618368d09f74d3b6125aae35ce81473e2bfed454e5afec170f8b508576"
         }
       ]
     },
@@ -7169,19 +7169,19 @@
           "file": "site/media/manual-plot_style-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "dc0c238d7b00990585413090e66957e1ff7659dfe29a0a7e0584b86e34f2dc23"
+          "sha256": "bfaa7461d870fd5c00d82773f38d944ffe8f4790d11d7f5a7c3c391956aa25ab"
         },
         {
           "file": "site/media/manual-plot_style-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "f041391dd566848a7f4cee1a486b418d547f46bd49f8cbe708b35b1d91fcd717"
+          "sha256": "3f4739f22b3fd3dffd078a2ea11a27fb6a55e0142fbdd3b9145d01287a923599"
         },
         {
           "file": "site/media/manual-plot_style-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "62fc588b0afbf559d69a526f441fc7c2e07cdeab1cbfd765ca981ac0b78dc7b2"
+          "sha256": "54835602eadfc9db131d859d0c22e0e9283d989170c91c31c4b2bb74e54b6ed9"
         }
       ]
     },
@@ -7377,19 +7377,19 @@
           "file": "site/media/manual-reference-lines-composition-960.webp",
           "width": 960,
           "height": 698,
-          "sha256": "b954dfbbf8310ad6141f51e107b103c6f210a884517c73b1035fa498a5e7bfe1"
+          "sha256": "2cef533788dd3ca6592da5b924349597049d569363729f85b529990377e51fa1"
         },
         {
           "file": "site/media/manual-reference-lines-composition-1920.webp",
           "width": 1920,
           "height": 1396,
-          "sha256": "c85a75ece16ff90d2bfb810a1bc076ec1dbe8046db9fb81df32d1f75ff80d5ae"
+          "sha256": "1d81a5eb7eb17a0f814c6c5e2c171693a49f0bbd613c5b8884d20179878e9290"
         },
         {
           "file": "site/media/manual-reference-lines-composition-3840.webp",
           "width": 3840,
           "height": 2793,
-          "sha256": "bbbbee3273a81b6f732570415ffba6afc21b42e1e42e963a44de55d71650d33b"
+          "sha256": "a3e16d5da21da1247d7e54b35c5efeacf65c14230648684d8cf9699c8b26e9f3"
         }
       ]
     },
@@ -7771,19 +7771,19 @@
           "file": "site/media/manual-table-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "94568e1863a0beff634fa786ac62915fd326489c0a11a6b05d61aa720465727a"
+          "sha256": "fba1f0d7bdc07b467c9d166a41fd082d7979c261f7d13aeac00a807d7887f882"
         },
         {
           "file": "site/media/manual-table-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "d93ef88ae5f891d52bd2fac6eaff2a8b702f18beed171151eafdcc83bb11c045"
+          "sha256": "c6769727d12414d0ef24cc8349b986e352c00439a091afb7b1a005874944eea6"
         },
         {
           "file": "site/media/manual-table-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "e6b8a437ab1e2ab2e5e83937b3b4f281d83df4f901d131059e7aa9ed9114d701"
+          "sha256": "7aa46895cb3c968dfdb2ad3cd512b0b4339613866aa09546883c0401dcc23254"
         }
       ]
     },
@@ -8379,7 +8379,7 @@
           "file": "site/media/plot-annotations-3840.webp",
           "width": 3840,
           "height": 2844,
-          "sha256": "d43b889d7eb1caa618b7890718c0ad48e6acd4b283d7ceff61b62afeeeb16473"
+          "sha256": "1a9993f296afc113835836636aae323445ec94ca33bb30192271cda3753dee12"
         }
       ]
     },
@@ -8393,19 +8393,19 @@
           "file": "site/media/plot-colorbars-960.webp",
           "width": 960,
           "height": 890,
-          "sha256": "976e3a17b541db7ac7993208249e21555bb0619002ec1675438f20452fea5193"
+          "sha256": "2ce8a9261afb28e42c1754b8607ac99c99be6c2ab88c0c264e7dc8a88a0a3090"
         },
         {
           "file": "site/media/plot-colorbars-1920.webp",
           "width": 1920,
           "height": 1780,
-          "sha256": "f2507c4db3d8318304f13d01822a77a7d7762588447bd89e45d0e9905eff95b1"
+          "sha256": "2f9a172f7534086e5b45daf84deff0330539ab22ca53f5217c3847d8eff24938"
         },
         {
           "file": "site/media/plot-colorbars-3840.webp",
           "width": 3840,
           "height": 3561,
-          "sha256": "ccca2610d1930bcd1b81af7f3e710a110c60cfac78ad841dada696a246d0662e"
+          "sha256": "4ee1027aace9ad760e02b087dffacccce74dd204e1db63da6f4c2806a5cd3b88"
         }
       ]
     },
@@ -8424,19 +8424,19 @@
           "file": "site/media/plot-complete-data-960.webp",
           "width": 960,
           "height": 530,
-          "sha256": "8b17a1062f3375d3d92764857b847912f7a2470dfac6a4acbbe7d072aa2b3c75"
+          "sha256": "73596f8d3c10b95fc6d23a62db29d84540ef26bf0563a5bf5e0808a4affe0654"
         },
         {
           "file": "site/media/plot-complete-data-1920.webp",
           "width": 1920,
           "height": 1061,
-          "sha256": "a0a66fcf84d5c57830bcc06377ed51adba61b4639334cd72fab6f26a12f4229b"
+          "sha256": "c2c231bd6f68e0dc578e88ced6b105cba334816874eb482e912c05ed34eb48d3"
         },
         {
           "file": "site/media/plot-complete-data-3840.webp",
           "width": 3840,
           "height": 2122,
-          "sha256": "a0fd24644d45b9e706a0c8d02d21e646120190cb148d038d0e30f565e8427530"
+          "sha256": "84b36889c851ef2ad567301b03385fefd373be088d6be46d51800d772786a822"
         }
       ]
     },
@@ -8451,19 +8451,19 @@
           "file": "site/media/plot-first-plot-960.webp",
           "width": 960,
           "height": 720,
-          "sha256": "998230955c3bb662284ad9cf789978036b74989b0d4be706205b7b8b3971d89d"
+          "sha256": "183323505a43fb1e4d197d8109f28894c6ad685e31bcd48c6954efc5cdba07fe"
         },
         {
           "file": "site/media/plot-first-plot-1920.webp",
           "width": 1920,
           "height": 1440,
-          "sha256": "f79256b23abc3d89cc003ba362df4eb75e0a38d29b998b9eb6aab66f634eac77"
+          "sha256": "0125377ffbe6a7ca124c0bffb817f7673e308ed19e9bdd7fd68a3c2cb3b34aac"
         },
         {
           "file": "site/media/plot-first-plot-3840.webp",
           "width": 3840,
           "height": 2880,
-          "sha256": "05e3f652dbc9f9382c6d7d2dfd2b72abf126769c3b16b7d1f6ac70c7b050cb34"
+          "sha256": "f4d97a1e4e55cd790786fe7388f5ccc8ba3bd3632b6cddd4f60d3e045b6efb61"
         }
       ]
     },
@@ -8477,19 +8477,19 @@
           "file": "site/media/plot-line-scatter-960.webp",
           "width": 960,
           "height": 297,
-          "sha256": "eb48224ffdd8eb370e1b15c8d2c3a890292fd752eb736a28bccc12767a821c24"
+          "sha256": "4ab3beca2e70490b943b7d190d5b5d6d317bd81ddb97dab8aab10a9f15aa2ae5"
         },
         {
           "file": "site/media/plot-line-scatter-1920.webp",
           "width": 1920,
           "height": 594,
-          "sha256": "39d5c743ee0933c58c9e362c4ec9b09cf121e9e230f71cd2932a45f654327797"
+          "sha256": "0da730e16aff2454276e8cd240a01d15dc0a48c19cc855e4cbada9ea92947124"
         },
         {
           "file": "site/media/plot-line-scatter-3840.webp",
           "width": 3840,
           "height": 1187,
-          "sha256": "0790239bca82331f17ce578dde1ef0b67b681445a12d381ccaa1b7830f4c8ddd"
+          "sha256": "8e67b25812b46e5c67d0f208c00fac3eb7060d8fc6b540b9bfff1ae02e89242b"
         }
       ]
     },
@@ -8503,19 +8503,19 @@
           "file": "site/media/plot-markers-960.webp",
           "width": 960,
           "height": 614,
-          "sha256": "ad20d429f28101c2e5b4ca33bfb3cb17f321022bbf2391f984e39bd6a310769c"
+          "sha256": "c1ee2e99dd7f7dbec7428ada39246d20d69a345e26904bbcb0d8d5aec512199b"
         },
         {
           "file": "site/media/plot-markers-1920.webp",
           "width": 1920,
           "height": 1229,
-          "sha256": "52ee675eeb4dffc51f48ee53fa27dceb534527845277a4fff76e8e72c875aa02"
+          "sha256": "e37325a4eba8971365adc80f30fb8054ab66beb8c05533172848c70c48319baa"
         },
         {
           "file": "site/media/plot-markers-3840.webp",
           "width": 3840,
           "height": 2458,
-          "sha256": "35df78cbf6452b40dec51ea080ec81575abbdd816c71a2fa0b150e08e9b51e92"
+          "sha256": "dbaa213283daf3094564be25b81729be15be0b764ad81b18514b2710c4de7698"
         }
       ]
     },
@@ -8529,19 +8529,19 @@
           "file": "site/media/plot-publication-960.webp",
           "width": 960,
           "height": 480,
-          "sha256": "ccafb1643c24f83d5c304ee76e7e8746f0c14da2686ac08a304cfd5e13b31ce7"
+          "sha256": "0df21efa2c9c94895a897b66799fc003efaf8c8dd1b7b62fc131e35f9be44fd2"
         },
         {
           "file": "site/media/plot-publication-1920.webp",
           "width": 1920,
           "height": 960,
-          "sha256": "7c882d6e7b9610a4c48703173bbb22a12c6e5ed898d1548e8226cf1ccae92d1f"
+          "sha256": "98272f1724c430ed2e48f4b5cb9a577f87bfc39eb0c20a796b17bc24008674f7"
         },
         {
           "file": "site/media/plot-publication-3840.webp",
           "width": 3840,
           "height": 1920,
-          "sha256": "a7abd82f91112a3e02225302f66cf687a25419c2b7aaa3c9b680cb7c69137aa0"
+          "sha256": "3482d1c6bb89ed0bd140d745a3b4582e39b35e0c76d5060568194f0c69a30ace"
         }
       ]
     },
@@ -8555,19 +8555,19 @@
           "file": "site/media/plot-scientific-labels-960.webp",
           "width": 960,
           "height": 502,
-          "sha256": "7425988082d423864dfcee1d79d6b24eaa94cee93995bae5fcd09070d9313d36"
+          "sha256": "778cd636d16d0b9f54fb1dc88e8830ebe0de145e1fbeeabb7a26c99ad508f02c"
         },
         {
           "file": "site/media/plot-scientific-labels-1920.webp",
           "width": 1920,
           "height": 1004,
-          "sha256": "1659917542cf6e826baa3cac469df810b4b04ba5d5bd1c1d10de0d06d28aca4d"
+          "sha256": "51806e8adbcca847e11f6d663ee2f60ddb19c0fed26a4e1404d2c1feb5f88eb3"
         },
         {
           "file": "site/media/plot-scientific-labels-3840.webp",
           "width": 3840,
           "height": 2007,
-          "sha256": "da376c93f43c1684bef75692bb44729f05e37513b2c4837ce66f9de8223e7fbe"
+          "sha256": "3a16cd39d80fde2adbd0743f120b9f165e8a010df5d54ae693cec18c2859968a"
         }
       ]
     },
@@ -8582,19 +8582,19 @@
           "file": "site/media/plot-scientific-960.webp",
           "width": 960,
           "height": 437,
-          "sha256": "9b4807ffee3d598b5696171945c5dbf930bab128eef29e8972ac3cdc339d5e79"
+          "sha256": "d1a1dd230fa1b4c91b0d67477a8bcb5ebdca1c3bfdf6e21a6519fa467b72b897"
         },
         {
           "file": "site/media/plot-scientific-1920.webp",
           "width": 1920,
           "height": 874,
-          "sha256": "11c09336bf4638dd3c4da56c57c6e93927b97558328f294036e29c54cc8ec240"
+          "sha256": "b7793c58e5266d18c69aa18c523a42725638ef4078e869b8e0c2cfd7266b04b8"
         },
         {
           "file": "site/media/plot-scientific-3840.webp",
           "width": 3840,
           "height": 1749,
-          "sha256": "8c7a0078f3a2f50fd943172d0627cddb4e423fcd772c2ea5d693c3d0669aa536"
+          "sha256": "7a4cf2bf0d67ea04351d5d6c25d4df830c88ff766d21a79f9d46370a78f40673"
         }
       ]
     },
@@ -8638,19 +8638,19 @@
           "file": "site/media/quickstart-960.webp",
           "width": 960,
           "height": 676,
-          "sha256": "1325b1df898c9c3df365d706f2df6f1d68fe29cf6a8a77f8b3934403a27bd2c7"
+          "sha256": "e54be590683f3415290195521e43a9689964e9c03d11aa647583a5e89e32014e"
         },
         {
           "file": "site/media/quickstart-1920.webp",
           "width": 1920,
           "height": 1352,
-          "sha256": "ee039f1da87bf815aaa1f7111af413b7bbfb8b2be8fb5c6dfa307df4cbce0f19"
+          "sha256": "e2bf5a6452aba28c5d1dda3175cc42c233915a06860936035a88887e205da076"
         },
         {
           "file": "site/media/quickstart-3840.webp",
           "width": 3840,
           "height": 2705,
-          "sha256": "2a937ebb49b897bd97b131b77adbd4a24faea273e8c7460f19e6cc2e7e200362"
+          "sha256": "f8505f2da2548ea7dc282e10f13e45f12155788ec89fd457211c7c52ccb30e12"
         }
       ]
     },
@@ -8665,19 +8665,19 @@
           "file": "site/media/recipes-deck-profile-960.webp",
           "width": 960,
           "height": 540,
-          "sha256": "4bd4cca611d67326d9ea67cab3e53b6ae504331573540fa3b9e875187a43163d"
+          "sha256": "712be232780e0f0b0893d3b61f19e5813c2f0182685d89d2dd0fc1521741a327"
         },
         {
           "file": "site/media/recipes-deck-profile-1920.webp",
           "width": 1920,
           "height": 1080,
-          "sha256": "e6549afd7b56c35746de573f413531b4037a1f0bc623b20f12ca0eb45a2adb1e"
+          "sha256": "3963b6d7f98e66d570e424ace3a5f5eaca5955244e0b5a92fd35b1fd4503cc00"
         },
         {
           "file": "site/media/recipes-deck-profile-3840.webp",
           "width": 3840,
           "height": 2160,
-          "sha256": "9d23451a1aa0bc9f2492dc053515522efe022ef8a2cb2ec361508f67a90b002b"
+          "sha256": "82614cf452fd001b8e0ca4af8b8d3984d2a0cdc39abecbd530feb8e415f47cb4"
         }
       ]
     },
@@ -8691,19 +8691,19 @@
           "file": "site/media/recipes-deck-question-960.webp",
           "width": 960,
           "height": 540,
-          "sha256": "96c72c3f3053a0ce10c942c7f5e42804c0846fcb8a6b9b8990c6d7849d4ecab5"
+          "sha256": "dd632f1928d61f1b23fe97f3c79ebd5fece58f0be2379bc6bff8c2ce9b43a707"
         },
         {
           "file": "site/media/recipes-deck-question-1920.webp",
           "width": 1920,
           "height": 1080,
-          "sha256": "e49c9edb892b457af23fdb36591082274262831e6228b7dcfea13e647ee30175"
+          "sha256": "e878dbef056ca88189210295ae2aa5dbf7f56f72d5ad15a0a021c019f78f0a96"
         },
         {
           "file": "site/media/recipes-deck-question-3840.webp",
           "width": 3840,
           "height": 2160,
-          "sha256": "2eb425bde21f666615f5318f348405d2690c9d3512cd4bd4bc3c172828b6a3c0"
+          "sha256": "e9419e14401a592a5e93075272bdb6291fc2356c7555513b0da05d23ccc7d3d2"
         }
       ]
     },
@@ -8718,19 +8718,19 @@
           "file": "site/media/unified-960.webp",
           "width": 960,
           "height": 704,
-          "sha256": "1d865838c53d7fdbd1fff581122c30ab1943a6e4a62a995d8f1d88716f023017"
+          "sha256": "efbe7366a383c23f177941d8d0e937fbfc1d2e374af2c813522709406d9339b9"
         },
         {
           "file": "site/media/unified-1920.webp",
           "width": 1920,
           "height": 1408,
-          "sha256": "9655f07fbb099bf30d6c48bf5fa9be93e129fbd09f6375da5d9b68a92802911e"
+          "sha256": "b60876e42a47c03e4126fac34e16b6baa6b8e312a86a71521cc5d1b5f53683ad"
         },
         {
           "file": "site/media/unified-3840.webp",
           "width": 3840,
           "height": 2816,
-          "sha256": "42f6d9e5960ab974d500eaf5eba21ca410edfa76ad91d8d31645aac57cc99d11"
+          "sha256": "c2f725e74496e619b60078171cba34d5f106ba95a3a86f28386a7c2d9438d027"
         }
       ]
     },

@@ -2591,7 +2591,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-core"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "base64 0.22.1",
  "color",
@@ -2631,7 +2631,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-desktop"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "base64 0.22.1",
  "dunce",
@@ -2652,7 +2652,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-language"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "cssparser",
  "laymesh-core",
@@ -2662,7 +2662,7 @@ dependencies = [
 
 [[package]]
 name = "laymesh-render"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "base64 0.22.1",
  "earcutr",
