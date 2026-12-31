@@ -1,0 +1,8 @@
+[package]
+name = "laymesh"
+version = "0.13.0"
+entrypoint = "lib.typ"
+authors = ["LayMesh contributors"]
+license = "MIT"
+compiler = "0.14.0"
+description = "Include and verify native LayMesh PDF figures."

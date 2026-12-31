@@ -79,6 +79,25 @@ render_file("figure.lay", output="figure.pdf")
 <a id="可以做什么"></a>
 <a id="第一版的边界"></a>
 
+## 在 Typst 里插图
+
+安装 Typst CLI 后，在空目录执行以下命令，得到带内联图的 `main.typ`、`lay_cache_inline.pdf` 和编译好的 `main.pdf`。
+
+```sh
+laymesh typst init main.typ
+laymesh typst build main.typ
+```
+
+要在已有文档引用 `figs/curve.lay`，把下面的代码写入 `main.typ`，再执行上面的 `build` 命令。
+
+```typ
+#import "@local/laymesh:0.13.0"
+#let lay = laymesh.bind(file => read(file, encoding: none))
+#figure(lay("curve", width: 85mm), caption: [Response])
+```
+
+保存后可用 `laymesh typst watch main.typ` 自动更新图。VS Code 扩展在受信任的工作区默认自动监听，无需重复启动。参见[完整示例](examples/typst/main.typ)和 [CLI 用法](docs/topics/cli.zh-CN.md)。
+
 ## 文档导航
 
 | 分类 | 入口 |

@@ -1,7 +1,7 @@
 {
   "name": "laymesh-language",
   "displayName": "LayMesh",
-  "version": "0.12.2",
+  "version": "0.13.0",
   "publisher": "Hyacine",
   "description": "%extension.description%",
   "icon": "icon.png",
@@ -34,7 +34,8 @@
   "main": "./dist/client.cjs",
   "activationEvents": [
     "onLanguage:laymesh",
-    "onLanguage:lcss"
+    "onLanguage:lcss",
+    "onLanguage:typst"
   ],
   "contributes": {
     "languages": [
@@ -83,6 +84,11 @@
     "configuration": {
       "title": "LayMesh",
       "properties": {
+        "laymesh.typst.autoWatch": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.typst.autoWatch%"
+        },
         "laymesh.language": {
           "type": "string",
           "enum": [
@@ -424,6 +430,38 @@
       }
     },
     "commands": [
+      {
+        "command": "laymesh.typstInit",
+        "title": "%command.typstInit%"
+      },
+      {
+        "command": "laymesh.typstInstall",
+        "title": "%command.typstInstall%"
+      },
+      {
+        "command": "laymesh.typstWatch",
+        "title": "%command.typstWatch%"
+      },
+      {
+        "command": "laymesh.typstStop",
+        "title": "%command.typstStop%"
+      },
+      {
+        "command": "laymesh.typstSync",
+        "title": "%command.typstSync%"
+      },
+      {
+        "command": "laymesh.typstBuild",
+        "title": "%command.typstBuild%"
+      },
+      {
+        "command": "laymesh.typstRebuild",
+        "title": "%command.typstRebuild%"
+      },
+      {
+        "command": "laymesh.typstArchive",
+        "title": "%command.typstArchive%"
+      },
       {
         "command": "laymesh.editColor",
         "title": "%command.editColor%"

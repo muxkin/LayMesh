@@ -54,6 +54,9 @@ def main() -> int:
         command = override_command() or bundled_command() or development_command()
         if command is None:
             raise RuntimeError("No native engine. Install a supported LayMesh wheel, or run cargo build --release -p laymesh-cli.")
+        if os.name == "posix" and sys.argv[1:3] == ["typst", "watch"]:
+            # Let process managers stop the watcher directly, releasing its lock.
+            os.execv(command[0], [*command, *sys.argv[1:]])
         return subprocess.call([*command, *sys.argv[1:]])
     except (OSError, RuntimeError) as error:
         print(f"LayMesh: {error}", file=sys.stderr)

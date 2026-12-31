@@ -1,0 +1,15 @@
+[package]
+name = "check_input"
+edition = "2021"
+version = "0.1.0"
+[lib]
+crate-type = ["cdylib"]
+[dependencies]
+crc32fast = "=1.5.2"
+[profile.release]
+lto = true
+opt-level = 3
+strip = true
+panic = "abort"
+
+[workspace]

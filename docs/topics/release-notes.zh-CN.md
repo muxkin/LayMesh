@@ -18,6 +18,18 @@
 
 ---
 
+<a id="v0-13-0"></a>
+
+## `v0.13.0` (2026-12-31)
+
+在 Typst 文档中直接引用 `.lay` 图稿或写内联绘图代码。运行 `laymesh typst init main.typ` 创建示例，再运行 `laymesh typst build main.typ` 编译文档。需要单独安装 Typst CLI。
+
+- 每幅图只生成一个同目录的 `lay_cache_<id>.pdf`。源代码、已记录的数据依赖、有效配置和渲染程序不变时，复用已有 PDF。
+- VS Code 在受信任的工作区自动监听导入 LayMesh 的 Typst 入口。保存图稿或数据后更新相关图，Tinymist 可直接预览。
+- `laymesh typst archive main.typ` 借助 Poppler 的 `pdftocairo` 输出 PDF/A-2b。
+
+---
+
 <a id="v0-12-2"></a>
 
 ## `v0.12.2` (2026-12-23)

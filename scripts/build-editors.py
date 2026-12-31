@@ -43,7 +43,7 @@ def build(binary=None,extension_dir=None,prebuilt_wasm=None):
  shutil.copy2(ROOT/'site/live/animation-player.mjs',extension/'dist/animation-player.mjs')
  shutil.copy2(ROOT/'site/live/preview-player.mjs',extension/'dist/preview-player.mjs')
  shutil.copy2(ROOT/'site/live/preview-geometry.mjs',extension/'dist/preview-geometry.mjs')
- for name in ['preview-host.cjs','presentation-host.cjs','preview-math.mjs','preview-webview.mjs','preview.css']:shutil.copy2(source/'src'/name,extension/'dist'/name)
+ for name in ['typst-host.cjs','preview-host.cjs','presentation-host.cjs','preview-math.mjs','preview-webview.mjs','preview.css']:shutil.copy2(source/'src'/name,extension/'dist'/name)
  for presentation_source in (ROOT/'site/live').glob('present*'):
   if presentation_source.is_file():shutil.copy2(presentation_source,extension/'dist'/presentation_source.name)
  # Retired automatic display policy must not linger in a reused staging tree.

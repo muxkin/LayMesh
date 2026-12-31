@@ -177,3 +177,37 @@ See [Export formats and encoding options](export.en.md) for JSON configuration p
 ### Limits and related topics
 
 [Language reference](../language-reference.en.md) · [Plot objects and methods](plot-reference.en.md) · [Rust/WASM API](node.en.md#node-reference) · [Python API](python-reference.en.md) · [Inspection and warnings](diagnostics.en.md)
+
+## Figures in Typst
+
+Install the Typst CLI on PATH (tested with 0.14.2). Run `laymesh typst init main.typ` for a standalone inline example. It refuses to replace an existing document. All commands install `@local/laymesh:0.13.0` in the user package directory as needed. You can also run `laymesh typst install` explicitly.
+
+Define `lay` in the entry file to resolve paths from its directory. This example references `figs/curve.lay` and `plots/bars.lay`, then plots an inline figure.
+
+````typ
+#import "@local/laymesh:0.13.0"
+#let lay = laymesh.bind(file => read(file, encoding: none))
+#set page(width: 200mm, height: auto, margin: 12mm)
+#set text(size: 10pt)
+= LayMesh figures in Typst
+#grid(columns: (85mm, 85mm), gutter: 6mm,
+  figure(lay("curve"), caption: [Fitted response.]),
+  figure(lay("plots/bars.lay"), caption: [Group means from CSV.]),
+)
+#v(6mm)
+#figure(lay("inline", body: ```lay
+p = canvas(size=(85mm, 42mm), font_family="DejaVu Sans")
+g = plot(size=(85mm, 42mm), x=axis(label="Time (s)"), y=axis(label="Signal"))
+g.line(x=[0,1,2,3,4], y=[1,3,2,5,4], color="#0072B2", line_width=1.3pt)
+p.add(g)
+```), caption: [Inline LayMesh source.])
+````
+
+- `laymesh typst sync main.typ` updates figures only. Use `watch` to track saved Typst files, figure sources and recorded dependencies alongside Tinymist or `typst watch`.
+- `laymesh typst build main.typ` updates figures and compiles `main.pdf`. Only one writer can run per directory. Stop the terminal or VS Code watcher first, or use the extension’s build command.
+- `laymesh typst rebuild main.typ` forces a redraw before compiling. Use it after replacing system fonts.
+- `laymesh typst archive main.typ` uses `pdftocairo` to stage temporary SVGs and Typst to export `main-a2b.pdf`. Figure text may become outlines.
+
+Each `lay_cache_<id>.pdf` sits beside the external source or the entry document for inline code. XMP stores relative dependency paths and checksums. Direct `typst compile` checks the source and recorded data for accidental changes. Use `build` to check the native engine and settings and regenerate stale figures. Run `sync` to replace missing PDFs. Move unrelated files out of the way first. You can manually remove unused PDFs.
+
+Use 1–70 ASCII letters, digits, hyphens or underscores per ID. External IDs come from the filename without `.lay`. Distinct figures need unique IDs, ignoring case. Entry files in one directory should reserve different IDs for different inline figures. Keep sources and assets under the entry directory and use forward slashes. Discovery uses placeholder images, so avoid choosing figures based on final image dimensions or page numbers.

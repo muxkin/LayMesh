@@ -23,6 +23,12 @@ def check(root: Path = ROOT) -> str:
         raise ValueError("packaging/runtime.json must match the Rust workspace version and engine")
     if extension["version"] != project["version"]:
         raise ValueError("VS Code extension version must match the Python and Rust release")
+    typst = tomllib.loads((root / "typst/typst.toml").read_text(encoding="utf-8"))["package"]
+    if typst["version"] != project["version"]:
+        raise ValueError("Local Typst package version must match the engine")
+    for name in ("main.typ", "inline.typ"):
+        if f'@local/laymesh:{version}"' not in (root / "examples/typst" / name).read_text(encoding="utf-8"):
+            raise ValueError(f"Update the LayMesh import in {name} for this release")
     if version.pre:
         status = {"a": "3 - Alpha", "b": "4 - Beta", "rc": "4 - Beta"}[version.pre[0]]
         if f"Development Status :: {status}" not in project["classifiers"]:

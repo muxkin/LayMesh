@@ -177,3 +177,37 @@ laymesh --version | --help
 ### 限制与相关主题
 
 [语言参考](../language-reference.zh-CN.md) · [绘图对象与方法](plot-reference.zh-CN.md) · [Rust/WASM API](node.zh-CN.md#node-reference) · [Python API](python-reference.zh-CN.md) · [检查与警告](diagnostics.zh-CN.md)
+
+## Typst 文档插图
+
+需要能在命令行运行的 Typst（已测试 0.14.2）。用 `laymesh typst init main.typ` 创建一份独立的内联图示例，已有同名文件时会退出。所有子命令都会检查用户包目录并按需安装 `@local/laymesh:0.13.0`，也可以单独运行 `laymesh typst install`。
+
+在入口文件中定义 `lay`，让文件读取路径以入口所在目录为基准。下例依次引用 `figs/curve.lay`、`plots/bars.lay`，再绘制一幅内联图。
+
+````typ
+#import "@local/laymesh:0.13.0"
+#let lay = laymesh.bind(file => read(file, encoding: none))
+#set page(width: 200mm, height: auto, margin: 12mm)
+#set text(size: 10pt)
+= LayMesh figures in Typst
+#grid(columns: (85mm, 85mm), gutter: 6mm,
+  figure(lay("curve"), caption: [Fitted response.]),
+  figure(lay("plots/bars.lay"), caption: [Group means from CSV.]),
+)
+#v(6mm)
+#figure(lay("inline", body: ```lay
+p = canvas(size=(85mm, 42mm), font_family="DejaVu Sans")
+g = plot(size=(85mm, 42mm), x=axis(label="Time (s)"), y=axis(label="Signal"))
+g.line(x=[0,1,2,3,4], y=[1,3,2,5,4], color="#0072B2", line_width=1.3pt)
+p.add(g)
+```), caption: [Inline LayMesh source.])
+````
+
+- `laymesh typst sync main.typ` 只更新插图。`watch` 监听已保存的 Typst 文件、图稿和记录的数据依赖，适合配合 Tinymist 或 `typst watch`。
+- `laymesh typst build main.typ` 先更新图，再编译 `main.pdf`。同目录只允许一个写入进程，请先停止终端或 VS Code 监听，或直接使用扩展的构建命令。
+- `laymesh typst rebuild main.typ` 强制重绘并编译。换系统字体后建议运行一次。
+- `laymesh typst archive main.typ` 借助 `pdftocairo` 临时转成 SVG，再由 Typst 生成 `main-a2b.pdf`。图中文字可能变成轮廓。
+
+外部图的 `lay_cache_<id>.pdf` 紧邻源文件，内联图的 PDF 紧邻入口文件。校验信息存放在 PDF 的 XMP 中，包含相对依赖路径与摘要。直接执行 `typst compile` 只检查图稿和已记录依赖的校验值，无法重绘或检测本地引擎和配置变化。正式输出请使用 `build`。丢失缓存时执行 `sync`，无关的同名文件需要先移开。删除图后可手动移除对应 PDF。
+
+ID 使用 1 至 70 个 ASCII 字母、数字、下划线或连字符，外部图取文件名去掉 `.lay`。不同图的 ID 不可重复，大小写视为相同。同目录的入口文件请避免复用不同内容的内联 ID。图稿和依赖须在入口目录内，路径用 `/` 分隔。首次收集图请求时使用占位图，请避免按最终图尺寸或页码决定是否插图。

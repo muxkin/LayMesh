@@ -18,6 +18,18 @@ Review these breaking or output-affecting changes when upgrading across versions
 
 ---
 
+<a id="v0-13-0"></a>
+
+## `v0.13.0` (2026-12-31)
+
+Reference a `.lay` file or write inline figure code in a Typst document. Run `laymesh typst init main.typ` to create an example and `laymesh typst build main.typ` to compile it. Install the Typst CLI separately.
+
+- Each figure produces one adjacent `lay_cache_<id>.pdf`. The builder reuses the PDF when the source, recorded dependencies, effective settings and renderer are unchanged.
+- In trusted workspaces, VS Code watches Typst entry files that import LayMesh. Saving a figure or dataset updates the affected figures for previews such as Tinymist.
+- `laymesh typst archive main.typ` exports PDF/A-2b using Poppler’s `pdftocairo`.
+
+---
+
 <a id="v0-12-2"></a>
 
 ## `v0.12.2` (2026-12-23)

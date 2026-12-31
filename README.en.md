@@ -83,6 +83,25 @@ In Jupyter Notebook, run `%load_ext laymesh.ipython` to use `%laymesh` and `%%la
 <a id="native-scientific-plots"></a>
 <a id="current-scope"></a>
 
+## Figures in Typst
+
+Install the Typst CLI and run these commands in an empty directory. You get a document with an inline plot, its `lay_cache_inline.pdf` and the compiled `main.pdf`.
+
+```sh
+laymesh typst init main.typ
+laymesh typst build main.typ
+```
+
+To include `figs/curve.lay` in an existing `main.typ`, add this snippet and run the build command above.
+
+```typ
+#import "@local/laymesh:0.13.0"
+#let lay = laymesh.bind(file => read(file, encoding: none))
+#figure(lay("curve", width: 85mm), caption: [Response])
+```
+
+Run `laymesh typst watch main.typ` for updates on save. The VS Code extension starts a watcher automatically in trusted workspaces. See the [full example](examples/typst/main.typ) and [CLI guide](docs/topics/cli.en.md).
+
 ## Documentation map
 
 | Section | Guides |

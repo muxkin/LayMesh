@@ -2,6 +2,7 @@
 const vscode=require('vscode');
 const {spawn}=require('child_process');
 const path=require('path');
+const {activateTypst}=require('./typst-host.cjs');
 const {activatePreview}=require('./preview-host.cjs');
 let process_,seq=0,buffer=Buffer.alloc(0),pending=new Map(),output,diagnostics,ready,closed=false;
 function send(method,params,id){const data=Buffer.from(JSON.stringify({jsonrpc:'2.0',method,params,...(id===undefined?{}:{id})}));process_.stdin.write(`Content-Length: ${data.length}\r\n\r\n`);process_.stdin.write(data);}
@@ -21,6 +22,7 @@ async function activate(context){
  output=vscode.window.createOutputChannel('LayMesh');diagnostics=vscode.languages.createDiagnosticCollection('LayMesh');context.subscriptions.push(output,diagnostics);
  const configured=vscode.workspace.getConfiguration('laymesh').get('executable');const binary=configured||path.join(context.extensionPath,'bin',process.platform==='win32'?'laymesh.exe':'laymesh');
  activatePreview(context,binary,output);
+ activateTypst(context,binary,output,localized);
  process_=spawn(binary,['lsp','--stdio'],{stdio:['pipe','pipe','pipe']});process_.stdout.on('data',receive);process_.stderr.on('data',data=>output.append(data.toString()));process_.on('error',error=>{vscode.window.showErrorMessage(`LayMesh: ${error.message}. Set laymesh.executable to the native Rust CLI.`);for(const p of pending.values())p.reject(error);pending.clear();});process_.on('exit',code=>{if(!closed)output.appendLine(`Language server exited (${code})`);for(const p of pending.values())p.reject(new Error('LayMesh server stopped'));pending.clear();});
  ready=request('initialize', {
   processId: process.pid,

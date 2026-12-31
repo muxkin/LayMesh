@@ -1,3 +1,11 @@
+# 0.13.0
+
+Reference a `.lay` file or write inline figure code in a Typst document. Run `laymesh typst init main.typ` to create an example and `laymesh typst build main.typ` to compile it. Install the Typst CLI separately.
+
+- Each figure produces one adjacent `lay_cache_<id>.pdf`. The builder reuses the PDF when the source, recorded dependencies, effective settings and renderer are unchanged.
+- In trusted workspaces, VS Code watches Typst entry files that import LayMesh. Saving a figure or dataset updates the affected figures for previews such as Tinymist.
+- `laymesh typst archive main.typ` exports PDF/A-2b using Poppler’s `pdftocairo`.
+
 # 0.12.2
 
 Fixed small notches where solid Cartesian axes meet. The same join rules apply to default axes, boxed plots and additional axes on the plot boundary. Re-export existing figures with this version. No source changes are required.

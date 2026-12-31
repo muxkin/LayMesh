@@ -10,7 +10,7 @@
     "version": 3,
     "engine": "rust-vello-ratex"
   },
-  "engine": "2b072d07213473d422977a7c6c45ea3c6366e68193e483d698be1e02f8e67266",
+  "engine": "cfdaa974e6174316ccc906007b931808b176dcf0db8ea019f52f83b58d190027",
   "items": {
     "examples/gallery/images/png.lay": {
       "fingerprint": "a70af5c46afeb2c3544125c9a6ce75c01033e1a34d3ebdf00779bef43770d8e8",
@@ -8704,6 +8704,59 @@
           "width": 3840,
           "height": 2160,
           "sha256": "e9419e14401a592a5e93075272bdb6291fc2356c7555513b0da05d23ccc7d3d2"
+        }
+      ]
+    },
+    "examples/typst/figs/bars.lay": {
+      "fingerprint": "05af15fe9edcf74437b2df9ed9f1cd94cd5c27c67f372267d47881b1a8f97f0c",
+      "dependencies": [
+        "examples/typst/figs/assets/counts.csv",
+        "examples/typst/figs/bars.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/typst-figs-bars-960.webp",
+          "width": 960,
+          "height": 700,
+          "sha256": "9f2b3f5230dfdae199fa0740fa03a1ab2594df485443cbe5aa761c383d081af7"
+        },
+        {
+          "file": "site/media/typst-figs-bars-1920.webp",
+          "width": 1920,
+          "height": 1400,
+          "sha256": "92bb189cfc5e61cc608cf31454ef941e321870d4d786ddbe6e91bef68011d031"
+        },
+        {
+          "file": "site/media/typst-figs-bars-3840.webp",
+          "width": 3840,
+          "height": 2801,
+          "sha256": "b83ae9d3e0233ed88393e4bb01bf5b773449cf908fdfcf01a4276b9c054d81ac"
+        }
+      ]
+    },
+    "examples/typst/figs/curve.lay": {
+      "fingerprint": "c05c2d0245ed671fc0b2f9708340d08a6597bf2a8c57540a61337fc5b5ab8835",
+      "dependencies": [
+        "examples/typst/figs/curve.lay"
+      ],
+      "variants": [
+        {
+          "file": "site/media/typst-figs-curve-960.webp",
+          "width": 960,
+          "height": 700,
+          "sha256": "2fde0202c502574c384d5fa5305144639f6cd59d29b6e29b5cd713f308ef6635"
+        },
+        {
+          "file": "site/media/typst-figs-curve-1920.webp",
+          "width": 1920,
+          "height": 1400,
+          "sha256": "e8bd26760de0b8d65ca75f3447b3d9f2e65c46f508ef6f4a1237d9bfc7802754"
+        },
+        {
+          "file": "site/media/typst-figs-curve-3840.webp",
+          "width": 3840,
+          "height": 2801,
+          "sha256": "a85a4d2e7b5cef84a804e91246866a772ca8c4d84b482ddacb10619dd49c8a41"
         }
       ]
     },

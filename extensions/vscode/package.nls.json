@@ -1,4 +1,13 @@
 {
+  "config.typst.autoWatch": "In trusted workspaces, watch saved .typ files importing @local/laymesh and update adjacent lay_cache_*.pdf figures. Requires the Typst CLI.",
+  "command.typstInit": "LayMesh: Create Typst Document",
+  "command.typstInstall": "LayMesh: Install Local Typst Package",
+  "command.typstWatch": "LayMesh: Watch Typst Figures",
+  "command.typstStop": "LayMesh: Stop Watching Typst Figures",
+  "command.typstSync": "LayMesh: Sync Typst Figures",
+  "command.typstBuild": "LayMesh: Build Typst PDF",
+  "command.typstRebuild": "LayMesh: Rebuild All Typst Figures and PDF",
+  "command.typstArchive": "LayMesh: Export Typst PDF/A-2b",
   "extension.description": "LayMesh DSL and LCSS: live figure preview, configurable image export, unit-aware rulers, canvas and plot coordinates, language help and color editing.",
   "command.editColor": "LayMesh: Edit Color",
   "command.openPreview": "LayMesh: Open Preview",

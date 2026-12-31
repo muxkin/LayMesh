@@ -1,4 +1,13 @@
 {
+  "config.typst.autoWatch": "在受信任的工作区监听导入 @local/laymesh 的 .typ 文件，保存后更新同目录的 lay_cache_*.pdf 插图。需要 Typst CLI。",
+  "command.typstInit": "LayMesh：新建 Typst 文档",
+  "command.typstInstall": "LayMesh：安装本地 Typst 包",
+  "command.typstWatch": "LayMesh：监听 Typst 插图",
+  "command.typstStop": "LayMesh：停止监听 Typst 插图",
+  "command.typstSync": "LayMesh：同步 Typst 插图",
+  "command.typstBuild": "LayMesh：构建 Typst PDF",
+  "command.typstRebuild": "LayMesh：重绘全部 Typst 插图并构建 PDF",
+  "command.typstArchive": "LayMesh：导出 Typst PDF/A-2b",
   "extension.description": "LayMesh DSL 与 LCSS：实时图形预览、可配置图片导出、单位标尺、画布和绘图坐标、语言提示与颜色编辑。",
   "command.editColor": "LayMesh：编辑颜色",
   "command.openPreview": "LayMesh：打开预览",
