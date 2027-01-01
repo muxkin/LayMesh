@@ -18,6 +18,17 @@ Review these breaking or output-affecting changes when upgrading across versions
 
 ---
 
+<a id="v0-13-1"></a>
+
+## `v0.13.1` (2027-01-01)
+
+Fixed a `Conflicting figure ID` error when a Typst document references files with the same name in different directories. Use `lay("chapter-1/figure.lay")` and `lay("chapter-2/figure.lay")` without renaming either source.
+
+- Each directory keeps its own `lay_cache_figure.pdf`. Repeated references to one source render once. Distinct figures targeting the same cache file still raise an error.
+- PDF/A-2b export also keeps these figures separate. Update the entry file to `#import "@local/laymesh:0.13.1"` and run `laymesh typst build main.typ`.
+
+---
+
 <a id="v0-13-0"></a>
 
 ## `v0.13.0` (2026-12-31)

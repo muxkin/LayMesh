@@ -18,6 +18,17 @@
 
 ---
 
+<a id="v0-13-1"></a>
+
+## `v0.13.1` (2027-01-01)
+
+修复了 Typst 文档引用不同目录下同名图稿时的 `Conflicting figure ID` 错误。可以直接使用 `lay("chapter-1/figure.lay")` 和 `lay("chapter-2/figure.lay")`，无需重命名图稿。
+
+- 每个目录独立维护一份 `lay_cache_figure.pdf`。同一图稿在文中引用多次只渲染一次。指向同一个缓存文件的不同图稿仍会报错。
+- PDF/A-2b 导出也按目录区分同名图。请将入口文件的导入更新为 `#import "@local/laymesh:0.13.1"`，再执行 `laymesh typst build main.typ`。
+
+---
+
 <a id="v0-13-0"></a>
 
 ## `v0.13.0` (2026-12-31)

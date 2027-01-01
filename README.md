@@ -91,7 +91,7 @@ laymesh typst build main.typ
 要在已有文档引用 `figs/curve.lay`，把下面的代码写入 `main.typ`，再执行上面的 `build` 命令。
 
 ```typ
-#import "@local/laymesh:0.13.0"
+#import "@local/laymesh:0.13.1"
 #let lay = laymesh.bind(file => read(file, encoding: none))
 #figure(lay("curve", width: 85mm), caption: [Response])
 ```

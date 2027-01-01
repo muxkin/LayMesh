@@ -84,7 +84,9 @@ def test():
     print('PASS stale CSV and damaged cache, missing dependency and file ownership', flush=True)
     source = Path('main.typ')
     base = source.read_text()
-    source.write_text(base+'\n#lay("curve", body: "different")')
+    source.write_text(base+'\n#lay("inline", body: "different")')
+    assert 'Conflicting figure ID' in build(False)
+    source.write_text(base+'\n#lay("inline.lay")')
     assert 'Conflicting figure ID' in build(False)
     source.write_text(base.replace('lay("curve")','lay("../curve.lay")'))
     assert 'project-relative' in build(False)
@@ -126,6 +128,48 @@ def test():
     print('PASS concurrent writers, rapid edits, recovery, archive')
 
 
+def test_same_name():
+    # Identical figure source, different chapter-local CSVs, then repeat the first.
+    a, b = Path('chapter A/plot'), Path('第二章/plot')
+    for folder in (a, b):
+        shutil.copytree(ROOT / 'examples/typst/figs', folder, ignore=shutil.ignore_patterns('*.pdf'))
+        (folder / 'bars.lay').rename(folder / 'figure.lay')
+    source = Path('main.typ')
+    header = source.read_text().splitlines()[:2]
+    pages = [f'#lay("{folder.as_posix()}/figure.lay")' for folder in (a, b, a)]
+    source.write_text('\n'.join(header) + '\n#set page(width: 100mm, height: 76mm, margin: 5mm)\n'
+                      + '\n#pagebreak()\n'.join(pages))
+    assert '2 rendered, 0 cached' in build()
+    assert '0 rendered, 2 cached' in build()
+    first = a / 'lay_cache_figure.pdf'
+    stamp = first.stat().st_mtime_ns
+    csv = b / 'assets/counts.csv'
+    csv.write_bytes(csv.read_bytes().replace(b',20,', b',13,'))
+    assert '1 rendered, 1 cached' in build()
+    assert first.stat().st_mtime_ns == stamp
+    assert '20.0' in run('pdftotext', first, '-')
+    assert '13.0' in run('pdftotext', b / 'lay_cache_figure.pdf', '-')
+    with sp.Popen([engine, 'typst', 'watch', 'main.typ'], stdout=sp.PIPE, text=True) as watcher:
+        try:
+            assert '0 rendered, 2 cached' in watcher.stdout.readline()
+            csv.write_bytes(csv.read_bytes().replace(b',13,', b',14,'))
+            wait_for(lambda: '14.0' in run('pdftotext', b / 'lay_cache_figure.pdf', '-'))
+            assert first.stat().st_mtime_ns == stamp
+        finally:
+            watcher.terminate()
+            watcher.wait(timeout=10)
+    run('typst', 'compile', 'main.typ')
+    if shutil.which('pdftocairo'):
+        run(engine, 'typst', 'archive', 'main.typ')
+        assert not list(Path('.').glob('.laymesh-svg-*'))
+        # Compare page pixels because PDF/A may convert labels to outlines.
+        images = [sp.check_output(['pdftocairo', '-png', '-singlefile', '-f', str(page),
+                                   '-r', '72', 'main-a2b.pdf', '-'], timeout=30)
+                  for page in (1, 2, 3)]
+        assert images[0] == images[2] and images[0] != images[1]
+    print('PASS chapter-local duplicate filenames, repeated reference and isolated data changes')
+
+
 with tempfile.TemporaryDirectory() as tmp:
     project = Path(tmp)/'图表 project'
     shutil.copytree(ROOT/'examples/typst',project,ignore=shutil.ignore_patterns('*.pdf'))
@@ -133,6 +177,7 @@ with tempfile.TemporaryDirectory() as tmp:
     os.chdir(project)
     try:
         test()
+        test_same_name()
     finally:
         os.chdir(ROOT)
 

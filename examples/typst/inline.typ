@@ -1,4 +1,4 @@
-#import "@local/laymesh:0.13.0"
+#import "@local/laymesh:0.13.1"
 #let lay = laymesh.bind(file => read(file, encoding: none))
 #set page(width: auto, height: auto, margin: 8mm)
 #figure(lay("inline", body: ```lay

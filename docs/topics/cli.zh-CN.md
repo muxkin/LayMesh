@@ -180,12 +180,12 @@ laymesh --version | --help
 
 ## Typst 文档插图
 
-需要能在命令行运行的 Typst（已测试 0.14.2）。用 `laymesh typst init main.typ` 创建一份独立的内联图示例，已有同名文件时会退出。所有子命令都会检查用户包目录并按需安装 `@local/laymesh:0.13.0`，也可以单独运行 `laymesh typst install`。
+需要能在命令行运行的 Typst（已测试 0.14.2）。用 `laymesh typst init main.typ` 创建一份独立的内联图示例，已有同名文件时会退出。所有子命令都会检查用户包目录并按需安装 `@local/laymesh:0.13.1`，也可以单独运行 `laymesh typst install`。
 
 在入口文件中定义 `lay`，让文件读取路径以入口所在目录为基准。下例依次引用 `figs/curve.lay`、`plots/bars.lay`，再绘制一幅内联图。
 
 ````typ
-#import "@local/laymesh:0.13.0"
+#import "@local/laymesh:0.13.1"
 #let lay = laymesh.bind(file => read(file, encoding: none))
 #set page(width: 200mm, height: auto, margin: 12mm)
 #set text(size: 10pt)
@@ -210,4 +210,4 @@ p.add(g)
 
 外部图的 `lay_cache_<id>.pdf` 紧邻源文件，内联图的 PDF 紧邻入口文件。校验信息存放在 PDF 的 XMP 中，包含相对依赖路径与摘要。直接执行 `typst compile` 只检查图稿和已记录依赖的校验值，无法重绘或检测本地引擎和配置变化。正式输出请使用 `build`。丢失缓存时执行 `sync`，无关的同名文件需要先移开。删除图后可手动移除对应 PDF。
 
-ID 使用 1 至 70 个 ASCII 字母、数字、下划线或连字符，外部图取文件名去掉 `.lay`。不同图的 ID 不可重复，大小写视为相同。同目录的入口文件请避免复用不同内容的内联 ID。图稿和依赖须在入口目录内，路径用 `/` 分隔。首次收集图请求时使用占位图，请避免按最终图尺寸或页码决定是否插图。
+ID 使用 1 至 70 个 ASCII 字母、数字、下划线或连字符，外部图取文件名去掉 `.lay`。可以同时引用 `a/figure.lay` 和 `b/figure.lay`，两张图各自生成同目录的 `lay_cache_figure.pdf`。只有写入同一目录的不同图需要使用不同 ID，ID 忽略大小写。重复引用同一图稿只渲染一次。同目录的入口文件请避免复用不同内容的内联 ID。图稿和依赖须在入口目录内，路径用 `/` 分隔。首次收集图请求时使用占位图，请避免按最终图尺寸或页码决定是否插图。

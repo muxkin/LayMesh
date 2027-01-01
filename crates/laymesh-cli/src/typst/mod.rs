@@ -33,6 +33,9 @@ struct Request {
     id: String,
     path: String,
     code: Option<String>,
+    // Earlier local packages read all staged SVGs from a single directory.
+    #[serde(default)]
+    scoped: bool,
 }
 
 fn relative(name: &str) -> Result<&Path> {
@@ -47,6 +50,10 @@ fn relative(name: &str) -> Result<&Path> {
 }
 
 impl Request {
+    fn cache(&self, src: &Path) -> PathBuf {
+        src.with_file_name(format!("lay_cache_{}.pdf", self.id))
+    }
+
     fn source(&self, root: &Path) -> Result<PathBuf> {
         if self.id.is_empty()
             || self.id.len() > 70
@@ -83,12 +90,20 @@ fn discover(file: &Path) -> Result<Vec<Request>> {
     }
     let mut requests = BTreeMap::new();
     for req in serde_json::from_slice::<Vec<Request>>(&out.stdout)? {
-        req.source(file.parent().unwrap())?;
-        let key = req.id.to_ascii_lowercase();
+        let root = file.parent().unwrap();
+        let src = req.source(root)?;
+        let cache = req.cache(&src);
+        // Resolve directory aliases before comparing targets. Two chapters can
+        // both have a figure.lay, but two different inputs must never share a PDF.
+        let parent = PathBuf::from(canonical_host_path_key(cache.parent().unwrap()));
+        if !parent.starts_with(root) {
+            return Err("Cache outside document directory".into());
+        }
+        let key = (parent, req.id.to_ascii_lowercase());
         if let Some(prev) = requests.get(&key)
             && prev != &req
         {
-            return Err(format!("Conflicting figure ID: {}", req.id).into());
+            return Err(format!("Conflicting figure ID: {} at {}", req.id, cache.display()).into());
         }
         requests.insert(key, req);
     }
@@ -192,7 +207,7 @@ impl Build<'_> {
 
     fn figure(&mut self, req: &Request, force: bool) -> Result<(PathBuf, bool)> {
         let src = req.source(self.root)?;
-        let target = src.with_file_name(format!("lay_cache_{}.pdf", req.id));
+        let target = req.cache(&src);
         self.files.track(&target);
         if target.is_symlink() {
             return Err("Refusing to overwrite a PDF symlink".into());
@@ -280,9 +295,9 @@ impl Build<'_> {
                         changed += 1;
                         println!("Updated {}", path.display());
                     }
-                    outputs.push((&req.id, path));
+                    outputs.push((req, path));
                 }
-                Err(e) => errors.push(format!("{}: {e}", req.id)),
+                Err(e) => errors.push(format!("{}: {e}", req.path)),
             }
         }
         if !errors.is_empty() {
@@ -304,11 +319,25 @@ impl Build<'_> {
             let dir = self.root.join(&name);
             fs::create_dir(&dir)?;
             stage = Some(Archive(dir.clone()));
-            for (key, path) in outputs {
+            for (req, path) in outputs {
+                let parent = if req.scoped {
+                    dir.join(path.parent().unwrap().strip_prefix(self.root)?)
+                } else {
+                    dir.clone()
+                };
+                fs::create_dir_all(&parent)?;
+                let svg = parent.join(format!("{}.svg", req.id));
+                if svg.try_exists()? {
+                    return Err(format!(
+                        "Conflicting archive path for {}. Update the @local/laymesh import.",
+                        req.path
+                    )
+                    .into());
+                }
                 if !Command::new("pdftocairo")
                     .arg("-svg")
-                    .arg(path)
-                    .arg(dir.join(format!("{key}.svg")))
+                    .arg(&path)
+                    .arg(&svg)
                     .status()?
                     .success()
                 {

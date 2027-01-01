@@ -1,4 +1,4 @@
-#import "@local/laymesh:0.13.0"
+#import "@local/laymesh:0.13.1"
 #let lay = laymesh.bind(file => read(file, encoding: none))
 #set page(width: 200mm, height: auto, margin: 12mm)
 #set text(size: 10pt)

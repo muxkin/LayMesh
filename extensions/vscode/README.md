@@ -4,23 +4,23 @@ Preview and edit scientific figures in `.lay` and `.lcss`. Get live Canvas previ
 
 支持 `.lay` 与 `.lcss`：实时 Canvas 预览、单位标尺、鼠标画布和绘图坐标、代码补全、参数说明、诊断与选色器，界面支持中文和英文。
 
-Version **0.13.0** shares its version with the Python package and Rust engine. Platform VSIX builds cover **Windows x64**, **Linux x64 / ARM64** and **macOS Intel / Apple Silicon**, including matching remote extension hosts. Preview uses a bundled native Rust program; no Python, Rust toolchain or npm installation is needed by extension users. Windows ARM64 and browser-only VS Code require their own compatible packages. Language analysis is static and never executes figure code; preview rendering is a separate opt-in process in a trusted workspace.
+Version **0.13.1** shares its version with the Python package and Rust engine. Platform VSIX builds cover **Windows x64**, **Linux x64 / ARM64** and **macOS Intel / Apple Silicon**, including matching remote extension hosts. Preview uses a bundled native Rust program; no Python, Rust toolchain or npm installation is needed by extension users. Windows ARM64 and browser-only VS Code require their own compatible packages. Language analysis is static and never executes figure code; preview rendering is a separate opt-in process in a trusted workspace.
 
-Build with Rust 1.93.1, `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli --version 0.2.129 --locked`, then run `python scripts/build-editors.py` from the repository root. The extension bundles a pure-Rust `vello_cpu` WASM renderer (no CanvasKit or C++ runtime), receives drawing protocol 3 from the native engine, and draws offline in a Worker OffscreenCanvas or main-thread fallback. Create a stable Marketplace package with `python scripts/package-editor.py --target linux-x64 --output release/dist/laymesh-language-0.13.0-linux-x64.vsix`, then audit it with `python scripts/check-editor.py release/dist/laymesh-language-0.13.0-linux-x64.vsix --binary target/release/laymesh --target linux-x64 --marketplace`. No npm packages are needed. To install locally, use VS Code's **Extensions: Install from VSIX** command.
+Build with Rust 1.93.1, `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli --version 0.2.129 --locked`, then run `python scripts/build-editors.py` from the repository root. The extension bundles a pure-Rust `vello_cpu` WASM renderer (no CanvasKit or C++ runtime), receives drawing protocol 3 from the native engine, and draws offline in a Worker OffscreenCanvas or main-thread fallback. Create a stable Marketplace package with `python scripts/package-editor.py --target linux-x64 --output release/dist/laymesh-language-0.13.1-linux-x64.vsix`, then audit it with `python scripts/check-editor.py release/dist/laymesh-language-0.13.1-linux-x64.vsix --binary target/release/laymesh --target linux-x64 --marketplace`. No npm packages are needed. To install locally, use VS Code's **Extensions: Install from VSIX** command.
 
 Build Windows x64 with `cargo build --release --locked -p laymesh-cli` (pure Rust, no C++ Skia SDK required), then stage `target/release/laymesh.exe`. Package Windows in a separate directory to preserve the Linux development binary:
 
 ```sh
 python scripts/build-editors.py --binary target/release/laymesh.exe --extension-dir release/staging/vscode-win32-x64
-python scripts/package-editor.py --extension-dir release/staging/vscode-win32-x64 --target win32-x64 --output release/dist/laymesh-language-0.13.0-win32-x64.vsix
-python scripts/check-editor.py release/dist/laymesh-language-0.13.0-win32-x64.vsix --binary target/release/laymesh.exe --target win32-x64 --marketplace
+python scripts/package-editor.py --extension-dir release/staging/vscode-win32-x64 --target win32-x64 --output release/dist/laymesh-language-0.13.1-win32-x64.vsix
+python scripts/check-editor.py release/dist/laymesh-language-0.13.1-win32-x64.vsix --binary target/release/laymesh.exe --target win32-x64 --marketplace
 ```
 
 Run `python scripts/smoke-native-editor.py --binary target/release/laymesh.exe --output release/dist/windows-native-evidence.json` on Windows to verify the preview protocol, resources, units, paths, error recovery and bilingual language service. On Linux, `--wine /path/to/wine` runs the cross-built EXE through Wine. This protocol check is separate from testing the actual Windows VS Code interface.
 
 Stable version tags build and audit five platform VSIX packages in GitHub Actions. After the existing PyPI approval and upload, GitHub Release provides these exact packages and `SHA256SUMS`. Marketplace uploads are manual through the [Hyacine publisher portal](https://marketplace.visualstudio.com/manage/publishers/Hyacine); no Actions Marketplace secret is needed. See the [release procedure](https://github.com/muxkin/LayMesh/blob/main/packaging/README.en.md) and [platform-specific publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#platform-specific-extensions).
 
-0.13.0 与 Python 包、Rust 引擎使用相同版本，构建 Windows x64、Linux x64 / ARM64 和 macOS Intel / Apple Silicon 独立安装包，内置原生语言服务与预览程序。稳定标签触发五平台构建，PyPI 人工审批和上传成功后生成 GitHub Release；从 Release 下载审核包，通过发布者门户手动上传 Marketplace。远程开发时，安装包平台应匹配远程扩展宿主。
+0.13.1 与 Python 包、Rust 引擎使用相同版本，构建 Windows x64、Linux x64 / ARM64 和 macOS Intel / Apple Silicon 独立安装包，内置原生语言服务与预览程序。稳定标签触发五平台构建，PyPI 人工审批和上传成功后生成 GitHub Release；从 Release 下载审核包，通过发布者门户手动上传 Marketplace。远程开发时，安装包平台应匹配远程扩展宿主。
 
 Artistic text supports glyph gradients/outlines, open paths, arc/wave/perspective warps and vector extrusion. Text, shapes, transparent images and groups support inner/outer shadow and glow. See the [effects guide](https://muxkin.github.io/LayMesh/en/docs/topics/art-effects.html).
 
@@ -41,12 +41,12 @@ The website uses Tab to accept completion and Enter to insert a newline. This ex
 
 ## Typst / 文档插图
 
-Install the Typst CLI on the extension host and run **LayMesh: Create Typst Document**. In a trusted workspace, open a saved `.typ` entry file importing `@local/laymesh:0.13.0`. With a Typst language extension such as Tinymist, LayMesh activates automatically. Use **LayMesh: Build Typst PDF** to compile. If the file is plain text, use **LayMesh: Watch Typst Figures** to start. Set `laymesh.typst.autoWatch` to `false` to disable automatic watching. Stop the watcher before running a separate CLI build in the same directory.
+Install the Typst CLI on the extension host and run **LayMesh: Create Typst Document**. In a trusted workspace, open a saved `.typ` entry file importing `@local/laymesh:0.13.1`. With a Typst language extension such as Tinymist, LayMesh activates automatically. Use **LayMesh: Build Typst PDF** to compile. If the file is plain text, use **LayMesh: Watch Typst Figures** to start. Set `laymesh.typst.autoWatch` to `false` to disable automatic watching. Stop the watcher before running a separate CLI build in the same directory.
 
 在扩展宿主安装 Typst CLI，用命令面板新建 LayMesh Typst 文档。在受信任的工作区，配合 Tinymist 打开导入 LayMesh 的入口文件即可自动监听。也可手动启动、停止、同步插图、编译、强制重绘或导出 PDF/A-2b。每个入口目录同时只运行一个监听器。使用独立终端构建前请先停止该目录的监听。设置 `laymesh.typst.autoWatch` 可关闭自动监听。
 
 ```typ
-#import "@local/laymesh:0.13.0"
+#import "@local/laymesh:0.13.1"
 #let lay = laymesh.bind(file => read(file, encoding: none))
 #figure(lay("curve", width: 85mm), caption: [Response])
 ```

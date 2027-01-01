@@ -95,7 +95,7 @@ laymesh typst build main.typ
 To include `figs/curve.lay` in an existing `main.typ`, add this snippet and run the build command above.
 
 ```typ
-#import "@local/laymesh:0.13.0"
+#import "@local/laymesh:0.13.1"
 #let lay = laymesh.bind(file => read(file, encoding: none))
 #figure(lay("curve", width: 85mm), caption: [Response])
 ```
